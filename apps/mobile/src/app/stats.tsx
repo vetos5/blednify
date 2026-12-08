@@ -1,0 +1,421 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  daysWithData,
+  dayOf,
+  personaOf,
+  player,
+  useListeningSummary,
+  useStatsState,
+  useStatTracks,
+  type AppTrack,
+  type DayRange,
+  type Summary,
+} from '@/core';
+import { Artwork } from '@/ui/components/Artwork';
+import { Backdrop } from '@/ui/components/Backdrop';
+import { Chip } from '@/ui/components/Chip';
+import { EmptyState } from '@/ui/components/EmptyState';
+import { Icon } from '@/ui/components/Icon';
+import { ListRow } from '@/ui/components/ListRow';
+import { Loading } from '@/ui/components/Loading';
+import { PressableScale } from '@/ui/components/PressableScale';
+import { PrimaryButton } from '@/ui/components/PrimaryButton';
+import { ScreenHeader } from '@/ui/components/ScreenHeader';
+import { SectionHeader } from '@/ui/components/SectionHeader';
+import { Text } from '@/ui/components/Text';
+import { onTrackMore } from '@/ui/components/TrackActions';
+import { BarChart, type Bar } from '@/ui/components/stats/BarChart';
+import { pickRange } from '@/ui/components/stats/RangePicker';
+import { plural } from '@/ui/format';
+import { haptics } from '@/ui/haptics';
+import { useReadableColumn } from '@/ui/layout';
+import { nav } from '@/ui/nav';
+import { hourLabel, listenTime, longDay, minutesOf, presetRange, rangeTitle, shortDay, WEEKDAYS, type RangePreset } from '@/ui/stats-range';
+import { makeStyles, radius, space, useColors } from '@/ui/theme';
+
+const TOP = 10;
+
+export default function StatsScreen() {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const column = useReadableColumn();
+  const { enabled } = useStatsState();
+  const [preset, setPreset] = useState<RangePreset>('month');
+  const [custom, setCustom] = useState<DayRange | null>(null);
+  const today = dayOf(new Date());
+  const range = useMemo(() => (preset === 'custom' && custom ? custom : presetRange(preset, today)), [preset, custom, today]);
+  const { summary, parts, isLoading } = useListeningSummary(range);
+
+  // Past years with any data get their own chip.
+  const years = useMemo(() => {
+    const thisYear = today.slice(0, 4);
+    const ys = new Set((parts ? daysWithData(parts) : []).map((d) => d.slice(0, 4)).filter((y) => y < thisYear));
+    return [...ys].sort().reverse();
+  }, [parts, today]);
+
+  const chips: { key: RangePreset; label: string }[] = [
+    { key: 'month', label: 'This month' },
+    { key: '30d', label: 'Last 30 days' },
+    { key: 'year', label: today.slice(0, 4) },
+    ...years.map((y) => ({ key: `y${y}` as RangePreset, label: y })),
+    { key: 'all', label: 'All time' },
+  ];
+  const title = rangeTitle(range, preset);
+
+  return (
+    <View style={styles.root}>
+      <Backdrop />
+      <ScreenHeader title="Your stats" />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={[styles.chips, { paddingHorizontal: space.lg }]}>
+        {chips.map((c) => (
+          <Chip key={c.key} label={c.label} selected={preset === c.key} onPress={() => setPreset(c.key)} />
+        ))}
+        <Chip
+          label={preset === 'custom' && custom ? rangeTitle(custom) : 'Pick dates'}
+          icon="time-outline"
+          selected={preset === 'custom'}
+          onPress={() =>
+            pickRange(preset === 'custom' ? custom : null, (r) => {
+              setCustom(r);
+              setPreset('custom');
+            })
+          }
+        />
+      </ScrollView>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.content, column, { paddingBottom: insets.bottom + space.xxl }]}>
+        {isLoading || !summary ? (
+          <Loading />
+        ) : summary.plays === 0 && summary.ms < 60_000 ? (
+          <EmptyState
+            icon="trending-up"
+            title={enabled ? 'Nothing played yet' : 'Listening stats are off'}
+            message={
+              enabled
+                ? `No music in ${title === 'All time' ? 'your history' : title} yet. Play some songs and your top songs, artists and Wrapped show up here.`
+                : 'Turn them on in Settings to count what you play from now on.'
+            }>
+            {!enabled ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} /> : null}
+          </EmptyState>
+        ) : (
+          <Body summary={summary} title={title} preset={preset} />
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Body({ summary: s, title, preset }: { summary: Summary; title: string; preset: RangePreset }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const top = useMemo(() => s.tracks.slice(0, TOP), [s.tracks]);
+  const tracks = useStatTracks(top);
+  const artistArt = useStatTracks(useMemo(() => s.artists.slice(0, 5).map((a) => ({ key: a.topTrack, info: findInfo(s, a.topTrack) })), [s]));
+  const persona = personaOf(s);
+  const playable = tracks.filter((t) => !!t.streamUri);
+
+  return (
+    <>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`Play your ${title} Wrapped`}
+        onPress={() => {
+          haptics.press();
+          nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
+        }}
+        style={styles.heroWrap}>
+        <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <View style={styles.flex}>
+            <Text variant="micro" color={colors.onAccent} style={styles.heroKicker}>
+              YOUR WRAPPED
+            </Text>
+            <Text variant="title" color={colors.onAccent} numberOfLines={1}>
+              {title}
+            </Text>
+            <Text variant="caption" color={colors.onAccent}>
+              Your top songs, artists and listening habits as a story
+            </Text>
+          </View>
+          <View style={[styles.playDisc, { backgroundColor: colors.onAccent }]}>
+            <Icon name="play" size={22} color={colors.accentDeep} />
+          </View>
+        </LinearGradient>
+      </PressableScale>
+
+      <View style={styles.tiles}>
+        <Tile value={minutesOf(s.ms).toLocaleString()} label={minutesOf(s.ms) === 1 ? 'minute' : 'minutes'} />
+        <Tile value={s.plays.toLocaleString()} label={s.plays === 1 ? 'play' : 'plays'} />
+        <Tile value={s.activeDays.toLocaleString()} label={s.activeDays === 1 ? 'day listening' : 'days listening'} />
+      </View>
+
+      <View>
+        <SectionHeader
+          title="Top songs"
+          actionLabel={playable.length ? 'Play all' : undefined}
+          onAction={playable.length ? () => player.playTracks(playable, 0, { shuffle: false }) : undefined}
+        />
+        {top.map((t, i) => (
+          <TopTrackRow
+            key={t.key}
+            rank={i + 1}
+            track={tracks[i]}
+            subtitle={`${t.info.a} · ${plural(t.plays, 'play')}`}
+            onPress={() => {
+              const at = playable.indexOf(tracks[i]);
+              if (at >= 0) player.playTracks(playable, at, { shuffle: false });
+            }}
+          />
+        ))}
+      </View>
+
+      {s.artists.length ? (
+        <View>
+          <SectionHeader title="Top artists" />
+          {s.artists.slice(0, 5).map((a, i) => (
+            <ListRow
+              key={a.name}
+              leading={
+                <View style={styles.rankLead}>
+                  <Text variant="mono" style={styles.rank}>
+                    {i + 1}
+                  </Text>
+                  <Artwork uri={artistArt[i]?.artworkUri} label={a.name} size={52} round fallbackIcon="person" />
+                </View>
+              }
+              title={a.name}
+              subtitle={`${listenTime(a.ms)} · ${plural(a.plays, 'play')} · ${plural(a.tracks, 'song')}`}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {s.albums.length ? <TopAlbums summary={s} /> : null}
+
+      <View style={styles.card}>
+        <Text variant="subheading">When you listen</Text>
+        {persona ? (
+          <Text variant="caption">
+            <Text variant="caption" color={colors.accentText} style={styles.bold}>
+              {persona.title}.
+            </Text>{' '}
+            {persona.line}
+          </Text>
+        ) : null}
+        <HoursChart hours={s.hours} />
+        <WeekdayChart weekdays={s.weekdays} />
+      </View>
+
+      {s.daily.length > 1 ? (
+        <View style={styles.card}>
+          <Text variant="subheading">Day by day</Text>
+          <DailyChart summary={s} />
+        </View>
+      ) : null}
+
+      <View style={styles.highlights}>
+        {s.longestStreak ? (
+          <Highlight
+            icon="trending-up"
+            title={plural(s.longestStreak.days, 'day')}
+            caption={
+              s.longestStreak.days > 1
+                ? `Longest streak, ${shortDay(s.longestStreak.from)} – ${shortDay(s.longestStreak.to)}`
+                : 'Longest streak'
+            }
+          />
+        ) : null}
+        {s.busiestDay ? <Highlight icon="time-outline" title={listenTime(s.busiestDay.ms)} caption={`Busiest day, ${longDay(s.busiestDay.day)}`} /> : null}
+        <Highlight icon="sparkles" title={plural(s.discoveries, 'new song')} caption="Played for the first time" />
+        <Highlight icon="musical-notes" title={plural(s.tracks.length, 'song')} caption={`By ${plural(s.artists.length, 'artist')}`} />
+      </View>
+
+      <View style={styles.privacy}>
+        <Icon name="shield-checkmark-outline" size={16} color={colors.textTertiary} />
+        <Text variant="caption" color={colors.textTertiary} style={styles.flex}>
+          Counted on your devices as daily totals. The server only keeps an encrypted copy it can’t read.
+        </Text>
+      </View>
+    </>
+  );
+}
+
+const findInfo = (s: Summary, key: string) => s.tracks.find((t) => t.key === key)!.info;
+
+function TopTrackRow({ rank, track, subtitle, onPress }: { rank: number; track: AppTrack | undefined; subtitle: string; onPress: () => void }) {
+  const styles = useStyles();
+  if (!track) return null;
+  return (
+    <ListRow
+      leading={
+        <View style={styles.rankLead}>
+          <Text variant="mono" style={styles.rank}>
+            {rank}
+          </Text>
+          <Artwork uri={track.artworkUri} label={track.album || track.title} size={52} recyclingKey={track.key} />
+        </View>
+      }
+      title={track.title}
+      subtitle={subtitle}
+      onPress={track.streamUri ? onPress : undefined}
+      onLongPress={track.streamUri ? () => onTrackMore(track) : undefined}
+    />
+  );
+}
+
+function TopAlbums({ summary: s }: { summary: Summary }) {
+  const styles = useStyles();
+  const albums = s.albums.slice(0, 8);
+  const art = useStatTracks(useMemo(() => albums.map((a) => ({ key: a.topTrack, info: findInfo(s, a.topTrack) })), [albums, s]));
+  return (
+    <View>
+      <SectionHeader title="Top albums" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRail}>
+        {albums.map((a, i) => {
+          const t = art[i];
+          const open = t && t.albumId ? () => nav.album(t.albumId, t.origin) : undefined;
+          return (
+            <PressableScale key={`${a.id}${a.title}`} accessibilityRole="button" accessibilityLabel={a.title} onPress={open} style={styles.albumCard}>
+              <Artwork uri={t?.artworkUri} label={a.title} size={132} radius={radius.md} />
+              <Text variant="bodyStrong" numberOfLines={1}>
+                {a.title}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {plural(a.plays, 'play')}
+              </Text>
+            </PressableScale>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Tile({ value, label }: { value: string; label: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.tile}>
+      <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text variant="caption" numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function Highlight({ icon, title, caption }: { icon: 'trending-up' | 'time-outline' | 'sparkles' | 'musical-notes'; title: string; caption: string }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.highlight}>
+      <Icon name={icon} size={20} color={colors.accentText} />
+      <Text variant="bodyStrong">{title}</Text>
+      <Text variant="caption">{caption}</Text>
+    </View>
+  );
+}
+
+const peakOf = (xs: readonly number[]) => xs.indexOf(Math.max(...xs));
+
+function HoursChart({ hours }: { hours: readonly number[] }) {
+  const peak = peakOf(hours);
+  const bars: Bar[] = hours.map((ms, h) => ({ value: ms, label: hourLabel(h), valueLabel: listenTime(ms) }));
+  return <BarChart bars={bars} ticks={[0, 6, 12, 18]} highlight={peak} summary={`Most music around ${hourLabel(peak)}`} />;
+}
+
+function WeekdayChart({ weekdays }: { weekdays: readonly number[] }) {
+  const peak = peakOf(weekdays);
+  const bars: Bar[] = weekdays.map((ms, i) => ({ value: ms, label: WEEKDAYS[i], valueLabel: listenTime(ms) }));
+  return <BarChart bars={bars} height={64} ticks={[0, 1, 2, 3, 4, 5, 6]} highlight={peak} summary={`${WEEKDAYS[peak]} is your biggest day`} />;
+}
+
+/** Days for short ranges, weeks up to a year, months beyond. */
+function DailyChart({ summary: s }: { summary: Summary }) {
+  const days = s.daily;
+  const span = days.length;
+  let bars: Bar[];
+  let unit: string;
+  if (span <= 62) {
+    unit = 'day';
+    bars = days.map((d) => ({ value: d.ms, label: shortDay(d.day), valueLabel: listenTime(d.ms) }));
+  } else if (span <= 400) {
+    unit = 'week';
+    bars = [];
+    for (let i = 0; i < span; i += 7) {
+      const chunk = days.slice(i, i + 7);
+      const ms = chunk.reduce((n, d) => n + d.ms, 0);
+      bars.push({ value: ms, label: `Week of ${shortDay(chunk[0].day)}`, valueLabel: listenTime(ms) });
+    }
+  } else {
+    unit = 'month';
+    const byMonth = new Map<string, number>();
+    for (const d of days) byMonth.set(d.day.slice(0, 7), (byMonth.get(d.day.slice(0, 7)) ?? 0) + d.ms);
+    bars = [...byMonth].map(([m, ms]) => ({ value: ms, label: rangeTitle({ from: `${m}-01`, to: `${m}-28` }), valueLabel: listenTime(ms) }));
+  }
+  const n = bars.length;
+  const ticks = n <= 7 ? bars.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
+  const avg = s.ms / Math.max(1, n);
+  return (
+    <BarChart
+      bars={bars.map((b) => ({ ...b, label: b.label.replace(/^Week of /, '') }))}
+      ticks={ticks}
+      highlight={peakOf(bars.map((b) => b.value))}
+      summary={`About ${listenTime(avg)} a ${unit} on average`}
+    />
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  bold: { fontWeight: '700' },
+  chipsScroll: { flexGrow: 0, flexShrink: 0 },
+  chips: { gap: space.sm, paddingBottom: space.md },
+  content: { gap: space.xl, paddingTop: space.xs },
+  heroWrap: { marginHorizontal: space.lg, borderRadius: radius.xl, overflow: 'hidden' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.xl, minHeight: 132 },
+  heroKicker: { opacity: 0.85, marginBottom: space.xs },
+  playDisc: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  tiles: { flexDirection: 'row', gap: space.sm, marginHorizontal: space.lg },
+  tile: {
+    flex: 1,
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  rankLead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  rank: { width: 22, textAlign: 'right' },
+  albumRail: { gap: space.md, paddingHorizontal: space.lg },
+  albumCard: { width: 132, gap: space.xxs },
+  card: {
+    marginHorizontal: space.lg,
+    padding: space.lg,
+    gap: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  highlights: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginHorizontal: space.lg },
+  highlight: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    padding: space.md,
+    gap: space.xxs,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  privacy: { flexDirection: 'row', gap: space.sm, marginHorizontal: space.lg, alignItems: 'flex-start' },
+}));

@@ -91,6 +91,32 @@ const MIGRATIONS: readonly string[] = [
   `,
   // On-device artists: ids from the accent/punctuation-insensitive artist key (the JS step below re-keys rows).
   `SELECT 1;`,
+  // Listening stats (see core/stats): per-day totals only, never single listens. listen_remote holds other devices'
+  // partitions from the encrypted server copy.
+  `
+  CREATE TABLE listen_days (
+    day TEXT NOT NULL,
+    key TEXT NOT NULL,
+    plays INTEGER NOT NULL DEFAULT 0,
+    ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, key)
+  );
+  CREATE TABLE listen_hours (
+    day TEXT NOT NULL,
+    hour INTEGER NOT NULL,
+    ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, hour)
+  );
+  CREATE TABLE listen_tracks (
+    key TEXT PRIMARY KEY NOT NULL,
+    info TEXT NOT NULL
+  );
+  CREATE TABLE listen_remote (
+    device TEXT PRIMARY KEY NOT NULL,
+    rev INTEGER NOT NULL,
+    data TEXT NOT NULL
+  );
+  `,
 ];
 
 /** JS steps that run right after the SQL migration with the same index, in its transaction. */

@@ -21,6 +21,9 @@ import {
   useServerStatus,
   useAppIcon,
   useSettings,
+  clearListeningStats,
+  setStatsEnabled,
+  useStatsState,
   useThemePref,
   useUploads,
   fileStorageSupported,
@@ -215,6 +218,8 @@ export default function SettingsScreen() {
           </Section>
         ) : null}
 
+        <StatsSection />
+
         <Section title="Lyrics" icon="text-outline">
           <ToggleRow
             title="Find lyrics online"
@@ -277,6 +282,39 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+function StatsSection() {
+  const stats = useStatsState();
+  return (
+    <Section title="Listening stats" icon="trending-up">
+      <ToggleRow
+        title="Keep listening stats"
+        caption="Counts what you play, per day, for your stats and Wrapped. Only daily totals are kept, never when each song played. The backup on your server is encrypted with your library key, so the server can’t read it."
+        value={stats.enabled}
+        onChange={setStatsEnabled}
+      />
+      <ListRow leading={<RowIcon name="trending-up" />} title="Your stats" subtitle="Top songs, artists and your Wrapped" chevron onPress={nav.stats} />
+      <ListRow
+        leading={<RowIcon name="trash-outline" />}
+        title="Clear listening history"
+        subtitle={stats.status === 'error' && stats.error ? stats.error : 'On this device, in the backup and on your other devices'}
+        onPress={() =>
+          confirm({
+            title: 'Clear listening history?',
+            message: 'Your stats start from zero here, in the encrypted backup, and on your other devices when they next sync. Songs, likes and playlists stay.',
+            confirmLabel: 'Clear',
+            destructive: true,
+            onConfirm: () =>
+              void clearListeningStats().then(
+                () => showToast('Listening history cleared', 'success'),
+                (e) => showToast(errorMessage(e), 'error'),
+              ),
+          })
+        }
+      />
+    </Section>
   );
 }
 

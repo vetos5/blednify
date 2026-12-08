@@ -82,6 +82,7 @@ export default function LibraryScreen() {
         <Text variant="display" style={styles.flex}>
           Library
         </Text>
+        <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
         <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
         {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
       </View>

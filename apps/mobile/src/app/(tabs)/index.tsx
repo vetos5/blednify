@@ -29,6 +29,7 @@ import { IconButton } from '@/ui/components/IconButton';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Rail, useRailCardWidth } from '@/ui/components/Rail';
+import { WrappedBanner } from '@/ui/components/stats/WrappedBanner';
 import { StatusBarScrim } from '@/ui/components/StatusBarScrim';
 import { Text } from '@/ui/components/Text';
 import { openTrackActions } from '@/ui/components/TrackActions';
@@ -159,6 +160,7 @@ export default function HomeScreen() {
         ) : (
           <>
             <QuickGrid recent={recent} likedCount={liked.length} />
+            <WrappedBanner />
 
             {notice ? (
               <View style={[styles.notice, glass, { marginHorizontal: gutter }]}>

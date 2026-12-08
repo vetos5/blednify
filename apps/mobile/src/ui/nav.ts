@@ -27,6 +27,10 @@ export const nav = {
   appearance: () => router.push('/appearance'),
   appIcon: () => router.push('/app-icon'),
   downloads: () => router.push('/downloads'),
+  stats: () => router.push('/stats'),
+  /** Story-style recap of `from`..`to` (YYYY-MM-DD, inclusive). */
+  wrapped: (from: string, to: string, title?: string) =>
+    router.push({ pathname: '/wrapped', params: { from, to, ...(title ? { title } : {}) } }),
   /** Switch tab; from a root-stack screen, pops back to the existing tabs (see `library`). */
   tab: (name: 'index' | 'search') => toTabs(name === 'index' ? '/' : '/search'),
   /** From a root-stack screen, pop back to the existing tabs instead of stacking a second tab navigator. */

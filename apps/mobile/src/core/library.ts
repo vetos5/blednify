@@ -88,6 +88,19 @@ const nowIso = () => new Date().toISOString();
 // ---------------------------------------------------------------------------------------------
 // Local library (imported files + downloaded remote tracks)
 
+/** On-device songs by id (those still on this device). */
+export async function fetchLocalTracksByIds(ids: readonly string[]): Promise<AppTrack[]> {
+  if (!ids.length) return [];
+  const db = await getDb();
+  const out: AppTrack[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500);
+    const rows = await db.getAllAsync<LocalRow>(`SELECT ${LOCAL_COLS} FROM local_tracks WHERE id IN (${part.map(() => '?').join(',')})`, ...part);
+    out.push(...rows.map(localRowToTrack));
+  }
+  return out;
+}
+
 export async function fetchLocalLibrary(): Promise<AppTrack[]> {
   const db = await getDb();
   const locals = await db.getAllAsync<LocalRow>(`SELECT ${LOCAL_COLS} FROM local_tracks ORDER BY added_at DESC`);

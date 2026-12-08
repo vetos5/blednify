@@ -74,7 +74,7 @@
         "expo-build-properties",
         {
           "android": {
-      "allowBackup": false,
+            "allowBackup": false,
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "buildArchs": [
@@ -84,7 +84,8 @@
           }
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

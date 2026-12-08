@@ -69,6 +69,29 @@ export {
   useRecentlyPlayed,
 } from './library';
 
+// Listening stats ("Wrapped")
+export {
+  addDays,
+  clearListeningStats,
+  dayOf,
+  daysBetween,
+  daysWithData,
+  parseDay,
+  personaOf,
+  setStatsEnabled,
+  syncStats,
+  useListeningSummary,
+  useStatsState,
+  useStatTracks,
+  type DayRange,
+  type Persona,
+  type StatTrack,
+  type Summary,
+  type TopAlbum,
+  type TopArtist,
+  type TopTrack,
+} from './stats';
+
 // Player
 export { player } from './player/engine';
 export { onProgress, progressStore, usePlayButton, usePlayer, useProgress, useProgressSeconds } from './player/store';

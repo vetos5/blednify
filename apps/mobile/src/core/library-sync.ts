@@ -184,7 +184,7 @@ export function useLibrarySync(): SyncState {
 
 type RemoteCopy = { version: number; data: unknown };
 
-async function request<T>(method: 'GET' | 'PUT', key: string, body?: unknown): Promise<{ status: number; json: T | null }> {
+export async function libraryRequest<T>(method: 'GET' | 'PUT', key: string, body?: unknown): Promise<{ status: number; json: T | null }> {
   const base = getServerBase();
   const token = settingsStore.getState().accessToken;
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Library-Key': key };
@@ -224,7 +224,7 @@ function unreadableReason(data: unknown): string {
 }
 
 async function syncOnce(key: string): Promise<void> {
-  let { status, json } = await request<RemoteCopy>('GET', key);
+  let { status, json } = await libraryRequest<RemoteCopy>('GET', key);
   for (let attempt = 0; attempt < 4; attempt++) {
     const remote = status === 404 || !json ? null : json;
     // A copy this version can't read (a newer app's format, or damaged) must never be overwritten with this device's data.
@@ -232,7 +232,7 @@ async function syncOnce(key: string): Promise<void> {
     const remoteDoc = remote && isDoc(remote.data) ? remote.data : null;
     const merged = await mergeIntoLocal(remoteDoc);
     if (sameDoc(merged, remoteDoc)) return;
-    const put = await request<RemoteCopy>('PUT', key, { baseVersion: remote?.version ?? 0, data: merged });
+    const put = await libraryRequest<RemoteCopy>('PUT', key, { baseVersion: remote?.version ?? 0, data: merged });
     if (put.status !== 409) return;
     // Another device pushed in between: merge with the copy the server sent back and try again.
     ({ status, json } = put);
@@ -294,7 +294,7 @@ export async function switchLibraryKey(raw: string, opts: { allowEmpty?: boolean
   if (!key) return { status: 'failed', error: 'That isn’t a library key', switched: false };
   if (!getServerBase()) return { status: 'failed', error: 'Connect to your server first', switched: false };
   try {
-    const probe = await request<RemoteCopy>('GET', key);
+    const probe = await libraryRequest<RemoteCopy>('GET', key);
     if ((probe.status === 404 || !probe.json) && !opts.allowEmpty) return { status: 'empty' };
     if (probe.json && probe.json.data != null && !isDoc(probe.json.data))
       return { status: 'failed', error: unreadableReason(probe.json.data), switched: false };

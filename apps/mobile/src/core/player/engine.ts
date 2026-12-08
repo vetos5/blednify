@@ -48,6 +48,7 @@ import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type 
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
 import { fetchLocalLibrary, recordRecent } from '../library';
+import { noteListening, notePlay, playThresholdMs } from '../stats';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
@@ -168,6 +169,10 @@ let lastCommandAt = 0;
 let listenedMs = 0;
 let lastTimeS = 0;
 let recorded = false;
+/** Listening stats: time heard of the current song (wall-clock bounded, see `onStatus`), and whether it counted as a play. */
+let heardMs = 0;
+let counted = false;
+let lastStatusAt = 0;
 let lastPositionSave = 0;
 /**
  * A dropped connection being retried on the song `uid` (see "Connection loss" below). `probe` asks the server every
@@ -414,6 +419,8 @@ function resetTrackCounters() {
   listenedMs = 0;
   lastTimeS = 0;
   recorded = false;
+  heardMs = 0;
+  counted = false;
   curLoaded = false;
   started = false;
   seekGuard = null;
@@ -930,12 +937,24 @@ function onStatus(s: NativeStatus) {
   if (statusSetsPosition({ isLoaded: s.isLoaded, seekGuarded: seekGuard !== null }))
     setProgress(positionMs, s.duration > 0 ? s.duration * 1000 : (cur?.durationMs ?? 0));
 
+  const statusAt = Date.now();
   if (s.playing) {
     const d = s.currentTime - lastTimeS;
     if (!seekGuard && d > 0) listenedMs += Math.min(d, 5) * 1000;
     if (!recorded && listenedMs >= RECENT_AFTER_MS && cur) {
       recorded = true;
       void recordRecent(cur).catch((e) => console.warn('[player] recordRecent failed', e));
+    }
+    // Stats: what was heard since the last event, never more than the wall clock allows (a seek, or a jump after
+    // a load, moves currentTime without anything being heard; background events may come seconds apart).
+    if (!seekGuard && d > 0 && cur && lastStatusAt) {
+      const heard = Math.min(d * 1000, statusAt - lastStatusAt + 500);
+      heardMs += heard;
+      noteListening(cur, heard);
+      if (!counted && heardMs >= playThresholdMs(cur.durationMs || s.duration * 1000)) {
+        counted = true;
+        notePlay(cur);
+      }
     }
     if (s.isLoaded) {
       errorStreak = 0;
@@ -955,6 +974,7 @@ function onStatus(s: NativeStatus) {
     }
   }
   lastTimeS = s.currentTime;
+  lastStatusAt = statusAt;
 
   const { isPlaying, isBuffering } = publishedPlayState({
     nativePlaying: s.playing,

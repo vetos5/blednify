@@ -1,0 +1,66 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+
+import { useListeningSummary, useStatsState, type DayRange } from '@/core';
+
+import { haptics } from '../../haptics';
+import { useGutter } from '../../layout';
+import { nav } from '../../nav';
+import { minutesOf } from '../../stats-range';
+import { makeStyles, radius, space, useColors } from '../../theme';
+import { Icon } from '../Icon';
+import { PressableScale } from '../PressableScale';
+import { Text } from '../Text';
+
+/** Wrapped season: December shows this year's, the first half of January last year's. */
+function seasonYear(now = new Date()): number | null {
+  if (now.getMonth() === 11) return now.getFullYear();
+  if (now.getMonth() === 0 && now.getDate() <= 15) return now.getFullYear() - 1;
+  return null;
+}
+
+/** Home banner for the yearly Wrapped, in season and once there is something to show. */
+export function WrappedBanner() {
+  const year = seasonYear();
+  const { enabled } = useStatsState();
+  if (year === null || !enabled) return null;
+  return <Banner year={year} />;
+}
+
+function Banner({ year }: { year: number }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const gutter = useGutter();
+  const range = useMemo<DayRange>(() => ({ from: `${year}-01-01`, to: `${year}-12-31` }), [year]);
+  const { summary } = useListeningSummary(range);
+  if (!summary || summary.plays < 10) return null;
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Play your ${year} Wrapped`}
+      onPress={() => {
+        haptics.press();
+        nav.wrapped(range.from, range.to);
+      }}
+      style={[styles.wrap, { marginHorizontal: gutter }]}>
+      <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+        <View style={styles.flex}>
+          <Text variant="heading" color={colors.onAccent}>
+            Your {year} Wrapped
+          </Text>
+          <Text variant="caption" color={colors.onAccent}>
+            {minutesOf(summary.ms).toLocaleString()} minutes, your top songs and more
+          </Text>
+        </View>
+        <Icon name="play" size={22} color={colors.onAccent} />
+      </LinearGradient>
+    </PressableScale>
+  );
+}
+
+const useStyles = makeStyles(() => ({
+  wrap: { borderRadius: radius.lg, overflow: 'hidden', marginTop: space.lg },
+  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  flex: { flex: 1 },
+}));
