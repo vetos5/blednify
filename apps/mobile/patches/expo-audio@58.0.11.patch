@@ -245,7 +245,7 @@ index 81819c1d771bdeec093bb35a65a5e1e1af0cf9d7..228797c3ef0ac156463863c7393a54b0
 +  if (session !is androidx.media3.session.MediaLibraryService.MediaLibrarySession) session.release()
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8cba89666 100644
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794cc372dd43 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -13,21 +13,25 @@ import android.graphics.BitmapFactory
@@ -525,7 +525,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
  
          updateSessionCustomLayout(playable.player.isPlaying)
  
-@@ -498,17 +575,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -498,22 +575,25 @@ class AudioControlsService : MediaSessionService() {
      playable?.isActiveForLockScreen = false
      removePlayerListener()
      currentMetadata = null
@@ -547,7 +547,17 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
    }
  
    override fun onBind(intent: Intent?): IBinder {
-@@ -530,24 +607,9 @@ class AudioControlsService : MediaSessionService() {
+-    super.onBind(intent)
+-    return binder
++    // Media browsers (Android Auto, Assistant, system UI) bind with the media actions and need Media3's binder;
++    // only expo-audio's own connection (ACTION_BIND_LOCAL) gets the local binder. Returning the local binder for
++    // everything left the car connected for playback but with no browse tree.
++    if (intent?.action == ACTION_BIND_LOCAL) return binder
++    return super.onBind(intent) ?: binder
+   }
+ 
+   fun setPlayableMetadata(playable: LockScreenPlayable, metadata: Metadata?) {
+@@ -530,24 +610,9 @@ class AudioControlsService : MediaSessionService() {
        currentOptions = options
        updateArtwork(metadata, postUpdate = false)
  
@@ -574,7 +584,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
  
          updateSessionCustomLayout(playable.player.isPlaying)
          postOrStartForegroundNotification(startInForeground = false)
-@@ -644,12 +706,14 @@ class AudioControlsService : MediaSessionService() {
+@@ -644,12 +709,14 @@ class AudioControlsService : MediaSessionService() {
    }
  
    override fun onDestroy() {
@@ -590,9 +600,12 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
      mediaSession = null
      sessionMetadataPlayer = null
      currentPlayable = null
-@@ -685,6 +749,8 @@ class AudioControlsService : MediaSessionService() {
+@@ -684,7 +751,11 @@ class AudioControlsService : MediaSessionService() {
+   }
  
    companion object {
++    /** expo-audio's own connection to this service (AudioPlaybackServiceConnection); gets the local binder. */
++    const val ACTION_BIND_LOCAL = "expo.modules.audio.action.BIND_LOCAL"
      private const val CHANNEL_ID = "expo_audio_channel"
 +    /** How long the service stays in the foreground with nothing attached (see stopForegroundIfDetached). */
 +    private const val STOP_FOREGROUND_GRACE_MS = 5_000L
@@ -600,7 +613,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
      private const val ACTION_PAUSE = "expo.modules.audio.action.PAUSE"
      private const val ACTION_TOGGLE = "expo.modules.audio.action.TOGGLE"
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..951217681dcc64970958b5fb5706171c0bef388d 100644
+index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..205aa89e7ff92ee15fc26c3a0b170241c9d9a989 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 @@ -2,54 +2,41 @@ package expo.modules.audio.service
@@ -673,7 +686,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..951217681dcc64970958b5fb5706171c
          .setAvailableSessionCommands(availableSessionCommands)
          .build()
      } catch (e: Exception) {
-@@ -83,4 +70,124 @@ class AudioMediaSessionCallback(
+@@ -83,4 +70,125 @@ class AudioMediaSessionCallback(
        else -> super.onCustomCommand(session, controller, command, args)
      }
    }
@@ -699,6 +712,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..951217681dcc64970958b5fb5706171c
 +  ): ListenableFuture<LibraryResult<MediaItem>> {
 +    if (!canBrowse(browser)) return denied()
 +    AutoLibrary.ensureLoaded(service)
++    AutoLibrary.wake(service)
 +    val rootParams = MediaLibraryService.LibraryParams.Builder()
 +      .setExtras(AutoLibrary.rootExtras())
 +      .build()
@@ -798,12 +812,33 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..951217681dcc64970958b5fb5706171c
 +    )
 +  }
  }
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioPlaybackServiceConnection.kt b/android/src/main/java/expo/modules/audio/service/AudioPlaybackServiceConnection.kt
+index c6121d74cdb0d06e567d2903d858df5df46a1179..31a1e171b51e4d36fe070895bc2a78fa91cd3753 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioPlaybackServiceConnection.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioPlaybackServiceConnection.kt
+@@ -4,7 +4,6 @@ import android.content.ComponentName
+ import android.os.IBinder
+ import androidx.annotation.OptIn
+ import androidx.media3.common.util.UnstableApi
+-import androidx.media3.session.MediaSessionService.SERVICE_INTERFACE
+ import expo.modules.audio.LockScreenPlayable
+ import expo.modules.audio.getPlaybackServiceErrorMessage
+ import expo.modules.kotlin.AppContext
+@@ -39,7 +38,7 @@ class AudioPlaybackServiceConnection(
+         onBindingFailed("Binding with the expo-audio playback service failed: React context lost")
+         return
+       }
+-      val serviceStarted = startServiceAndBind(appContext, reactContext, this, AudioControlsService::class.java, SERVICE_INTERFACE)
++      val serviceStarted = startServiceAndBind(appContext, reactContext, this, AudioControlsService::class.java, AudioControlsService.ACTION_BIND_LOCAL)
+ 
+       if (!serviceStarted) {
+         onBindingFailed("Failed to start the expo-audio playback service.")
 diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a9248aceef8315488bcc32471249270539a2d20
+index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95e3cd84ae
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,118 @@
 +package expo.modules.audio.service
 +
 +import android.content.ContentProvider
@@ -811,6 +846,7 @@ index 0000000000000000000000000000000000000000..1a9248aceef8315488bcc32471249270
 +import android.database.Cursor
 +import android.net.Uri
 +import android.os.ParcelFileDescriptor
++import android.os.StrictMode
 +import android.util.Log
 +import java.io.File
 +import java.io.FileNotFoundException
@@ -847,13 +883,24 @@ index 0000000000000000000000000000000000000000..1a9248aceef8315488bcc32471249270
 +      val file = File(Uri.parse(source).path ?: source)
 +      return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
 +    }
++    if (source.startsWith("content://")) {
++      return context.contentResolver.openFileDescriptor(Uri.parse(source), "r") ?: throw FileNotFoundException("No cover")
++    }
 +    if (!source.startsWith("http://") && !source.startsWith("https://")) throw FileNotFoundException("Unsupported cover")
 +
 +    val dir = File(context.cacheDir, "auto-art").apply { mkdirs() }
 +    val file = File(dir, hash)
 +    if (!file.exists() || file.length() == 0L) {
-+      download(source, file)
-+      trim(dir)
++      // Binder calls carry the caller's StrictMode policy; a caller on its main thread would make this
++      // (binder-thread) download fail with NetworkOnMainThreadException.
++      val policy = StrictMode.getThreadPolicy()
++      StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.LAX)
++      try {
++        download(source, file)
++        trim(dir)
++      } finally {
++        StrictMode.setThreadPolicy(policy)
++      }
 +    }
 +    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
 +  }
@@ -912,10 +959,10 @@ index 0000000000000000000000000000000000000000..1a9248aceef8315488bcc32471249270
 +}
 diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c23bf4e33fa6088bfe85ed3de858e3a00fa7e6be
+index 0000000000000000000000000000000000000000..a1626e9e19a74d16d6ded09231b87c9d074ff40e
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,413 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1291,6 +1338,12 @@ index 0000000000000000000000000000000000000000..c23bf4e33fa6088bfe85ed3de858e3a0
 +      startReact(context)
 +    }
 +  }
++
++  /**
++   * A browser connected: ask JS (starting React if needed) to publish a fresh tree now, while the car shows the
++   * snapshot saved last time. A request, not a JS timer: React Native's timers don't fire without an activity.
++   */
++  fun wake(context: Context) = request(context, "refresh")
 +
 +  /** Called on the main thread by the audio module when JS starts / stops listening. */
 +  fun attachEmitter(emit: ((Map<String, String>) -> Unit)?) {

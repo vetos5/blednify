@@ -13,6 +13,9 @@
  * `setAutoChildren`. Searches from the car's keyboard or voice are lazy folders too (`?<query>`). Covers are
  * http(s) or file URIs here; native serves them to the car as content:// URIs (AutoArtProvider).
  *
+ * Timers don't run while the app has no activity, so whatever must happen in the car is driven by native
+ * requests: `refresh` when a car connects, `browse` for lazy folders, `play` / `search` / `resume`.
+ *
  * When the driver picks something, native sends a `play` request and we build the queue exactly like a tap in
  * the app would. This module is imported by the app entry (index.ts) so that it also runs when the car starts
  * the app headless, before any screen exists.
@@ -40,7 +43,7 @@ import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApi
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
 
-type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse'; value: string };
+type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh'; value: string };
 
 type AutoNative = {
   setAutoLibrary(json: string): void;
@@ -117,10 +120,13 @@ export function splitPlayId(value: string): { list: string; key: string } | null
 
 const art = (uri: string | null | undefined): string | undefined => (uri ? sizedArtworkUrl(uri, ART_PX) : undefined);
 
+const coverOf = (tracks: readonly AppTrack[]) => art(tracks.map((t) => resolveTrack(t)).find((t) => t.artworkUri)?.artworkUri);
+
 // --- Nodes -------------------------------------------------------------------------------------
 
 export function trackNodes(list: string, tracks: readonly AppTrack[], shuffle: boolean, group?: string): AutoNode[] {
-  const unique = dedupeByKey(tracks).slice(0, LIST_CAP);
+  // Resolved: downloads point at their saved cover, server songs at the current server.
+  const unique = dedupeByKey(tracks).slice(0, LIST_CAP).map((t) => resolveTrack(t));
   const nodes: AutoNode[] = unique.map((t) => ({ id: `${list}${SEP}${t.key}`, title: t.title, sub: t.artist, art: art(t.artworkUri), group }));
   if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: 'Shuffle all', play: true, art: nodes[0]?.art, group });
   return nodes;
@@ -158,14 +164,14 @@ async function buildTree(): Promise<AutoNode[]> {
       id: list,
       title: row.name,
       sub: row.track_count === 1 ? '1 song' : `${row.track_count} songs`,
-      art: art(tracks.find((t) => t.artworkUri)?.artworkUri),
+      art: coverOf(tracks),
       kind: 'playlist',
       kids: trackNodes(list, tracks, true),
     });
   }
   const server = !!getServerBase();
   const home: AutoNode[] = [
-    ...recentAlbums(recents, JUMP_BACK_ALBUMS).map((a) => albumNode(a, 'Jump back in')),
+    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS).map((a) => albumNode(a, 'Jump back in')),
     ...trackNodes(LISTS.recent, recents.slice(0, RECENT_SHOWN), false, 'Recently played'),
   ];
   if (server) home.push({ id: LISTS.newest, title: 'New on server', sub: 'Recently added songs', lazy: true, group: 'More' });
@@ -177,7 +183,7 @@ async function buildTree(): Promise<AutoNode[]> {
       title: 'Library',
       style: 'list',
       kids: [
-        { id: LISTS.liked, title: 'Liked songs', sub: likes.length === 1 ? '1 song' : `${likes.length} songs`, art: art(likes.find((t) => t.artworkUri)?.artworkUri), kids: trackNodes(LISTS.liked, likes, true) },
+        { id: LISTS.liked, title: 'Liked songs', sub: likes.length === 1 ? '1 song' : `${likes.length} songs`, art: coverOf(likes), kids: trackNodes(LISTS.liked, likes, true) },
         { id: LISTS.playlists, title: 'Playlists', sub: playlistNodes.length === 1 ? '1 playlist' : `${playlistNodes.length} playlists`, style: 'grid', kids: playlistNodes },
         { id: LISTS.offline, title: 'Downloads', sub: offline.length === 1 ? '1 song' : `${offline.length} songs`, kids: trackNodes(LISTS.offline, offline, true) },
       ],
@@ -221,7 +227,7 @@ async function publish() {
     publishing = false;
     if (publishAgain) {
       publishAgain = false;
-      schedulePublish();
+      void publish();
     }
   }
 }
@@ -361,7 +367,8 @@ async function answerBrowse(parent: string) {
     items = await browse(parent);
   } catch (e) {
     console.warn('[auto] browse failed', parent, errorMessage(e));
-    items = [{ id: `${LISTS.liked}${SEP}${SHUFFLE}`, title: "Couldn't load this", sub: 'Play your liked songs instead', play: true }];
+    // Usually no signal in the car; downloads play without one.
+    items = [{ id: `${LISTS.offline}${SEP}${SHUFFLE}`, title: "Couldn't reach your server", sub: 'Shuffle your downloads instead', play: true }];
   }
   native?.setAutoChildren(JSON.stringify({ parent, items }));
 }
@@ -401,6 +408,8 @@ async function handle(r: AutoRequest) {
   if (r.type === 'browse') return answerBrowse(r.value);
   try {
     await startCore();
+    // A car connected. Publish right away: without an activity (the car woke the app) JS timers don't run.
+    if (r.type === 'refresh') return await publish();
     if (r.type === 'resume') return await resume();
     if (r.type === 'search') return await playSearch(r.value);
     const id = splitPlayId(r.value);
