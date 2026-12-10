@@ -60,7 +60,7 @@ function Banner({ year }: { year: number }) {
 }
 
 const useStyles = makeStyles(() => ({
-  wrap: { borderRadius: radius.lg, overflow: 'hidden', marginTop: space.lg },
+  wrap: { borderRadius: radius.lg, overflow: 'hidden', marginTop: space.lg, marginBottom: space.xl },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   flex: { flex: 1 },
 }));

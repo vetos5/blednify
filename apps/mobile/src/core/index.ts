@@ -93,6 +93,9 @@ export {
   type TopTrack,
 } from './stats';
 
+// "Made for you" mixes
+export { MIX_IDS, MIX_INFO, useMix, useMixes, type Mix, type MixId } from './mixes';
+
 // Player
 export { player } from './player/engine';
 export { onProgress, progressStore, usePlayButton, usePlayer, useProgress, useProgressSeconds } from './player/store';

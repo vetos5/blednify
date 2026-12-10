@@ -34,6 +34,7 @@ import {
   fetchRecents,
   searchLocal,
 } from './library';
+import { loadMixes } from './mixes';
 import { player } from './player/engine';
 import { playerStore } from './player/store';
 import { libKeys, onInvalidate } from './query-client';
@@ -103,6 +104,7 @@ export const LISTS = {
 } as const;
 const TABS = { home: 'tab:home', library: 'tab:library', albums: 'tab:albums', artists: 'tab:artists' } as const;
 const playlistList = (id: string) => `pl:${id}`;
+const mixList = (id: string) => `mix:${id}`;
 const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
 const artistList = (origin: Origin, id: string) => `artist:${origin}:${id}`;
 
@@ -155,7 +157,13 @@ export function recentAlbums(recents: readonly AppTrack[], limit: number): Album
 }
 
 async function buildTree(): Promise<AutoNode[]> {
-  const [recents, likes, offline, playlists] = await Promise.all([fetchRecents(RECENT_LIMIT), fetchLikes(), fetchLocalLibrary(), fetchPlaylists()]);
+  const [recents, likes, offline, playlists, mixes] = await Promise.all([
+    fetchRecents(RECENT_LIMIT),
+    fetchLikes(),
+    fetchLocalLibrary(),
+    fetchPlaylists(),
+    loadMixes().catch(() => []),
+  ]);
   const playlistNodes: AutoNode[] = [];
   for (const row of playlists.rows) {
     const { tracks } = await fetchPlaylist(row.id);
@@ -172,6 +180,15 @@ async function buildTree(): Promise<AutoNode[]> {
   const server = !!getServerBase();
   const home: AutoNode[] = [
     ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS).map((a) => albumNode(a, 'Jump back in')),
+    ...mixes.map((m) => ({
+      id: mixList(m.id),
+      title: m.title,
+      sub: m.description,
+      art: coverOf(m.tracks),
+      kind: 'playlist' as const,
+      group: 'Made for you',
+      kids: trackNodes(mixList(m.id), m.tracks, true),
+    })),
     ...trackNodes(LISTS.recent, recents.slice(0, RECENT_SHOWN), false, 'Recently played'),
   ];
   if (server) home.push({ id: LISTS.newest, title: 'New on server', sub: 'Recently added songs', lazy: true, group: 'More' });
@@ -271,6 +288,7 @@ async function loadTracks(list: string): Promise<AppTrack[]> {
   if (list === LISTS.liked) return fetchLikes();
   if (list === LISTS.offline) return fetchLocalLibrary();
   if (list.startsWith('pl:')) return (await fetchPlaylist(list.slice(3))).tracks;
+  if (list.startsWith('mix:')) return (await loadMixes()).find((m) => mixList(m.id) === list)?.tracks ?? [];
   if (list === LISTS.newest) {
     if (!base) return [];
     const page = await apiGet<ApiPage<ApiTrack>>(base, `/api/tracks${queryString({ sort: 'added', limit: NEW_LIMIT })}`);

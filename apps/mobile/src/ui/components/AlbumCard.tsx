@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { contextMenu } from '../desktop/web';
@@ -23,12 +23,14 @@ export type AlbumCardProps = {
    */
   song?: boolean;
   recyclingKey?: string;
+  /** Draws the cover instead of `artworkUri` (a mix's collage); gets the card width. */
+  renderArtwork?: (size: number | undefined) => ReactNode;
   onPress: () => void;
   /** Long-press, or right-click in the wide layout (with the cursor position). */
   onLongPress?: (anchor?: SheetAnchor) => void;
 };
 
-function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recyclingKey, onPress, onLongPress }: AlbumCardProps) {
+function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recyclingKey, renderArtwork, onPress, onLongPress }: AlbumCardProps) {
   const styles = useStyles();
   const colors = useColors();
   const label = subtitle ? `${title}, ${subtitle}` : title;
@@ -45,7 +47,11 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
       {...contextMenu(onLongPress)}
       style={[styles.card, width !== undefined ? { width } : styles.flex]}>
       <View style={[styles.art, round && styles.round, hovered && styles.artHover]}>
-        <Artwork uri={artworkUri} label={title} size={width} round={round} radius={radius.md} recyclingKey={recyclingKey} />
+        {renderArtwork ? (
+          renderArtwork(width)
+        ) : (
+          <Artwork uri={artworkUri} label={title} size={width} round={round} radius={radius.md} recyclingKey={recyclingKey} />
+        )}
         {song ? (
           <View style={styles.badge}>
             <Icon name="play" size={16} color={colors.onAccent} />

@@ -219,7 +219,8 @@ async function readOthers(): Promise<Record<string, Partition>> {
   return out;
 }
 
-async function allPartitions(): Promise<Partition[]> {
+/** Every device's stats: this one's and the ones the backup brought in. */
+export async function allPartitions(): Promise<Partition[]> {
   await flushStats();
   const [mine, others] = await Promise.all([readLocalPartition(), readOthers()]);
   return [mine, ...Object.values(others)];
@@ -238,7 +239,7 @@ export function useListeningSummary(range: DayRange): { summary: Summary | null;
 }
 
 /** A playable track for a stats entry: server songs from the stored info, on-device songs from this device's library. */
-function statToTrack(key: string, i: StatTrack): AppTrack {
+export function statToTrack(key: string, i: StatTrack): AppTrack {
   const origin = key.startsWith('l:') ? 'local' : 'remote';
   return {
     key,

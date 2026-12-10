@@ -9,6 +9,7 @@ import {
   useLikedTracks,
   useLocalAlbums,
   useLocalTracks,
+  useMixes,
   useRecentlyPlayed,
   useRemoteAlbums,
   useRemoteTracks,
@@ -26,6 +27,7 @@ import { Artwork } from '@/ui/components/Artwork';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { Icon } from '@/ui/components/Icon';
 import { IconButton } from '@/ui/components/IconButton';
+import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Rail, useRailCardWidth } from '@/ui/components/Rail';
@@ -88,6 +90,7 @@ export default function HomeScreen() {
   // The grid already lists recent tracks; the rail shows the albums they came from.
   const recentAlbums = useMemo(() => recentAlbumsOf(recent), [recent]);
   const liked = useLikedTracks();
+  const mixes = useMixes();
   const localTracks = useLocalTracks();
   const localAlbums = useLocalAlbums();
   const newOnServer = useRemoteTracks({ sort: 'added' });
@@ -172,6 +175,31 @@ export default function HomeScreen() {
                 {/* Settings can't bring the phone's network back. */}
                 {notice === 'phone-offline' ? null : <IconButton icon="chevron-forward" label="Open settings" onPress={nav.settings} />}
               </View>
+            ) : null}
+
+            {mixes.length > 0 ? (
+              <Rail
+                title="Made for you"
+                data={mixes}
+                keyExtractor={(m) => m.id}
+                renderItem={({ item }) => (
+                  <AlbumCard
+                    width={cardW}
+                    title={item.title}
+                    subtitle={plural(item.tracks.length, 'song')}
+                    artworkUri={null}
+                    renderArtwork={(size) => (
+                      <PlaylistArtwork
+                        uris={item.tracks.map((t) => t.artworkUri).filter((u): u is string => !!u)}
+                        name={item.title}
+                        size={size}
+                        radius={radius.md}
+                      />
+                    )}
+                    onPress={() => nav.mix(item.id)}
+                  />
+                )}
+              />
             ) : null}
 
             {recentAlbums.length > 0 ? (
