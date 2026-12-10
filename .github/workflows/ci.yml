@@ -85,7 +85,9 @@ jobs:
             const j = JSON.parse(fs.readFileSync("app.json"));
             const n = Number(process.env.GITHUB_RUN_NUMBER);
             j.expo.android.versionCode = n;
-            j.expo.version = j.expo.version.split(".").slice(0, 2).join(".") + "." + n;
+            // A v* tag names the version (Obtainium matches it against the release tag); other builds are x.y.<run>.
+            const tag = /^refs\/tags\/v(\d+\.\d+\.\d+)$/.exec(process.env.GITHUB_REF || "");
+            j.expo.version = tag ? tag[1] : j.expo.version.split(".").slice(0, 2).join(".") + "." + n;
             fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
             console.log("version", j.expo.version, "code", n);
           '
