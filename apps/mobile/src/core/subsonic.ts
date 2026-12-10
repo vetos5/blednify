@@ -6,10 +6,13 @@
  * same JSON shapes, so every screen, the player, downloads and Android Auto work unchanged. Stream and cover
  * URLs carry the token auth in the query, which the Subsonic API defines, so media elements need no headers.
  *
+ * One path exists only here: /api/server-playlists (and /:id) lists the server's own playlists, which the app shows
+ * read-only next to the phone's (core/server-playlists.ts). A Blednify server has none, so the app never asks it.
+ *
  * Not available on a Subsonic server: Admin mode (uploads, deletes, rescans, artist merges), playlist imports and
  * the encrypted library backup, which are Blednify-server features.
  */
-import type { ApiAlbum, ApiArtist, ApiHealth, ApiPage, ApiSearch, ApiTrack } from './api';
+import type { ApiAlbum, ApiArtist, ApiHealth, ApiPage, ApiSearch, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
 import type { Lyrics } from './lyrics';
 import { md5 } from './md5';
 import type { SubsonicAuth } from './settings';
@@ -87,6 +90,19 @@ type SubAlbum = {
   song?: SubSong[];
 };
 type SubArtist = { id: string; name: string; coverArt?: string; albumCount?: number; album?: SubAlbum[] };
+export type SubPlaylist = {
+  id: string;
+  name?: string;
+  comment?: string;
+  owner?: string;
+  public?: boolean;
+  songCount?: number;
+  duration?: number;
+  created?: string;
+  changed?: string;
+  coverArt?: string;
+  entry?: SubSong[];
+};
 type StructuredLyrics = { synced?: boolean; offset?: number; line?: { start?: number; value?: string }[] };
 type SubResponse = {
   status: 'ok' | 'failed';
@@ -105,6 +121,8 @@ type SubResponse = {
   lyricsList?: { structuredLyrics?: StructuredLyrics[] };
   lyrics?: { value?: string };
   starred2?: { song?: SubSong[] };
+  playlists?: { playlist?: SubPlaylist[] };
+  playlist?: SubPlaylist;
 };
 
 // --- Mapping to Blednify's shapes --------------------------------------------------------------
@@ -161,6 +179,29 @@ export function mapArtist(a: SubArtist, trackCount = 0): ApiArtist {
     trackCount,
     artworkTrackId: a.coverArt ?? null,
   };
+}
+
+/** A server playlist (getPlaylists / getPlaylist), without its songs. */
+export function mapPlaylist(p: SubPlaylist): ApiServerPlaylist {
+  return {
+    id: p.id,
+    name: p.name?.trim() || 'Untitled playlist',
+    owner: p.owner || null,
+    comment: p.comment?.trim() || null,
+    public: !!p.public,
+    trackCount: p.songCount ?? p.entry?.length ?? 0,
+    durationMs: Math.round((p.duration ?? 0) * 1000),
+    artworkTrackId: p.coverArt ?? null,
+    updatedAt: p.changed ?? p.created ?? '',
+  };
+}
+
+/** A server playlist with its songs, in the server's order (a song may appear more than once). */
+export function mapPlaylistDetail(p: SubPlaylist): ApiServerPlaylistDetail {
+  const tracks = list(p.entry)
+    .filter((s) => !s.isDir)
+    .map(mapSong);
+  return { ...mapPlaylist(p), trackCount: p.songCount ?? tracks.length, tracks };
 }
 
 export function mapLyrics(r: SubResponse): Lyrics | null {
@@ -414,6 +455,18 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
     const perAlbum = await mapLimit(albums, ALBUM_FANOUT, (a) => albumSongs(call, a.id).then((x) => x.songs).catch(() => []));
     const tracks = perAlbum.flat().map(mapSong);
     return { ...mapArtist(r.artist, tracks.length), albums: albums.map(mapAlbum), tracks } as T;
+  }
+
+  // The server's own playlists (Blednify's playlists live on the phone; these are read-only here).
+  if (p === '/api/server-playlists') {
+    const r = await call('getPlaylists');
+    return { items: list(r.playlists?.playlist).map(mapPlaylist) } as T;
+  }
+
+  if ((m = /^\/api\/server-playlists\/([^/]+)$/.exec(p))) {
+    const r = await call('getPlaylist', { id: decodeURIComponent(m[1]!) });
+    if (!r.playlist) throw new SubsonicError('Not found', 404);
+    return mapPlaylistDetail(r.playlist) as T;
   }
 
   throw new SubsonicError('This server is a Subsonic server and has no such feature', 404);

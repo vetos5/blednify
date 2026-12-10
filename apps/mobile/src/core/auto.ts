@@ -5,7 +5,7 @@
  * service/AutoLibrary.kt). The car shows up to four tabs, which we publish here as the top of the tree:
  *
  *   Home      Jump back in (recent albums, as tiles) · Recently played · New on server
- *   Library   Liked songs · Playlists · Downloads
+ *   Library   Liked songs · Playlists (the phone's, then a Subsonic server's own) · Downloads
  *   Albums    every album, as tiles (listed when opened)
  *   Artists   every artist (listed when opened)
  *
@@ -23,7 +23,18 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
-import { apiGet, queryString, sizedArtworkUrl, type ApiAlbum, type ApiArtist, type ApiPage, type ApiSearch, type ApiTrack } from './api';
+import {
+  apiGet,
+  queryString,
+  sizedArtworkUrl,
+  trackArtworkUrl,
+  type ApiAlbum,
+  type ApiArtist,
+  type ApiPage,
+  type ApiSearch,
+  type ApiServerPlaylist,
+  type ApiTrack,
+} from './api';
 import {
   fetchLikes,
   fetchLocalAlbumTracks,
@@ -37,6 +48,7 @@ import {
 import { player } from './player/engine';
 import { playerStore } from './player/store';
 import { libKeys, onInvalidate } from './query-client';
+import { fetchServerPlaylist, fetchServerPlaylists } from './server-playlists';
 import { getServerBase, getSubsonic, settingsStore } from './settings';
 import { startCore, whenCoreReady } from './startup';
 import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApiArtist, fromApiTrack, resolveTrack } from './tracks';
@@ -89,6 +101,11 @@ const RECENTS_DEBOUNCE_MS = 60_000;
 const FIRST_PUBLISH_DELAY_MS = 5_000;
 /** A list the car showed is played from the same copy for this long, so the order matches what was shown. */
 const LIST_CACHE_MS = 10 * 60_000;
+/** The server's playlist list is asked for at most this often while publishing (every library change publishes). */
+const SERVER_PLAYLISTS_MS = 5 * 60_000;
+/** After the server didn't answer, publish without its playlists for this long instead of waiting on it each time. */
+const SERVER_PLAYLISTS_FAIL_MS = 60_000;
+const SERVER_PLAYLISTS_TIMEOUT_MS = 6_000;
 const SHUFFLE = '*shuffle';
 const SEP = '|';
 
@@ -103,6 +120,9 @@ export const LISTS = {
 } as const;
 const TABS = { home: 'tab:home', library: 'tab:library', albums: 'tab:albums', artists: 'tab:artists' } as const;
 const playlistList = (id: string) => `pl:${id}`;
+/** A playlist kept on a Subsonic server; listed when opened (lazy). */
+const serverPlaylistList = (id: string) => `spl:${id}`;
+const SERVER_PLAYLIST_GROUP = 'On your server';
 const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
 const artistList = (origin: Origin, id: string) => `artist:${origin}:${id}`;
 
@@ -154,8 +174,70 @@ export function recentAlbums(recents: readonly AppTrack[], limit: number): Album
   return out;
 }
 
+/** A server playlist as a lazy folder: its songs are only asked for when the car opens it. */
+export function serverPlaylistNode(p: ApiServerPlaylist, base: string): AutoNode {
+  return {
+    id: serverPlaylistList(p.id),
+    title: p.name,
+    sub: p.trackCount === 1 ? '1 song' : `${p.trackCount} songs`,
+    art: p.artworkTrackId ? art(trackArtworkUrl(base, p.artworkTrackId)) : undefined,
+    lazy: true,
+    kind: 'playlist',
+    group: SERVER_PLAYLIST_GROUP,
+  };
+}
+
+let serverPlaylistsCache: { key: string; at: number; ok: boolean; items: ApiServerPlaylist[] } | null = null;
+let serverPlaylistsLoading: string | null = null;
+
+const serverPlaylistsKey = (): { key: string; base: string } | null => {
+  const base = getServerBase();
+  const user = getSubsonic()?.user;
+  return base && user ? { key: `${base}|${user}`, base } : null;
+};
+
+/**
+ * The Subsonic server's playlists for the tree, as last fetched; none on a Blednify server or while the server
+ * doesn't answer. Never waits on the network: a car often has no signal, and JS timers (so apiGet's timeout) don't
+ * run while the car woke the app, so a hanging request would hold the whole tree back. A stale list is refreshed in
+ * the background and the tree published again when it changed.
+ */
+function serverPlaylists(): { base: string; items: ApiServerPlaylist[] } {
+  const k = serverPlaylistsKey();
+  if (!k) return { base: '', items: [] };
+  const hit = serverPlaylistsCache?.key === k.key ? serverPlaylistsCache : null;
+  if (!hit || Date.now() - hit.at >= (hit.ok ? SERVER_PLAYLISTS_MS : SERVER_PLAYLISTS_FAIL_MS)) void refreshServerPlaylists(k.key, k.base);
+  return { base: k.base, items: hit?.items ?? [] };
+}
+
+async function refreshServerPlaylists(key: string, base: string) {
+  if (serverPlaylistsLoading === key) return;
+  serverPlaylistsLoading = key;
+  let items: ApiServerPlaylist[] = [];
+  let ok = false;
+  try {
+    items = await fetchServerPlaylists(base, undefined, SERVER_PLAYLISTS_TIMEOUT_MS);
+    ok = true;
+  } catch {
+    // Offline (usual in a car): no server group; the phone's playlists and downloads still play.
+  } finally {
+    serverPlaylistsLoading = null;
+  }
+  if (serverPlaylistsKey()?.key !== key) return;
+  const before = serverPlaylistsCache?.key === key ? serverPlaylistsCache.items : [];
+  serverPlaylistsCache = { key, at: Date.now(), ok, items };
+  // Straight to publish, not through a timer (see above).
+  if (JSON.stringify(items) !== JSON.stringify(before)) void publish();
+}
+
 async function buildTree(): Promise<AutoNode[]> {
-  const [recents, likes, offline, playlists] = await Promise.all([fetchRecents(RECENT_LIMIT), fetchLikes(), fetchLocalLibrary(), fetchPlaylists()]);
+  const [recents, likes, offline, playlists] = await Promise.all([
+    fetchRecents(RECENT_LIMIT),
+    fetchLikes(),
+    fetchLocalLibrary(),
+    fetchPlaylists(),
+  ]);
+  const onServer = serverPlaylists();
   const playlistNodes: AutoNode[] = [];
   for (const row of playlists.rows) {
     const { tracks } = await fetchPlaylist(row.id);
@@ -168,6 +250,11 @@ async function buildTree(): Promise<AutoNode[]> {
       kind: 'playlist',
       kids: trackNodes(list, tracks, true),
     });
+  }
+  if (onServer.items.length) {
+    // Two groups in the folder: the phone's playlists, then the server's.
+    for (const n of playlistNodes) n.group = 'Your playlists';
+    playlistNodes.push(...onServer.items.map((p) => serverPlaylistNode(p, onServer.base)));
   }
   const server = !!getServerBase();
   const home: AutoNode[] = [
@@ -271,6 +358,10 @@ async function loadTracks(list: string): Promise<AppTrack[]> {
   if (list === LISTS.liked) return fetchLikes();
   if (list === LISTS.offline) return fetchLocalLibrary();
   if (list.startsWith('pl:')) return (await fetchPlaylist(list.slice(3))).tracks;
+  if (list.startsWith('spl:')) {
+    if (!base) return [];
+    return remoteTracks((await fetchServerPlaylist(base, list.slice(4))).tracks, base);
+  }
   if (list === LISTS.newest) {
     if (!base) return [];
     const page = await apiGet<ApiPage<ApiTrack>>(base, `/api/tracks${queryString({ sort: 'added', limit: NEW_LIMIT })}`);
@@ -331,11 +422,11 @@ async function allArtists(): Promise<ArtistView[]> {
 
 const byName = <T>(items: T[], name: (t: T) => string) => [...items].sort((a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: 'base' }));
 
-/** Children of a lazy folder (a tab, an album, an artist, "New on server" or a search). */
+/** Children of a lazy folder (a tab, an album, an artist, a server playlist, "New on server" or a search). */
 export async function browse(parent: string): Promise<AutoNode[]> {
   if (parent === TABS.albums) return byName(await allAlbums(), (a) => a.title).map((a) => albumNode(a));
   if (parent === TABS.artists) return byName(await allArtists(), (a) => a.name).map(artistNode);
-  if (parent === LISTS.newest) return trackNodes(parent, await listTracks(parent, true), true);
+  if (parent === LISTS.newest || parent.startsWith('spl:')) return trackNodes(parent, await listTracks(parent, true), true);
   if (parent.startsWith('?')) {
     const q = parent.slice(1).trim();
     const found = await serverSearch(q, SEARCH_LIMIT);
@@ -437,6 +528,7 @@ if (native) {
   settingsStore.subscribe((s, prev) => {
     if (s.serverUrl === prev.serverUrl && s.accessToken === prev.accessToken && s.subsonic === prev.subsonic) return;
     listCache.clear();
+    serverPlaylistsCache = null;
     schedulePublish();
   });
 }

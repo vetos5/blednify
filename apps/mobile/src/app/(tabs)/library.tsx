@@ -13,6 +13,7 @@ import {
   useLocalTracks,
   usePlaylists,
   useRecentlyPlayed,
+  useServerPlaylists,
   useRemoteAlbums,
   useRemoteArtists,
   useServerBase,
@@ -20,6 +21,8 @@ import {
   type AlbumView,
   type AppTrack,
   type ArtistView,
+  type Playlist,
+  type ServerPlaylist,
   type Unreachable,
   fileStorageSupported,
   unreachablePrefix,
@@ -35,8 +38,9 @@ import { IconButton } from '@/ui/components/IconButton';
 import { ListRow } from '@/ui/components/ListRow';
 import { Loading } from '@/ui/components/Loading';
 import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
-import { openPlaylistActions, promptNewPlaylist } from '@/ui/components/PlaylistActions';
+import { openPlaylistActions, openServerPlaylistActions, promptNewPlaylist, serverPlaylistSubtitle } from '@/ui/components/PlaylistActions';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
+import { SectionHeader } from '@/ui/components/SectionHeader';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
 import { onTrackMore } from '@/ui/components/TrackActions';
@@ -107,17 +111,33 @@ export default function LibraryScreen() {
   );
 }
 
+/** Rows of the Playlists list: the phone's playlists, then (on a Subsonic server) the server's own under a heading. */
+type PlaylistItem =
+  | { type: 'local'; playlist: Playlist }
+  | { type: 'heading'; title: string }
+  | { type: 'server'; playlist: ServerPlaylist };
+
 function PlaylistsList() {
   const styles = useStyles();
   const chromeInset = useChromeInset('tabs');
   const colors = useColors();
   const playlists = usePlaylists();
-  const { adminMode, adminToken } = useSettings();
+  const server = useServerPlaylists();
+  const { adminMode, adminToken, subsonic } = useSettings();
   const admin = adminMode && !!adminToken;
+  const items = useMemo(() => {
+    const out: PlaylistItem[] = playlists.map((p) => ({ type: 'local', playlist: p }));
+    if (server.length) {
+      out.push({ type: 'heading', title: 'On your server' });
+      for (const p of server) out.push({ type: 'server', playlist: p });
+    }
+    return out;
+  }, [playlists, server]);
   return (
     <FlashList
-      data={playlists}
-      keyExtractor={(p) => p.id}
+      data={items}
+      keyExtractor={(item) => (item.type === 'heading' ? `h:${item.title}` : `${item.type}:${item.playlist.id}`)}
+      getItemType={(item) => item.type}
       contentContainerStyle={{ paddingBottom: space.xl + chromeInset }}
       ListHeaderComponent={
         <>
@@ -145,19 +165,44 @@ function PlaylistsList() {
         </>
       }
       ListEmptyComponent={<EmptyState icon="list" title="No playlists yet" message="Create one, then long-press any song to add it." />}
-      renderItem={({ item }) => (
-        <ListRow
-          leading={<PlaylistArtwork uris={item.artworkUris} name={item.name} size={56} />}
-          title={item.name}
-          subtitle={`Playlist · ${item.trackCount} ${item.trackCount === 1 ? 'song' : 'songs'}`}
-          onPress={() => nav.playlist(item.id)}
-          onLongPress={() => {
-            haptics.press();
-            openPlaylistActions(item);
-          }}
-          onContextMenu={(anchor) => openPlaylistActions(item, { anchor })}
-        />
-      )}
+      renderItem={({ item }) => {
+        if (item.type === 'heading')
+          return (
+            <View style={styles.groupHeading}>
+              <SectionHeader title={item.title} />
+            </View>
+          );
+        if (item.type === 'server') {
+          const p = item.playlist;
+          return (
+            <ListRow
+              leading={<PlaylistArtwork uris={p.artworkUris} name={p.name} size={56} />}
+              title={p.name}
+              subtitle={serverPlaylistSubtitle(p, subsonic?.user)}
+              onPress={() => nav.serverPlaylist(p.id)}
+              onLongPress={() => {
+                haptics.press();
+                openServerPlaylistActions(p, { user: subsonic?.user });
+              }}
+              onContextMenu={(anchor) => openServerPlaylistActions(p, { anchor, user: subsonic?.user })}
+            />
+          );
+        }
+        const p = item.playlist;
+        return (
+          <ListRow
+            leading={<PlaylistArtwork uris={p.artworkUris} name={p.name} size={56} />}
+            title={p.name}
+            subtitle={`Playlist · ${p.trackCount} ${p.trackCount === 1 ? 'song' : 'songs'}`}
+            onPress={() => nav.playlist(p.id)}
+            onLongPress={() => {
+              haptics.press();
+              openPlaylistActions(p);
+            }}
+            onContextMenu={(anchor) => openPlaylistActions(p, { anchor })}
+          />
+        );
+      }}
     />
   );
 }
@@ -460,6 +505,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.xs + 2,
     marginBottom: space.xs,
   },
+  groupHeading: { paddingTop: space.lg },
   playRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.md, paddingVertical: space.sm },
   newTile: {
     width: 56,

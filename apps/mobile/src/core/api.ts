@@ -48,6 +48,21 @@ export type ApiArtist = {
   trackCount: number;
   artworkTrackId: string | null;
 };
+/** A playlist kept on a Subsonic server (Navidrome…); Blednify servers have none. */
+export type ApiServerPlaylist = {
+  id: string;
+  name: string;
+  /** Username of whoever made it (playlists shared by other users show up too). */
+  owner: string | null;
+  comment: string | null;
+  public: boolean;
+  trackCount: number;
+  durationMs: number;
+  /** Cover id, used like a track id for artwork URLs. */
+  artworkTrackId: string | null;
+  updatedAt: string;
+};
+export type ApiServerPlaylistDetail = ApiServerPlaylist & { tracks: ApiTrack[] };
 export type ApiPage<T> = { items: T[]; total: number; limit: number; offset: number };
 export type ApiHealth = { ok: boolean; name: string; version: string; trackCount?: number; authRequired?: boolean };
 export type ApiSearch = { tracks: ApiTrack[]; albums: ApiAlbum[]; artists: ApiArtist[] };

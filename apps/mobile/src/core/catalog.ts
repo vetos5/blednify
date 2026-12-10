@@ -77,7 +77,7 @@ export function useServerStatus(): {
     refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : 60_000),
     retry: 0,
   });
-  // Back after failing: the lists that failed with it (Home's "New on server", albums) load again on their own.
+  // Back after failing: the lists that failed with it (Home's "New on server", albums, server playlists) load again on their own.
   const failed = useRef(false);
   useEffect(() => {
     if (q.status === 'error') failed.current = true;
@@ -85,6 +85,7 @@ export function useServerStatus(): {
       failed.current = false;
       void queryClient.invalidateQueries({ queryKey: ['tracks', base] });
       void queryClient.invalidateQueries({ queryKey: ['albums', base] });
+      void queryClient.invalidateQueries({ queryKey: ['server-playlists', base] });
     }
   }, [q.status, base]);
   // A server that requires a token answers health without the track count until it is given one.

@@ -16,6 +16,8 @@ export const nav = {
   album: (id: string, origin: Origin) => router.push({ pathname: '/album/[id]', params: { id, origin } }),
   artist: (id: string, origin: Origin) => router.push({ pathname: '/artist/[id]', params: { id, origin } }),
   playlist: (id: string) => router.push({ pathname: '/playlist/[id]', params: { id } }),
+  /** A playlist kept on the Subsonic server (read-only). */
+  serverPlaylist: (id: string) => router.push({ pathname: '/server-playlist/[id]', params: { id } }),
   player: () => router.push('/player'),
   /** Wide layout: opens the side panel next to the page instead of a full-screen route. */
   queue: () => (isWideNow() ? setPanel('queue') : router.push('/queue')),

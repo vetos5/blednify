@@ -9,6 +9,7 @@ export type {
   PlayerState,
   Playlist,
   RepeatMode,
+  ServerPlaylist,
 } from './types';
 
 // Provider
@@ -69,6 +70,9 @@ export {
   usePlaylists,
   useRecentlyPlayed,
 } from './library';
+
+// Playlists kept on a Subsonic server (read-only; "Save a copy" makes a phone playlist)
+export { refreshServerPlaylists, saveServerPlaylistCopy, useServerPlaylist, useServerPlaylists } from './server-playlists';
 
 // Listening stats ("Wrapped")
 export {
