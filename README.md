@@ -41,9 +41,13 @@
 
 ## Is it for you?
 
-Blednify is one server and one app, designed together. If you already run Navidrome or Jellyfin and are happy
-with your client, keep it: Blednify doesn't speak the Subsonic API yet. It's for you if you have a folder of
-music and want the shortest path from that folder to a phone app that feels like the big streaming apps.
+Blednify is one server and one app, designed together. It's for you if you have a folder of music and want the
+shortest path from that folder to a phone app that feels like the big streaming apps.
+
+**Already on Navidrome?** Keep your server. The app also connects to Navidrome and other Subsonic servers: in
+Settings, tap "Using Navidrome or another Subsonic server?" and sign in with your username and password. You get
+the player, lyrics, offline downloads, Android Auto and Encore. Library backups, sharing links and Admin mode need
+a Blednify server. Jellyfin has its own API and isn't supported.
 
 Privacy is the default, not a setting: the app has no analytics, the server keeps no play history, and the
 only things that leave your server are optional lyrics lookups (artist, title, album, duration) to LRCLIB.
