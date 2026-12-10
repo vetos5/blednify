@@ -95,6 +95,8 @@ type Lyrics = {
 | PUT | `/api/library` | JSON `{ baseVersion: integer >= 0, data: object }` → `{ version, updatedAt }`; `409 { version, updatedAt, data }` (the stored copy) when `baseVersion` is not the stored version; `413` above 8 MiB; `507` when a new key would exceed 500 backups, or a new or growing backup 256 MiB (UTF-8 bytes) in total |
 | DELETE | `/api/library` | `204`: forgets the backup for `X-Library-Key` |
 
+A server started with `LIBRARY_BACKUPS=0` (a public demo) answers every `/api/library` call with `403`.
+
 `/api/admin/check` also returns `imports: boolean` (yt-dlp + ffmpeg found).
 
 ### Playlist imports

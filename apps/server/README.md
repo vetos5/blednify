@@ -44,6 +44,7 @@ symlinks are followed. A file that fails to parse is logged and skipped until it
 | `IMPORT_CONCURRENCY` | `2` | Songs downloaded in parallel per import (max 6). |
 | `YTDLP_PATH` / `FFMPEG_PATH` / `FFPROBE_PATH` | on `PATH` | Tool locations. |
 | `YTDLP_PIP` | unset (image: `/opt/ytdlp/bin/pip`) | When set, yt-dlp is upgraded at start and daily, since YouTube breaks old releases. |
+| `LIBRARY_BACKUPS` | `1` | `0` refuses every `/api/library` call (`403`): no backups of playlists, likes or stats are stored. For a public demo. |
 | `LRCLIB_URL` | `https://lrclib.net` | Base URL of an LRCLIB-compatible API (for a self-hosted mirror). |
 | `WEB_DIR` | unset | Folder with the built web app (`tools/web/deploy.sh <dir>`), served at `/` with cross-origin isolation headers. Unset: nothing is served outside `/api`. |
 | `TRUSTED_PROXIES` | `private` | Peers whose `CF-Connecting-IP` / `X-Forwarded-For` headers name the client for the token-guess limit; every other peer is counted by its own address, whatever its headers say. Comma-separated CIDRs or addresses, `dns:NAME` (whatever NAME resolves to, re-resolved every 30 s; `docker-compose.yml` sets `dns:tunnel`, the cloudflared container only), or `loopback`, `private` (loopback + 10/8, 172.16/12, 192.168/16, fc00::/7, where a tunnel container connects from) or `none`. The `private` default is for a bare `docker run`; if the server's port is reachable from a LAN you don't control, use `dns:` or the proxy's exact address. |

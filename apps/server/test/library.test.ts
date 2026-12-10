@@ -214,3 +214,18 @@ describe("library backup concurrency", () => {
     expect(body.data).toEqual(stored.data);
   });
 });
+
+describe("LIBRARY_BACKUPS=0", () => {
+  test("every method is refused with 403", async () => {
+    const off = testServer({}, { LIBRARY_BACKUPS: "0" });
+    try {
+      for (const method of ["GET", "PUT", "DELETE"]) {
+        const res = await call(off, method, withKey(), method === "PUT" ? { baseVersion: 0, data: {} } : undefined);
+        expect(res.status).toBe(403);
+        expect(((await res.json()) as { error: string }).error).toContain("turned off");
+      }
+    } finally {
+      off.close();
+    }
+  });
+});

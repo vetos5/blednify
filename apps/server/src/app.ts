@@ -244,7 +244,8 @@ export function createApp(ctx: AppContext): Hono {
 
   // ---------- user library backup ----------
   // User data, not catalog writes: ADMIN_TOKEN / ALLOW_OPEN_WRITES do not apply; the listen token does.
-  app.route("/api/library", userLibraryRoutes(ctx.db, listenDigest ? (c) => listenMatches(c, listenDigest) : null, fail));
+  if (!config.libraryBackups) app.all("/api/library", () => fail(403, "library backups are turned off on this server"));
+  else app.route("/api/library", userLibraryRoutes(ctx.db, listenDigest ? (c) => listenMatches(c, listenDigest) : null, fail));
 
   // ---------- web session ----------
 

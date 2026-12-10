@@ -20,6 +20,8 @@ export type Config = {
   allowOpenReads: boolean;
   /** Look up missing lyrics on lrclib.net (`LYRICS_ONLINE=0` turns it off). */
   lyricsOnline: boolean;
+  /** Per-install playlist/likes/stats backups under /api/library (`LIBRARY_BACKUPS=0` turns them off, e.g. a public demo). */
+  libraryBackups: boolean;
   lrclibUrl: string;
   /** Playlist imports (Spotify / SoundCloud / YouTube links) via yt-dlp + ffmpeg. */
   imports: {
@@ -60,6 +62,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     allowOpenReads: /^(1|true|yes)$/i.test(env.ALLOW_OPEN_READS ?? ""),
     maxUploadBytes: int("MAX_UPLOAD_MB", env.MAX_UPLOAD_MB, 95) * 1024 * 1024,
     lyricsOnline: !/^(0|false|no|off)$/i.test(env.LYRICS_ONLINE ?? ""),
+    libraryBackups: !/^(0|false|no|off)$/i.test(env.LIBRARY_BACKUPS ?? ""),
     lrclibUrl: (env.LRCLIB_URL || "https://lrclib.net").replace(/\/+$/, ""),
     imports: {
       enabled: !/^(0|false|no|off)$/i.test(env.IMPORTS ?? ""),
