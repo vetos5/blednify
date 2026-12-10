@@ -1,0 +1,18 @@
+<p>Blednify is a music player for the music you actually own. Point the small Blednify server at your music folder, or connect to a Navidrome or other Subsonic server you already run, and get a fast, polished app on your phone.</p>
+
+<p><b>Features</b></p>
+<ul>
+<li>Home with recently played, albums to jump back into and new additions</li>
+<li>Synced, scrolling lyrics (from your files, your server or LRCLIB)</li>
+<li>Offline downloads that keep playing through outages and dead zones</li>
+<li>Android Auto: albums, artists, playlists and search on the car screen, with covers</li>
+<li>Playlists, likes, queue, shuffle, repeat and autoplay of similar songs</li>
+<li>Encore: your listening year in review, kept on your own devices</li>
+<li>Navidrome and other Subsonic servers: plays are scrobbled and likes sync with stars</li>
+<li>Dark themes, accent colours and alternative app icons</li>
+</ul>
+
+<p><b>Privacy</b></p>
+<p>No ads, no accounts, no analytics. The app talks only to the server you choose. Optional lyric lookups send the song's artist, title, album and duration to LRCLIB and can be turned off.</p>
+
+<p>Blednify is free software under the AGPL-3.0. The server runs with one docker compose: see the project page for setup.</p>

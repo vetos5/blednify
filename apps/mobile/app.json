@@ -70,6 +70,7 @@
       ],
       "./plugins/with-android-auto",
       "./plugins/with-app-icons",
+      "./plugins/with-no-dependency-blob",
       [
         "expo-build-properties",
         {
