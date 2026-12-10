@@ -291,11 +291,11 @@ function StatsSection() {
     <Section title="Listening stats" icon="trending-up">
       <ToggleRow
         title="Keep listening stats"
-        caption="Counts what you play, per day, for your stats and Wrapped. Only daily totals are kept, never when each song played. The backup on your server is encrypted with your library key, so the server can’t read it."
+        caption="Counts what you play, per day, for your stats and Encore. Only daily totals are kept, never when each song played. The backup on your server is encrypted with your library key, so the server can’t read it."
         value={stats.enabled}
         onChange={setStatsEnabled}
       />
-      <ListRow leading={<RowIcon name="trending-up" />} title="Your stats" subtitle="Top songs, artists and your Wrapped" chevron onPress={nav.stats} />
+      <ListRow leading={<RowIcon name="trending-up" />} title="Your stats" subtitle="Top songs, artists and your Encore" chevron onPress={nav.stats} />
       <ListRow
         leading={<RowIcon name="trash-outline" />}
         title="Clear listening history"

@@ -38,7 +38,7 @@ function Banner({ year }: { year: number }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`Play your ${year} Wrapped`}
+      accessibilityLabel={`Play your ${year} Encore`}
       onPress={() => {
         haptics.press();
         nav.wrapped(range.from, range.to);
@@ -47,7 +47,7 @@ function Banner({ year }: { year: number }) {
       <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.flex}>
           <Text variant="heading" color={colors.onAccent}>
-            Your {year} Wrapped
+            Your {year} Encore
           </Text>
           <Text variant="caption" color={colors.onAccent}>
             {minutesOf(summary.ms).toLocaleString()} minutes, your top songs and more

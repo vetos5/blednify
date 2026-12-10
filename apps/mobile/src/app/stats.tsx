@@ -99,7 +99,7 @@ export default function StatsScreen() {
             title={enabled ? 'Nothing played yet' : 'Listening stats are off'}
             message={
               enabled
-                ? `No music in ${title === 'All time' ? 'your history' : title} yet. Play some songs and your top songs, artists and Wrapped show up here.`
+                ? `No music in ${title === 'All time' ? 'your history' : title} yet. Play some songs and your top songs, artists and Encore show up here.`
                 : 'Turn them on in Settings to count what you play from now on.'
             }>
             {!enabled ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} /> : null}
@@ -125,7 +125,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
     <>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`Play your ${title} Wrapped`}
+        accessibilityLabel={`Play your ${title} Encore`}
         onPress={() => {
           haptics.press();
           nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
@@ -134,7 +134,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
         <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.flex}>
             <Text variant="micro" color={colors.onAccent} style={styles.heroKicker}>
-              YOUR WRAPPED
+              YOUR ENCORE
             </Text>
             <Text variant="title" color={colors.onAccent} numberOfLines={1}>
               {title}

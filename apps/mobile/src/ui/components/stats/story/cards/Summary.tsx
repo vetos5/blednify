@@ -19,6 +19,8 @@ import { Body, fitFont, kit, type CardProps } from '../kit';
 
 const W = '#FFFFFF';
 const W2 = 'rgba(255,255,255,0.74)';
+/** Printed on the shared image so people who see it can find the app. */
+const SITE = 'vetos5.github.io/blednify';
 /** Shown until (or instead of, without Skia) the rendered texture. */
 const FALLBACK = ['#3B0B4F', '#120914', '#06303F'] as const;
 const SHADE = ['rgba(5,5,8,0.08)', 'rgba(5,5,8,0.38)', 'rgba(5,5,8,0.72)'] as const;
@@ -58,7 +60,7 @@ export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: C
   const share = async () => {
     setSharing(true);
     try {
-      await shareViewImage(shareRef, `blednify-wrapped-${title.replace(/\W+/g, '-').toLowerCase()}`, `My ${title} on Blednify`);
+      await shareViewImage(shareRef, `blednify-encore-${title.replace(/\W+/g, '-').toLowerCase()}`, `My ${title} on Blednify`);
     } catch (e) {
       showToast(errorMessage(e), 'error');
     } finally {
@@ -147,6 +149,9 @@ function ShareContent({
         <Text style={styles.brand} color={W}>
           Blednify
         </Text>
+        <Text style={styles.site} color={W2} numberOfLines={1}>
+          {SITE}
+        </Text>
       </View>
     </View>
   );
@@ -221,5 +226,6 @@ const styles = StyleSheet.create({
   big: { fontSize: 32, lineHeight: 36, fontWeight: '900', letterSpacing: -1.4 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brand: { fontSize: 15, lineHeight: 20, fontWeight: '900', letterSpacing: -0.2 },
+  site: { flex: 1, textAlign: 'right', fontSize: 12, lineHeight: 16, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 16, width: '100%', maxWidth: 440, alignSelf: 'center' },
 });
