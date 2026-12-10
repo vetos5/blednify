@@ -145,6 +145,19 @@ Optional repository settings:
   sign the release APK with your key. Without them the APK is signed with the template's public debug key, which
   is fine for sideloading but not for store distribution.
 
+## Support
+
+Blednify is free, with no paid tier. If it replaced a subscription for you, donations keep it going
+([QR codes on the site](https://vetos5.github.io/blednify/#support)). Send only on the network named:
+
+| Coin | Network | Address |
+| --- | --- | --- |
+| USDT | TRON (TRC-20) | `TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR` |
+| Bitcoin | BTC | `bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6` |
+| EVM | HyperEVM | `0x8675120Ac8344e320dA62f7AfF897897456D1131` |
+
+A star, a bug report or a post about Blednify helps just as much.
+
 ## License
 
 [AGPL-3.0](LICENSE). The demo server plays music under Creative Commons licenses, credited in

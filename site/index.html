@@ -52,16 +52,25 @@ pre{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding
 pre .c{color:#7d7d88}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
 .two .card p+p{margin-top:10px}
+.wallets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.wallet{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.wallet h3{font-size:17px}
+.wallet h3 small{color:var(--mute);font-weight:500;font-size:14px;margin-left:6px}
+.wallet img{width:148px;height:148px;border-radius:12px;background:#fff;align-self:center}
+.wallet code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:#e6e6ea;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.wallet button{font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer}
+.wallet button:hover{border-color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin-top:20px;max-width:46em}
 footer{border-top:1px solid var(--line);padding:36px 0 56px;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:var(--mute)}
-@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:24px}.grid,.two{grid-template-columns:1fr}nav a:not(.gh){display:none}}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:24px}.grid,.two,.wallets{grid-template-columns:1fr}nav a:not(.gh){display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <a class="logo" href="./"><img src="img/mark.svg" alt="">Blednify</a>
-    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#honest">FAQ</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a></nav>
+    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#honest">FAQ</a><a href="#support">Support</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a></nav>
   </header>
 
   <div class="hero">
@@ -124,10 +133,24 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel inc
     </div>
   </section>
 
+  <section id="support">
+    <h2>Support Blednify</h2>
+    <p class="sub">Blednify is free and stays free: no paid tier, no ads, no tracking. If it replaced a subscription for you, a donation keeps it going.</p>
+    <div class="wallets">
+      <div class="wallet"><h3>USDT<small>TRON (TRC-20)</small></h3><img src="img/qr-usdt.svg" alt="USDT address QR code"><code>TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR</code><button type="button" data-copy="TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR">Copy address</button></div>
+      <div class="wallet"><h3>Bitcoin<small>BTC</small></h3><img src="img/qr-btc.svg" alt="Bitcoin address QR code"><code>bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6</code><button type="button" data-copy="bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6">Copy address</button></div>
+      <div class="wallet"><h3>EVM<small>HyperEVM</small></h3><img src="img/qr-evm.svg" alt="EVM address QR code"><code>0x8675120Ac8344e320dA62f7AfF897897456D1131</code><button type="button" data-copy="0x8675120Ac8344e320dA62f7AfF897897456D1131">Copy address</button></div>
+    </div>
+    <p class="note">Send only on the network named on each card; coins sent on another network may be lost. Not into crypto? A star on GitHub, a bug report or a post about Blednify helps just as much.</p>
+  </section>
+
   <footer>
     <span>Blednify · AGPL-3.0 · made in Kyiv, between blackouts</span>
-    <span><a href="https://github.com/vetos5/blednify">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md">Demo music credits</a></span>
+    <span><a href="https://github.com/vetos5/blednify">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="#support">Donate</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md">Demo music credits</a></span>
   </footer>
 </div>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{b.textContent='Select and copy the address above'}setTimeout(()=>b.textContent='Copy address',2000)}))
+</script>
 </body>
 </html>

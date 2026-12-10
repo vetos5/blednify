@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -366,6 +366,13 @@ export default function SettingsScreen() {
               />
             </>
           ) : null}
+          <ListRow
+            leading={<RowIcon name="heart-outline" />}
+            title="Support Blednify"
+            subtitle="Free, no ads. Donations keep it going"
+            chevron
+            onPress={() => void Linking.openURL(SUPPORT_URL)}
+          />
         </View>
 
         <View style={styles.about}>
@@ -380,6 +387,8 @@ export default function SettingsScreen() {
     </View>
   );
 }
+
+const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 
 function StatsSection() {
   const stats = useStatsState();
