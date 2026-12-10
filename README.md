@@ -1,19 +1,69 @@
-<img src="apps/mobile/assets/brand/blednify-mark.svg" width="64" height="64" alt="">
+<p align="center">
+  <img src="apps/mobile/assets/brand/blednify-mark.svg" width="72" height="72" alt="">
+</p>
 
-# Blednify
+<h1 align="center">Blednify</h1>
 
-A fast, ad-free, Spotify-like music player for phones (Android 16 first, iOS too), backed by your own
-self-hosted music server. No ads, no tracking, no accounts.
+<p align="center">
+  <b>A Spotify-grade player for the music you actually own.</b><br>
+  Your files on your server, a fast app on your phone. No ads, no accounts, no tracking.
+</p>
 
-- **Stream or download** from a Blednify server that indexes a folder of your audio files
-  (mp3, flac, m4a, aac, ogg, opus, wav).
-- **Import your own files** from the phone. They stay on the device unless you upload them in Admin mode.
-- **Lyrics** like Spotify: synced lines that follow the song (tap a line to jump there), from `.lrc` files next
-  to your songs, embedded tags, or [LRCLIB](https://lrclib.net).
-- **Admin mode** (Settings): upload music from the phone to your server, delete server tracks, rescan.
-- Gapless playback, background audio with lock-screen and notification controls, queue with drag reorder,
-  likes, playlists, recently played, instant search over local and server music, offline downloads
-  (Wi-Fi only by default).
+<p align="center">
+  <a href="https://blednify-demo.vetos.site">Try the demo</a> ·
+  <a href="https://github.com/vetos5/blednify/releases/latest">Android APK</a> ·
+  <a href="#run-the-server">Run the server</a> ·
+  <a href="https://vetos5.github.io/blednify">Website</a>
+</p>
+
+<p align="center">
+  <img src="docs/press/home.png" width="200" alt="Home">
+  <img src="docs/press/player.png" width="200" alt="Now playing">
+  <img src="docs/press/lyrics.png" width="200" alt="Synced lyrics">
+  <img src="docs/press/album.png" width="200" alt="Album">
+</p>
+<p align="center"><img src="docs/press/desktop.png" width="820" alt="Desktop browser"></p>
+
+## What you get
+
+- **Stream or download** from a server that indexes a folder of your audio files (mp3, flac, m4a, aac, ogg,
+  opus, wav). One `docker compose up -d`, a SQLite index, nothing else to run.
+- **Synced lyrics** that follow the song (tap a line to jump there), from `.lrc` files next to your songs,
+  embedded tags, or [LRCLIB](https://lrclib.net).
+- **Android Auto**, gapless playback, background audio with lock-screen controls, a queue with drag reorder,
+  likes, playlists, instant search, offline downloads.
+- **iPhone without the App Store**: the server hosts the app as a web app. Open it in Safari, add it to the
+  home screen, and it plays with the screen locked.
+- **Encore**, your year in music: top songs, artists and listening habits as an animated story. Computed on
+  the phone; the backup on your server is encrypted with a key the server never sees.
+- **Your own import**: songs from the phone stay on the phone unless you upload them in Admin mode.
+- Themes, a custom accent color, three navigation styles and twelve launcher icons.
+
+## Is it for you?
+
+Blednify is one server and one app, designed together. If you already run Navidrome or Jellyfin and are happy
+with your client, keep it: Blednify doesn't speak the Subsonic API yet. It's for you if you have a folder of
+music and want the shortest path from that folder to a phone app that feels like the big streaming apps.
+
+Privacy is the default, not a setting: the app has no analytics, the server keeps no play history, and the
+only things that leave your server are optional lyrics lookups (artist, title, album, duration) to LRCLIB.
+
+## Install
+
+- **Android**: the APK is on the [Releases page](https://github.com/vetos5/blednify/releases/latest). To get
+  updates automatically, add `https://github.com/vetos5/blednify` to
+  [Obtainium](https://github.com/ImranR98/Obtainium).
+- **iPhone**: open your server's https address in Safari, see [iPhone: the web app](#iphone-the-web-app).
+- **Server**: [Docker](#run-the-server), image `ghcr.io/vetos5/blednify-server`.
+
+## How it's built
+
+One person designs it, tests it on their own phone and uses it every day. Most of the code is written with
+AI coding agents (Claude Code), and that's said here up front so you can judge it. Every push runs
+typechecks, lint and the test suites in CI; the server has its own tests for auth, streaming, uploads and
+the library backup. Secure defaults: the server won't start without a listen token unless you explicitly open
+it, writes need a separate admin token, and token guessing is rate-limited. The last full QA pass is in
+[docs/qa](docs/qa/2026-11-14-qa-review.md).
 
 ## Repository
 
@@ -90,3 +140,8 @@ Optional repository settings:
 - Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`:
   sign the release APK with your key. Without them the APK is signed with the template's public debug key, which
   is fine for sideloading but not for store distribution.
+
+## License
+
+[AGPL-3.0](LICENSE). The demo server plays music under Creative Commons licenses, credited in
+[docs/demo/CREDITS.md](docs/demo/CREDITS.md).
