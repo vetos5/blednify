@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blednify: a Spotify-grade player for the music you own</title>
+<meta name="description" content="Self-hosted music: your files on your server, a fast app on your phone. Synced lyrics, Android Auto, offline downloads, iPhone web app. No ads, no accounts, no tracking. AGPL-3.0.">
+<meta property="og:title" content="Blednify">
+<meta property="og:description" content="A Spotify-grade player for the music you actually own. Self-hosted, no ads, no accounts, no tracking.">
+<meta property="og:image" content="https://vetos5.github.io/blednify/img/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0A0A0C;--s1:#141418;--s2:#1C1C22;--line:#26262E;--ink:#F4F4F6;--mute:#A0A0AB;--red:#DC3135;--red2:#F0484B;--deep:#7A1517}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.3px;text-decoration:none}
+.logo img{width:32px;height:32px}
+nav a{color:var(--mute);text-decoration:none;margin-left:22px;font-size:15px}
+nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:56px 0 72px}
+.kicker{color:var(--red2);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(40px,6vw,68px);line-height:1.02;letter-spacing:-.035em;font-weight:900;margin:14px 0 20px}
+h1 em{font-style:normal;color:var(--red2)}
+.lede{font-size:19px;color:var(--mute);max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--s1)}
+.btn:hover{background:var(--s2)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red2)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;color:var(--mute);font-size:14px}
+.pills span{padding:4px 12px;border:1px solid var(--line);border-radius:999px}
+.phone{justify-self:center;width:min(340px,100%);aspect-ratio:390/844;border-radius:44px;padding:10px;background:linear-gradient(160deg,#2a2a33,#101014);box-shadow:0 40px 120px -30px rgba(220,49,53,.45),0 0 0 1px #2c2c35}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:35px;display:block}
+section{padding:72px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.025em;line-height:1.1;font-weight:850;margin-bottom:14px}
+.sub{color:var(--mute);font-size:18px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card h3{font-size:18px;margin-bottom:6px;letter-spacing:-.01em}
+.card p{color:var(--mute);font-size:15px}
+.shots{display:flex;gap:20px;overflow-x:auto;padding:36px 0 8px;scroll-snap-type:x mandatory}
+.shots figure{flex:0 0 auto;width:240px;scroll-snap-align:start}
+.shots img{width:100%;border-radius:24px;border:1px solid var(--line);display:block}
+.shots figcaption{color:var(--mute);font-size:14px;margin-top:10px;text-align:center}
+.wide{margin-top:36px;border-radius:16px;border:1px solid var(--line);width:100%;display:block}
+pre{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px 22px;overflow-x:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6e6ea;margin-top:28px}
+pre .c{color:#7d7d88}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+.two .card p+p{margin-top:10px}
+footer{border-top:1px solid var(--line);padding:36px 0 56px;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--mute)}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:24px}.grid,.two{grid-template-columns:1fr}nav a:not(.gh){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./"><img src="img/mark.svg" alt="">Blednify</a>
+    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#honest">FAQ</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="kicker">Self-hosted music</div>
+      <h1>A Spotify-grade player for the music you <em>actually own</em>.</h1>
+      <p class="lede">Point a tiny server at your music folder. Get a fast, polished app on your phone, with synced lyrics, Android Auto and offline downloads. No ads, no accounts, no tracking.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://blednify-demo.vetos.site">Try the live demo</a>
+        <a class="btn" href="https://github.com/vetos5/blednify/releases/latest">Android APK</a>
+        <a class="btn" href="https://github.com/vetos5/blednify">★ GitHub</a>
+      </div>
+      <div class="pills"><span>Free &amp; open source (AGPL-3.0)</span><span>Android · iPhone · desktop web</span><span>One docker compose</span></div>
+    </div>
+    <div class="phone"><img src="img/player.jpg" alt="Blednify now playing screen with synced lyrics"></div>
+  </div>
+
+  <section id="features">
+    <h2>Everything you missed from the big apps</h2>
+    <p class="sub">Self-hosted music has great servers. Blednify is about the part you touch every day: the player.</p>
+    <div class="grid">
+      <div class="card"><h3>Synced lyrics</h3><p>Lines follow the song; tap one to jump. From <code>.lrc</code> files, embedded tags or LRCLIB.</p></div>
+      <div class="card"><h3>Android Auto</h3><p>Browse your library, playlists and downloads from the car's screen.</p></div>
+      <div class="card"><h3>iPhone, no App Store</h3><p>The server hosts the app as a web app. Add it to the home screen; it plays with the screen locked.</p></div>
+      <div class="card"><h3>Offline downloads</h3><p>Download albums and playlists for the plane. Wi-Fi only by default. Gapless playback.</p></div>
+      <div class="card"><h3>Encore, privately</h3><p>Your year in music as an animated story. Computed on the phone; the backup is encrypted with a key your server never sees.</p></div>
+      <div class="card"><h3>Make it yours</h3><p>Themes, any accent color, three navigation styles including frosted glass, twelve launcher icons.</p></div>
+    </div>
+    <div class="shots">
+      <figure><img src="img/home.jpg" alt="Home screen" loading="lazy"><figcaption>Home</figcaption></figure>
+      <figure><img src="img/album.jpg" alt="Album page" loading="lazy"><figcaption>Albums</figcaption></figure>
+      <figure><img src="img/lyrics.jpg" alt="Synced lyrics" loading="lazy"><figcaption>Lyrics</figcaption></figure>
+      <figure><img src="img/search.jpg" alt="Search" loading="lazy"><figcaption>Instant search</figcaption></figure>
+      <figure><img src="img/library.jpg" alt="Library" loading="lazy"><figcaption>Library</figcaption></figure>
+    </div>
+    <img class="wide" src="img/desktop.jpg" alt="Blednify in a desktop browser" loading="lazy">
+  </section>
+
+  <section id="install">
+    <h2>Up in two minutes</h2>
+    <p class="sub">A Bun + SQLite server in one container. It indexes your folder, streams with range requests, and serves the web app.</p>
+<pre><span class="c"># on the box with your music</span>
+git clone https://github.com/vetos5/blednify && cd blednify/apps/server
+cp .env.example .env            <span class="c"># set LISTEN_TOKEN and ADMIN_TOKEN (openssl rand -base64 32)</span>
+mkdir -p music &amp;&amp; sudo chown 1000:1000 music   <span class="c"># or mount your library here</span>
+docker compose up -d            <span class="c"># optional Cloudflare Tunnel included for https</span></pre>
+    <div class="two">
+      <div class="card"><h3>Android</h3><p>Get the APK from <a href="https://github.com/vetos5/blednify/releases/latest">Releases</a>. For automatic updates, add <code>github.com/vetos5/blednify</code> to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.</p><p>Open Settings → Server, enter your server's address and token.</p></div>
+      <div class="card"><h3>iPhone &amp; desktop</h3><p>Open your server's https address in Safari, enter the token, then Share → Add to Home Screen. On a computer, just use the browser.</p><p>iOS 17 or later.</p></div>
+    </div>
+  </section>
+
+  <section id="honest">
+    <h2>The honest part</h2>
+    <div class="two">
+      <div class="card"><h3>Already on Navidrome or Jellyfin?</h3><p>If you love your current client, keep it. Blednify is its own server and app, designed together, and doesn't speak the Subsonic API yet.</p><p>It's for you if you have a folder of music and want the shortest path to an app that feels like the big ones.</p></div>
+      <div class="card"><h3>Built with AI, said up front</h3><p>One person designs it, tests it on their own phone and uses it daily. Most of the code is written with AI coding agents.</p><p>CI runs typechecks, lint and test suites on every push; the server fails closed without tokens and rate-limits token guessing.</p></div>
+      <div class="card"><h3>What leaves your server</h3><p>Nothing about you. The app has no analytics and the server keeps no play history. Optional lyrics lookups send artist, title, album and duration to LRCLIB; turn them off with one variable.</p></div>
+      <div class="card"><h3>Why "between blackouts"?</h3><p>It was built in Kyiv through a winter of power cuts. So it resumes a song paused by an outage, survives a server that vanished mid-stream, and keeps your downloads playing offline.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Blednify · AGPL-3.0 · made in Kyiv, between blackouts</span>
+    <span><a href="https://github.com/vetos5/blednify">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md">Demo music credits</a></span>
+  </footer>
+</div>
+</body>
+</html>
