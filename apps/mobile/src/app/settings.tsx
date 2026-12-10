@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +17,8 @@ import {
   saveConnection,
   serverUrlProblem,
   testServer,
+  type ServerKind,
+  type ServerTest,
   useDownloads,
   useServerStatus,
   useAppIcon,
@@ -60,38 +62,68 @@ export default function SettingsScreen() {
   const { bytesUsed, completedCount } = useDownloads();
   const [url, setUrl] = useState(settings.serverUrl);
   const [token, setToken] = useState(settings.accessToken);
+  const [kind, setKind] = useState<ServerKind>(settings.serverKind);
+  const [user, setUser] = useState(settings.subsonic?.user ?? '');
+  const [password, setPassword] = useState('');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult>(null);
 
   const normalized = normalizeServerUrl(url);
-  const dirty = normalized !== settings.serverUrl || token.trim() !== settings.accessToken;
+  const subsonicSaved = settings.serverKind === 'subsonic' ? settings.subsonic : null;
+  const dirty =
+    normalized !== settings.serverUrl ||
+    kind !== settings.serverKind ||
+    (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (subsonicSaved?.user ?? '') || !!password);
 
-  const runTest = async () => {
-    if (!normalized) return;
+  const runTest = async (): Promise<ServerTest | null> => {
+    if (!normalized) return null;
     setTesting(true);
     setResult(null);
     try {
-      const r = await testServer(normalized, token);
+      const r = await testServer(normalized, kind === 'blednify' ? token : '', kind === 'subsonic' ? { user, password } : undefined);
+      if (r.kind && r.kind !== kind) setKind(r.kind);
+      const name = r.flavor ? r.flavor.charAt(0).toUpperCase() + r.flavor.slice(1) : r.kind === 'subsonic' ? 'Subsonic' : null;
       setResult(
         r.ok
-          ? { ok: true, message: `Connected · ${plural(r.trackCount ?? 0, 'song')}` }
+          ? { ok: true, message: `Connected${name ? ` to ${name}` : ''}${r.trackCount !== undefined ? ` · ${plural(r.trackCount, 'song')}` : ''}` }
           : { ok: false, message: r.error ?? 'Could not reach server' },
       );
       if (r.ok) haptics.success();
       else haptics.warn();
+      return r;
     } catch (e) {
       setResult({ ok: false, message: errorMessage(e) });
       haptics.warn();
+      return null;
     } finally {
       setTesting(false);
     }
   };
 
-  const save = () => {
+  const save = async () => {
     const problem = normalized ? serverUrlProblem(normalized) : null;
     if (problem) {
       setResult({ ok: false, message: problem });
       haptics.warn();
+      return;
+    }
+    if (normalized && kind === 'subsonic') {
+      // Keep the saved login when only the address changed; a new password is checked before it is saved.
+      let auth = !password && subsonicSaved && subsonicSaved.user === user.trim() ? subsonicSaved : null;
+      if (!auth) {
+        if (!user.trim() || !password) {
+          setResult({ ok: false, message: 'Enter the username and password for this server' });
+          haptics.warn();
+          return;
+        }
+        const r = await runTest();
+        if (!r?.ok || !r.subsonic) return;
+        auth = r.subsonic;
+      }
+      saveConnection(normalized, '', auth);
+      setUrl(normalized);
+      setPassword('');
+      showToast('Server saved', 'success');
       return;
     }
     saveConnection(normalized, token);
@@ -111,7 +143,10 @@ export default function SettingsScreen() {
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={[styles.content, readable, { paddingBottom: insets.bottom + space.xxl }]} keyboardShouldPersistTaps="handled">
         <Section title="Server" icon="server-outline">
-          <Text variant="caption">Address of your self-hosted Blednify server. Leave empty to use only music on this phone.</Text>
+          <Text variant="caption">
+            Address of your Blednify server, or of a Navidrome or other Subsonic server. Leave empty to use only music on
+            this phone.
+          </Text>
           <TextInput
             value={url}
             onChangeText={(v) => {
@@ -128,31 +163,89 @@ export default function SettingsScreen() {
             returnKeyType="done"
             selectionColor={colors.accent}
             cursorColor={colors.accent}
-            onSubmitEditing={runTest}
+            onSubmitEditing={() => void runTest()}
             style={styles.input}
           />
-          <Text variant="caption">
-            Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.
-          </Text>
-          <TextInput
-            value={token}
-            onChangeText={(v) => {
-              setToken(v);
+          {kind === 'blednify' ? (
+            <>
+            <Text variant="caption">
+              Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.
+            </Text>
+            <TextInput
+              value={token}
+              onChangeText={(v) => {
+                setToken(v);
+                setResult(null);
+              }}
+              placeholder="Access token (optional)"
+              accessibilityLabel="Access token"
+              placeholderTextColor={colors.textTertiary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              returnKeyType="done"
+              selectionColor={colors.accent}
+              cursorColor={colors.accent}
+              onSubmitEditing={runTest}
+              style={styles.input}
+            />
+            </>
+          ) : (
+            <>
+              <Text variant="caption">
+                Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps
+                the token the Subsonic API asks for.
+              </Text>
+              <TextInput
+                value={user}
+                onChangeText={(v) => {
+                  setUser(v);
+                  setResult(null);
+                }}
+                placeholder="Username"
+                accessibilityLabel="Username"
+                placeholderTextColor={colors.textTertiary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                returnKeyType="next"
+                selectionColor={colors.accent}
+                cursorColor={colors.accent}
+                style={styles.input}
+              />
+              <TextInput
+                value={password}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  setResult(null);
+                }}
+                placeholder={subsonicSaved ? 'Password (saved, type to change)' : 'Password'}
+                accessibilityLabel="Password"
+                placeholderTextColor={colors.textTertiary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                secureTextEntry
+                returnKeyType="done"
+                selectionColor={colors.accent}
+                cursorColor={colors.accent}
+                onSubmitEditing={() => void runTest()}
+                style={styles.input}
+              />
+            </>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setKind(kind === 'blednify' ? 'subsonic' : 'blednify');
               setResult(null);
             }}
-            placeholder="Access token (optional)"
-            accessibilityLabel="Access token"
-            placeholderTextColor={colors.textTertiary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-            returnKeyType="done"
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            onSubmitEditing={runTest}
-            style={styles.input}
-          />
-          {normalized && isCleartextPublic(normalized) && (token.trim() || settings.adminToken) ? (
+            hitSlop={8}>
+            <Text variant="caption" color={colors.accentText}>
+              {kind === 'blednify' ? 'Using Navidrome or another Subsonic server?' : 'Using a Blednify server?'}
+            </Text>
+          </Pressable>
+          {normalized && isCleartextPublic(normalized) && (token.trim() || settings.adminToken || kind === 'subsonic') ? (
             <View style={styles.result}>
               <Icon name="alert-circle-outline" size={16} color={colors.warning} />
               <Text variant="caption" color={colors.warning} style={styles.flex}>
@@ -189,12 +282,12 @@ export default function SettingsScreen() {
               label="Test"
               icon="pulse"
               variant="surface"
-              onPress={runTest}
+              onPress={() => void runTest()}
               loading={testing}
               disabled={!normalized}
               style={styles.flex}
             />
-            <PrimaryButton label="Save" icon="checkmark" onPress={save} disabled={!dirty} style={styles.flex} />
+            <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} disabled={!dirty || testing} style={styles.flex} />
           </View>
         </Section>
 
@@ -229,11 +322,14 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        <AdminSection />
-
-        <View style={[styles.card, glass]}>
-          <LibraryBackupRows icon={(name) => <RowIcon name={name} />} />
-        </View>
+        {settings.serverKind === 'blednify' ? (
+          <>
+            <AdminSection />
+            <View style={[styles.card, glass]}>
+              <LibraryBackupRows icon={(name) => <RowIcon name={name} />} />
+            </View>
+          </>
+        ) : null}
 
         <View style={[styles.card, glass]}>
           <ListRow

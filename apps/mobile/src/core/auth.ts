@@ -19,11 +19,24 @@ export function authHeadersFor(url: string): Record<string, string> | undefined 
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+/**
+ * Web: the page is cross-origin isolated (COEP require-corp, for SQLite), so a plain <img> from another origin (a
+ * Subsonic server's covers) is blocked. With any header, expo-image fetches the image in CORS mode instead, which
+ * such servers allow.
+ */
+const CORS_FETCH = { Accept: 'image/*' };
+
+/** Web: an http(s) URL on another origin than the page. */
+export function isCrossOrigin(uri: string): boolean {
+  if (Platform.OS !== 'web' || typeof location === 'undefined' || !/^https?:\/\//i.test(uri)) return false;
+  return !uri.startsWith(`${location.origin}/`);
+}
+
 /** expo-image source for a URI, with the token attached when the URI is on the configured server. */
 export function imageSourceFor(uri: string): ImageSource {
   // Web: the session cookie authorises plain <img> loads (cached by the browser); headers would make
   // expo-image fetch every cover through JS instead.
-  const headers = Platform.OS === 'web' ? undefined : authHeadersFor(uri);
+  const headers = Platform.OS === 'web' ? (isCrossOrigin(uri) ? CORS_FETCH : undefined) : authHeadersFor(uri);
   return headers ? { uri, headers } : { uri };
 }
 

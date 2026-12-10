@@ -14,6 +14,7 @@
  */
 import type { AudioMetadata, AudioPlaylist, AudioPlaylistStatus } from 'expo-audio';
 
+import { isCrossOrigin } from '../auth';
 // The engine owns repeat-all and the full queue; read it only when a media button is pressed.
 import { player } from './engine';
 
@@ -332,6 +333,9 @@ class WebPlaylist {
     this.buffering = this.wantPlay;
     this.startAt = null;
     this.el.loop = this.loopMode === 'single';
+    // The page is cross-origin isolated: audio from another origin (a Subsonic server) must load in CORS mode.
+    if (isCrossOrigin(src.uri)) this.el.crossOrigin = 'anonymous';
+    else this.el.removeAttribute('crossorigin');
     this.el.src = src.uri;
     this.el.load();
   }

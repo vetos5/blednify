@@ -9,7 +9,7 @@ import { apiGet } from './api';
 import { openReader } from './import/importer';
 import { progressStore } from './player/store';
 import { readTags } from './import/tags';
-import { settingsStore, useServerBase } from './settings';
+import { getSubsonic, settingsStore, useServerBase } from './settings';
 import type { AppTrack } from './types';
 
 export type LyricLine = { timeMs: number; text: string };
@@ -176,7 +176,11 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
   if (t.origin === 'remote') {
     if (!base) return cached?.lyrics ?? NONE;
     try {
-      const l = await apiGet<Lyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000);
+      let l = await apiGet<Lyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000);
+      // A Blednify server already asked LRCLIB; a Subsonic server only knows the file's own lyrics.
+      if (getSubsonic() && !hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
+        l = (await fromLrclib(t).catch(() => null)) ?? l;
+      }
       writeCache(cacheKey, l);
       return l;
     } catch (e) {

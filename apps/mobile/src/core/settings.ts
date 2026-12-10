@@ -18,6 +18,23 @@ const K_ADMIN = 'settings.adminMode';
 const K_ADMIN_TOKEN = 'settings.adminToken';
 const K_LYRICS_ONLINE = 'settings.lyricsOnline';
 const K_AUTOPLAY = 'settings.autoplay';
+const K_KIND = 'settings.serverKind';
+const K_SUBSONIC = 'settings.subsonic';
+
+/** What the saved server speaks: Blednify's own API, or the Subsonic API (Navidrome, Gonic, Airsonic, ...). */
+export type ServerKind = 'blednify' | 'subsonic';
+/** Subsonic token auth: `t = md5(password + s)`. The password itself is never stored. */
+export type SubsonicAuth = { user: string; t: string; s: string };
+
+function readSubsonic(): SubsonicAuth | null {
+  try {
+    const raw = kv.getString(K_SUBSONIC);
+    const v = raw ? (JSON.parse(raw) as Partial<SubsonicAuth>) : null;
+    return v?.user && v.t && v.s ? { user: v.user, t: v.t, s: v.s } : null;
+  } catch {
+    return null;
+  }
+}
 
 type SettingsValues = {
   serverUrl: string;
@@ -31,6 +48,9 @@ type SettingsValues = {
   lyricsOnline: boolean;
   /** When what the user played runs out, keep going with related songs (core/player/autoplay.ts). */
   autoplay: boolean;
+  serverKind: ServerKind;
+  /** Set when `serverKind` is 'subsonic'. */
+  subsonic: SubsonicAuth | null;
 };
 
 /** The web app is served by the Blednify server itself, so its own origin is the server. */
@@ -46,7 +66,18 @@ export const settingsStore = create<SettingsValues>(() => ({
   adminToken: kv.getString(K_ADMIN_TOKEN) ?? '',
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
+  serverKind: kv.getString(K_KIND) === 'subsonic' && readSubsonic() ? 'subsonic' : 'blednify',
+  subsonic: kv.getString(K_KIND) === 'subsonic' ? readSubsonic() : null,
 }));
+
+/** The Subsonic credentials when the saved server is a Subsonic one, else null (a Blednify server). */
+export const getSubsonic = (): SubsonicAuth | null => {
+  const s = settingsStore.getState();
+  return s.serverKind === 'subsonic' ? s.subsonic : null;
+};
+export function useServerKind(): ServerKind {
+  return useStore(settingsStore, (s) => s.serverKind);
+}
 
 export const getServerBase = (): string => normalizeServerUrl(settingsStore.getState().serverUrl);
 
@@ -61,10 +92,13 @@ function setServerUrl(url: string) {
 }
 
 /** Saves the server address and access token together, then refetches everything against them. */
-export function saveConnection(url: string, token: string): void {
+export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null): void {
   setServerUrl(url);
-  kv.set(K_TOKEN, token.trim());
-  settingsStore.setState({ accessToken: token.trim() });
+  kv.set(K_TOKEN, subsonic ? '' : token.trim());
+  kv.set(K_KIND, subsonic ? 'subsonic' : 'blednify');
+  if (subsonic) kv.set(K_SUBSONIC, JSON.stringify(subsonic));
+  else kv.remove(K_SUBSONIC);
+  settingsStore.setState({ accessToken: subsonic ? '' : token.trim(), serverKind: subsonic ? 'subsonic' : 'blednify', subsonic });
   void queryClient.invalidateQueries();
 }
 
@@ -102,7 +136,9 @@ export function useSettings(): SettingsValues & {
   setAutoplay(v: boolean): void;
 } {
   const values = useStore(settingsStore, useShallow((s) => s));
-  return { ...values, setServerUrl, setDownloadOnWifiOnly, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay };
+  // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
+  const adminMode = values.adminMode && values.serverKind === 'blednify';
+  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -56,10 +56,11 @@ const artToStore = (origin: string, uri: string | null) => (origin === 'local' &
 const artFromStore = (origin: string, uri: string | null) =>
   origin === 'local' && uri && !uri.includes('://') ? absUri(uri) : uri;
 
-/** Remote artwork URLs embed the server base; re-point them at the current server. */
+/** Remote artwork URLs embed the server base (Blednify /api/, Subsonic /rest/); re-point them at the current server. */
 function rebase(uri: string | null, base: string): string | null {
   if (!uri || !base) return uri;
-  const i = uri.indexOf('/api/');
+  const api = uri.indexOf('/api/');
+  const i = api > 0 ? api : uri.indexOf('/rest/');
   return i > 0 ? base + uri.slice(i) : uri;
 }
 

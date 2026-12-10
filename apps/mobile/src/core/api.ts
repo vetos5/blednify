@@ -1,5 +1,6 @@
 /** Server contract types — mirror of docs/API.md (v1). */
-import { settingsStore } from './settings';
+import { getSubsonic, settingsStore } from './settings';
+import { isSubsonicCoverUrl, SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
   id: string;
@@ -113,6 +114,7 @@ export async function apiGet<T>(
   token: string = settingsStore.getState().accessToken,
 ): Promise<T> {
   if (!base) throw new ApiError('No server configured');
+  const subsonic = getSubsonic();
   const ctrl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -123,6 +125,7 @@ export async function apiGet<T>(
   if (signal?.aborted) ctrl.abort();
   signal?.addEventListener('abort', onAbort);
   try {
+    if (subsonic) return await subsonicGet<T>(base, subsonic, path, ctrl.signal);
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(base + path, { signal: ctrl.signal, headers });
@@ -140,6 +143,7 @@ export async function apiGet<T>(
   } catch (e) {
     if (timedOut) throw new ApiError('Server did not respond in time');
     if (signal?.aborted) throw e;
+    if (e instanceof SubsonicError) throw new ApiError(e.message, e.status);
     throw toApiError(e);
   } finally {
     clearTimeout(timer);
@@ -148,8 +152,15 @@ export async function apiGet<T>(
 }
 
 const seg = encodeURIComponent;
-export const trackStreamUrl = (base: string, id: string) => `${base}/api/tracks/${seg(id)}/stream`;
-export const trackArtworkUrl = (base: string, id: string) => `${base}/api/tracks/${seg(id)}/artwork`;
+export function trackStreamUrl(base: string, id: string): string {
+  const subsonic = getSubsonic();
+  return subsonic ? subsonicStreamUrl(base, subsonic, id) : `${base}/api/tracks/${seg(id)}/stream`;
+}
+/** A track's cover; on a Subsonic server `id` may also be a cover id (albums and artists carry one). */
+export function trackArtworkUrl(base: string, id: string): string {
+  const subsonic = getSubsonic();
+  return subsonic ? subsonicCoverUrl(base, subsonic, id) : `${base}/api/tracks/${seg(id)}/artwork`;
+}
 
 /** The server's resize buckets (apps/server/src/artwork.ts). Asking for exactly these lets nearby sizes share a cached image. */
 const ARTWORK_SIZES = [64, 128, 256, 512, 1024] as const;
@@ -160,6 +171,8 @@ const ARTWORK_SIZES = [64, 128, 256, 512, 1024] as const;
  */
 export function sizedArtworkUrl(uri: string, px: number): string {
   if (!/^https?:\/\//i.test(uri) && !uri.startsWith('/')) return uri;
+  const size = ARTWORK_SIZES.find((s) => s >= px) ?? ARTWORK_SIZES[ARTWORK_SIZES.length - 1];
+  if (isSubsonicCoverUrl(uri) && !/[?&]size=/.test(uri)) return `${uri}&size=${size}`;
   if (!/\/api\/tracks\/[^/?#]+\/artwork$/.test(uri)) return uri;
-  return `${uri}?size=${ARTWORK_SIZES.find((s) => s >= px) ?? ARTWORK_SIZES[ARTWORK_SIZES.length - 1]}`;
+  return `${uri}?size=${size}`;
 }

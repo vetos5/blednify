@@ -1,6 +1,6 @@
 import { Platform, Share, View } from 'react-native';
 
-import { shareUrl, type ShareTarget } from '@/core';
+import { shareUnavailableReason, shareUrl, type ShareTarget } from '@/core';
 
 import { haptics } from '../haptics';
 import { closeSheet, showSheet, showToast, type SheetAnchor } from '../overlay';
@@ -20,7 +20,7 @@ type ShareSheetProps = {
 /** Link + QR code for something on the server. Opens a sheet, or explains why there is nothing to share. */
 export function openShare(props: ShareSheetProps, opts: { anchor?: SheetAnchor } = {}) {
   if (!shareUrl(props.target)) {
-    showToast('Connect to a server to share', 'error');
+    showToast(shareUnavailableReason(), 'error');
     return;
   }
   showSheet(<ShareSheet {...props} />, opts);

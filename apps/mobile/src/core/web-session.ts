@@ -4,7 +4,7 @@
  */
 import { Platform } from 'react-native';
 
-import { getServerBase, settingsStore } from './settings';
+import { getServerBase, getSubsonic, settingsStore } from './settings';
 
 let last = '';
 
@@ -13,7 +13,7 @@ export async function syncWebSession(): Promise<void> {
   const base = getServerBase();
   const { accessToken } = settingsStore.getState();
   const key = `${base}\n${accessToken}`;
-  if (!base || key === last) return;
+  if (!base || key === last || getSubsonic()) return;
   last = key;
   try {
     const res = await fetch(`${base}/api/session`, {

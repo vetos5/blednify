@@ -16,7 +16,7 @@ import { getDb, writeTx } from './db';
 import { fetchLocalTracksByIds } from './library';
 import { libraryRequest, librarySyncStore } from './library-sync';
 import { queryClient } from './query-client';
-import { getServerBase, kv, settingsStore } from './settings';
+import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
 import {
   dayOf,
   docFor,
@@ -388,7 +388,7 @@ let again = false;
 /** Sync the stats backup now (coalesced). */
 export function syncStats(): Promise<void> {
   const libraryKey = librarySyncStore.getState().key;
-  if (!statsStore.getState().enabled || !libraryKey || !getServerBase()) {
+  if (!statsStore.getState().enabled || !libraryKey || !getServerBase() || getSubsonic()) {
     statsStore.setState({ status: 'off' });
     return Promise.resolve();
   }

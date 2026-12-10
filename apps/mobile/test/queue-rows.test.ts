@@ -4,6 +4,7 @@ import { describe, expect, mock, test } from 'bun:test';
 const BASE = 'https://music.example.com';
 mock.module('../src/core/settings', () => ({
   getServerBase: () => BASE,
+  getSubsonic: () => null,
   useServerBase: () => BASE,
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => ({ serverUrl: BASE, accessToken: '' }), subscribe: () => () => {} },

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getRandomBytes } from 'expo-crypto';
 import { addNetworkStateListener, type NetworkState } from 'expo-network';
 import { useStore } from 'zustand';
 
@@ -7,6 +8,7 @@ import {
   ApiError,
   apiGet,
   queryString,
+  toApiError,
   serverUrlProblem,
   type ApiAlbum,
   type ApiArtist,
@@ -17,7 +19,8 @@ import {
 } from './api';
 import { fetchLocalAlbumTracks, fetchLocalArtistTracks, searchLocal } from './library';
 import { libKeys, queryClient } from './query-client';
-import { normalizeServerUrl, settingsStore, useServerBase } from './settings';
+import { normalizeServerUrl, settingsStore, useServerBase, type ServerKind, type SubsonicAuth } from './settings';
+import { probeSubsonic, subsonicAuthWithSalt } from './subsonic';
 import {
   albumsFromTracks,
   artistsFromTracks,
@@ -63,11 +66,11 @@ export function useServerStatus(): {
   serverUrl: string;
 } {
   const base = useServerBase();
-  const token = useStore(settingsStore, (s) => s.accessToken);
+  const token = useStore(settingsStore, (s) => (s.serverKind === 'subsonic' ? `subsonic:${s.subsonic?.user}:${s.subsonic?.t}` : s.accessToken));
   useEffect(watchNetworkForHealth, []);
   const q = useQuery({
     queryKey: ['health', base, token],
-    queryFn: ({ signal }) => apiGet<ApiHealth>(base, '/api/health', signal, 5_000, token),
+    queryFn: ({ signal }) => apiGet<ApiHealth>(base, '/api/health', signal, 5_000),
     enabled: !!base,
     staleTime: 30_000,
     // While the server doesn't answer, ask more often, so "Server offline" clears soon after it is back.
@@ -100,26 +103,78 @@ export function recheckServer(): void {
   void queryClient.invalidateQueries({ queryKey: ['health'] });
 }
 
-/** Probes a server address with an optional access token (before it is saved). */
-export async function testServer(
-  url: string,
-  token = '',
-): Promise<{ ok: boolean; trackCount?: number; authRequired?: boolean; error?: string }> {
+export type ServerTest = {
+  ok: boolean;
+  /** What answered: Blednify's API or a Subsonic one (Navidrome, Gonic, ...). */
+  kind?: ServerKind;
+  /** The Subsonic server type it reported (e.g. "navidrome"), when known. */
+  flavor?: string;
+  trackCount?: number;
+  authRequired?: boolean;
+  /** A Subsonic server answered, and it needs a username and password. */
+  needsLogin?: boolean;
+  /** Credentials to save for a Subsonic server that accepted the login. */
+  subsonic?: SubsonicAuth;
+  error?: string;
+};
+
+/** Fresh token auth with a random salt. */
+function makeSubsonicAuth(user: string, password: string): SubsonicAuth {
+  const salt = Array.from(getRandomBytes(8), (b) => b.toString(16).padStart(2, '0')).join('');
+  return subsonicAuthWithSalt(user, password, salt);
+}
+
+/** Blednify's health, asked directly (not through `apiGet`, which follows the saved server's kind). */
+async function blednifyHealth(base: string, token: string): Promise<ApiHealth | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6_000);
+  try {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${base}/api/health`, { headers, signal: ctrl.signal });
+    if (res.status === 401) throw new ApiError('Access token was rejected', 401);
+    if (!res.ok) return null;
+    const h = (await res.json().catch(() => null)) as ApiHealth | null;
+    return h?.name === 'blednify' ? h : null;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (ctrl.signal.aborted) throw new ApiError('Server did not respond in time');
+    throw toApiError(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Probes a server address before it is saved: a Blednify server (with an optional access token) or a Subsonic one
+ * (with `login`). Without a login, finding a Subsonic server reports `needsLogin`.
+ */
+export async function testServer(url: string, token = '', login?: { user: string; password: string }): Promise<ServerTest> {
   const base = normalizeServerUrl(url);
   if (!base) return { ok: false, error: 'Enter a server URL' };
   const problem = serverUrlProblem(base);
   if (problem) return { ok: false, error: problem };
-  try {
-    const h = await apiGet<ApiHealth>(base, '/api/health', undefined, 6_000, token.trim());
-    if (!h?.ok || h.name !== 'blednify') return { ok: false, error: 'Not a Blednify server' };
-    if (h.authRequired && !token.trim()) {
-      return { ok: false, authRequired: true, error: 'This server needs an access token' };
-    }
-    return { ok: true, trackCount: h.trackCount ?? 0, authRequired: h.authRequired };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return { ok: false, error: 'Access token was rejected' };
-    return { ok: false, error: errorMessage(e) };
+  if (login?.user.trim() && login.password) {
+    const auth = makeSubsonicAuth(login.user, login.password);
+    const r = await probeSubsonic(base, auth);
+    if (r.isSubsonic && !r.error) return { ok: true, kind: 'subsonic', flavor: r.type, trackCount: r.trackCount, subsonic: auth };
+    if (r.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: r.error };
+    // Not Subsonic after all: fall through and try Blednify.
   }
+  let reachError: string | undefined;
+  try {
+    const h = await blednifyHealth(base, token.trim());
+    if (h) {
+      if (h.authRequired && !token.trim()) return { ok: false, kind: 'blednify', authRequired: true, error: 'This server needs an access token' };
+      return { ok: true, kind: 'blednify', trackCount: h.trackCount ?? 0, authRequired: h.authRequired };
+    }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return { ok: false, kind: 'blednify', error: 'Access token was rejected' };
+    reachError = errorMessage(e);
+  }
+  const sub = await probeSubsonic(base, null);
+  if (sub.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: 'Subsonic server found: enter your username and password' };
+  return { ok: false, error: reachError ?? 'Not a Blednify or Subsonic server' };
 }
 
 // ---------------------------------------------------------------------------------------------

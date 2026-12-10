@@ -34,8 +34,16 @@ export function sharePath(target: ShareTarget): string {
 
 /** Full https link on the configured server, or null when no server is set (offline-only mode). */
 export function shareUrl(target: ShareTarget): string | null {
-  const base = normalizeServerUrl(settingsStore.getState().serverUrl);
+  const s = settingsStore.getState();
+  // Links open the Blednify web app, which a Subsonic server doesn't host.
+  if (s.serverKind === 'subsonic') return null;
+  const base = normalizeServerUrl(s.serverUrl);
   return base ? base + sharePath(target) : null;
+}
+
+/** Why `shareUrl` is null, in words for a toast. */
+export function shareUnavailableReason(): string {
+  return settingsStore.getState().serverKind === 'subsonic' ? 'Share links need a Blednify server' : 'Connect to a server to share';
 }
 
 export function parseSharedIds(raw: string | string[] | undefined): string[] {

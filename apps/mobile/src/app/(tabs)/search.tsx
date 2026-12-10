@@ -34,6 +34,7 @@ import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
+import { plural } from '@/ui/format';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow } from '@/ui/components/TrackRow';
 import { haptics } from '@/ui/haptics';
@@ -227,7 +228,7 @@ export default function SearchScreen() {
                   <ListRow
                     leading={<Artwork uri={item.artist.artworkUri} label={item.artist.name} size={48} round recyclingKey={item.key} />}
                     title={item.artist.name}
-                    subtitle={`Artist · ${item.artist.trackCount} ${item.artist.trackCount === 1 ? 'song' : 'songs'}`}
+                    subtitle={`Artist · ${item.artist.trackCount || !item.artist.albumCount ? plural(item.artist.trackCount, 'song') : plural(item.artist.albumCount, 'album')}`}
                     chevron
                     onPress={() => {
                       pushSearchArtist(item.artist);

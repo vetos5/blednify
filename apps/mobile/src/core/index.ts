@@ -19,6 +19,7 @@ export { serverUrlProblem } from './api';
 export {
   recheckServer,
   testServer,
+  type ServerTest,
   useAlbum,
   useAllRemoteTracks,
   useArtist,
@@ -169,6 +170,7 @@ export {
   parseSharedIds,
   shareableIds,
   sharePath,
+  shareUnavailableReason,
   shareUrl,
   useServerTrack,
   useServerTracks,
@@ -185,9 +187,12 @@ export {
   themeStore,
   useNavStyle,
   useServerBase,
+  useServerKind,
   useSettings,
   useThemePref,
   type NavStyle,
+  type ServerKind,
+  type SubsonicAuth,
   type ThemePref,
 } from './settings';
 
