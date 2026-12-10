@@ -66,6 +66,7 @@
     "build:android": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease"
   },
   "private": true,
+  "license": "AGPL-3.0-only",
   "patchedDependencies": {
     "expo-audio@58.0.11": "patches/expo-audio@58.0.11.patch",
     "react-native-pager-view@9.0.7": "patches/react-native-pager-view@9.0.7.patch",
