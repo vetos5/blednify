@@ -36,6 +36,8 @@
   home screen, and it plays with the screen locked.
 - **Encore**, your year in music: top songs, artists and listening habits as an animated story. Computed on
   the phone; the backup on your server is encrypted with a key the server never sees.
+- **ListenBrainz scrobbling**, if you want it: connect your account in Settings and your plays go to
+  [ListenBrainz](https://listenbrainz.org), queued while you're offline. Off by default.
 - **Your own import**: songs from the phone stay on the phone unless you upload them in Admin mode.
 - Themes, a custom accent color, three navigation styles and twelve launcher icons.
 
@@ -51,6 +53,8 @@ a Blednify server. Jellyfin has its own API and isn't supported.
 
 Privacy is the default, not a setting: the app has no analytics, the server keeps no play history, and the
 only things that leave your server are optional lyrics lookups (artist, title, album, duration) to LRCLIB.
+ListenBrainz scrobbling is off until you paste your own token in Settings; then the app sends what you play
+(artist, title, album, duration and when) to your ListenBrainz account, and nowhere else.
 
 ## Install
 

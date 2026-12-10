@@ -1,6 +1,7 @@
 import { resumeDownloads } from './downloads';
 import { resumeImports } from './imports';
 import { loadLibIndex } from './lib-index';
+import { startListenBrainz } from './listenbrainz-sync';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
 import { startStats } from './stats';
@@ -33,6 +34,7 @@ export function startCore(): Promise<void> {
       startLibrarySync();
       startStats();
       startSubsonicSync();
+      startListenBrainz();
       void resumeImports().catch((e) => console.warn('[core] imports resume failed', e));
       if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', e));
     })

@@ -49,6 +49,7 @@ import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
 import { fetchLocalLibrary, recordRecent } from '../library';
 import { noteListening, notePlay, playThresholdMs } from '../stats';
+import { lbNowPlaying, lbPlayed } from '../listenbrainz-sync';
 import { reportNowPlaying, reportPlayed } from '../subsonic-sync';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
@@ -958,11 +959,13 @@ function onStatus(s: NativeStatus) {
       if (!announced) {
         announced = true;
         reportNowPlaying(cur);
+        lbNowPlaying(cur);
       }
       if (!counted && heardMs >= playThresholdMs(cur.durationMs || s.duration * 1000)) {
         counted = true;
         notePlay(cur);
         reportPlayed(cur);
+        lbPlayed(cur);
       }
     }
     if (s.isLoaded) {
