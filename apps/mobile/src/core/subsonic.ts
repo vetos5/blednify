@@ -47,7 +47,7 @@ export const isSubsonicCoverUrl = (uri: string) => /\/rest\/getCoverArt(\.view)?
 
 // --- Wire types (the fields we read) -----------------------------------------------------------
 
-type SubSong = {
+export type SubSong = {
   id: string;
   title?: string;
   album?: string;
@@ -70,6 +70,7 @@ type SubSong = {
   bitDepth?: number;
   created?: string;
   isDir?: boolean;
+  starred?: string;
 };
 type SubAlbum = {
   id: string;
@@ -103,6 +104,7 @@ type SubResponse = {
   song?: SubSong;
   lyricsList?: { structuredLyrics?: StructuredLyrics[] };
   lyrics?: { value?: string };
+  starred2?: { song?: SubSong[] };
 };
 
 // --- Mapping to Blednify's shapes --------------------------------------------------------------
@@ -224,7 +226,7 @@ export function subsonicClient(base: string, auth: SubsonicAuth, signal?: AbortS
 
 // --- Blednify paths answered from Subsonic -----------------------------------------------------
 
-const list = <T>(v: T[] | T | undefined): T[] => (Array.isArray(v) ? v : v ? [v] : []);
+export const list = <T>(v: T[] | T | undefined): T[] => (Array.isArray(v) ? v : v ? [v] : []);
 
 async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);

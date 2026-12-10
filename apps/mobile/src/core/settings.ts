@@ -18,6 +18,7 @@ const K_ADMIN = 'settings.adminMode';
 const K_ADMIN_TOKEN = 'settings.adminToken';
 const K_LYRICS_ONLINE = 'settings.lyricsOnline';
 const K_AUTOPLAY = 'settings.autoplay';
+const K_REPORT_PLAYS = 'settings.reportPlays';
 const K_KIND = 'settings.serverKind';
 const K_SUBSONIC = 'settings.subsonic';
 
@@ -48,6 +49,8 @@ type SettingsValues = {
   lyricsOnline: boolean;
   /** When what the user played runs out, keep going with related songs (core/player/autoplay.ts). */
   autoplay: boolean;
+  /** On a Subsonic server: send now-playing and plays (scrobbles) to it (core/subsonic-sync.ts). */
+  reportPlays: boolean;
   serverKind: ServerKind;
   /** Set when `serverKind` is 'subsonic'. */
   subsonic: SubsonicAuth | null;
@@ -66,6 +69,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   adminToken: kv.getString(K_ADMIN_TOKEN) ?? '',
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
+  reportPlays: kv.getBoolean(K_REPORT_PLAYS) ?? true,
   serverKind: kv.getString(K_KIND) === 'subsonic' && readSubsonic() ? 'subsonic' : 'blednify',
   subsonic: kv.getString(K_KIND) === 'subsonic' ? readSubsonic() : null,
 }));
@@ -122,6 +126,11 @@ function setLyricsOnline(v: boolean) {
   settingsStore.setState({ lyricsOnline: v });
 }
 
+function setReportPlays(v: boolean) {
+  kv.set(K_REPORT_PLAYS, v);
+  settingsStore.setState({ reportPlays: v });
+}
+
 function setAutoplay(v: boolean) {
   kv.set(K_AUTOPLAY, v);
   settingsStore.setState({ autoplay: v });
@@ -134,11 +143,12 @@ export function useSettings(): SettingsValues & {
   setAdminToken(token: string): void;
   setLyricsOnline(v: boolean): void;
   setAutoplay(v: boolean): void;
+  setReportPlays(v: boolean): void;
 } {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay };
+  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays };
 }
 
 // ---------------------------------------------------------------------------------------------

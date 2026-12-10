@@ -298,6 +298,14 @@ export default function SettingsScreen() {
             value={settings.autoplay}
             onChange={settings.setAutoplay}
           />
+          {settings.serverKind === 'subsonic' ? (
+            <ToggleRow
+              title="Report plays to the server"
+              caption="Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way."
+              value={settings.reportPlays}
+              onChange={settings.setReportPlays}
+            />
+          ) : null}
         </Section>
 
         {fileStorageSupported ? (

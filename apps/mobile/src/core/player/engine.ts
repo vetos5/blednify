@@ -49,6 +49,7 @@ import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
 import { fetchLocalLibrary, recordRecent } from '../library';
 import { noteListening, notePlay, playThresholdMs } from '../stats';
+import { reportNowPlaying, reportPlayed } from '../subsonic-sync';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
@@ -172,6 +173,8 @@ let recorded = false;
 /** Listening stats: time heard of the current song (wall-clock bounded, see `onStatus`), and whether it counted as a play. */
 let heardMs = 0;
 let counted = false;
+/** The current song was reported to a Subsonic server as now playing. */
+let announced = false;
 let lastStatusAt = 0;
 let lastPositionSave = 0;
 /**
@@ -421,6 +424,7 @@ function resetTrackCounters() {
   recorded = false;
   heardMs = 0;
   counted = false;
+  announced = false;
   curLoaded = false;
   started = false;
   seekGuard = null;
@@ -951,9 +955,14 @@ function onStatus(s: NativeStatus) {
       const heard = Math.min(d * 1000, statusAt - lastStatusAt + 500);
       heardMs += heard;
       noteListening(cur, heard);
+      if (!announced) {
+        announced = true;
+        reportNowPlaying(cur);
+      }
       if (!counted && heardMs >= playThresholdMs(cur.durationMs || s.duration * 1000)) {
         counted = true;
         notePlay(cur);
+        reportPlayed(cur);
       }
     }
     if (s.isLoaded) {

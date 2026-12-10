@@ -4,6 +4,7 @@ import { loadLibIndex } from './lib-index';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
 import { startStats } from './stats';
+import { startSubsonicSync } from './subsonic-sync';
 import { configureAudio, refreshQueueTracks, restoreQueue } from './player/engine';
 import { fileStorageSupported } from './platform';
 import { startPruning } from './prune';
@@ -31,6 +32,7 @@ export function startCore(): Promise<void> {
       startPruning();
       startLibrarySync();
       startStats();
+      startSubsonicSync();
       void resumeImports().catch((e) => console.warn('[core] imports resume failed', e));
       if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', e));
     })

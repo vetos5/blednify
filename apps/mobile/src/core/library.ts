@@ -229,6 +229,31 @@ export async function toggleLike(track: AppTrack): Promise<void> {
   }
 }
 
+/** When each liked server song was liked, by song id (for the Subsonic star sync, core/subsonic-sync.ts). */
+export async function fetchRemoteLikeTimes(): Promise<Map<string, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ key: string; liked_at: number }>("SELECT key, liked_at FROM likes WHERE key LIKE 'r:%'");
+  return new Map(rows.map((r) => [r.key.slice(2), r.liked_at]));
+}
+
+/** Applies likes changed on the server: likes `add` (with when they were liked) and unlikes the songs `remove`. */
+export async function applyServerLikes(add: readonly { track: AppTrack; at: number }[], remove: readonly string[]): Promise<void> {
+  if (!add.length && !remove.length) return;
+  await writeTx(async (db) => {
+    for (const { track, at } of add) {
+      await db.runAsync('INSERT OR REPLACE INTO likes (key, track, liked_at) VALUES (?, ?, ?)', track.key, serializeTrack(track), at);
+      await clearTombstone(db, 'like', track.key);
+    }
+    for (const id of remove) {
+      await db.runAsync('DELETE FROM likes WHERE key = ?', `r:${id}`);
+      await addTombstone(db, 'like', `r:${id}`);
+    }
+  });
+  for (const { track } of add) setLiked(track.key, true);
+  for (const id of remove) setLiked(`r:${id}`, false);
+  invalidate(libKeys.likes);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Recently played
 
