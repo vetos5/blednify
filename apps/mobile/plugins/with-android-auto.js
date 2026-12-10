@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const SERVICE = 'expo.modules.audio.service.AudioControlsService';
+// Serves browse covers to the car as content:// URIs (patched expo-audio, service/AutoArtProvider.kt).
+const ART_PROVIDER = 'expo.modules.audio.service.AutoArtProvider';
 const ACTIONS = [
   'androidx.media3.session.MediaSessionService',
   'androidx.media3.session.MediaLibraryService',
@@ -28,6 +30,19 @@ function withAutoManifest(config) {
     const have = new Set((filter.action ?? []).map((a) => a.$['android:name']));
     filter.action = [...(filter.action ?? []), ...ACTIONS.filter((a) => !have.has(a)).map((a) => ({ $: { 'android:name': a } }))];
     svc['intent-filter'] = [filter];
+
+    const pkg = cfg.android?.package;
+    if (!pkg) throw new Error('with-android-auto: android.package is required');
+    app.provider = (app.provider ?? []).filter((p) => p.$?.['android:name'] !== ART_PROVIDER);
+    app.provider.push({
+      $: {
+        'android:name': ART_PROVIDER,
+        // Must match AutoArtProvider.AUTHORITY_SUFFIX.
+        'android:authorities': `${pkg}.autoart`,
+        // The car reads covers from another app; only covers the app published can be opened.
+        'android:exported': 'true',
+      },
+    });
 
     AndroidConfig.Manifest.addMetaDataItemToMainApplication(
       app,

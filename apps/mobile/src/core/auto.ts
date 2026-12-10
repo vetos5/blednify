@@ -2,69 +2,155 @@
  * Android Auto.
  *
  * expo-audio's playback service is patched into a Media3 MediaLibraryService (patches/expo-audio@*.patch,
- * service/AutoLibrary.kt). The car browses a snapshot of the library that we publish here, and when the
- * driver picks something, native sends us an `onAutoRequest` and we build the queue exactly like a tap
- * in the app would. This module is imported by the app entry (index.ts) so that it also runs when the
- * car starts the app headless, before any screen exists.
+ * service/AutoLibrary.kt). The car shows up to four tabs, which we publish here as the top of the tree:
+ *
+ *   Home      Jump back in (recent albums, as tiles) · Recently played · New on server
+ *   Library   Liked songs · Playlists · Downloads
+ *   Albums    every album, as tiles (listed when opened)
+ *   Artists   every artist (listed when opened)
+ *
+ * Folders marked `lazy` are listed when the car opens them: native sends a `browse` request and we answer with
+ * `setAutoChildren`. Searches from the car's keyboard or voice are lazy folders too (`?<query>`). Covers are
+ * http(s) or file URIs here; native serves them to the car as content:// URIs (AutoArtProvider).
+ *
+ * When the driver picks something, native sends a `play` request and we build the queue exactly like a tap in
+ * the app would. This module is imported by the app entry (index.ts) so that it also runs when the car starts
+ * the app headless, before any screen exists.
  */
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
-import { apiGet, queryString, type ApiSearch } from './api';
-import { fetchLikes, fetchLocalLibrary, fetchPlaylist, fetchPlaylists, fetchRecents, searchLocal } from './library';
+import { apiGet, queryString, sizedArtworkUrl, type ApiAlbum, type ApiArtist, type ApiPage, type ApiSearch, type ApiTrack } from './api';
+import {
+  fetchLikes,
+  fetchLocalAlbumTracks,
+  fetchLocalArtistTracks,
+  fetchLocalLibrary,
+  fetchPlaylist,
+  fetchPlaylists,
+  fetchRecents,
+  searchLocal,
+} from './library';
 import { player } from './player/engine';
 import { playerStore } from './player/store';
 import { libKeys, onInvalidate } from './query-client';
-import { getServerBase } from './settings';
+import { getServerBase, getSubsonic, settingsStore } from './settings';
 import { startCore, whenCoreReady } from './startup';
-import { dedupeByKey, fromApiTrack, resolveTrack } from './tracks';
-import type { AppTrack } from './types';
+import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApiArtist, fromApiTrack, resolveTrack } from './tracks';
+import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
 
-type AutoRequest = { type: 'play' | 'search' | 'resume'; value: string };
+type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse'; value: string };
 
 type AutoNative = {
   setAutoLibrary(json: string): void;
+  setAutoChildren(json: string): void;
   takeAutoRequests(): AutoRequest[];
   addListener(event: 'onAutoRequest', listener: (r: AutoRequest) => void): { remove(): void };
 };
 
-/** One browse node; `kids` makes it a folder. Mirrors AutoLibrary.parse on the native side. */
-type Node = { id: string; title: string; sub?: string; play?: boolean; kids?: Node[] };
+/**
+ * One browse node; `kids` or `lazy` makes it a folder. Mirrors AutoLibrary.walk on the native side.
+ * `style` is how the folder shows its sub-folders (tiles or rows); songs are always rows.
+ */
+export type AutoNode = {
+  id: string;
+  title: string;
+  sub?: string;
+  play?: boolean;
+  kids?: AutoNode[];
+  lazy?: boolean;
+  art?: string;
+  style?: 'grid' | 'list';
+  group?: string;
+  kind?: 'album' | 'artist' | 'playlist';
+};
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<AutoNative>('ExpoAudio') : null;
 
 /** Tracks per list in the car. Driving UIs cap long lists anyway; this keeps the snapshot small. */
 const LIST_CAP = 300;
 const RECENT_LIMIT = 50;
+const RECENT_SHOWN = 20;
+const JUMP_BACK_ALBUMS = 8;
+const NEW_LIMIT = 50;
+const ALBUM_LIMIT = 500;
+const ARTIST_LIMIT = 500;
+const SEARCH_LIMIT = 30;
+/** Covers for the car's tiles; the server and Subsonic both scale to this. */
+const ART_PX = 256;
 const PUBLISH_DEBOUNCE_MS = 2_000;
 /** Recents change with every song played; the car's Recent folder can lag a little behind. */
 const RECENTS_DEBOUNCE_MS = 60_000;
 /** First publish waits until the app has settled after a cold start. */
 const FIRST_PUBLISH_DELAY_MS = 5_000;
+/** A list the car showed is played from the same copy for this long, so the order matches what was shown. */
+const LIST_CACHE_MS = 10 * 60_000;
 const SHUFFLE = '*shuffle';
 const SEP = '|';
 
-const LISTS = { recent: 'recent', liked: 'liked', offline: 'offline', playlists: 'playlists' } as const;
+export const LISTS = {
+  recent: 'recent',
+  liked: 'liked',
+  offline: 'offline',
+  newest: 'new',
+  albums: 'albums',
+  artists: 'artists',
+  playlists: 'playlists',
+} as const;
+const TABS = { home: 'tab:home', library: 'tab:library', albums: 'tab:albums', artists: 'tab:artists' } as const;
 const playlistList = (id: string) => `pl:${id}`;
+const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
+const artistList = (origin: Origin, id: string) => `artist:${origin}:${id}`;
 
-// --- Browse tree -------------------------------------------------------------------------------
+/** `album:<origin>:<id>` / `artist:<origin>:<id>` → its parts (ids may contain colons). */
+export function parseEntityList(list: string): { kind: 'album' | 'artist'; origin: Origin; id: string } | null {
+  const m = /^(album|artist):(remote|local):(.+)$/.exec(list);
+  return m ? { kind: m[1] as 'album' | 'artist', origin: m[2] as Origin, id: m[3]! } : null;
+}
 
-function trackNodes(list: string, tracks: readonly AppTrack[], shuffle: boolean): Node[] {
+/** A play id is `<list>|<track key>`; the list part may itself contain `|` (a search), keys never do. */
+export function splitPlayId(value: string): { list: string; key: string } | null {
+  const at = value.lastIndexOf(SEP);
+  return at > 0 ? { list: value.slice(0, at), key: value.slice(at + 1) } : null;
+}
+
+const art = (uri: string | null | undefined): string | undefined => (uri ? sizedArtworkUrl(uri, ART_PX) : undefined);
+
+// --- Nodes -------------------------------------------------------------------------------------
+
+export function trackNodes(list: string, tracks: readonly AppTrack[], shuffle: boolean, group?: string): AutoNode[] {
   const unique = dedupeByKey(tracks).slice(0, LIST_CAP);
-  const nodes: Node[] = unique.map((t) => ({ id: `${list}${SEP}${t.key}`, title: t.title, sub: t.artist }));
-  if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: 'Shuffle all', play: true });
+  const nodes: AutoNode[] = unique.map((t) => ({ id: `${list}${SEP}${t.key}`, title: t.title, sub: t.artist, art: art(t.artworkUri), group }));
+  if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: 'Shuffle all', play: true, art: nodes[0]?.art, group });
   return nodes;
 }
 
-async function buildTree(): Promise<Node[]> {
-  const [recents, likes, offline, playlists] = await Promise.all([
-    fetchRecents(RECENT_LIMIT),
-    fetchLikes(),
-    fetchLocalLibrary(),
-    fetchPlaylists(),
-  ]);
-  const playlistNodes: Node[] = [];
+export function albumNode(a: AlbumView, group?: string): AutoNode {
+  return { id: albumList(a.origin, a.id), title: a.title, sub: a.artist, art: art(a.artworkUri), lazy: true, kind: 'album', group };
+}
+
+function artistNode(a: ArtistView): AutoNode {
+  return { id: artistList(a.origin, a.id), title: a.name, art: art(a.artworkUri), lazy: true, kind: 'artist' };
+}
+
+/** Albums of the recently played songs, most recent first. */
+export function recentAlbums(recents: readonly AppTrack[], limit: number): AlbumView[] {
+  const seen = new Set<string>();
+  const out: AlbumView[] = [];
+  for (const t of recents) {
+    const key = `${t.origin}:${t.albumId}`;
+    if (!t.albumId || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: t.albumId, origin: t.origin, title: t.album, artist: t.artist, artistId: t.artistId, year: t.year, trackCount: 0, durationMs: 0, artworkUri: t.artworkUri });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+async function buildTree(): Promise<AutoNode[]> {
+  const [recents, likes, offline, playlists] = await Promise.all([fetchRecents(RECENT_LIMIT), fetchLikes(), fetchLocalLibrary(), fetchPlaylists()]);
+  const playlistNodes: AutoNode[] = [];
   for (const row of playlists.rows) {
     const { tracks } = await fetchPlaylist(row.id);
     const list = playlistList(row.id);
@@ -72,15 +158,42 @@ async function buildTree(): Promise<Node[]> {
       id: list,
       title: row.name,
       sub: row.track_count === 1 ? '1 song' : `${row.track_count} songs`,
+      art: art(tracks.find((t) => t.artworkUri)?.artworkUri),
+      kind: 'playlist',
       kids: trackNodes(list, tracks, true),
     });
   }
-  return [
-    { id: LISTS.recent, title: 'Recent', kids: trackNodes(LISTS.recent, recents, false) },
-    { id: LISTS.liked, title: 'Liked', kids: trackNodes(LISTS.liked, likes, true) },
-    { id: LISTS.playlists, title: 'Playlists', kids: playlistNodes },
-    { id: LISTS.offline, title: 'Offline', kids: trackNodes(LISTS.offline, offline, true) },
+  const server = !!getServerBase();
+  const home: AutoNode[] = [
+    ...recentAlbums(recents, JUMP_BACK_ALBUMS).map((a) => albumNode(a, 'Jump back in')),
+    ...trackNodes(LISTS.recent, recents.slice(0, RECENT_SHOWN), false, 'Recently played'),
   ];
+  if (server) home.push({ id: LISTS.newest, title: 'New on server', sub: 'Recently added songs', lazy: true, group: 'More' });
+  if (!home.length) home.push({ id: `${LISTS.liked}${SEP}${SHUFFLE}`, title: 'Shuffle your liked songs', play: true });
+  return [
+    { id: TABS.home, title: 'Home', style: 'grid', kids: home },
+    {
+      id: TABS.library,
+      title: 'Library',
+      style: 'list',
+      kids: [
+        { id: LISTS.liked, title: 'Liked songs', sub: likes.length === 1 ? '1 song' : `${likes.length} songs`, art: art(likes.find((t) => t.artworkUri)?.artworkUri), kids: trackNodes(LISTS.liked, likes, true) },
+        { id: LISTS.playlists, title: 'Playlists', sub: playlistNodes.length === 1 ? '1 playlist' : `${playlistNodes.length} playlists`, style: 'grid', kids: playlistNodes },
+        { id: LISTS.offline, title: 'Downloads', sub: offline.length === 1 ? '1 song' : `${offline.length} songs`, kids: trackNodes(LISTS.offline, offline, true) },
+      ],
+    },
+    { id: TABS.albums, title: 'Albums', style: 'grid', lazy: true },
+    { id: TABS.artists, title: 'Artists', style: 'list', lazy: true },
+  ];
+}
+
+/** Everything a published tree needs besides the nodes: the header for server covers. */
+function treePayload(tree: AutoNode[]): string {
+  const base = getServerBase();
+  const token = settingsStore.getState().accessToken;
+  // Subsonic covers carry their auth in the URL; a Blednify server takes the listen token as a header.
+  const auth = base && token && !getSubsonic() ? `Bearer ${token}` : undefined;
+  return JSON.stringify({ tree, auth, authBase: auth ? base : undefined });
 }
 
 let publishTimer: ReturnType<typeof setTimeout> | null = null;
@@ -97,7 +210,7 @@ async function publish() {
   }
   publishing = true;
   try {
-    const json = JSON.stringify(await buildTree());
+    const json = treePayload(await buildTree());
     if (json !== lastPublished) {
       native.setAutoLibrary(json);
       lastPublished = json;
@@ -129,18 +242,134 @@ function schedulePublish(delay = PUBLISH_DEBOUNCE_MS) {
   }, delay);
 }
 
-// --- Requests from the car ---------------------------------------------------------------------
+// --- Lists (shared by browsing and playing) ----------------------------------------------------
 
-async function listTracks(list: string): Promise<AppTrack[]> {
+const listCache = new Map<string, { at: number; tracks: AppTrack[] }>();
+
+const remoteTracks = (items: readonly ApiTrack[], base: string) => items.map((t) => resolveTrack(fromApiTrack(t, base)));
+
+async function serverSearch(q: string, limit: number): Promise<ApiSearch | null> {
+  const base = getServerBase();
+  if (!base) return null;
+  try {
+    return await apiGet<ApiSearch>(base, `/api/search${queryString({ q, limit })}`, undefined, 8_000);
+  } catch (e) {
+    console.warn('[auto] server search failed', errorMessage(e));
+    return null;
+  }
+}
+
+async function loadTracks(list: string): Promise<AppTrack[]> {
+  const base = getServerBase();
   if (list === LISTS.recent) return fetchRecents(RECENT_LIMIT);
   if (list === LISTS.liked) return fetchLikes();
   if (list === LISTS.offline) return fetchLocalLibrary();
   if (list.startsWith('pl:')) return (await fetchPlaylist(list.slice(3))).tracks;
+  if (list === LISTS.newest) {
+    if (!base) return [];
+    const page = await apiGet<ApiPage<ApiTrack>>(base, `/api/tracks${queryString({ sort: 'added', limit: NEW_LIMIT })}`);
+    return remoteTracks(page.items, base);
+  }
+  if (list.startsWith('?')) {
+    const q = list.slice(1).trim();
+    const found = await serverSearch(q, SEARCH_LIMIT);
+    return dedupeByKey([...(found && base ? remoteTracks(found.tracks, base) : []), ...(await searchLocal(q, SEARCH_LIMIT))]);
+  }
+  const entity = parseEntityList(list);
+  if (!entity) return [];
+  if (entity.origin === 'local') {
+    return entity.kind === 'album' ? fetchLocalAlbumTracks('local', entity.id) : fetchLocalArtistTracks('local', entity.id);
+  }
+  if (!base) return [];
+  const path = entity.kind === 'album' ? `/api/albums/${encodeURIComponent(entity.id)}` : `/api/artists/${encodeURIComponent(entity.id)}`;
+  const detail = await apiGet<{ tracks: ApiTrack[] }>(base, path);
+  return remoteTracks(detail.tracks, base);
+}
+
+/** The tracks of a list, from the copy the car was shown when it is recent. */
+async function listTracks(list: string, fresh = false): Promise<AppTrack[]> {
+  const hit = listCache.get(list);
+  if (!fresh && hit && Date.now() - hit.at < LIST_CACHE_MS) return hit.tracks;
+  const tracks = dedupeByKey(await loadTracks(list)).map((t) => resolveTrack(t));
+  listCache.set(list, { at: Date.now(), tracks });
+  return tracks;
+}
+
+// --- Lazy folders ------------------------------------------------------------------------------
+
+async function allAlbums(): Promise<AlbumView[]> {
+  const base = getServerBase();
+  const local = albumsFromTracks(await fetchLocalLibrary()).filter((a) => a.origin === 'local');
+  if (!base) return local;
+  try {
+    const page = await apiGet<ApiPage<ApiAlbum>>(base, `/api/albums${queryString({ limit: ALBUM_LIMIT })}`);
+    return [...page.items.map((a) => fromApiAlbum(a, base)), ...local];
+  } catch (e) {
+    console.warn('[auto] albums failed', errorMessage(e));
+    return local;
+  }
+}
+
+async function allArtists(): Promise<ArtistView[]> {
+  const base = getServerBase();
+  const local = artistsFromTracks(await fetchLocalLibrary()).filter((a) => a.origin === 'local');
+  if (!base) return local;
+  try {
+    const page = await apiGet<ApiPage<ApiArtist>>(base, `/api/artists${queryString({ limit: ARTIST_LIMIT })}`);
+    return [...page.items.map((a) => fromApiArtist(a, base)), ...local];
+  } catch (e) {
+    console.warn('[auto] artists failed', errorMessage(e));
+    return local;
+  }
+}
+
+const byName = <T>(items: T[], name: (t: T) => string) => [...items].sort((a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: 'base' }));
+
+/** Children of a lazy folder (a tab, an album, an artist, "New on server" or a search). */
+export async function browse(parent: string): Promise<AutoNode[]> {
+  if (parent === TABS.albums) return byName(await allAlbums(), (a) => a.title).map((a) => albumNode(a));
+  if (parent === TABS.artists) return byName(await allArtists(), (a) => a.name).map(artistNode);
+  if (parent === LISTS.newest) return trackNodes(parent, await listTracks(parent, true), true);
+  if (parent.startsWith('?')) {
+    const q = parent.slice(1).trim();
+    const found = await serverSearch(q, SEARCH_LIMIT);
+    const base = getServerBase();
+    const nodes = trackNodes(parent, await listTracks(parent, true), false, 'Songs');
+    if (found && base) {
+      nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), 'Albums')));
+      nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: 'Artists' })));
+    }
+    return nodes;
+  }
+  const entity = parseEntityList(parent);
+  if (entity) {
+    const tracks = await listTracks(parent, true);
+    if (entity.kind === 'album') {
+      const sorted = [...tracks].sort((a, b) => (a.discNumber ?? 0) - (b.discNumber ?? 0) || (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
+      listCache.set(parent, { at: Date.now(), tracks: sorted });
+      return trackNodes(parent, sorted, true);
+    }
+    return trackNodes(parent, tracks, true);
+  }
   return [];
 }
 
+async function answerBrowse(parent: string) {
+  let items: AutoNode[] = [];
+  try {
+    await startCore();
+    items = await browse(parent);
+  } catch (e) {
+    console.warn('[auto] browse failed', parent, errorMessage(e));
+    items = [{ id: `${LISTS.liked}${SEP}${SHUFFLE}`, title: "Couldn't load this", sub: 'Play your liked songs instead', play: true }];
+  }
+  native?.setAutoChildren(JSON.stringify({ parent, items }));
+}
+
+// --- Requests from the car ---------------------------------------------------------------------
+
 async function playFromList(list: string, key: string) {
-  const tracks = dedupeByKey(await listTracks(list)).map((t) => resolveTrack(t));
+  const tracks = await listTracks(list);
   if (!tracks.length) return;
   if (key === SHUFFLE) {
     player.playTracks(tracks, undefined, { shuffle: true });
@@ -156,17 +385,7 @@ async function playSearch(query: string) {
     await resume();
     return;
   }
-  let found: AppTrack[] = [];
-  const base = getServerBase();
-  if (base) {
-    try {
-      const res = await apiGet<ApiSearch>(base, `/api/search${queryString({ q, limit: 50 })}`, undefined, 8_000);
-      found = res.tracks.map((t) => fromApiTrack(t, base));
-    } catch (e) {
-      console.warn('[auto] server search failed', errorMessage(e));
-    }
-  }
-  found = dedupeByKey([...found, ...(await searchLocal(q, 50))]).map((t) => resolveTrack(t));
+  const found = await listTracks(`?${q}`, true);
   if (found.length) player.playTracks(found, 0);
 }
 
@@ -179,12 +398,13 @@ async function resume() {
 }
 
 async function handle(r: AutoRequest) {
+  if (r.type === 'browse') return answerBrowse(r.value);
   try {
     await startCore();
     if (r.type === 'resume') return await resume();
     if (r.type === 'search') return await playSearch(r.value);
-    const at = r.value.indexOf(SEP);
-    if (at > 0) await playFromList(r.value.slice(0, at), r.value.slice(at + 1));
+    const id = splitPlayId(r.value);
+    if (id) await playFromList(id.list, id.key);
   } catch (e) {
     console.warn('[auto] request failed', r, errorMessage(e));
   }
@@ -203,5 +423,11 @@ if (native) {
     if (!lib.length) return;
     const recentsOnly = lib.every((k) => k[1] === libKeys.recents[1]);
     schedulePublish(recentsOnly ? RECENTS_DEBOUNCE_MS : PUBLISH_DEBOUNCE_MS);
+  });
+  // A new server (or login) changes covers, albums and artists.
+  settingsStore.subscribe((s, prev) => {
+    if (s.serverUrl === prev.serverUrl && s.accessToken === prev.accessToken && s.subsonic === prev.subsonic) return;
+    listCache.clear();
+    schedulePublish();
   });
 }

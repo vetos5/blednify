@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a54859d365e0 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d9d6093d8 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -11,7 +11,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a548
  import androidx.media3.datasource.okhttp.OkHttpDataSource
  import androidx.media3.exoplayer.dash.DashMediaSource
  import androidx.media3.exoplayer.hls.HlsMediaSource
-@@ -395,6 +397,25 @@ class AudioModule : Module() {
+@@ -395,6 +397,29 @@ class AudioModule : Module() {
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
      }
  
@@ -30,6 +30,10 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a548
 +      AutoLibrary.setTree(context, json)
 +    }
 +
++    Function("setAutoChildren") { json: String ->
++      AutoLibrary.setChildren(json)
++    }
++
 +    Function("takeAutoRequests") {
 +      AutoLibrary.drain()
 +    }
@@ -37,7 +41,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a548
      AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
        val previousInterruptionMode = interruptionMode
        shouldPlayInBackground = mode.shouldPlayInBackground
-@@ -522,6 +543,7 @@ class AudioModule : Module() {
+@@ -522,6 +547,7 @@ class AudioModule : Module() {
  
      OnDestroy {
        context.unregisterReceiver(ringerModeReceiver)
@@ -45,7 +49,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a548
        GlobalScope.launch(Dispatchers.Main) {
          audioSessionActivityKeepers.clear()
          releaseAudioFocus()
-@@ -899,16 +921,28 @@ class AudioModule : Module() {
+@@ -899,16 +925,28 @@ class AudioModule : Module() {
      Class(AudioPlaylist::class) {
        Constructor { sources: List<AudioSource>, updateInterval: Double, loop: LoopMode ->
          runOnMain {
@@ -75,7 +79,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..ad61fc8d157cb248e557aee33fc2a548
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1093,18 @@ class AudioModule : Module() {
+@@ -1059,6 +1097,18 @@ class AudioModule : Module() {
          }
        }
  
@@ -596,10 +600,10 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b67611de6392c732e5cb99ee0393b0a8
      private const val ACTION_PAUSE = "expo.modules.audio.action.PAUSE"
      private const val ACTION_TOGGLE = "expo.modules.audio.action.TOGGLE"
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31c58e37a6 100644
+index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..951217681dcc64970958b5fb5706171c0bef388d 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-@@ -2,54 +2,40 @@ package expo.modules.audio.service
+@@ -2,54 +2,41 @@ package expo.modules.audio.service
  
  import android.os.Bundle
  import androidx.annotation.OptIn
@@ -615,6 +619,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31
 +import com.google.common.collect.ImmutableList
  import com.google.common.util.concurrent.Futures
  import com.google.common.util.concurrent.ListenableFuture
++import com.google.common.util.concurrent.MoreExecutors
  
 +// Blednify patch: the service keeps one long-lived MediaLibrarySession (see AudioControlsService), so this
 +// callback also serves the Android Auto browse tree (AutoLibrary) and routes play requests to JS.
@@ -668,7 +673,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31
          .setAvailableSessionCommands(availableSessionCommands)
          .build()
      } catch (e: Exception) {
-@@ -83,4 +69,91 @@ class AudioMediaSessionCallback(
+@@ -83,4 +70,124 @@ class AudioMediaSessionCallback(
        else -> super.onCustomCommand(session, controller, command, args)
      }
    }
@@ -681,7 +686,8 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31
 +   * MEDIA_CONTENT_CONTROL) and the known car / assistant / watch apps may browse. Playback controls stay open.
 +   */
 +  private fun canBrowse(browser: MediaSession.ControllerInfo): Boolean =
-+    browser.packageName == service.packageName || browser.isTrusted || browser.packageName in BROWSERS
++    browser.packageName == service.packageName || browser.isTrusted || browser.packageName in BROWSERS ||
++      AutoLibrary.probeAllowed(service, browser.packageName)
 +
 +  private fun <T : Any> denied(): ListenableFuture<LibraryResult<T>> =
 +    Futures.immediateFuture(LibraryResult.ofError<T>(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
@@ -720,11 +726,43 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31
 +    params: MediaLibraryService.LibraryParams?
 +  ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
 +    if (!canBrowse(browser)) return denied()
-+    AutoLibrary.ensureLoaded(service)
-+    val children = AutoLibrary.children(parentId, page, pageSize)
-+      ?: return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
-+    return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(children), params))
++    return Futures.transform(
++      AutoLibrary.children(service, parentId, page, pageSize),
++      { children ->
++        if (children == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
++        else LibraryResult.ofItemList(ImmutableList.copyOf(children), params)
++      },
++      MoreExecutors.directExecutor()
++    )
 +  }
++
++  /** Search from the car's keyboard or voice: JS lists the results as the lazy folder `?<query>`. */
++  override fun onSearch(
++    session: MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    query: String,
++    params: MediaLibraryService.LibraryParams?
++  ): ListenableFuture<LibraryResult<Void>> {
++    if (!canBrowse(browser)) return denied()
++    AutoLibrary.whenListed(service, AutoLibrary.SEARCH_PREFIX + query) { ids ->
++      try {
++        session.notifySearchResultChanged(browser, query, ids.size, params)
++      } catch (e: Exception) {
++        // The car went away.
++      }
++    }
++    return Futures.immediateFuture(LibraryResult.ofVoid())
++  }
++
++  override fun onGetSearchResult(
++    session: MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    query: String,
++    page: Int,
++    pageSize: Int,
++    params: MediaLibraryService.LibraryParams?
++  ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
++    onGetChildren(session, browser, AutoLibrary.SEARCH_PREFIX + query, page, pageSize, params)
 +
 +  /**
 +   * A controller asked to play something (a browse item or a voice search). JS builds the queue; the
@@ -760,60 +798,227 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..5f2ad7195d0d496e12be57da7fd86c31
 +    )
 +  }
  }
-diff --git a/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
+diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008faf45cb3f
+index 0000000000000000000000000000000000000000..1a9248aceef8315488bcc32471249270539a2d20
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
+@@ -0,0 +1,106 @@
++package expo.modules.audio.service
++
++import android.content.ContentProvider
++import android.content.ContentValues
++import android.database.Cursor
++import android.net.Uri
++import android.os.ParcelFileDescriptor
++import android.util.Log
++import java.io.File
++import java.io.FileNotFoundException
++import java.net.HttpURLConnection
++import java.net.URL
++
++/**
++ * Blednify patch: covers for Android Auto. The car loads browse artwork only from content:// URIs, so AutoLibrary
++ * hands out `content://<package>.autoart/art/<sha1 of the source>` and this provider serves the source: a file on
++ * the phone (downloads, imported songs) as is, or a server cover downloaded once into the cache. Only sources the
++ * app published can be opened, so the exported provider can't be used to read anything else.
++ */
++class AutoArtProvider : ContentProvider() {
++  companion object {
++    const val AUTHORITY_SUFFIX = ".autoart"
++    private const val TAG = "BlednifyAutoArt"
++    private const val TIMEOUT_MS = 8_000
++    private const val MAX_BYTES = 8L * 1024 * 1024
++    private const val KEEP_FILES = 600
++  }
++
++  override fun onCreate(): Boolean = true
++
++  override fun getType(uri: Uri): String = "image/*"
++
++  override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
++    val context = context ?: throw FileNotFoundException("No context")
++    if (mode != "r") throw SecurityException("Read only")
++    val hash = uri.lastPathSegment?.takeIf { Regex("^[0-9a-f]{40}$").matches(it) }
++      ?: throw FileNotFoundException("Bad cover id")
++    val source = AutoLibrary.artSource(context, hash) ?: throw FileNotFoundException("Unknown cover")
++
++    if (source.startsWith("file://") || source.startsWith("/")) {
++      val file = File(Uri.parse(source).path ?: source)
++      return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
++    }
++    if (!source.startsWith("http://") && !source.startsWith("https://")) throw FileNotFoundException("Unsupported cover")
++
++    val dir = File(context.cacheDir, "auto-art").apply { mkdirs() }
++    val file = File(dir, hash)
++    if (!file.exists() || file.length() == 0L) {
++      download(source, file)
++      trim(dir)
++    }
++    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
++  }
++
++  private fun download(source: String, file: File) {
++    val tmp = File(file.parentFile, "${file.name}.part")
++    var conn: HttpURLConnection? = null
++    try {
++      conn = (URL(source).openConnection() as HttpURLConnection).apply {
++        connectTimeout = TIMEOUT_MS
++        readTimeout = TIMEOUT_MS
++        instanceFollowRedirects = true
++        // The access token goes only to the configured server.
++        val auth = AutoLibrary.artAuth
++        val base = AutoLibrary.artAuthBase
++        if (auth != null && base != null && (source == base || source.startsWith("$base/"))) setRequestProperty("Authorization", auth)
++      }
++      if (conn.responseCode !in 200..299) throw FileNotFoundException("HTTP ${conn.responseCode}")
++      conn.inputStream.use { input ->
++        tmp.outputStream().use { out ->
++          val buf = ByteArray(16 * 1024)
++          var total = 0L
++          while (true) {
++            val n = input.read(buf)
++            if (n < 0) break
++            total += n
++            if (total > MAX_BYTES) throw FileNotFoundException("Cover too large")
++            out.write(buf, 0, n)
++          }
++        }
++      }
++      if (!tmp.renameTo(file)) throw FileNotFoundException("Could not store cover")
++    } catch (e: FileNotFoundException) {
++      tmp.delete()
++      throw e
++    } catch (e: Exception) {
++      tmp.delete()
++      Log.w(TAG, "Cover download failed", e)
++      throw FileNotFoundException(e.message ?: "Cover download failed")
++    } finally {
++      conn?.disconnect()
++    }
++  }
++
++  /** Keeps the newest KEEP_FILES covers. */
++  private fun trim(dir: File) {
++    val files = dir.listFiles()?.filter { !it.name.endsWith(".part") } ?: return
++    if (files.size <= KEEP_FILES) return
++    files.sortedBy { it.lastModified() }.take(files.size - KEEP_FILES).forEach { it.delete() }
++  }
++
++  override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
++  override fun insert(uri: Uri, values: ContentValues?): Uri? = null
++  override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
++  override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
++}
+diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..c23bf4e33fa6088bfe85ed3de858e3a00fa7e6be
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,407 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
++import android.net.Uri
 +import android.os.Bundle
 +import android.os.Handler
 +import android.os.Looper
++import android.provider.Settings
 +import android.util.Log
 +import androidx.annotation.OptIn
 +import androidx.media3.common.MediaItem
 +import androidx.media3.common.MediaMetadata
 +import androidx.media3.common.util.UnstableApi
 +import androidx.media3.session.MediaLibraryService.MediaLibrarySession
++import com.google.common.util.concurrent.Futures
++import com.google.common.util.concurrent.ListenableFuture
++import com.google.common.util.concurrent.SettableFuture
 +import org.json.JSONArray
 +import org.json.JSONObject
 +import java.io.File
 +import java.lang.ref.WeakReference
++import java.security.MessageDigest
++import java.util.concurrent.ConcurrentHashMap
 +
 +/**
 + * Blednify patch: browse tree and play requests for Android Auto (and any other MediaBrowser client).
 + *
-+ * The app's library lives in JS (SQLite), so JS publishes a snapshot of the tree with `setAutoLibrary`.
-+ * It is persisted to a file so the car can browse even when the service starts before JS does.
-+ * Choosing an item does not touch the native player: the request goes to JS (`onAutoRequest`), which
-+ * builds the queue the same way a tap in the app does. When no JS listener is attached (the car woke
-+ * the app up), requests are queued and the React host is started so the JS entry can drain them.
++ * The app's library lives in JS (SQLite and the server), so JS publishes a snapshot of the top of the tree with
++ * `setAutoLibrary`. It is persisted to a file so the car can browse even when the service starts before JS does.
++ * Folders marked `lazy` (server albums, artists, search results) are listed on demand: the car's request goes to JS
++ * as a `browse` request and JS answers with `setAutoChildren`. Covers are served to the car through
++ * AutoArtProvider, since the car only loads content:// artwork.
++ *
++ * Choosing an item does not touch the native player: the request goes to JS (`onAutoRequest`), which builds the
++ * queue the same way a tap in the app does. When no JS listener is attached (the car woke the app up), requests
++ * are queued and the React host is started so the JS entry can drain them.
 + */
 +@OptIn(UnstableApi::class)
 +object AutoLibrary {
 +  const val ROOT_ID = "__blednify_root__"
++  /** Lazy folder ids for search results start with this, followed by the query. */
++  const val SEARCH_PREFIX = "?"
 +  private const val TAG = "BlednifyAuto"
 +  private const val FILE_NAME = "blednify-auto-library.json"
 +
 +  /** After a play request, ignore `play()` from the controller until JS has loaded the new queue. */
 +  private const val PLAY_REQUEST_GRACE_MS = 4_000L
++  /** How long the car waits for JS to list a lazy folder (JS may have to start first). */
++  private const val LAZY_TIMEOUT_MS = 12_000L
++  /** A listed lazy folder is asked for again after this. */
++  private const val LAZY_TTL_MS = 5 * 60_000L
++
++  // Content style hints (androidx.media.utils.MediaConstants, spelled out: that library isn't a dependency here).
++  private const val KEY_BROWSABLE_STYLE = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
++  private const val KEY_PLAYABLE_STYLE = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
++  private const val KEY_GROUP_TITLE = "android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT"
++  private const val KEY_SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED"
++  private const val STYLE_LIST = 1
++  private const val STYLE_GRID = 2
++
++  /** `adb shell settings put global blednify_autoprobe 1` lets the test browser (tools/android/autoprobe) in. */
++  private const val PROBE_SETTING = "blednify_autoprobe"
++  const val PROBE_PACKAGE = "pro.vetos.blednify.autoprobe"
 +
 +  private data class Node(
 +    val id: String,
 +    val title: String,
 +    val subtitle: String?,
 +    val playable: Boolean,
-+    val children: List<String>?
-+  )
++    /** Child ids; null for a song, or for a lazy folder (listed on demand). */
++    val children: List<String>?,
++    val lazy: Boolean,
++    /** Cover source: an http(s) URL or a file path / file:// URI. */
++    val art: String?,
++    /** How this folder's children are shown: "grid" or "list". */
++    val style: String?,
++    /** Section header this item is shown under in its parent. */
++    val group: String?,
++    /** "album", "artist", "playlist", "song" or null. */
++    val kind: String?
++  ) {
++    val browsable: Boolean get() = children != null || lazy
++  }
 +
 +  private val mainHandler = Handler(Looper.getMainLooper())
 +
 +  @Volatile private var nodes: Map<String, Node> = mapOf(ROOT_ID to emptyRoot())
 +  @Volatile private var loaded = false
++  @Volatile private var appContext: Context? = null
 +  private var sessionRef: WeakReference<MediaLibrarySession>? = null
++
++  /** Nodes listed on demand, and when each lazy folder was last listed. */
++  private val lazyNodes = ConcurrentHashMap<String, Node>()
++  private val lazyKids = ConcurrentHashMap<String, Pair<Long, List<String>>>()
++  /** Main thread only: callbacks waiting for a lazy folder. */
++  private val waiting = HashMap<String, MutableList<(List<String>) -> Unit>>()
++
++  /** Cover sources by the hash in their content:// URI, and the header that authorises server covers. */
++  private val artByHash = ConcurrentHashMap<String, String>()
++  @Volatile var artAuth: String? = null
++    private set
++  @Volatile var artAuthBase: String? = null
++    private set
 +
 +  private val pending = ArrayList<Map<String, String>>()
 +  private var emitter: ((Map<String, String>) -> Unit)? = null
@@ -821,13 +1026,14 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +
 +  @Volatile private var playRequestedAt = 0L
 +
-+  private fun emptyRoot() = Node(ROOT_ID, "Blednify", null, false, emptyList())
++  private fun emptyRoot() = Node(ROOT_ID, "Blednify", null, false, emptyList(), false, null, null, null, null)
 +
 +  // --- Tree ------------------------------------------------------------------------------------
 +
 +  fun setTree(context: Context, json: String) {
++    appContext = context.applicationContext
 +    val parsed = try {
-+      parse(json)
++      parseTree(json)
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Invalid Android Auto library", e)
 +      return
@@ -843,40 +1049,87 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +  }
 +
 +  fun ensureLoaded(context: Context) {
++    if (appContext == null) appContext = context.applicationContext
 +    if (loaded) return
 +    loaded = true
 +    try {
 +      val file = File(context.filesDir, FILE_NAME)
-+      if (file.exists()) nodes = parse(file.readText())
++      if (file.exists()) nodes = parseTree(file.readText())
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not read Android Auto library", e)
 +    }
 +  }
 +
-+  /** JSON: an array of top-level nodes `{ id, title, sub?, play?, kids? }`; `kids` makes a node browsable. */
-+  private fun parse(json: String): Map<String, Node> {
-+    val out = HashMap<String, Node>()
-+    fun walk(arr: JSONArray): List<String> {
-+      val ids = ArrayList<String>(arr.length())
-+      for (i in 0 until arr.length()) {
-+        val o: JSONObject = arr.getJSONObject(i)
-+        val id = o.getString("id")
-+        val kids = o.optJSONArray("kids")?.let { walk(it) }
-+        out[id] = Node(
-+          id = id,
-+          title = o.optString("title"),
-+          subtitle = if (o.has("sub")) o.optString("sub") else null,
-+          playable = o.optBoolean("play", kids == null),
-+          children = kids
-+        )
-+        ids.add(id)
-+      }
-+      return ids
++  /**
++   * JSON: `{ tree: Node[], auth?, authBase? }` (or, from older builds, just the array). A node is
++   * `{ id, title, sub?, play?, kids?, lazy?, art?, style?, group?, kind? }`; `kids` or `lazy` makes it a folder.
++   */
++  private fun parseTree(json: String): Map<String, Node> {
++    val trimmed = json.trimStart()
++    val tree: JSONArray
++    if (trimmed.startsWith("{")) {
++      val o = JSONObject(json)
++      tree = o.optJSONArray("tree") ?: JSONArray()
++      artAuth = o.optString("auth").ifEmpty { null }
++      artAuthBase = o.optString("authBase").ifEmpty { null }
++    } else {
++      tree = JSONArray(json)
 +    }
-+    val roots = walk(JSONArray(json))
-+    out[ROOT_ID] = Node(ROOT_ID, "Blednify", null, false, roots)
++    val out = HashMap<String, Node>()
++    val roots = walk(tree, out)
++    out[ROOT_ID] = Node(ROOT_ID, "Blednify", null, false, roots, false, null, null, null, null)
 +    return out
 +  }
++
++  private fun walk(arr: JSONArray, out: MutableMap<String, Node>): List<String> {
++    val ids = ArrayList<String>(arr.length())
++    for (i in 0 until arr.length()) {
++      val o: JSONObject = arr.getJSONObject(i)
++      val id = o.getString("id")
++      val kids = o.optJSONArray("kids")?.let { walk(it, out) }
++      val lazy = o.optBoolean("lazy", false)
++      val art = o.optString("art").ifEmpty { null }
++      art?.let { artByHash[hash(it)] = it }
++      out[id] = Node(
++        id = id,
++        title = o.optString("title"),
++        subtitle = if (o.has("sub")) o.optString("sub") else null,
++        playable = o.optBoolean("play", kids == null && !lazy),
++        children = kids,
++        lazy = lazy,
++        art = art,
++        style = o.optString("style").ifEmpty { null },
++        group = o.optString("group").ifEmpty { null },
++        kind = o.optString("kind").ifEmpty { null }
++      )
++      ids.add(id)
++    }
++    return ids
++  }
++
++  /** JS answers a `browse` request: `{ parent, items: Node[] }`. */
++  fun setChildren(json: String) {
++    val o = try {
++      JSONObject(json)
++    } catch (e: Exception) {
++      Log.w(TAG, "Invalid Android Auto folder", e)
++      return
++    }
++    val parent = o.optString("parent")
++    if (parent.isEmpty()) return
++    val out = HashMap<String, Node>()
++    val ids = try {
++      walk(o.optJSONArray("items") ?: JSONArray(), out)
++    } catch (e: Exception) {
++      Log.w(TAG, "Invalid Android Auto folder items", e)
++      emptyList()
++    }
++    lazyNodes.putAll(out)
++    lazyKids[parent] = System.currentTimeMillis() to ids
++    mainHandler.post { waiting.remove(parent)?.forEach { it(ids) } }
++  }
++
++  private fun node(id: String): Node? = nodes[id] ?: lazyNodes[id]
 +
 +  fun attachSession(session: MediaLibrarySession?) {
 +    sessionRef = session?.let { WeakReference(it) }
@@ -897,8 +1150,17 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +    }
 +  }
 +
++  private fun styleValue(style: String?): Int = if (style == "grid") STYLE_GRID else STYLE_LIST
++
 +  private fun toItem(node: Node): MediaItem {
-+    val browsable = node.children != null
++    val browsable = node.browsable
++    val extras = Bundle().apply {
++      if (browsable) {
++        putInt(KEY_BROWSABLE_STYLE, styleValue(node.style))
++        putInt(KEY_PLAYABLE_STYLE, STYLE_LIST)
++      }
++      node.group?.let { putString(KEY_GROUP_TITLE, it) }
++    }
 +    val metadata = MediaMetadata.Builder()
 +      .setTitle(node.title)
 +      .setDisplayTitle(node.title)
@@ -907,15 +1169,20 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +      .setMediaType(
 +        when {
 +          node.id == ROOT_ID -> MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-+          browsable -> MediaMetadata.MEDIA_TYPE_PLAYLIST
++          node.kind == "album" -> if (browsable) MediaMetadata.MEDIA_TYPE_ALBUM else MediaMetadata.MEDIA_TYPE_MUSIC
++          node.kind == "artist" -> MediaMetadata.MEDIA_TYPE_ARTIST
++          node.kind == "playlist" -> MediaMetadata.MEDIA_TYPE_PLAYLIST
++          browsable -> MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
 +          else -> MediaMetadata.MEDIA_TYPE_MUSIC
 +        }
 +      )
++      .setExtras(extras)
 +      .apply {
 +        node.subtitle?.let {
 +          setSubtitle(it)
 +          if (!browsable) setArtist(it)
 +        }
++        artUri(node.art)?.let { setArtworkUri(it) }
 +      }
 +      .build()
 +    return MediaItem.Builder().setMediaId(node.id).setMediaMetadata(metadata).build()
@@ -923,22 +1190,82 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +
 +  fun rootItem(): MediaItem = toItem(nodes[ROOT_ID] ?: emptyRoot())
 +
-+  fun item(id: String): MediaItem? = nodes[id]?.let(::toItem)
++  fun item(id: String): MediaItem? = node(id)?.let(::toItem)
 +
-+  fun isPlayable(id: String): Boolean = nodes[id]?.playable == true
++  fun isPlayable(id: String): Boolean = node(id)?.playable == true
 +
-+  fun children(parentId: String, page: Int, pageSize: Int): List<MediaItem>? {
-+    val snapshot = nodes
-+    val ids = snapshot[parentId]?.children ?: return null
++  private fun pageOf(ids: List<String>, page: Int, pageSize: Int): List<MediaItem> {
 +    val from = (page.toLong() * pageSize).coerceAtMost(ids.size.toLong()).toInt()
 +    val to = (from.toLong() + pageSize).coerceAtMost(ids.size.toLong()).toInt()
-+    return ids.subList(from, to).mapNotNull { snapshot[it]?.let(::toItem) }
++    return ids.subList(from, to).mapNotNull { node(it)?.let(::toItem) }
 +  }
 +
-+  /** Root hints: list rows (not grids) for both folders and tracks. */
++  /**
++   * A folder's children. Lazy folders (and searches) ask JS and wait for the answer, up to LAZY_TIMEOUT_MS; then
++   * the last known list (or nothing) is returned. Null for an unknown id.
++   */
++  fun children(context: Context, parentId: String, page: Int, pageSize: Int): ListenableFuture<List<MediaItem>?> {
++    ensureLoaded(context)
++    val isSearch = parentId.startsWith(SEARCH_PREFIX)
++    val node = node(parentId)
++    if (!isSearch && node == null) return Futures.immediateFuture(null)
++    if (!isSearch && node?.lazy != true) return Futures.immediateFuture(pageOf(node?.children ?: emptyList(), page, pageSize))
++    val known = lazyKids[parentId]
++    if (known != null && System.currentTimeMillis() - known.first < LAZY_TTL_MS) {
++      return Futures.immediateFuture(pageOf(known.second, page, pageSize))
++    }
++    val future = SettableFuture.create<List<MediaItem>?>()
++    whenListed(context, parentId) { ids -> future.set(pageOf(ids, page, pageSize)) }
++    return future
++  }
++
++  /** Calls `done` (on the main thread) once JS has listed `parentId`, or with the last known list on a timeout. */
++  fun whenListed(context: Context, parentId: String, done: (List<String>) -> Unit) {
++    mainHandler.post {
++      val list = waiting.getOrPut(parentId) { mutableListOf() }
++      list.add(done)
++      if (list.size > 1) return@post
++      request(context, "browse", parentId)
++      mainHandler.postDelayed({
++        val late = waiting.remove(parentId) ?: return@postDelayed
++        val fallback = lazyKids[parentId]?.second ?: emptyList()
++        late.forEach { it(fallback) }
++      }, LAZY_TIMEOUT_MS)
++    }
++  }
++
++  /** Root hints: tabs show their own styles; songs are rows. Search is supported. */
 +  fun rootExtras(): Bundle = Bundle().apply {
-+    putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1)
-+    putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1)
++    putInt(KEY_BROWSABLE_STYLE, STYLE_LIST)
++    putInt(KEY_PLAYABLE_STYLE, STYLE_LIST)
++    putBoolean(KEY_SEARCH_SUPPORTED, true)
++  }
++
++  /** The test browser may browse only while the developer setting is on (`settings put global …`). */
++  fun probeAllowed(context: Context, packageName: String): Boolean =
++    packageName == PROBE_PACKAGE && try {
++      Settings.Global.getInt(context.contentResolver, PROBE_SETTING, 0) == 1
++    } catch (e: Exception) {
++      false
++    }
++
++  // --- Artwork -----------------------------------------------------------------------------------
++
++  private fun hash(s: String): String =
++    MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
++
++  private fun artUri(source: String?): Uri? {
++    val ctx = appContext ?: return null
++    if (source.isNullOrEmpty()) return null
++    val h = hash(source)
++    artByHash[h] = source
++    return Uri.parse("content://${ctx.packageName}${AutoArtProvider.AUTHORITY_SUFFIX}/art/$h")
++  }
++
++  /** The cover source behind a content:// URI's hash (AutoArtProvider). */
++  fun artSource(context: Context, hash: String): String? {
++    ensureLoaded(context)
++    return artByHash[hash]
 +  }
 +
 +  // --- Requests to JS --------------------------------------------------------------------------
@@ -952,7 +1279,7 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +  }
 +
 +  fun request(context: Context, type: String, value: String = "") {
-+    if (type != "resume") playRequestedAt = System.currentTimeMillis()
++    if (type == "play" || type == "search") playRequestedAt = System.currentTimeMillis()
 +    val event = mapOf("type" to type, "value" to value)
 +    mainHandler.post {
 +      val emit = emitter
@@ -996,7 +1323,7 @@ index 0000000000000000000000000000000000000000..b4a84bf64f08d35dd4756a0911db008f
 +    }
 +  }
 +}
-diff --git a/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt
+diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d23caa7836581a40f516e83dc8978c03fd7ea3ca
 --- /dev/null
@@ -1086,7 +1413,7 @@ index 0000000000000000000000000000000000000000..d23caa7836581a40f516e83dc8978c03
 +    super.setPlayWhenReady(playWhenReady)
 +  }
 +}
-diff --git a/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt
+diff --git a/b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..7ad534f26fec0bab869178b71f3bc04754495351
 --- /dev/null
@@ -1229,7 +1556,7 @@ index 18203a364d17dcf3de95d22a20175308e3363889..795fa6f44027e28d1670badeeb0eca39
      override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
        listener.onMediaMetadataChanged(this@MetadataInjectingPlayer.mediaMetadata)
      }
-diff --git a/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
+diff --git a/b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..48876fd152a2632e1fffd927a6a26848b4168c58
 --- /dev/null
