@@ -400,6 +400,18 @@ export function downloadTracks(tracks: AppTrack[]): void {
   void pump();
 }
 
+/**
+ * Queues the remote tracks that are neither downloaded nor known to the queue in any state. Unlike downloadTracks it
+ * leaves failed downloads alone, so an automatic caller (core/auto-downloads.ts) never retries them in a loop.
+ */
+export function downloadMissing(tracks: readonly AppTrack[]): number {
+  const { downloads } = libIndex.getState();
+  const { items } = dlStore.getState();
+  const fresh = tracks.filter((t) => t.origin === 'remote' && !downloads.has(t.key) && !items[t.key]);
+  if (fresh.length) downloadTracks(fresh);
+  return fresh.length;
+}
+
 function restoreFailed(failed: { track: AppTrack; error?: string; auth?: boolean }[]): void {
   const { downloads } = libIndex.getState();
   const { items, order } = dlStore.getState();

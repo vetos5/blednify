@@ -13,6 +13,7 @@ export const kv = createMMKV({ id: 'blednify' });
 
 const K_SERVER = 'settings.serverUrl';
 const K_WIFI = 'settings.downloadOnWifiOnly';
+const K_DL_LIKED = 'settings.downloadLiked';
 const K_TOKEN = 'settings.accessToken';
 const K_ADMIN = 'settings.adminMode';
 const K_ADMIN_TOKEN = 'settings.adminToken';
@@ -41,6 +42,8 @@ type SettingsValues = {
   serverUrl: string;
   accessToken: string;
   downloadOnWifiOnly: boolean;
+  /** Keep every liked server song downloaded (core/auto-downloads.ts). */
+  downloadLiked: boolean;
   /** Shows upload / delete / rescan tools for the configured server. */
   adminMode: boolean;
   /** The server's ADMIN_TOKEN; only sent with admin requests. */
@@ -65,6 +68,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   serverUrl: kv.getString(K_SERVER) ?? process.env.EXPO_PUBLIC_API_URL ?? defaultWebServer(),
   accessToken: kv.getString(K_TOKEN) ?? '',
   downloadOnWifiOnly: kv.getBoolean(K_WIFI) ?? true,
+  downloadLiked: kv.getBoolean(K_DL_LIKED) ?? false,
   adminMode: kv.getBoolean(K_ADMIN) ?? false,
   adminToken: kv.getString(K_ADMIN_TOKEN) ?? '',
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
@@ -106,6 +110,11 @@ export function saveConnection(url: string, token: string, subsonic: SubsonicAut
   void queryClient.invalidateQueries();
 }
 
+function setDownloadLiked(v: boolean) {
+  kv.set(K_DL_LIKED, v);
+  settingsStore.setState({ downloadLiked: v });
+}
+
 function setDownloadOnWifiOnly(v: boolean) {
   kv.set(K_WIFI, v);
   settingsStore.setState({ downloadOnWifiOnly: v });
@@ -139,6 +148,7 @@ function setAutoplay(v: boolean) {
 export function useSettings(): SettingsValues & {
   setServerUrl(url: string): void;
   setDownloadOnWifiOnly(v: boolean): void;
+  setDownloadLiked(v: boolean): void;
   setAdminMode(v: boolean): void;
   setAdminToken(token: string): void;
   setLyricsOnline(v: boolean): void;
@@ -148,7 +158,7 @@ export function useSettings(): SettingsValues & {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays };
+  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ import {
   type ServerKind,
   type ServerTest,
   useDownloads,
+  useLikedTracks,
   useServerStatus,
   useAppIcon,
   useSettings,
@@ -316,6 +317,7 @@ export default function SettingsScreen() {
               value={settings.downloadOnWifiOnly}
               onChange={settings.setDownloadOnWifiOnly}
             />
+            <LikedDownloadsRow value={settings.downloadLiked} onChange={settings.setDownloadLiked} />
           </Section>
         ) : null}
 
@@ -393,6 +395,26 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/** "Download liked songs", with what it would still fetch. */
+function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: boolean): void }) {
+  const liked = useLikedTracks();
+  const missing = liked.filter((t) => t.origin === 'remote' && !t.localUri);
+  const bytes = missing.reduce((sum, t) => sum + (t.sizeBytes || 0), 0);
+  const left = missing.length
+    ? ` ${value ? 'Still to download' : 'That’s'} ${plural(missing.length, 'song')}${bytes ? `, about ${formatBytes(bytes)}` : ''}.`
+    : liked.length && value
+      ? ' All of them are on this phone.'
+      : '';
+  return (
+    <ToggleRow
+      title="Download liked songs"
+      caption={`Keeps every song you like on this phone, so it plays without a connection.${left}`}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
