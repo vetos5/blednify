@@ -2,7 +2,7 @@
   "expo": {
     "name": "Blednify",
     "slug": "blednify",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "blednify",
@@ -32,7 +32,7 @@
       },
       "predictiveBackGestureEnabled": true,
       "package": "pro.vetos.blednify",
-      "versionCode": 1,
+      "versionCode": 2000,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",

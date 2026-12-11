@@ -1,1 +1,1 @@
-Spotify-grade player for your own music on a self-hosted or Navidrome server
+A polished player for your own music, on a self-hosted or Navidrome server

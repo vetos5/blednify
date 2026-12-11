@@ -7,12 +7,17 @@
 <li>Offline downloads that keep playing through outages and dead zones</li>
 <li>Android Auto: albums, artists, playlists and search on the car screen, with covers</li>
 <li>Playlists, likes, queue, shuffle, repeat and autoplay of similar songs</li>
+<li>Sleep timer with a fade-out, and "Made for you" mixes built on your phone from what you play</li>
+<li>Download your liked songs so they play through power cuts</li>
+<li>Sort and filter your Library</li>
 <li>Encore: your listening year in review, kept on your own devices</li>
-<li>Navidrome and other Subsonic servers: plays are scrobbled and likes sync with stars</li>
+<li>Navidrome and other Subsonic servers: plays are scrobbled, likes sync with stars, server playlists show up</li>
+<li>ListenBrainz scrobbling, if you want it (off by default)</li>
+<li>No server yet? Import songs from your phone or try the public demo from the welcome screen</li>
 <li>Dark themes, accent colours and alternative app icons</li>
 </ul>
 
 <p><b>Privacy</b></p>
-<p>No ads, no accounts, no analytics. The app talks only to the server you choose. Optional lyric lookups send the song's artist, title, album and duration to LRCLIB and can be turned off.</p>
+<p>No ads, no accounts, no analytics. The app talks only to the server you choose. Optional lyric lookups send the song's artist, title, album and duration to LRCLIB and can be turned off. ListenBrainz scrobbling sends your plays to your own ListenBrainz account, and only if you connect one.</p>
 
 <p>Blednify is free software under the AGPL-3.0. The server runs with one docker compose: see the project page for setup.</p>

@@ -1,0 +1,35 @@
+# Changelog
+
+User-facing changes per release. The newest is first; versions follow the app's version name.
+
+## Unreleased / v0.2.0
+
+### New
+- **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
+  another Subsonic server?"). Plays are scrobbled, likes sync with stars, and the server's own playlists show up
+  next to yours (read-only).
+- **First-run welcome** with every way in: connect your Blednify server, use Navidrome, try the public demo
+  server, or import music from the phone.
+- **Android Auto** shows tabs with albums, artists, playlists and search, with cover art, and your mixes can be
+  played from the car.
+- **Like heart** in the media notification, on the lock screen and in the car.
+- **Sleep timer** in the player: 5 to 60 minutes or the end of the current song. The volume fades out at the end,
+  and you can add time while it runs.
+- **Made for you:** "On repeat" and "Forgotten favorites" mixes, built on the phone from your own plays (they
+  appear after a few days of listening, with statistics on).
+- **Download liked songs** keeps every liked song available offline. It leaves 1 GB of storage free and waits
+  when the phone runs low.
+- **Library sort and filter** for songs, albums and artists.
+- **ListenBrainz scrobbling** (off until you paste your own token in Settings); plays are queued while offline.
+- **Support:** donation addresses in Settings, on the website and in the README.
+
+### Changed
+- The release APK is much smaller: native libraries are compressed (about 55 MB to about 23 MB for arm64).
+- `docker compose up -d` works without a Cloudflare token. The Cloudflare tunnel is opt-in
+  (`COMPOSE_PROFILES=tunnel`) and the published address is `BIND` (set `BIND=0.0.0.0` for LAN use).
+- The APK is built without Google's dependency metadata blob (F-Droid / IzzyOnDroid friendly).
+
+## v0.1.0
+
+First public release: Blednify server and app, synced lyrics, offline downloads, Android Auto basics, Encore, the
+iPhone web app and the desktop layout.

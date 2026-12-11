@@ -83,13 +83,17 @@ jobs:
           node -e '
             const fs = require("fs");
             const j = JSON.parse(fs.readFileSync("app.json"));
-            const n = Number(process.env.GITHUB_RUN_NUMBER);
-            j.expo.android.versionCode = n;
+            const run = Number(process.env.GITHUB_RUN_NUMBER);
             // A v* tag names the version (Obtainium matches it against the release tag); other builds are x.y.<run>.
             const tag = /^refs\/tags\/v(\d+\.\d+\.\d+)$/.exec(process.env.GITHUB_REF || "");
-            j.expo.version = tag ? tag[1] : j.expo.version.split(".").slice(0, 2).join(".") + "." + n;
+            const [major, minor] = j.expo.version.split(".").map(Number);
+            const [M, m, p] = tag ? tag[1].split(".").map(Number) : [major, minor, Math.min(run, 999)];
+            // versionCode = M*1000000 + m*1000 + patch (v0.2.0 is 2000), so it always matches
+            // fastlane/metadata/android/en-US/changelogs/<versionCode>.txt for a release, and rises with the version.
+            j.expo.android.versionCode = M * 1000000 + m * 1000 + p;
+            j.expo.version = `${M}.${m}.${tag ? p : run}`;
             fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
-            console.log("version", j.expo.version, "code", n);
+            console.log("version", j.expo.version, "code", j.expo.android.versionCode);
           '
 
       - name: Prebuild native project
@@ -144,7 +148,37 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "${{ steps.apk.outputs.name }}" --title "Blednify $GITHUB_REF_NAME" --generate-notes
+        working-directory: .
+        run: |
+          # The release notes are this version's section of CHANGELOG.md (falls back to generated notes).
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p = index($0, v) > 0; next} p' CHANGELOG.md > release-notes.md
+          if grep -q '[^[:space:]]' release-notes.md; then NOTES="--notes-file release-notes.md"; else NOTES="--generate-notes"; fi
+          gh release create "$GITHUB_REF_NAME" "apps/mobile/${{ steps.apk.outputs.name }}" --title "Blednify $GITHUB_REF_NAME" $NOTES
+
+  # The web app (iPhone, desktop) as a release asset: unzip it into the `web` folder next to docker-compose.yml.
+  # No server URL is baked in; the app talks to the server it is served from.
+  web-bundle:
+    name: Web · bundle as a release asset
+    needs: [android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bunx expo export -p web --output-dir /tmp/blednify-web
+      - run: cd /tmp/blednify-web && zip -qr "$GITHUB_WORKSPACE/blednify-web.zip" .
+      - name: Attach to the release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" blednify-web.zip
 
   server-image:
     name: Server · Docker image
@@ -175,9 +209,9 @@ jobs:
   # The repository is public: fork pull requests need approval before any workflow runs, and this
   # job only ever starts for pushes to main.
   web-deploy:
-    name: Web · deploy to blednify.vetos.site
+    name: Web · deploy to blednify.vetos.site (author's runner only)
     needs: [mobile-check, server]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'vetos5/blednify' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, blednify-deploy]
     concurrency:
       group: web-deploy
