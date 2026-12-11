@@ -99,6 +99,9 @@ function setServerUrl(url: string) {
   settingsStore.setState({ serverUrl: v });
 }
 
+/** The public demo server (open reads, no token, Creative Commons music). */
+export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
+
 /** Saves the server address and access token together, then refetches everything against them. */
 export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null): void {
   setServerUrl(url);

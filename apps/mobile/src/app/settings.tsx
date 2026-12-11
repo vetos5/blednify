@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,7 +68,8 @@ export default function SettingsScreen() {
   const { bytesUsed, completedCount } = useDownloads();
   const [url, setUrl] = useState(settings.serverUrl);
   const [token, setToken] = useState(settings.accessToken);
-  const [kind, setKind] = useState<ServerKind>(settings.serverKind);
+  const params = useLocalSearchParams<{ kind?: string }>();
+  const [kind, setKind] = useState<ServerKind>(params.kind === 'subsonic' ? 'subsonic' : settings.serverKind);
   const [user, setUser] = useState(settings.subsonic?.user ?? '');
   const [password, setPassword] = useState('');
   const [testing, setTesting] = useState(false);

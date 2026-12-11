@@ -27,6 +27,8 @@ export const nav = {
   importPlaylist: () => router.push('/import'),
   duplicates: () => router.push('/duplicates'),
   settings: () => router.push('/settings'),
+  /** Settings with the Navidrome / Subsonic sign-in form instead of the Blednify one. */
+  settingsSubsonic: () => router.push({ pathname: '/settings', params: { kind: 'subsonic' } }),
   appearance: () => router.push('/appearance'),
   appIcon: () => router.push('/app-icon'),
   downloads: () => router.push('/downloads'),

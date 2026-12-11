@@ -19,6 +19,8 @@ import {
   type AlbumView,
   type AppTrack,
   fileStorageSupported,
+  saveConnection,
+  DEMO_SERVER_URL,
 } from '@/core';
 import { importMusic } from '@/ui/actions';
 import { Backdrop } from '@/ui/components/Backdrop';
@@ -154,11 +156,13 @@ export default function HomeScreen() {
             title="Your music, nothing else"
             message={
               fileStorageSupported
-                ? 'Connect your Blednify server to stream your collection, or import audio files already on this phone.'
-                : 'Connect your Blednify server to stream your collection.'
+                ? 'Connect your Blednify or Navidrome server to stream your collection, import audio files already on this phone, or try the demo.'
+                : 'Connect your Blednify or Navidrome server to stream your collection, or try the demo.'
             }>
-            <PrimaryButton label="Connect server" icon="server-outline" onPress={nav.settings} />
+            <PrimaryButton label="Connect Blednify server" icon="server-outline" onPress={nav.settings} />
+            <PrimaryButton label="Use Navidrome" icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
             {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
+            <PrimaryButton label="Try the demo" icon="play" variant="surface" onPress={() => saveConnection(DEMO_SERVER_URL, '')} />
           </EmptyState>
         ) : (
           <>

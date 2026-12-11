@@ -196,6 +196,7 @@ export {
   isCleartextPublic,
   normalizeServerUrl,
   saveConnection,
+  DEMO_SERVER_URL,
   setNavStyle,
   setThemePref,
   themeStore,
