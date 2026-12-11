@@ -406,6 +406,11 @@ export function downloadTracks(tracks: AppTrack[]): void {
   void pump();
 }
 
+/** True when the song is already downloaded or in the download queue. */
+export function isHandled(key: string): boolean {
+  return libIndex.getState().downloads.has(key) || !!dlStore.getState().items[key];
+}
+
 /**
  * Queues the remote tracks that are neither downloaded nor known to the queue in any state. Unlike downloadTracks it
  * leaves failed downloads alone, so an automatic caller (core/auto-downloads.ts) never retries them in a loop.

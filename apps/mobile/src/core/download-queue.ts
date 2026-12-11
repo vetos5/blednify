@@ -37,3 +37,25 @@ export function renameInQueue<T extends { key: string; id: string }, I extends Q
   }
   return dropped.length ? { items: nextItems, order: nextOrder, dropped } : null;
 }
+
+/** Free space automatic downloads never eat into, so the phone keeps room for photos, updates and the rest. */
+export const AUTO_DOWNLOAD_FLOOR_BYTES = 1024 * 1024 * 1024;
+/** A song of unknown size counts as this much (a typical 4 minute file). */
+const UNKNOWN_SIZE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * The songs of `tracks` (in order) that fit into `freeBytes` while leaving `floorBytes` free. Stops at the first one
+ * that doesn't fit, so the rest wait for the next sync once space is back. `freeBytes` null (unknown) allows all.
+ */
+export function fitToFreeSpace<T extends { sizeBytes: number }>(tracks: readonly T[], freeBytes: number | null, floorBytes = AUTO_DOWNLOAD_FLOOR_BYTES): T[] {
+  if (freeBytes === null) return tracks.slice();
+  let budget = freeBytes - floorBytes;
+  const out: T[] = [];
+  for (const t of tracks) {
+    const size = t.sizeBytes > 0 ? t.sizeBytes : UNKNOWN_SIZE_BYTES;
+    if (size > budget) break;
+    budget -= size;
+    out.push(t);
+  }
+  return out;
+}

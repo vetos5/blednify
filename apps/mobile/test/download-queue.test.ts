@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { renameInQueue, type QueuedItem } from '../src/core/download-queue';
+import { fitToFreeSpace, renameInQueue, type QueuedItem } from '../src/core/download-queue';
 
 type T = { key: string; id: string; title: string };
 type I = QueuedItem<T> & { error?: string };
@@ -36,4 +36,15 @@ test('a move onto a song already queued or downloaded is not queued twice', () =
 test('nothing moved: null', () => {
   const q = queue(item('a'));
   expect(renameInQueue(q.items, q.order, new Map([['r:x', 'r:y']]), () => false, fresh)).toBeNull();
+});
+
+test('automatic downloads leave the free-space floor alone', () => {
+  const GB = 1024 ** 3;
+  const songs = [10, 20, 0, 30].map((mb) => ({ sizeBytes: mb * 1024 * 1024 }));
+  expect(fitToFreeSpace(songs, null)).toHaveLength(4);
+  expect(fitToFreeSpace(songs, 5 * GB)).toHaveLength(4);
+  // 1 GB floor + 40 MB: takes 10 + 20, the unknown 0 counts 8 MB (38 total), the 30 MB song doesn't fit.
+  expect(fitToFreeSpace(songs, GB + 40 * 1024 * 1024)).toHaveLength(3);
+  expect(fitToFreeSpace(songs, GB)).toHaveLength(0);
+  expect(fitToFreeSpace(songs, 0.5 * GB)).toHaveLength(0);
 });
