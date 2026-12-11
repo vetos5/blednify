@@ -27,3 +27,22 @@ function transientMessage(message: string, status: number | null): string {
     return 'Connection lost';
   return 'Couldn’t download';
 }
+
+/** Largest body we treat as "maybe an error page instead of audio". */
+const ERROR_BODY_MAX_BYTES = 64 * 1024;
+
+/**
+ * Subsonic servers answer a bad token or a missing song with HTTP 200 and a small XML/JSON error body, which the
+ * downloader would otherwise commit as a finished song. Returns a message `classifyDownloadError` understands when
+ * a downloaded file is such a body, else null. `head` is the file's text (only read for small files).
+ */
+export function errorBodyMessage(size: number, expectedSize: number, head: string): string | null {
+  if (size > ERROR_BODY_MAX_BYTES || (expectedSize > 0 && size >= expectedSize / 2)) return null;
+  const t = head.trimStart();
+  if (t[0] !== '<' && t[0] !== '{') return null;
+  const code = /code\s*=\s*"(\d+)"|"code"\s*:\s*(\d+)/.exec(t);
+  const n = code ? Number(code[1] ?? code[2]) : null;
+  if (n !== null && n >= 40 && n <= 44) return 'Server error body: status: 401';
+  if (n === 70) return 'Server error body: status: 404';
+  return 'Server returned an error instead of audio';
+}

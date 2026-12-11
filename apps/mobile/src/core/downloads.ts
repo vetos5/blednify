@@ -7,7 +7,7 @@ import { create, useStore } from 'zustand';
 import { trackArtworkUrl, trackStreamUrl } from './api';
 import { getDb, writeTx } from './db';
 import { libIndex, setDownload, setDownloads, type DownloadEntry } from './lib-index';
-import { classifyDownloadError } from './download-errors';
+import { classifyDownloadError, errorBodyMessage } from './download-errors';
 import { renameInQueue } from './download-queue';
 import { DIRS, deleteQuietly, ensureDir, fileAt } from './paths';
 import { authHeadersFor } from './auth';
@@ -282,6 +282,12 @@ async function run(key: string): Promise<void> {
       },
     });
     bail();
+    // Subsonic answers refusals with HTTP 200 and a small error body: never commit that as a song.
+    const got = part.size ?? 0;
+    if (got <= 64 * 1024) {
+      const bad = errorBodyMessage(got, track.sizeBytes, await part.text());
+      if (bad) throw new Error(bad);
+    }
     const final = fileAt(fileRel);
     await part.move(final, { overwrite: true });
     bail();
