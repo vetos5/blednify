@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -22,6 +22,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { LikeButton } from '../components/LikeButton';
 import { Text } from '../components/Text';
 import { openTrackActions } from '../components/TrackActions';
+import { openSleepTimer, sleepShortLabel, useSleepLeft } from '../components/player/SleepTimer';
 import { nav } from '../nav';
 import { PLAYER_BAR_HEIGHT } from '../layout';
 import { makeStyles, space, useColors } from '../theme';
@@ -43,6 +44,7 @@ export function PlayerBar() {
         <Progress track={current} />
       </View>
       <View style={styles.right}>
+        <SleepButton />
         <PanelButton panel="lyrics" icon="lyrics" label="Lyrics" shortcut="Y" disabled={!current} />
         <PanelButton panel="queue" icon="queue-list" label="Queue" shortcut="Q" />
         <Volume />
@@ -264,6 +266,34 @@ function PanelButton({
   );
 }
 
+/** Moon, with the time left beside it while a timer runs; opens the timer menu at the click. */
+function SleepButton() {
+  const styles = useStyles();
+  const colors = useColors();
+  const { timer, leftMs } = useSleepLeft();
+  const short = timer ? sleepShortLabel(timer, leftMs) : null;
+  return (
+    <View style={styles.sleep}>
+      <BarButton
+        icon={timer ? 'moon' : 'moon-outline'}
+        label={timer ? (timer.kind === 'endOfSong' ? 'Sleep timer: stops when this song ends' : `Sleep timer: ${short} left`) : 'Sleep timer'}
+        active={!!timer}
+        size={17}
+        onPress={(e) => {
+          // Click point, so the menu opens over the bar (upward) instead of as a centered dialog.
+          const ne = e?.nativeEvent as { pageX?: number; pageY?: number } | undefined;
+          openSleepTimer(ne?.pageX !== undefined && ne.pageY !== undefined ? { anchor: { x: ne.pageX, y: ne.pageY } } : {});
+        }}
+      />
+      {short ? (
+        <Text variant="mono" color={colors.accentText} style={styles.sleepText} numberOfLines={1}>
+          {short}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function ExpandButton({ disabled }: { disabled: boolean }) {
   const open = usePathname() === '/player';
   return (
@@ -291,7 +321,7 @@ export function BarButton({
   icon: IconName;
   label: string;
   shortcut?: string;
-  onPress: () => void;
+  onPress: (e?: GestureResponderEvent) => void;
   active?: boolean;
   dot?: boolean;
   disabled?: boolean;
@@ -356,6 +386,8 @@ const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   time: { width: 40, fontSize: 11, color: colors.textTertiary },
   timeLeft: { textAlign: 'right' },
+  sleep: { flexDirection: 'row', alignItems: 'center', marginRight: space.xs },
+  sleepText: { fontSize: 11, marginLeft: -2 },
   volume: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: space.xs },
   volumeSlider: { width: 96, marginRight: space.sm },
   btn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },

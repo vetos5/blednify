@@ -25,11 +25,14 @@ function load(): VolumeState {
 export const volumeSupported = true;
 export const volumeStore = create<VolumeState>(load);
 
+/** Sleep-timer fade (engine.ts): scales the output without touching the user's volume or what is saved. */
+let fadeGain = 1;
+
 function apply({ volume, muted }: VolumeState) {
   if (typeof document === 'undefined') return;
   const el = audioElement();
   // Perceptual curve: a linear gain makes the top half of the slider sound the same.
-  el.volume = volume * volume;
+  el.volume = volume * volume * fadeGain;
   el.muted = muted;
 }
 
@@ -49,4 +52,11 @@ export function toggleMute() {
   const { muted, volume } = volumeStore.getState();
   if (muted || volume === 0) volumeStore.setState({ muted: false, volume: volume === 0 ? 0.5 : volume });
   else volumeStore.setState({ muted: true });
+}
+
+export function setFadeGain(gain: number) {
+  const g = Math.min(1, Math.max(0, gain));
+  if (g === fadeGain) return;
+  fadeGain = g;
+  apply(volumeStore.getState());
 }
