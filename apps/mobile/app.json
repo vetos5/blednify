@@ -82,6 +82,7 @@
               "arm64-v8a"
             ],
             "usesCleartextTraffic": true,
+            "useLegacyPackaging": true,
             "extraProguardRules": "# Android Auto starts React by name when the car opens the app (expo-audio patch, AutoLibrary.startReact).\n-keep interface com.facebook.react.ReactApplication { *; }\n-keep interface com.facebook.react.ReactHost { *; }"
           }
         }
