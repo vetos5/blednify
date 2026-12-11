@@ -4,8 +4,8 @@
 #   mkdir -p music && sudo chown 1000:1000 music
 #   docker compose up -d      # builds the server locally; the tunnel starts only when COMPOSE_PROFILES=tunnel
 #
-# Without the tunnel (LAN only), remove COMPOSE_PROFILES from .env, publish the port on the LAN ("8787:8787"
-# below) and the app talks to http://<LAN-ip>:8787.
+# LAN only (no tunnel): leave COMPOSE_PROFILES unset and set BIND=0.0.0.0 in .env; the app then talks to
+# http://<LAN-ip>:8787. With the tunnel, keep BIND at its default (loopback) and set COMPOSE_PROFILES=tunnel.
 services:
   blednify:
     image: ghcr.io/vetos5/blednify-server:latest
@@ -13,9 +13,9 @@ services:
     container_name: blednify
     restart: unless-stopped
     # Loopback only: the tunnel reaches the server over the compose network, and Docker's published ports bypass
-    # the host firewall. For LAN-only use (no tunnel), change this to "8787:8787".
+    # the host firewall. For LAN-only use (no tunnel), set BIND=0.0.0.0 in .env.
     ports:
-      - "127.0.0.1:8787:8787"
+      - "${BIND:-127.0.0.1}:8787:8787"
     environment:
       # Every library read needs this token (the app sends it as a Bearer header). Without it the server
       # refuses to start, unless ALLOW_OPEN_READS=1 (trusted LAN only).
@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in apps/server/.env}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - blednify
 
