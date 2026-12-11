@@ -1,0 +1,46 @@
+// Library list sorting and filtering (ui/list-sort.ts).
+import { describe, expect, test } from 'bun:test';
+
+import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks } from '../src/ui/list-sort';
+
+const t = (title: string, artist: string, album: string, addedAt = '', trackNumber: number | null = null, discNumber: number | null = null) => ({
+  title,
+  artist,
+  album,
+  addedAt,
+  trackNumber,
+  discNumber,
+});
+
+describe('tracks', () => {
+  const list = [
+    t('Zebra', 'Beyoncé', 'B', '2026-01-02', 2),
+    t('apple', 'abba', 'A', '2026-03-01', 1),
+    t('Track 10', 'Abba', 'A', '', 10),
+    t('Track 2', 'abba', 'A', '2025-12-31', 2),
+  ];
+  const titles = (xs: readonly { title: string }[]) => xs.map((x) => x.title);
+
+  test('default keeps the order', () => expect(sortTracks(list, 'default')).toBe(list));
+  test('title: case-insensitive, numbers in order', () => expect(titles(sortTracks(list, 'title'))).toEqual(['apple', 'Track 2', 'Track 10', 'Zebra']));
+  test('artist then album then track number', () => expect(titles(sortTracks(list, 'artist'))).toEqual(['apple', 'Track 2', 'Track 10', 'Zebra']));
+  test('recently added first, undated last', () => expect(titles(sortTracks(list, 'added'))).toEqual(['apple', 'Zebra', 'Track 2', 'Track 10']));
+  test('filter: every word, accents and case ignored', () => {
+    expect(titles(filterTracks(list, 'beyonce'))).toEqual(['Zebra']);
+    expect(titles(filterTracks(list, 'abba track'))).toEqual(['Track 10', 'Track 2']);
+    expect(filterTracks(list, '  ')).toBe(list);
+  });
+});
+
+describe('albums and artists', () => {
+  const albums = [
+    { title: 'b', artist: 'Y', year: 2001 },
+    { title: 'a', artist: 'Z', year: null },
+    { title: 'c', artist: 'Y', year: 1999 },
+  ];
+  test('year: newest first, no year last', () => expect(sortAlbums(albums, 'year').map((a) => a.title)).toEqual(['b', 'c', 'a']));
+  test('artist then year', () => expect(sortAlbums(albums, 'artist').map((a) => a.title)).toEqual(['c', 'b', 'a']));
+  test('filter by artist', () => expect(filterAlbums(albums, 'y').map((a) => a.title)).toEqual(['b', 'c']));
+  test('artists by songs', () =>
+    expect(sortArtists([{ name: 'a', trackCount: 1 }, { name: 'b', trackCount: 5 }], 'songs').map((a) => a.name)).toEqual(['b', 'a']));
+});

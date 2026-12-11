@@ -61,6 +61,7 @@ import SkipBack from 'lucide-react-native/icons/skip-back';
 import SkipForward from 'lucide-react-native/icons/skip-forward';
 import Smartphone from 'lucide-react-native/icons/smartphone';
 import Sparkles from 'lucide-react-native/icons/sparkles';
+import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
 import Square from 'lucide-react-native/icons/square';
 import Trash from 'lucide-react-native/icons/trash';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
@@ -118,6 +119,7 @@ const ICON_MAP = {
   'arrow-back': { icon: ArrowLeft },
   'arrow-back-outline': { icon: ArrowLeft },
   'arrow-down': { icon: ArrowDown },
+  'arrow-down-up': { icon: ArrowDownUp },
   'arrow-down-circle': { icon: CircleArrowDown },
   'arrow-down-circle-outline': { icon: CircleArrowDown },
   'arrow-forward': { icon: ArrowRight },

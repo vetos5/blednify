@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -33,6 +33,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { Icon } from '@/ui/components/Icon';
 import { IconButton } from '@/ui/components/IconButton';
 import { ListRow } from '@/ui/components/ListRow';
+import { ListSortButton, useListSort } from '@/ui/components/ListSortButton';
 import { Loading } from '@/ui/components/Loading';
 import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { openPlaylistActions, promptNewPlaylist } from '@/ui/components/PlaylistActions';
@@ -41,7 +42,9 @@ import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
+import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
+import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks, type AlbumSort, type ArtistSort, type TrackSort } from '@/ui/list-sort';
 import { nav, type LibraryFilter } from '@/ui/nav';
 import { useChromeInset } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
@@ -171,31 +174,48 @@ function AlbumsGrid() {
   const columns = wide && pageW > 0 ? Math.max(3, Math.floor((pageW - 48) / 190)) : 2;
   const local = useLocalAlbums();
   const { albums: remote, isLoading, unreachable, refetch } = useRemoteAlbums();
-  const seen = new Set<string>();
-  const albums: AlbumView[] = [];
-  for (const a of [...local, ...remote]) {
-    const k = `${a.origin}:${a.id}`;
-    if (!seen.has(k)) {
-      seen.add(k);
-      albums.push(a);
+  const albums = useMemo(() => {
+    const seen = new Set<string>();
+    const out: AlbumView[] = [];
+    for (const a of [...local, ...remote]) {
+      const k = `${a.origin}:${a.id}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(a);
+      }
     }
-  }
+    return out;
+  }, [local, remote]);
+  const [sort, setSort] = useListSort<AlbumSort>('albums', ALBUM_SORTS, 'title');
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => [...filterAlbums(sortAlbums(albums, sort), query)], [albums, sort, query]);
   return (
     // Measured outside the list: its own scrollbar must not change the column count (that looped).
     <View style={styles.flex} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
     <FlashList
       key={columns}
-      data={albums}
+      data={shown}
       numColumns={columns}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       keyExtractor={(a) => `${a.origin}:${a.id}`}
       contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
       ListHeaderComponent={
-        unreachable && albums.length > 0 ? (
-          <OfflineNote why={unreachable} what="albums" />
-        ) : null
+        <>
+          {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what="albums" /> : null}
+          {albums.length > 0 ? (
+            <GridTools
+              count={query.trim() ? `${shown.length} of ${albums.length} albums` : plural(albums.length, 'album')}
+              filter={albums.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${albums.length} albums` } : undefined}
+              sort={<ListSortButton options={ALBUM_SORTS} value={sort} onChange={setSort} />}
+            />
+          ) : null}
+        </>
       }
       ListEmptyComponent={
-        isLoading ? (
+        albums.length > 0 ? (
+          <EmptyState icon="search" title="No matches" message={`No album matches “${query.trim()}”.`} />
+        ) : isLoading ? (
           <Loading />
         ) : unreachable ? (
           <ServerUnreachable reason={unreachable} message="Albums from the server show up here once it’s back." retry={refetch} />
@@ -242,8 +262,14 @@ function ArtistsGrid() {
         out.push(a);
       }
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
   }, [remote, local]);
+  const [sort, setSort] = useListSort<ArtistSort>('artists', ARTIST_SORTS, 'name');
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => {
+    const words = query.trim() ? foldName(query) : '';
+    return [...sortArtists(words ? artists.filter((a) => foldName(a.name).includes(words)) : artists, sort)];
+  }, [artists, sort, query]);
   // An artist both on the server and in imported files shows twice (they open different pages); say which is which.
   const onServer = useMemo(() => new Set(remote.map((a) => foldName(a.name))), [remote]);
   const offlineWithLocal = unreachable && artists.length > 0;
@@ -251,17 +277,28 @@ function ArtistsGrid() {
     <View style={styles.flex} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
       <FlashList
         key={columns}
-        data={artists}
+        data={shown}
         numColumns={columns}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         keyExtractor={(a) => `${a.origin}:${a.id}`}
         contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
         ListHeaderComponent={
-          offlineWithLocal ? (
-            <OfflineNote why={unreachable} what="artists" />
-          ) : null
+          <>
+            {offlineWithLocal ? <OfflineNote why={unreachable} what="artists" /> : null}
+            {artists.length > 0 ? (
+              <GridTools
+                count={query.trim() ? `${shown.length} of ${artists.length} artists` : plural(artists.length, 'artist')}
+                filter={artists.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${artists.length} artists` } : undefined}
+                sort={<ListSortButton options={ARTIST_SORTS} value={sort} onChange={setSort} />}
+              />
+            ) : null}
+          </>
         }
         ListEmptyComponent={
-          isLoading ? (
+          artists.length > 0 ? (
+            <EmptyState icon="search" title="No matches" message={`No artist matches “${query.trim()}”.`} />
+          ) : isLoading ? (
             <Loading />
           ) : unreachable ? (
             <ServerUnreachable reason={unreachable} message="Artists from the server show up here once it’s back." retry={refetch} />
@@ -288,6 +325,32 @@ function ArtistsGrid() {
           </View>
         )}
       />
+    </View>
+  );
+}
+
+const ALBUM_SORTS: { key: AlbumSort; label: string }[] = [
+  { key: 'title', label: 'Title' },
+  { key: 'artist', label: 'Artist' },
+  { key: 'year', label: 'Newest first' },
+];
+const ARTIST_SORTS: { key: ArtistSort; label: string }[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'songs', label: 'Most songs' },
+];
+
+/** Filter box and "N albums · sort" row above a grid. */
+function GridTools({ count, filter, sort }: { count: string; filter?: { value: string; onChange: (v: string) => void; placeholder: string }; sort: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.gridTools}>
+      {filter ? <FilterField {...filter} flush /> : null}
+      <View style={styles.gridToolsRow}>
+        <Text variant="caption" style={styles.flex}>
+          {count}
+        </Text>
+        {sort}
+      </View>
     </View>
   );
 }
@@ -336,6 +399,7 @@ function RecentsList() {
   const tracks = useRecentlyPlayed(50);
   return (
     <TrackList
+      list="recents"
       tracks={tracks}
       empty={<EmptyState icon="time-outline" title="No recently played songs" message="Songs you play will appear here." />}
     />
@@ -348,6 +412,7 @@ function SongsList() {
   if (isLoading) return <Loading />;
   return (
     <TrackList
+      list="songs"
       tracks={tracks}
       empty={
         !hasServer ? (
@@ -368,6 +433,7 @@ function LikedList() {
   const tracks = useLikedTracks();
   return (
     <TrackList
+      list="liked"
       tracks={tracks}
       empty={<EmptyState icon="heart-outline" title="Nothing liked yet" message="Tap the heart in the player to save songs here." />}
     />
@@ -378,6 +444,7 @@ function DownloadedList() {
   const tracks = useLocalTracks().filter((t) => t.origin === 'remote');
   return (
     <TrackList
+      list="downloaded"
       tracks={tracks}
       extra={<IconButton icon="settings-outline" label="Manage downloads" variant="filled" onPress={nav.downloads} />}
       empty={
@@ -395,6 +462,7 @@ function DeviceList() {
   const tracks = useLocalTracks().filter((t) => t.origin === 'local');
   return (
     <TrackList
+      list="device"
       tracks={tracks}
       extra={<IconButton icon="add" label="Import music" variant="filled" onPress={importMusic} />}
       empty={
@@ -409,38 +477,125 @@ function DeviceList() {
   );
 }
 
-function TrackList({ tracks, empty, extra }: { tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode }) {
+type SortOption = { key: TrackSort; label: string };
+const TRACK_SORTS: Record<string, SortOption[]> = {
+  songs: [
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
+    { key: 'added', label: 'Recently added' },
+  ],
+  liked: [
+    { key: 'default', label: 'Recently liked' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
+  ],
+  recents: [
+    { key: 'default', label: 'Recently played' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+  ],
+  downloaded: [
+    { key: 'default', label: 'Recently downloaded' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
+  ],
+  device: [
+    { key: 'default', label: 'Recently imported' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
+  ],
+};
+
+/** Lists long enough to want a filter box. */
+const FILTER_FROM = 12;
+
+function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode }) {
   const styles = useStyles();
   const chromeInset = useChromeInset('tabs');
   const wide = useIsWide();
   const gutter = useGutter();
+  const options = TRACK_SORTS[list]!;
+  const [sort, setSort] = useListSort(`tracks.${list}`, options, options[0]!.key);
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => [...filterTracks(sortTracks(tracks, sort), query)], [tracks, sort, query]);
   const play = (index: number) => {
     haptics.tap();
-    player.playTracks(tracks, index);
+    player.playTracks(shown, index);
   };
   return (
     <FlashList
-      data={tracks}
+      data={shown}
       keyExtractor={(t) => t.key}
       contentContainerStyle={{ paddingBottom: space.xl + chromeInset }}
-      ListEmptyComponent={empty}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${query.trim()}”.`} /> : empty}
       ListHeaderComponent={
         tracks.length > 0 ? (
           <>
-          <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
-            <Text variant="caption" style={styles.flex}>
-              {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
-            </Text>
-            {extra}
-            <IconButton icon="shuffle" label="Shuffle" variant="filled" haptic onPress={() => player.playTracks(tracks, undefined, { shuffle: true })} />
-            <IconButton icon="play" label="Play all" variant="accent" haptic size={22} diameter={48} onPress={() => player.playTracks(tracks, 0)} />
-          </View>
-          <TrackTableHeader album />
+            {tracks.length >= FILTER_FROM ? (
+              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} songs`} />
+            ) : null}
+            <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
+              <Text variant="caption" style={styles.flex}>
+                {query.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+              </Text>
+              {extra}
+              <ListSortButton options={options} value={sort} onChange={setSort} />
+              <IconButton
+                icon="shuffle"
+                label="Shuffle"
+                variant="filled"
+                haptic
+                disabled={!shown.length}
+                onPress={() => player.playTracks(shown, undefined, { shuffle: true })}
+              />
+              <IconButton
+                icon="play"
+                label="Play all"
+                variant="accent"
+                haptic
+                size={22}
+                diameter={48}
+                disabled={!shown.length}
+                onPress={() => player.playTracks(shown, 0)}
+              />
+            </View>
+            <TrackTableHeader album />
           </>
         ) : null
       }
       renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onTrackMore} subtitle="artist-album" />}
     />
+  );
+}
+
+/** "Find in …" box above a long list; filters as you type. */
+function FilterField({ value, onChange, placeholder, flush }: { value: string; onChange: (v: string) => void; placeholder: string; flush?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const wide = useIsWide();
+  const gutter = useGutter();
+  return (
+    <View style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
+      <Icon name="search" size={18} color={colors.textTertiary} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textTertiary}
+        style={styles.filterInput}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        accessibilityLabel={placeholder}
+      />
+      {value ? <IconButton icon="close" label="Clear" size={18} diameter={32} onPress={() => onChange('')} /> : null}
+    </View>
   );
 }
 
@@ -460,6 +615,20 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.xs + 2,
     marginBottom: space.xs,
   },
+  filter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    paddingLeft: space.md,
+    paddingRight: space.xs,
+    marginBottom: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+  },
+  gridTools: { paddingBottom: space.sm },
+  gridToolsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs + 2, paddingBottom: space.sm },
+  filterInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: space.sm },
   playRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.md, paddingVertical: space.sm },
   newTile: {
     width: 56,
