@@ -246,6 +246,8 @@ async function buildTree(): Promise<AutoNode[]> {
     fetchPlaylists(),
     loadMixes().catch(() => []),
   ]);
+  // What the car was shown for each mix: a tap resolves against this, as a recompute may reorder or drop the song.
+  for (const m of mixes) listCache.set(mixList(m.id), { at: Date.now(), tracks: m.tracks });
   const onServer = serverPlaylists();
   const playlistNodes: AutoNode[] = [];
   for (const row of playlists.rows) {
@@ -486,13 +488,20 @@ async function answerBrowse(parent: string) {
 // --- Requests from the car ---------------------------------------------------------------------
 
 async function playFromList(list: string, key: string) {
-  const tracks = await listTracks(list);
+  let tracks = await listTracks(list);
   if (!tracks.length) return;
   if (key === SHUFFLE) {
     player.playTracks(tracks, undefined, { shuffle: true });
     return;
   }
-  player.playTracks(tracks, Math.max(0, tracks.findIndex((t) => t.key === key)));
+  let at = tracks.findIndex((t) => t.key === key);
+  if (at < 0) {
+    // Not in the copy the car saw: recompute once. Still missing (it was removed): play nothing rather than song 1.
+    tracks = await listTracks(list, true);
+    at = tracks.findIndex((t) => t.key === key);
+    if (at < 0) return;
+  }
+  player.playTracks(tracks, at);
 }
 
 /** Voice: "play <query> on Blednify". An empty query means "play something". */

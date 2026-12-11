@@ -233,7 +233,8 @@ function AlbumsGrid() {
   }, [local, remote]);
   const [sort, setSort] = useListSort<AlbumSort>('albums', ALBUM_SORTS, 'title');
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => [...filterAlbums(sortAlbums(albums, sort), query)], [albums, sort, query]);
+  const filtering = albums.length >= FILTER_FROM ? query : ''; // a hidden filter box can't be cleared, so it must not apply
+  const shown = useMemo(() => [...filterAlbums(sortAlbums(albums, sort), filtering)], [albums, sort, filtering]);
   return (
     // Measured outside the list: its own scrollbar must not change the column count (that looped).
     <View style={styles.flex} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
@@ -250,7 +251,7 @@ function AlbumsGrid() {
           {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what="albums" /> : null}
           {albums.length > 0 ? (
             <GridTools
-              count={query.trim() ? `${shown.length} of ${albums.length} albums` : plural(albums.length, 'album')}
+              count={filtering.trim() ? `${shown.length} of ${albums.length} albums` : plural(albums.length, 'album')}
               filter={albums.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${albums.length} albums` } : undefined}
               sort={<ListSortButton options={ALBUM_SORTS} value={sort} onChange={setSort} />}
             />
@@ -259,7 +260,7 @@ function AlbumsGrid() {
       }
       ListEmptyComponent={
         albums.length > 0 ? (
-          <EmptyState icon="search" title="No matches" message={`No album matches “${query.trim()}”.`} />
+          <EmptyState icon="search" title="No matches" message={`No album matches “${filtering.trim()}”.`} />
         ) : isLoading ? (
           <Loading />
         ) : unreachable ? (
@@ -311,10 +312,11 @@ function ArtistsGrid() {
   }, [remote, local]);
   const [sort, setSort] = useListSort<ArtistSort>('artists', ARTIST_SORTS, 'name');
   const [query, setQuery] = useState('');
+  const filtering = artists.length >= FILTER_FROM ? query : '';
   const shown = useMemo(() => {
-    const words = query.trim() ? foldName(query) : '';
+    const words = filtering.trim() ? foldName(filtering) : '';
     return [...sortArtists(words ? artists.filter((a) => foldName(a.name).includes(words)) : artists, sort)];
-  }, [artists, sort, query]);
+  }, [artists, sort, filtering]);
   // An artist both on the server and in imported files shows twice (they open different pages); say which is which.
   const onServer = useMemo(() => new Set(remote.map((a) => foldName(a.name))), [remote]);
   const offlineWithLocal = unreachable && artists.length > 0;
@@ -333,7 +335,7 @@ function ArtistsGrid() {
             {offlineWithLocal ? <OfflineNote why={unreachable} what="artists" /> : null}
             {artists.length > 0 ? (
               <GridTools
-                count={query.trim() ? `${shown.length} of ${artists.length} artists` : plural(artists.length, 'artist')}
+                count={filtering.trim() ? `${shown.length} of ${artists.length} artists` : plural(artists.length, 'artist')}
                 filter={artists.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${artists.length} artists` } : undefined}
                 sort={<ListSortButton options={ARTIST_SORTS} value={sort} onChange={setSort} />}
               />
@@ -342,7 +344,7 @@ function ArtistsGrid() {
         }
         ListEmptyComponent={
           artists.length > 0 ? (
-            <EmptyState icon="search" title="No matches" message={`No artist matches “${query.trim()}”.`} />
+            <EmptyState icon="search" title="No matches" message={`No artist matches “${filtering.trim()}”.`} />
           ) : isLoading ? (
             <Loading />
           ) : unreachable ? (
@@ -566,7 +568,8 @@ function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SO
   const options = TRACK_SORTS[list]!;
   const [sort, setSort] = useListSort(`tracks.${list}`, options, options[0]!.key);
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => [...filterTracks(sortTracks(tracks, sort), query)], [tracks, sort, query]);
+  const filtering = tracks.length >= FILTER_FROM ? query : '';
+  const shown = useMemo(() => [...filterTracks(sortTracks(tracks, sort), filtering)], [tracks, sort, filtering]);
   const play = (index: number) => {
     haptics.tap();
     player.playTracks(shown, index);
@@ -578,7 +581,7 @@ function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SO
       contentContainerStyle={{ paddingBottom: space.xl + chromeInset }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${query.trim()}”.`} /> : empty}
+      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
       ListHeaderComponent={
         tracks.length > 0 ? (
           <>
@@ -587,7 +590,7 @@ function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SO
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
-                {query.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
               </Text>
               {extra}
               <ListSortButton options={options} value={sort} onChange={setSort} />

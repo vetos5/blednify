@@ -155,6 +155,15 @@ describe('flushQueue', () => {
     });
   });
 
+  test('stops between requests once the account is switched or off', async () => {
+    const store = memStore(many(250));
+    const f = fakeFetch(() => json(200));
+    const r = await flushQueue(deps(store, f.fn, { stillActive: () => f.calls.length < 1 }));
+    expect(f.calls.length).toBe(1);
+    expect(r).toMatchObject({ sent: MAX_BATCH, stopped: 'inactive' });
+    expect(store.q.length).toBe(250 - MAX_BATCH);
+  });
+
   test('a backlog goes as `import` in batches of MAX_BATCH, oldest first', async () => {
     const store = memStore(many(250));
     const f = fakeFetch(() => json(200));

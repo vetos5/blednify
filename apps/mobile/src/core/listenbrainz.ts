@@ -142,13 +142,15 @@ export type FlushDeps = {
   /** Don't send before this time (ms); persisted by the caller across flushes. */
   blockedUntil: number;
   extraHeaders?: Record<string, string>;
+  /** Asked before each request after the first: false when the account was switched or turned off meanwhile. */
+  stillActive?(): boolean;
 };
 
 export type FlushResult = {
   sent: number;
   dropped: number;
   /** Why it stopped before the queue was empty. */
-  stopped: null | 'rate-limited' | 'unauthorized' | 'unreachable' | 'server-error';
+  stopped: null | 'inactive' | 'rate-limited' | 'unauthorized' | 'unreachable' | 'server-error';
   /** The new "don't send before" time (ms). */
   blockedUntil: number;
 };
@@ -166,7 +168,8 @@ export async function flushQueue(d: FlushDeps): Promise<FlushResult> {
   const r: FlushResult = { sent: 0, dropped: 0, stopped: null, blockedUntil: d.blockedUntil };
   if (d.now() < d.blockedUntil) return { ...r, stopped: 'rate-limited' };
   let size = MAX_BATCH;
-  for (;;) {
+  for (let first = true; ; first = false) {
+    if (!first && d.stillActive && !d.stillActive()) return { ...r, stopped: 'inactive' };
     const batch = d.store.read().slice(0, size);
     if (!batch.length) return r;
     let res: Response;

@@ -1,7 +1,7 @@
 import { downloadMissing } from './downloads';
 import { fetchLikes } from './library';
-import { libIndex } from './lib-index';
 import { fileStorageSupported } from './platform';
+import { libKeys, onInvalidate } from './query-client';
 import { settingsStore } from './settings';
 import { resolveTrack } from './tracks';
 
@@ -45,10 +45,13 @@ export function startAutoDownloads(): void {
   if (started || !fileStorageSupported) return;
   started = true;
   void syncLikedDownloads();
-  libIndex.subscribe((s, prev) => {
-    if (s.liked !== prev.liked) void syncLikedDownloads();
+  // After the write commits (toggleLike and the Subsonic star sync both invalidate the likes once it has), so the
+  // new like is in the table when `fetchLikes` reads it.
+  onInvalidate((keys) => {
+    if (keys.some((k) => k[0] === libKeys.likes[0] && k[1] === libKeys.likes[1])) void syncLikedDownloads();
   });
+  // Not on a server change: likes aren't tied to a server, so the old server's songs would all fail to download.
   settingsStore.subscribe((s, prev) => {
-    if ((s.downloadLiked && !prev.downloadLiked) || s.serverUrl !== prev.serverUrl) void syncLikedDownloads();
+    if (s.downloadLiked && !prev.downloadLiked) void syncLikedDownloads();
   });
 }

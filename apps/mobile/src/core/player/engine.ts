@@ -1029,6 +1029,7 @@ function onNativeFinished() {
     // "End of song" fired: stop on the song that follows, so Play resumes there. The timer is cleared without
     // re-syncing the window, which `load` rebuilds (adding slots to an ended ExoPlayer could start them).
     clearSleep();
+    applyLoop();
     wantPlay = false;
     if (end.at === null) endOfQueue();
     else {
@@ -1834,7 +1835,11 @@ function tickSleep() {
     // Pause first, then restore the volume, so the restore can't be heard; both reach native in this order.
     pause();
     clearSleep();
-  } else clearSleep();
+    applyLoop();
+  } else {
+    clearSleep();
+    applyLoop();
+  }
 }
 
 function scheduleSleepTimeout() {

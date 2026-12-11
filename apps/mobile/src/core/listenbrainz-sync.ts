@@ -196,6 +196,7 @@ export async function flushListens(): Promise<void> {
       now: Date.now,
       blockedUntil: blockedUntil(),
       extraHeaders: extraHeaders(),
+      stillActive: () => active()?.token === a.token,
     });
     setBlockedUntil(r.blockedUntil);
     if (r.stopped === 'unauthorized') lbStore.setState({ rejected: true });
