@@ -37,6 +37,9 @@ describe('connectionLabel', () => {
     expect(connectionLabel('none', 0)).toBe('Local library');
     expect(connectionLabel('none', 0, { short: true })).toBe('No server');
     expect(connectionLabel('needs-token', 0)).toBe('Server needs a token');
+    // A Subsonic server has a login, not a token.
+    expect(connectionLabel('needs-token', 0, { login: true })).toBe('Sign-in refused');
+    expect(connectionLabel('needs-token', 0, { login: true, short: true })).toBe('Sign in again');
     expect(connectionLabel('server-offline', 0)).toBe('Server offline');
   });
 });

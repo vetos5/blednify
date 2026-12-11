@@ -201,7 +201,7 @@ function syncSoon(ms: number) {
   if (soonTimer) clearTimeout(soonTimer);
   soonTimer = setTimeout(() => {
     soonTimer = null;
-    void syncStars().catch((e) => console.log('[subsonic] star sync failed', e));
+    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', e));
     void flushScrobbles();
   }, ms);
 }
@@ -213,7 +213,7 @@ export function startSubsonicSync(): void {
   started = true;
   // Headless (Android Auto) timers may not fire: start the first round directly.
   if (getSubsonic()) {
-    void syncStars().catch((e) => console.log('[subsonic] star sync failed', e));
+    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', e));
     void flushScrobbles();
   }
   AppState.addEventListener('change', (s) => {

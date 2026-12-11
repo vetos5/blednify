@@ -12,7 +12,7 @@ export type Connection =
   | 'online'
   /** The phone itself has no network (airplane mode, no signal). */
   | 'phone-offline'
-  /** The server wants an access token and none is set. */
+  /** The server wants an access token and none is set, or refused the saved token or Subsonic login. */
   | 'needs-token'
   /** The phone is online (or can't tell) but the server doesn't answer. */
   | 'server-offline';
@@ -37,7 +37,7 @@ export function connectionOf({ hasServer, online, loading, needsToken, phoneOffl
 }
 
 /** Status line under Home's greeting (and the sidebar's, with `short`). */
-export function connectionLabel(c: Connection, trackCount: number, opts: { short?: boolean; downloads?: boolean } = {}): string {
+export function connectionLabel(c: Connection, trackCount: number, opts: { short?: boolean; downloads?: boolean; login?: boolean } = {}): string {
   switch (c) {
     case 'none':
       return opts.short ? 'No server' : 'Local library';
@@ -48,6 +48,8 @@ export function connectionLabel(c: Connection, trackCount: number, opts: { short
     case 'phone-offline':
       return opts.short || !opts.downloads ? 'You’re offline' : 'Offline · downloads still play';
     case 'needs-token':
+      // A Subsonic server (Navidrome) has a username and password, not a token: it refused the saved login.
+      if (opts.login) return opts.short ? 'Sign in again' : 'Sign-in refused';
       return opts.short ? 'Needs a token' : 'Server needs a token';
     case 'server-offline':
       return 'Server offline';

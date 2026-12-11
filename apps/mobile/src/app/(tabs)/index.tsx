@@ -14,6 +14,7 @@ import {
   useRemoteAlbums,
   useRemoteTracks,
   useConnection,
+  useServerKind,
   connectionLabel,
   type Connection,
   type AlbumView,
@@ -102,6 +103,7 @@ export default function HomeScreen() {
   const fresh = newOnServer.tracks.slice(0, 20);
   const albums = remoteAlbums.albums.slice(0, 20);
   const hasServer = conn.serverUrl.length > 0;
+  const login = useServerKind() === 'subsonic';
   const hasLibrary = localTracks.length > 0 || recent.length > 0 || liked.length > 0;
   const showWelcome = !hasServer && !hasLibrary;
   // No connection at all: always say so (cached "New on server" cards don't make the phone online). A server that
@@ -173,8 +175,8 @@ export default function HomeScreen() {
               <View style={[styles.notice, glass, { marginHorizontal: gutter }]}>
                 <Icon name={notice === 'needs-token' ? 'key-outline' : 'cloud-offline-outline'} size={22} color={colors.textSecondary} />
                 <View style={styles.noticeText}>
-                  <Text variant="bodyStrong">{NOTICE_TITLE[notice]}</Text>
-                  <Text variant="caption">{noticeCaption(notice)}</Text>
+                  <Text variant="bodyStrong">{notice === 'needs-token' && login ? 'Your sign-in was refused' : NOTICE_TITLE[notice]}</Text>
+                  <Text variant="caption">{noticeCaption(notice, login)}</Text>
                 </View>
                 {/* Settings can't bring the phone's network back. */}
                 {notice === 'phone-offline' ? null : <IconButton icon="chevron-forward" label="Open settings" onPress={nav.settings} />}
@@ -291,7 +293,8 @@ export default function HomeScreen() {
 function ServerPill({ state, trackCount }: { state: Connection; trackCount: number }) {
   const styles = useStyles();
   const colors = useColors();
-  const label = connectionLabel(state, trackCount, { downloads: fileStorageSupported });
+  const login = useServerKind() === 'subsonic';
+  const label = connectionLabel(state, trackCount, { downloads: fileStorageSupported, login });
   if (state === 'none') return <Text variant="caption">{label}</Text>;
   const dot = state === 'online' ? colors.success : state === 'connecting' || state === 'phone-offline' ? colors.textTertiary : colors.danger;
   return (
@@ -389,12 +392,12 @@ const NOTICE_TITLE: Record<Notice, string> = {
 };
 
 /** Caption of the Home notice when the server's music can't be reached. */
-function noticeCaption(n: Notice): string {
+function noticeCaption(n: Notice, login: boolean): string {
   if (n === 'phone-offline')
     return fileStorageSupported
       ? 'Your downloads and on-phone music still play. Server songs come back when you’re online.'
       : 'Your playlists and likes are here. Songs play again when you’re back online.';
-  if (n === 'needs-token') return 'Add the listen token in Settings.';
+  if (n === 'needs-token') return login ? 'Check the username and password in Settings.' : 'Add the listen token in Settings.';
   return fileStorageSupported ? 'Playing from your phone. Check the address in Settings.' : 'Check the server address in Settings.';
 }
 

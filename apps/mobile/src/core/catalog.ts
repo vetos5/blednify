@@ -88,8 +88,10 @@ export function useServerStatus(): {
       void queryClient.invalidateQueries({ queryKey: ['server-playlists', base] });
     }
   }, [q.status, base]);
-  // A server that requires a token answers health without the track count until it is given one.
-  const needsToken = !!q.data?.authRequired && !token;
+  // A server that requires a token answers health without the track count until it is given one. A Subsonic server
+  // refuses every call (HTTP 401 here) when the saved login no longer works, e.g. after a password change.
+  const refused = q.isError && q.error instanceof ApiError && q.error.status === 401;
+  const needsToken = (!!q.data?.authRequired && !token) || refused;
   return {
     online: !!base && q.status === 'success' && q.data.ok === true && !needsToken,
     needsToken,

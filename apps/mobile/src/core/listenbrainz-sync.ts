@@ -202,7 +202,7 @@ export async function flushListens(): Promise<void> {
     if (r.stopped === 'unauthorized') lbStore.setState({ rejected: true });
     else if (r.sent) lbStore.setState({ rejected: false });
   } catch (e) {
-    console.log('[listenbrainz] flush failed', e);
+    console.warn('[listenbrainz] flush failed', e);
   } finally {
     if (flushingSince === mine) flushingSince = 0;
   }

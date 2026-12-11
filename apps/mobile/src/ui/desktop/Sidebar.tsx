@@ -2,7 +2,7 @@ import { useGlobalSearchParams, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { connectionLabel, useConnection, useLikedTracks, usePlaylists, useServerPlaylists, type Playlist, type ServerPlaylist } from '@/core';
+import { connectionLabel, useConnection, useLikedTracks, usePlaylists, useServerKind, useServerPlaylists, type Playlist, type ServerPlaylist } from '@/core';
 
 import { Artwork } from '../components/Artwork';
 import { BrandMark } from '../components/BrandMark';
@@ -291,7 +291,8 @@ function Footer({ rail, active }: { rail: boolean; active: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const conn = useConnection();
-  const status = connectionLabel(conn.state, conn.trackCount, { short: true });
+  const login = useServerKind() === 'subsonic';
+  const status = connectionLabel(conn.state, conn.trackCount, { short: true, login });
   const dot = conn.state === 'online' ? colors.success : conn.state === 'connecting' || conn.state === 'phone-offline' ? colors.textTertiary : colors.danger;
   const row = (
     <Pressable
