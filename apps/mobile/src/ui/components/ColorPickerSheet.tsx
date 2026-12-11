@@ -7,10 +7,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '../haptics';
 import { closeSheet } from '../overlay';
-import { makeStyles, normalizeHex, parseHex, radius, space, useColors } from '../theme';
+import { makeStyles, normalizeHex, parseHex, radius, space, useColors, type Palette } from '../theme';
+import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
+import { ThemePreview } from './ThemePreview';
 
 // --- HSV <-> hex (worklet-safe) ------------------------------------------------------------------
 
@@ -53,11 +55,15 @@ export type ColorPickerSheetProps = {
   initial: string;
   /** Quick picks under the picker. */
   swatches?: readonly string[];
+  /** The whole palette the app would get with this color picked; drives the live preview. */
+  paletteFor(hex: string): Palette;
+  /** Notes about this pick (low contrast, background nudged), shown under the preview. */
+  warnings?(hex: string): string[];
   onApply(hex: string): void;
 };
 
 /** In-app color picker: saturation/brightness field, hue slider, hex field and quick swatches. */
-export function ColorPickerSheet({ title, initial, swatches = [], onApply }: ColorPickerSheetProps) {
+export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, warnings, onApply }: ColorPickerSheetProps) {
   const styles = useStyles();
   const colors = useColors();
   const start = hexToHsv(initial) ?? { h: 0, s: 1, v: 1 };
@@ -142,6 +148,7 @@ export function ColorPickerSheet({ title, initial, swatches = [], onApply }: Col
   const onHueLayout = (e: LayoutChangeEvent) => hueW.set(e.nativeEvent.layout.width);
 
   const draftValid = normalizeHex(draft) !== null;
+  const notes = warnings?.(hex) ?? [];
 
   return (
     <View style={styles.root}>
@@ -154,6 +161,8 @@ export function ColorPickerSheet({ title, initial, swatches = [], onApply }: Col
           <Animated.View style={[styles.compareHalf, preview]} />
         </View>
       </View>
+
+      <ThemePreview palette={paletteFor(hex)} />
 
       <GestureDetector gesture={field}>
         <Animated.View style={[styles.field, fieldBg]} onLayout={onFieldLayout}>
@@ -211,6 +220,15 @@ export function ColorPickerSheet({ title, initial, swatches = [], onApply }: Col
         </View>
       ) : null}
 
+      {notes.map((note) => (
+        <View key={note} style={styles.note} accessibilityLiveRegion="polite">
+          <Icon name="alert-circle-outline" size={16} color={colors.warning} />
+          <Text variant="caption" style={styles.flex}>
+            {note}
+          </Text>
+        </View>
+      ))}
+
       <View style={styles.buttons}>
         <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
         <PrimaryButton
@@ -228,7 +246,8 @@ export function ColorPickerSheet({ title, initial, swatches = [], onApply }: Col
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.lg },
+  root: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   flex: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -242,7 +261,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
   },
   compareHalf: { flex: 1 },
-  field: { height: 196, borderRadius: radius.lg, overflow: 'visible' },
+  field: { height: 164, borderRadius: radius.lg, overflow: 'visible' },
   thumb: {
     position: 'absolute',
     left: 0,

@@ -23,6 +23,7 @@ import {
   radius,
   space,
   THEME_PRESETS,
+  themeWarnings,
   useColors,
   type Palette,
   type ThemePreset,
@@ -56,8 +57,21 @@ export default function AppearanceScreen() {
     setThemePref({ background: hex });
   };
 
-  const pickColor = (title: string, current: string, swatches: readonly string[], apply: (hex: string) => void) =>
-    showSheet(<ColorPickerSheet title={title} initial={current} swatches={swatches} onApply={apply} />);
+  const pickColor = (kind: 'accent' | 'background', current: string, swatches: readonly string[], apply: (hex: string) => void) =>
+    showSheet(
+      <ColorPickerSheet
+        title={kind === 'accent' ? 'Accent color' : 'Background color'}
+        initial={current}
+        swatches={swatches}
+        // The live preview and the notes are what the app would look like with this one pick, the other color as it is now.
+        paletteFor={(hex) => paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex })}
+        warnings={(hex) => {
+          const next = paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex });
+          return themeWarnings(kind === 'accent' ? next.bg : hex, next.accent);
+        }}
+        onApply={apply}
+      />,
+    );
 
   return (
     <View style={styles.root}>
@@ -87,7 +101,7 @@ export default function AppearanceScreen() {
             active={pref.accent !== null && !(ACCENT_SWATCHES as readonly string[]).includes(pref.accent)}
             color={pref.accent}
             label="Custom accent"
-            onPress={() => pickColor('Accent color', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
+            onPress={() => pickColor('accent', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
           />
         </View>
 
@@ -103,7 +117,7 @@ export default function AppearanceScreen() {
             active={pref.background !== null && !(BACKGROUND_SWATCHES as readonly string[]).includes(pref.background)}
             color={pref.background}
             label="Custom background"
-            onPress={() => pickColor('Background color', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
+            onPress={() => pickColor('background', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
           />
         </View>
         <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.</Text>
