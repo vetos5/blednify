@@ -30,8 +30,13 @@
   opus, wav). One `docker compose up -d`, a SQLite index, nothing else to run.
 - **Synced lyrics** that follow the song (tap a line to jump there), from `.lrc` files next to your songs,
   embedded tags, or [LRCLIB](https://lrclib.net).
-- **Android Auto**, gapless playback, background audio with lock-screen controls, a queue with drag reorder,
-  likes, playlists, instant search, offline downloads.
+- **Android Auto** (albums, artists, playlists and search with covers), gapless playback, background audio with
+  lock-screen controls and a Like heart in the notification and the car, a queue with drag reorder, likes,
+  playlists, instant search, a sleep timer, Library sort and filter.
+- **Offline downloads**, for albums and playlists or automatically for your liked songs (it always leaves 1 GB
+  of storage free).
+- **Made for you mixes** ("On repeat", "Forgotten favorites"), built on the phone from your own plays, so they
+  appear after a few days of listening.
 - **iPhone without the App Store**: the server hosts the app as a web app. Open it in Safari, add it to the
   home screen, and it plays with the screen locked.
 - **Encore**, your year in music: top songs, artists and listening habits as an animated story. Computed on
@@ -39,6 +44,9 @@
 - **ListenBrainz scrobbling**, if you want it: connect your account in Settings and your plays go to
   [ListenBrainz](https://listenbrainz.org), queued while you're offline. Off by default.
 - **Your own import**: songs from the phone stay on the phone unless you upload them in Admin mode.
+- **Playlist import** (Admin mode): paste a Spotify, SoundCloud or YouTube playlist link and the server downloads
+  the songs with `yt-dlp`. Downloading from those services may break their terms: it is for music you may keep,
+  and `IMPORTS=0` turns it off.
 - Themes, a custom accent color, three navigation styles and twelve launcher icons.
 
 ## Is it for you?
@@ -46,21 +54,31 @@
 Blednify is one server and one app, designed together. It's for you if you have a folder of music and want the
 shortest path from that folder to a phone app that feels like the big streaming apps.
 
-**Already on Navidrome?** Keep your server. The app also connects to Navidrome and other Subsonic servers: in
-Settings, tap "Using Navidrome or another Subsonic server?" and sign in with your username and password. You get
-the player, lyrics, offline downloads, Android Auto and Encore. Library backups, sharing links and Admin mode need
-a Blednify server. Jellyfin has its own API and isn't supported.
+**Already on Navidrome?** Keep your server. The app also connects to Navidrome and other Subsonic servers: on
+the first screen tap **Use Navidrome** (or Settings → "Using Navidrome or another Subsonic server?") and sign in
+with your username and password. You get the player, lyrics, offline downloads, Android Auto, Encore, plays
+scrobbled to the server, likes synced as stars and the server's playlists. Library backups, sharing links and
+Admin mode need a Blednify server. Jellyfin has its own API and isn't supported.
+
+**No server yet?** The app opens with a welcome screen: **Import music** plays files from the phone without any
+server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect
+server** takes your own address.
 
 Privacy is the default, not a setting: the app has no analytics, the server keeps no play history, and the
 only things that leave your server are optional lyrics lookups (artist, title, album, duration) to LRCLIB.
 ListenBrainz scrobbling is off until you paste your own token in Settings; then the app sends what you play
 (artist, title, album, duration and when) to your ListenBrainz account, and nowhere else.
 
+Credentials (your server token, a Subsonic login token, your ListenBrainz token) are kept on the phone only.
+Two trade-offs to know: the app allows plain `http://` so a server on your home network works, and the app warns
+in Settings when you point it at a public address over http. And the Subsonic protocol puts its login token in
+every stream and cover URL, so use https for a Navidrome server that is reachable from the internet.
+
 ## Install
 
-- **Android**: the APK is on the [Releases page](https://github.com/vetos5/blednify/releases/latest). To get
-  updates automatically, add `https://github.com/vetos5/blednify` to
-  [Obtainium](https://github.com/ImranR98/Obtainium).
+- **Android** (arm64, Android 7+): the APK is on the [Releases page](https://github.com/vetos5/blednify/releases/latest).
+  To get updates automatically, add `https://github.com/vetos5/blednify` to
+  [Obtainium](https://github.com/ImranR98/Obtainium). The release notes are in [CHANGELOG.md](CHANGELOG.md).
 - **iPhone**: open your server's https address in Safari, see [iPhone: the web app](#iphone-the-web-app).
 - **Server**: [Docker](#run-the-server), image `ghcr.io/vetos5/blednify-server`.
 
@@ -85,16 +103,29 @@ docs/MOBILE_ARCH.md     mobile module contract: core/ui ownership, the @/core AP
 
 ## Run the server
 
+With Docker (a compose file builds or pulls the image, nothing else to install):
+
+```sh
+git clone https://github.com/vetos5/blednify && cd blednify/apps/server
+cp .env.example .env              # set LISTEN_TOKEN and ADMIN_TOKEN: openssl rand -base64 32
+mkdir -p music && sudo chown 1000:1000 music    # or mount your own folder, see docker-compose.yml
+docker compose up -d
+curl http://localhost:8787/api/health           # {"ok":true,"name":"blednify",...}
+```
+
+By default the port is published on `127.0.0.1` only. For a phone on your Wi-Fi, set `BIND=0.0.0.0` in `.env`
+(the app then connects to `http://<server LAN address>:8787`). To reach it from outside the house with https
+(needed for the iPhone web app), add a Cloudflare Tunnel: put `CLOUDFLARE_TUNNEL_TOKEN` and
+`COMPOSE_PROFILES=tunnel` in `.env`. Without Docker:
+
 ```sh
 cd apps/server
 bun install
 MUSIC_DIR=~/Music LISTEN_TOKEN=<secret> ADMIN_TOKEN=<other-secret> bun start   # http://0.0.0.0:8787
 ```
 
-Or with Docker: `docker compose up -d` in `apps/server` (mounts `./music`). Environment variables, indexing,
-search, streaming and upload behaviour are documented in [`apps/server/README.md`](apps/server/README.md).
-
-Quick check: `curl http://localhost:8787/api/health`.
+Environment variables, indexing, search, streaming and upload behaviour are documented in
+[`apps/server/README.md`](apps/server/README.md).
 
 ## Run the app
 
@@ -104,18 +135,22 @@ bun install
 bunx expo run:android        # development build on a device or emulator (Expo Go is not supported)
 ```
 
-In the app open **Settings → Server**, enter the server address (for example `192.168.1.10:8787`; `http://` is
-added if missing) and tap **Test**. To bake in a default, set `EXPO_PUBLIC_API_URL` at build time.
+In the app tap **Connect server** on the welcome screen (or open **Settings → Server**), enter the server address
+(for example `192.168.1.10:8787`; `http://` is added if missing) and your listen token, and tap **Test**. To bake in a default, set `EXPO_PUBLIC_API_URL` at build time.
 More in [`apps/mobile/README.md`](apps/mobile/README.md).
 
 ## iPhone: the web app
 
-No App Store or developer account needed: the server also hosts the app as a web app. Build it into the
-folder the server serves (`WEB_DIR`, mounted as `./web` by the compose file):
+No App Store or developer account needed: the server also hosts the app as a web app. Each release has a
+`blednify-web.zip`; unzip it into the `web` folder next to the compose file (`WEB_DIR`, mounted as `./web`):
 
 ```sh
-tools/web/deploy.sh apps/server/web      # or the web/ folder next to your own compose file
+cd apps/server
+curl -L https://github.com/vetos5/blednify/releases/latest/download/blednify-web.zip -o web.zip
+unzip -o web.zip -d web
 ```
+
+From a clone you can also build it yourself: `tools/web/deploy.sh apps/server/web`.
 
 On the iPhone open the server's https address in **Safari**, enter the access token in **Settings**, then
 **Share → Add to Home Screen**. It opens full screen with its own icon, keeps playing with the screen locked,
@@ -131,7 +166,8 @@ provides it) and iOS 17 or later.
 |---|---|
 | Server · typecheck + test | `bun run typecheck`, `bun test` in `apps/server` |
 | Mobile · typecheck + lint + doctor | `tsc --noEmit`, `expo lint`, `expo-doctor` in `apps/mobile` |
-| Android · release APK | `expo prebuild` + `gradlew assembleRelease` (arm64-v8a), version code = run number |
+| Android · release APK | `expo prebuild` + `gradlew assembleRelease` (arm64-v8a). A `v0.2.0` tag builds version `0.2.0` with version code `2000` (`M*1000000 + m*1000 + patch`), and the release notes are that version's CHANGELOG.md section; other builds are `0.2.<run>` |
+| Web · bundle | on a `v*` tag, attaches `blednify-web.zip` to the release |
 | Server · Docker image | pushes `ghcr.io/<owner>/blednify-server:latest` and `:<sha>` (main and `v*` tags) |
 
 Where the APK appears:
@@ -140,7 +176,7 @@ Where the APK appears:
   (`blednify-<run>-<sha>.apk`).
 - **Pushes to `main`:** the rolling pre-release **`latest`** on the Releases page, replaced on each push.
   Install `blednify-latest.apk` from there.
-- **Tags `v*`:** a regular GitHub Release with the APK attached.
+- **Tags `v*`:** a regular GitHub Release with the APK and `blednify-web.zip` attached.
 
 Optional repository settings:
 

@@ -1,7 +1,7 @@
 # blednify-mobile
 
-The Blednify phone app (Android 16 primary, iOS). Expo SDK 58, React Native 0.88 (New Architecture, Hermes,
-React Compiler), expo-router, TypeScript strict. No web target.
+The Blednify phone app (Android first, iOS, and a web build that the server hosts for iPhone and desktop browsers).
+Expo SDK 58, React Native 0.88 (New Architecture, Hermes, React Compiler), expo-router, TypeScript strict.
 
 The module contract (ownership, the `@/core` API, routes, performance rules) is
 [`docs/MOBILE_ARCH.md`](../../docs/MOBILE_ARCH.md). The server contract is [`docs/API.md`](../../docs/API.md).

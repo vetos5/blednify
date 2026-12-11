@@ -107,7 +107,7 @@ docker run -d --name blednify -p 8787:8787 \
   blednify-server
 ```
 
-Or use `docker compose up -d` with the bundled [`docker-compose.yml`](./docker-compose.yml). CI publishes
+Or use `docker compose up -d` with the bundled [`docker-compose.yml`](./docker-compose.yml) (`cp .env.example .env` first and set the two tokens; it publishes the port on `127.0.0.1` unless you set `BIND=0.0.0.0` for a phone on your LAN, and starts the Cloudflare tunnel only with `COMPOSE_PROFILES=tunnel`). CI publishes
 `ghcr.io/<owner>/blednify-server:latest` from `main`. The image runs as the non-root `bun` user (uid 1000). It
 declares `VOLUME /music /data` and exposes port 8787. Its `HEALTHCHECK` polls `/api/health`. For uploads and
 deletes to work, the music volume must be writable by uid 1000.

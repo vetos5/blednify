@@ -93,10 +93,13 @@ footer a{color:var(--mute)}
     <p class="sub">Self-hosted music has great servers. Blednify is about the part you touch every day: the player.</p>
     <div class="grid">
       <div class="card"><h3>Synced lyrics</h3><p>Lines follow the song; tap one to jump. From <code>.lrc</code> files, embedded tags or LRCLIB.</p></div>
-      <div class="card"><h3>Android Auto</h3><p>Albums, artists, playlists and search on the car screen, with covers.</p></div>
+      <div class="card"><h3>Android Auto</h3><p>Albums, artists, playlists and search on the car screen, with covers. A Like heart in the notification, on the lock screen and in the car.</p></div>
       <div class="card"><h3>iPhone, no App Store</h3><p>The server hosts the app as a web app. Add it to the home screen; it plays with the screen locked.</p></div>
-      <div class="card"><h3>Offline downloads</h3><p>Download albums and playlists for the plane. Wi-Fi only by default. Gapless playback.</p></div>
+      <div class="card"><h3>Offline downloads</h3><p>Download albums and playlists for the plane, or keep every liked song offline automatically. Wi-Fi only by default. Gapless playback.</p></div>
       <div class="card"><h3>Encore, privately</h3><p>Your year in music as an animated story. Computed on the phone; the backup is encrypted with a key your server never sees.</p></div>
+      <div class="card"><h3>Made for you</h3><p>"On repeat" and "Forgotten favorites" mixes, built on your phone from what you play. A sleep timer that fades out, and Library sort and filter.</p></div>
+      <div class="card"><h3>Navidrome-ready</h3><p>Already run Navidrome? Sign in with your username and password: plays are scrobbled, likes sync as stars, server playlists show up.</p></div>
+      <div class="card"><h3>Scrobbling, if you want it</h3><p>Send your plays to your own ListenBrainz account, queued while you're offline. Off until you connect one.</p></div>
       <div class="card"><h3>Make it yours</h3><p>Themes, any accent color, three navigation styles including frosted glass, twelve launcher icons.</p></div>
     </div>
     <div class="shots">
@@ -116,10 +119,11 @@ footer a{color:var(--mute)}
 git clone https://github.com/vetos5/blednify && cd blednify/apps/server
 cp .env.example .env            <span class="c"># set LISTEN_TOKEN and ADMIN_TOKEN (openssl rand -base64 32)</span>
 mkdir -p music &amp;&amp; sudo chown 1000:1000 music   <span class="c"># or mount your library here</span>
-docker compose up -d            <span class="c"># optional Cloudflare Tunnel included for https</span></pre>
+echo BIND=0.0.0.0 &gt;&gt; .env           <span class="c"># for a phone on your Wi-Fi (default: this machine only)</span>
+docker compose up -d            <span class="c"># optional Cloudflare Tunnel for https, see the README</span></pre>
     <div class="two">
-      <div class="card"><h3>Android</h3><p>Get the APK from <a href="https://github.com/vetos5/blednify/releases/latest">Releases</a>. For automatic updates, add <code>github.com/vetos5/blednify</code> to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.</p><p>Open Settings → Server, enter your server's address and token.</p></div>
-      <div class="card"><h3>iPhone &amp; desktop</h3><p>Open your server's https address in Safari, enter the token, then Share → Add to Home Screen. On a computer, just use the browser.</p><p>iOS 17 or later.</p></div>
+      <div class="card"><h3>Android</h3><p>Get the APK from <a href="https://github.com/vetos5/blednify/releases/latest">Releases</a>. For automatic updates, add <code>github.com/vetos5/blednify</code> to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.</p><p>On the first screen tap Connect server, Use Navidrome, or Try the demo. Or import music from the phone, no server needed.</p></div>
+      <div class="card"><h3>iPhone &amp; desktop</h3><p>Unzip <code>blednify-web.zip</code> from the release into your server's <code>web</code> folder, open its https address in Safari, enter the token, then Share → Add to Home Screen. On a computer, just use the browser.</p><p>iOS 17 or later.</p></div>
     </div>
   </section>
 
