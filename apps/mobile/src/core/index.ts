@@ -206,6 +206,16 @@ export {
   type ThemePref,
 } from './settings';
 
+// ListenBrainz scrobbling (opt-in)
+export {
+  connectListenBrainz,
+  disconnectListenBrainz,
+  setListenBrainzEnabled,
+  useListenBrainz,
+  type ListenBrainzState,
+} from './listenbrainz-sync';
+export { LB_TOKEN_URL } from './listenbrainz';
+
 // Launcher icon
 export { APP_ICONS, appIconById, appIconSupported, setAppIcon, useAppIcon, type AppIconId } from './app-icon';
 
