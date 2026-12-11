@@ -61,7 +61,7 @@ scrobbled to the server, likes synced as stars and the server's playlists. Libra
 Admin mode need a Blednify server. Jellyfin has its own API and isn't supported.
 
 **No server yet?** The app opens with a welcome screen: **Import music** plays files from the phone without any
-server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect
+server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect Blednify
 server** takes your own address.
 
 Privacy is the default, not a setting: the app has no analytics, the server keeps no play history, and the
@@ -135,7 +135,7 @@ bun install
 bunx expo run:android        # development build on a device or emulator (Expo Go is not supported)
 ```
 
-In the app tap **Connect server** on the welcome screen (or open **Settings → Server**), enter the server address
+In the app tap **Connect Blednify server** on the welcome screen (or open **Settings → Server**), enter the server address
 (for example `192.168.1.10:8787`; `http://` is added if missing) and your listen token, and tap **Test**. To bake in a default, set `EXPO_PUBLIC_API_URL` at build time.
 More in [`apps/mobile/README.md`](apps/mobile/README.md).
 
