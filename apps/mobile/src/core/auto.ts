@@ -17,7 +17,10 @@
  * requests: `refresh` when a car connects, `browse` for lazy folders, `play` / `search` / `resume`.
  *
  * When the driver picks something, native sends a `play` request and we build the queue exactly like a tap in
- * the app would. This module is imported by the app entry (index.ts) so that it also runs when the car starts
+ * the app would.
+ *
+ * The heart next to previous / next (notification, lock screen and the car's now-playing screen) is drawn by native
+ * from the state we hand it with `setLikeState`; a tap flips the icon at once and sends a `like` request. This module is imported by the app entry (index.ts) so that it also runs when the car starts
  * the app headless, before any screen exists.
  */
 import { requireOptionalNativeModule } from 'expo';
@@ -33,7 +36,9 @@ import {
   fetchPlaylists,
   fetchRecents,
   searchLocal,
+  toggleLike,
 } from './library';
+import { libIndex } from './lib-index';
 import { loadMixes } from './mixes';
 import { player } from './player/engine';
 import { playerStore } from './player/store';
@@ -44,12 +49,13 @@ import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApi
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
 
-type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh'; value: string };
+type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' | 'like'; value: string };
 
 type AutoNative = {
   setAutoLibrary(json: string): void;
   setAutoChildren(json: string): void;
   takeAutoRequests(): AutoRequest[];
+  setLikeState(key: string | null, liked: boolean): void;
   addListener(event: 'onAutoRequest', listener: (r: AutoRequest) => void): { remove(): void };
 };
 
@@ -422,6 +428,46 @@ async function resume() {
   await playFromList(LISTS.liked, SHUFFLE);
 }
 
+// --- Like button --------------------------------------------------------------------------------
+
+/** What native was last told (`<0|1><key>`), so unrelated store updates don't call into native. */
+let shownLike: string | null = null;
+
+function pushLikeState() {
+  if (!native) return;
+  const key = playerStore.getState().current?.key ?? null;
+  const liked = key !== null && libIndex.getState().liked.has(key);
+  const shown = `${liked ? 1 : 0}${key ?? ''}`;
+  if (shown === shownLike) return;
+  shownLike = shown;
+  native.setLikeState(key, liked);
+}
+
+/** `like` request: `1<key>` likes the song, `0<key>` unlikes it (native already flipped its icon). */
+function parseLikeRequest(value: string): { liked: boolean; key: string } | null {
+  const flag = value[0];
+  const key = value.slice(1);
+  return (flag === '1' || flag === '0') && key ? { liked: flag === '1', key } : null;
+}
+
+async function setLikeFromControls(value: string) {
+  try {
+    const want = parseLikeRequest(value);
+    // Before the library index has loaded we can't tell a like from an unlike.
+    if (!want || !libIndex.getState().ready) return;
+    const { current, queue } = playerStore.getState();
+    const track = current?.key === want.key ? current : queue.find((t) => t.key === want.key);
+    if (!track || libIndex.getState().liked.has(want.key) === want.liked) return;
+    await toggleLike(track);
+    // The car's Liked songs folder; timers (the usual debounced publish) may not run right now.
+    void publish();
+  } finally {
+    // Native guessed the new state; confirm it, or put it back if nothing changed.
+    shownLike = null;
+    pushLikeState();
+  }
+}
+
 async function handle(r: AutoRequest) {
   if (r.type === 'browse') return answerBrowse(r.value);
   try {
@@ -430,6 +476,7 @@ async function handle(r: AutoRequest) {
     if (r.type === 'refresh') return await publish();
     if (r.type === 'resume') return await resume();
     if (r.type === 'search') return await playSearch(r.value);
+    if (r.type === 'like') return await setLikeFromControls(r.value);
     const id = splitPlayId(r.value);
     if (id) await playFromList(id.list, id.key);
   } catch (e) {
@@ -443,6 +490,11 @@ if (native) {
   native.addListener('onAutoRequest', (r) => void handle(r));
   // Requests that arrived before JS was listening (the car started the app).
   for (const r of native.takeAutoRequests()) void handle(r);
+
+  // The heart in the media controls follows the current song and its like state (sync, so headless too).
+  pushLikeState();
+  playerStore.subscribe(pushLikeState);
+  libIndex.subscribe(pushLikeState);
 
   whenCoreReady(() => schedulePublish(FIRST_PUBLISH_DELAY_MS));
   onInvalidate((keys) => {
