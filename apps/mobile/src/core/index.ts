@@ -199,6 +199,9 @@ export {
   DEMO_SERVER_URL,
   setNavStyle,
   setThemePref,
+  addUserTheme,
+  updateUserTheme,
+  deleteUserTheme,
   themeStore,
   useNavStyle,
   useServerBase,
@@ -209,6 +212,7 @@ export {
   type ServerKind,
   type SubsonicAuth,
   type ThemePref,
+  type UserTheme,
 } from './settings';
 
 // ListenBrainz scrobbling (opt-in)

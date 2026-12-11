@@ -4,6 +4,7 @@ import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-nati
 import { useStore } from 'zustand';
 
 import { themeStore, type ThemePref } from '@/core';
+import { USER_THEME_PREFIX, type Backdrop } from '@/core/theme-pref';
 
 /** Only moving sheets/cover art opt into a compositor layer; native styles stay unchanged. */
 export const webLayer: ViewStyle = Platform.OS === 'web' ? ({ willChange: 'transform' } as ViewStyle) : {};
@@ -11,7 +12,7 @@ export const webLayer: ViewStyle = Platform.OS === 'web' ? ({ willChange: 'trans
 // ---------------------------------------------------------------------------------------------
 // Palette
 
-export type Backdrop = 'none' | 'stars' | 'night' | 'glow';
+export type { Backdrop };
 
 export type Palette = {
   bg: string;
@@ -186,22 +187,26 @@ function contrast(a: RGB, b: RGB): number {
 /** `mix(ink, bg, t)`, moved towards the ink until small text on `bg` reads at WCAG AA (4.5:1). */
 function readableMix(ink: RGB, bg: RGB, t: number): RGB {
   let c = mix(ink, bg, t);
-  while (t > 0 && contrast(c, bg) < 4.5) {
+  while (t > 0 && contrast(c, bg) < AA) {
     t = Math.max(0, t - 0.02);
     c = mix(ink, bg, t);
   }
   return c;
 }
 
+/** WCAG AA for small text (4.5:1) plus a hair, so rounding the color to 8 bits per channel can't drop it below. */
+const AA = 4.52;
 const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
 const ON_ACCENT_DARK: RGB = [10, 10, 12];
+const INK_ON_LIGHT: RGB = [17, 17, 20];
+const INK_ON_DARK: RGB = [245, 245, 247];
 
 /** `color`, mixed towards `ink` just enough for small text on every one of `grounds` to read at WCAG AA (4.5:1). */
 function readableTint(color: RGB, ink: RGB, grounds: readonly RGB[]): RGB {
   const worst = (c: RGB) => Math.min(...grounds.map((g) => contrast(c, g)));
   let c = color;
-  for (let t = 0.05; worst(c) < 4.5 && t < 1.001; t += 0.05) c = mix(color, ink, Math.min(1, t));
+  for (let t = 0.05; worst(c) < AA && t < 1.001; t += 0.05) c = mix(color, ink, Math.min(1, t)).map(Math.round) as RGB;
   return c;
 }
 
@@ -218,13 +223,38 @@ function accentTextFor(p: Pick<Palette, 'accent' | 'text' | 'bg' | 'surface' | '
   return toHex(readableTint(accent, ink, grounds));
 }
 
+/** Surfaces step towards the ink (lighter on dark themes, darker on light ones), tinted by the background. */
+const stepSurface = (bg: RGB, isLight: boolean, t: number): RGB => (isLight ? mix(bg, BLACK, t) : mix(bg, WHITE, t));
+const surfaceRgb = (bg: RGB, isLight: boolean): RGB => (isLight ? WHITE : stepSurface(bg, false, 0.05));
+const surface2Rgb = (bg: RGB, isLight: boolean): RGB => stepSurface(bg, isLight, isLight ? 0.04 : 0.085);
+
+/** Worst contrast of the body ink on the background, cards and sheets for a polarity. */
+function textReach(bg: RGB, isLight: boolean): number {
+  const ink = isLight ? INK_ON_LIGHT : INK_ON_DARK;
+  return Math.min(contrast(ink, bg), contrast(ink, surfaceRgb(bg, isLight)), contrast(ink, surface2Rgb(bg, isLight)));
+}
+
+/**
+ * Picks the ink polarity, and for a mid-tone background (where neither ink reaches 4.5:1 on cards) moves the
+ * background itself, by as little as it takes, so any color the user picks keeps text readable.
+ */
+function settleBackground(bg: RGB): { bg: RGB; isLight: boolean } {
+  // Whichever ink reads better on the background leads; mid-tones sit right at the crossover.
+  const natural = contrast(bg, INK_ON_LIGHT) >= contrast(bg, INK_ON_DARK);
+  for (let t = 0; t <= 0.5; t += 0.01) {
+    for (const isLight of natural ? [true, false] : [false, true]) {
+      const b = t === 0 ? bg : (mix(bg, isLight ? WHITE : BLACK, t).map(Math.round) as RGB);
+      if (textReach(b, isLight) >= AA) return { bg: b, isLight };
+    }
+  }
+  return { bg, isLight: natural };
+}
+
 function derivePalette(bgHex: string, accentHex: string, backdrop: Backdrop): Palette {
-  const bg = parseHex(bgHex) ?? [10, 10, 12];
+  const { bg, isLight } = settleBackground(parseHex(bgHex) ?? [10, 10, 12]);
   const accent = parseHex(accentHex) ?? [229, 56, 59];
-  const isLight = luminance(bg) > 0.4;
-  const ink: RGB = isLight ? [17, 17, 20] : [245, 245, 247];
-  // Surfaces step towards the ink (lighter on dark themes, darker on light ones), tinted by the background.
-  const step = (t: number) => toHex(isLight ? mix(bg, BLACK, t) : mix(bg, WHITE, t));
+  const ink: RGB = isLight ? INK_ON_LIGHT : INK_ON_DARK;
+  const step = (t: number) => toHex(stepSurface(bg, isLight, t));
   const p: Palette = {
     bg: toHex(bg),
     surface: isLight ? '#FFFFFF' : step(0.05),
@@ -260,13 +290,42 @@ export function presetById(id: string): ThemePreset {
   return THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0];
 }
 
+/** The base look a preference starts from: one of the built-in presets, or one of the user's saved themes. */
+export function resolvePreset(pref: ThemePref): ThemePreset {
+  if (pref.preset.startsWith(USER_THEME_PREFIX)) {
+    const t = pref.custom?.find((c) => c.id === pref.preset);
+    if (t) return { id: t.id, name: t.name, bg: t.bg, accent: t.accent, backdrop: t.backdrop };
+  }
+  return presetById(pref.preset);
+}
+
+/** WCAG contrast ratio of two `#RRGGBB` colors (1 to 21); 1 when either is not valid. */
+export function contrastRatio(a: string, b: string): number {
+  const [x, y] = [parseHex(a), parseHex(b)];
+  return x && y ? contrast(x, y) : 1;
+}
+
+/**
+ * Notes on a picked background + accent. Text and the accent's own text color are always derived to read, so what is
+ * left to tell the user is that a mid-tone background gets nudged, and that an accent very close to the background
+ * makes buttons, progress bars and highlights vanish.
+ */
+export function themeWarnings(bgHex: string, accentHex: string): string[] {
+  const bg = parseHex(bgHex);
+  if (!bg) return [];
+  const out: string[] = [];
+  if (settleBackground(bg).bg !== bg) out.push('Mid-tone background: adjusted slightly so text stays readable. A darker or lighter one looks crisper.');
+  if (contrastRatio(bgHex, accentHex) < 2.5) out.push('The accent is too close to the background; buttons and highlights will be hard to see.');
+  return out;
+}
+
 export function paletteFor(pref: ThemePref): Palette {
-  const preset = presetById(pref.preset);
+  const preset = resolvePreset(pref);
   // #E5383B was the brand red before 2026-11-16; white on it was 4.2:1, so saved picks map to the darker red.
   const picked = pref.accent && normalizeHex(pref.accent);
   const accent = (picked && picked.toUpperCase() === '#E5383B' ? '#DC3135' : picked) || preset.accent;
   const bg = (pref.background && normalizeHex(pref.background)) || preset.bg;
-  const base = derivePalette(bg, accent, preset.backdrop ?? 'none');
+  const base = derivePalette(bg, accent, pref.backdrop ?? preset.backdrop ?? 'none');
   // Hand-tuned values only apply while the preset's own colors are in use.
   if (!preset.overrides || accent !== preset.accent || bg !== preset.bg) return base;
   const merged = { ...base, ...preset.overrides };
