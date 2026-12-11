@@ -1,10 +1,19 @@
 import { View } from 'react-native';
 
-import { createPlaylist, deletePlaylist, renamePlaylist, shareableIds, type AppTrack, type Playlist } from '@/core';
+import {
+  createPlaylist,
+  deletePlaylist,
+  renamePlaylist,
+  saveServerPlaylistCopy,
+  shareableIds,
+  type AppTrack,
+  type Playlist,
+  type ServerPlaylist,
+} from '@/core';
 
 import { attempt } from '../actions';
 import { nav } from '../nav';
-import { showSheet, type SheetAnchor } from '../overlay';
+import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { confirm } from './ConfirmSheet';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { PromptSheet } from './PromptSheet';
@@ -87,4 +96,27 @@ export function openPlaylistActions(
     </View>,
     { anchor: opts.anchor },
   );
+}
+
+/** Copies a server playlist into a new phone playlist, with a toast that opens it. */
+export async function saveServerPlaylistCopyAndTell(p: Pick<ServerPlaylist, 'id' | 'name'>) {
+  const id = await attempt(saveServerPlaylistCopy(p.id));
+  if (id) showToast(`Saved “${p.name}” to your playlists`, 'success', { label: 'Open', onPress: () => nav.playlist(id) });
+}
+
+/** Actions for a playlist kept on the server: read-only, so only copying it to the phone. */
+export function openServerPlaylistActions(p: ServerPlaylist, opts: { anchor?: SheetAnchor; user?: string } = {}) {
+  showSheet(
+    <View>
+      <SheetHeader title={p.name} subtitle={serverPlaylistSubtitle(p, opts.user)} />
+      <SheetAction icon="copy-outline" label="Save a copy" onPress={() => void saveServerPlaylistCopyAndTell(p)} />
+    </View>,
+    { anchor: opts.anchor },
+  );
+}
+
+/** "On your server · 12 songs", plus who made it. */
+export function serverPlaylistSubtitle(p: Pick<ServerPlaylist, 'trackCount' | 'owner'>, user?: string): string {
+  const by = p.owner && p.owner !== user ? ` · by ${p.owner}` : '';
+  return `On your server · ${plural(p.trackCount, 'song')}${by}`;
 }

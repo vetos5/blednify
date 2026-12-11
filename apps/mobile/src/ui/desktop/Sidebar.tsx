@@ -2,12 +2,12 @@ import { useGlobalSearchParams, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { connectionLabel, useConnection, useLikedTracks, usePlaylists, type Playlist } from '@/core';
+import { connectionLabel, useConnection, useLikedTracks, usePlaylists, useServerPlaylists, type Playlist, type ServerPlaylist } from '@/core';
 
 import { Artwork } from '../components/Artwork';
 import { BrandMark } from '../components/BrandMark';
 import { Icon, type IconName } from '../components/Icon';
-import { openPlaylistActions, promptNewPlaylist } from '../components/PlaylistActions';
+import { openPlaylistActions, openServerPlaylistActions, promptNewPlaylist } from '../components/PlaylistActions';
 import { PlaylistArtwork } from '../components/PlaylistArtwork';
 import { Text } from '../components/Text';
 import { nav, type LibraryFilter } from '../nav';
@@ -25,6 +25,7 @@ export function Sidebar({ rail }: { rail: boolean }) {
   const path = usePathname();
   const { filter } = useGlobalSearchParams<{ filter?: string }>();
   const playlists = usePlaylists();
+  const serverPlaylists = useServerPlaylists();
   const liked = useLikedTracks();
   const libraryFilter = path === '/library' ? (filter ?? 'playlists') : null;
 
@@ -113,6 +114,18 @@ export function Sidebar({ rail }: { rail: boolean }) {
             Right-click any song and choose “Add to playlist”.
           </Text>
         ) : null}
+        {serverPlaylists.length ? (
+          <View style={[styles.sectionRow, rail && styles.sectionRowRail]}>
+            {rail ? null : (
+              <Text variant="micro" color={colors.textTertiary} style={styles.flex}>
+                ON YOUR SERVER
+              </Text>
+            )}
+          </View>
+        ) : null}
+        {serverPlaylists.map((p) => (
+          <ServerPlaylistItem key={p.id} playlist={p} rail={rail} active={path === `/server-playlist/${p.id}`} />
+        ))}
       </ScrollView>
 
       <View style={styles.divider} />
@@ -252,6 +265,23 @@ function PlaylistItem({ playlist: p, rail, active }: { playlist: Playlist; rail:
       onContextMenu={(e) => {
         e.preventDefault();
         openPlaylistActions(p, { anchor: { x: e.clientX, y: e.clientY } });
+      }}
+    />
+  );
+}
+
+function ServerPlaylistItem({ playlist: p, rail, active }: { playlist: ServerPlaylist; rail: boolean; active: boolean }) {
+  return (
+    <LibraryItem
+      rail={rail}
+      label={p.name}
+      sub={plural(p.trackCount, 'song')}
+      art={<PlaylistArtwork uris={p.artworkUris} name={p.name} size={rail ? 40 : 36} />}
+      active={active}
+      onPress={() => nav.serverPlaylist(p.id)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openServerPlaylistActions(p, { anchor: { x: e.clientX, y: e.clientY } });
       }}
     />
   );

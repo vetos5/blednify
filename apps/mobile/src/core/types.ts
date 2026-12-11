@@ -66,6 +66,19 @@ export type Playlist = {
   importId: string | null;
 };
 
+/** A playlist kept on a Subsonic server (read-only in the app; see core/server-playlists.ts). */
+export type ServerPlaylist = {
+  id: string;
+  name: string;
+  /** Who made it on the server; playlists other users share show up too. */
+  owner: string | null;
+  comment: string | null;
+  trackCount: number;
+  durationMs: number;
+  /** The server's own cover (Navidrome draws a mosaic), else empty. */
+  artworkUris: string[];
+};
+
 export type RepeatMode = 'off' | 'all' | 'one';
 
 export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error';

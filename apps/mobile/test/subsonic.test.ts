@@ -2,7 +2,18 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { md5 } from '../src/core/md5';
-import { mapLyrics, mapSong, splitPath, subsonicAuthWithSalt, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from '../src/core/subsonic';
+import type { ApiServerPlaylist, ApiServerPlaylistDetail } from '../src/core/api';
+import {
+  mapLyrics,
+  mapPlaylist,
+  mapPlaylistDetail,
+  mapSong,
+  splitPath,
+  subsonicAuthWithSalt,
+  subsonicCoverUrl,
+  subsonicGet,
+  subsonicStreamUrl,
+} from '../src/core/subsonic';
 
 const auth = subsonicAuthWithSalt('demo', 'demo-pass-123', '407c5e');
 const base = 'https://music.example';
@@ -73,6 +84,30 @@ describe('mapping', () => {
     expect(mapLyrics({ status: 'ok' })).toBeNull();
   });
 
+  test('playlist → ApiServerPlaylist', () => {
+    const p = mapPlaylist({ id: 'pl1', name: ' Road trip ', owner: 'demo', public: true, songCount: 12, duration: 3000, coverArt: 'pl-pl1', changed: '2026-12-01T00:00:00Z', comment: '' });
+    expect(p).toEqual({
+      id: 'pl1',
+      name: 'Road trip',
+      owner: 'demo',
+      comment: null,
+      public: true,
+      trackCount: 12,
+      durationMs: 3_000_000,
+      artworkTrackId: 'pl-pl1',
+      updatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(mapPlaylist({ id: 'x' })).toMatchObject({ name: 'Untitled playlist', owner: null, trackCount: 0, artworkTrackId: null, updatedAt: '' });
+  });
+
+  test('playlist detail keeps the server order and repeats, and skips folders', () => {
+    const d = mapPlaylistDetail({ id: 'pl1', name: 'Mix', entry: [song('b'), song('a'), song('b'), { id: 'dir', isDir: true }] });
+    expect(d.tracks.map((t) => t.id)).toEqual(['b', 'a', 'b']);
+    expect(d.trackCount).toBe(3);
+    // A single entry may come as an object instead of an array (XML-to-JSON servers).
+    expect(mapPlaylistDetail({ id: 'one', entry: song('s') as never }).tracks).toHaveLength(1);
+  });
+
   test('splitPath decodes the query', () => {
     const [p, q] = splitPath('/api/search?q=hey%20ruth&limit=5&x');
     expect(p).toBe('/api/search');
@@ -128,6 +163,28 @@ describe('subsonicGet', () => {
     expect(await subsonicGet(base, auth, '/api/tracks/s1/lyrics')).toMatchObject({ plain: 'words' });
     serve({});
     expect(await subsonicGet(base, auth, '/api/tracks/s1/lyrics')).toMatchObject({ synced: null, plain: null });
+  });
+
+  test('server playlists: the list and one playlist with its songs', async () => {
+    const calls = serve({
+      getPlaylists: () => ({ playlists: { playlist: [{ id: 'p1', name: 'One', songCount: 2, owner: 'demo', coverArt: 'pl-p1' }, { id: 'p2', name: 'Two', songCount: 0, owner: 'other' }] } }),
+      getPlaylist: (q) => (q.get('id') === 'p 1' ? { playlist: { id: 'p 1', name: 'One', songCount: 2, duration: 400, entry: [song('s1'), song('s2')] } } : null),
+    });
+    const all = await subsonicGet<{ items: ApiServerPlaylist[] }>(base, auth, '/api/server-playlists');
+    expect(all.items.map((p) => [p.id, p.name, p.trackCount, p.owner])).toEqual([
+      ['p1', 'One', 2, 'demo'],
+      ['p2', 'Two', 0, 'other'],
+    ]);
+    const one = await subsonicGet<ApiServerPlaylistDetail>(base, auth, `/api/server-playlists/${encodeURIComponent('p 1')}`);
+    expect(one).toMatchObject({ id: 'p 1', name: 'One', trackCount: 2, durationMs: 400_000 });
+    expect(one.tracks.map((t) => t.id)).toEqual(['s1', 's2']);
+    expect(calls.at(-1)).toContain('id=p+1');
+  });
+
+  test('a server with no playlists lists none; an unknown one is not found', async () => {
+    serve({ getPlaylists: () => ({ playlists: {} }), getPlaylist: () => ({}) });
+    expect(await subsonicGet(base, auth, '/api/server-playlists')).toEqual({ items: [] });
+    await expect(subsonicGet(base, auth, '/api/server-playlists/nope')).rejects.toMatchObject({ status: 404 });
   });
 
   test('a wrong login and unknown paths are errors with a status', async () => {
