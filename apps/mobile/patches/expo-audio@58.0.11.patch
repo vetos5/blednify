@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d9d6093d8 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..da05f33f5108c7dd47fdb363b6c7db955033f031 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -11,7 +11,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d
  import androidx.media3.datasource.okhttp.OkHttpDataSource
  import androidx.media3.exoplayer.dash.DashMediaSource
  import androidx.media3.exoplayer.hls.HlsMediaSource
-@@ -395,6 +397,29 @@ class AudioModule : Module() {
+@@ -395,6 +397,34 @@ class AudioModule : Module() {
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
      }
  
@@ -38,10 +38,15 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d
 +      AutoLibrary.drain()
 +    }
 +
++    // Blednify patch: the heart button's state for the current song (service/AutoLibrary.kt).
++    Function("setLikeState") { key: String?, liked: Boolean ->
++      AutoLibrary.setLikeState(key, liked)
++    }
++
      AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
        val previousInterruptionMode = interruptionMode
        shouldPlayInBackground = mode.shouldPlayInBackground
-@@ -522,6 +547,7 @@ class AudioModule : Module() {
+@@ -522,6 +552,7 @@ class AudioModule : Module() {
  
      OnDestroy {
        context.unregisterReceiver(ringerModeReceiver)
@@ -49,7 +54,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d
        GlobalScope.launch(Dispatchers.Main) {
          audioSessionActivityKeepers.clear()
          releaseAudioFocus()
-@@ -899,16 +925,28 @@ class AudioModule : Module() {
+@@ -899,16 +930,28 @@ class AudioModule : Module() {
      Class(AudioPlaylist::class) {
        Constructor { sources: List<AudioSource>, updateInterval: Double, loop: LoopMode ->
          runOnMain {
@@ -79,7 +84,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d9cb8ccf591b2410c6f105b910dcde9d
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1097,18 @@ class AudioModule : Module() {
+@@ -1059,6 +1102,18 @@ class AudioModule : Module() {
          }
        }
  
@@ -245,7 +250,7 @@ index 81819c1d771bdeec093bb35a65a5e1e1af0cf9d7..228797c3ef0ac156463863c7393a54b0
 +  if (session !is androidx.media3.session.MediaLibraryService.MediaLibrarySession) session.release()
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794cc372dd43 100644
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5152cbfe7196478968b5ed1a97eaf4b121a7ea6b 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -13,21 +13,25 @@ import android.graphics.BitmapFactory
@@ -338,7 +343,15 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
        return super.onStartCommand(intent, flags, startId)
      }
  
-@@ -102,7 +137,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -94,6 +129,7 @@ class AudioControlsService : MediaSessionService() {
+         ACTION_SEEK_BACKWARD -> seekBackward()
+         ACTION_NEXT_TRACK -> nextTrack()
+         ACTION_PREVIOUS_TRACK -> previousTrack()
++        ACTION_TOGGLE_LIKE -> toggleLike()
+       }
+     }
+ 
+@@ -102,7 +138,7 @@ class AudioControlsService : MediaSessionService() {
    }
  
    private fun ensureForegroundNotification() {
@@ -347,7 +360,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      try {
        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
          startForeground(
-@@ -134,6 +169,70 @@ class AudioControlsService : MediaSessionService() {
+@@ -134,6 +170,79 @@ class AudioControlsService : MediaSessionService() {
      super.onCreate()
      audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
      createNotificationChannelIfNeeded()
@@ -359,7 +372,16 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
 +      .apply { buildContentIntent()?.let { setSessionActivity(it) } }
 +      .build()
 +    AutoLibrary.attachSession(librarySession)
++    AutoLibrary.onLikeChanged = { refreshLikeButton() }
 +    addSession(librarySession)
++  }
++
++  /** Blednify patch: redraw the heart after the current song or its like state changed. Main thread. */
++  private fun refreshLikeButton() {
++    val playable = currentPlayable ?: return
++    if (mediaSession == null) return
++    updateSessionCustomLayout(playable.player.isPlaying)
++    postOrStartForegroundNotification(startInForeground = false)
 +  }
 +
 +  /** Point the long-lived session at `playable` (see class comment). Main thread. */
@@ -418,7 +440,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
    }
  
    private fun shouldPlayInSilentMode(): Boolean {
-@@ -176,6 +275,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -176,6 +285,7 @@ class AudioControlsService : MediaSessionService() {
    }
  
    private fun buildNotification(): Notification? {
@@ -426,7 +448,36 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      val session = mediaSession ?: return null
  
      val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-@@ -291,15 +391,13 @@ class AudioControlsService : MediaSessionService() {
+@@ -262,6 +372,17 @@ class AudioControlsService : MediaSessionService() {
+         compactViewIndices.add(currentIndex)
+       }
+ 
++      // Blednify patch: the like button, in the expanded notification only.
++      if (AutoLibrary.likeKey != null) {
++        builder.addAction(
++          NotificationCompat.Action(
++            CommandButton.getIconResIdForIconConstant(likeIcon()),
++            likeLabel(),
++            buildActionPendingIntent(ACTION_TOGGLE_LIKE)
++          )
++        )
++      }
++
+       style.setShowActionsInCompactView(*compactViewIndices.toIntArray())
+     }
+ 
+@@ -285,21 +406,24 @@ class AudioControlsService : MediaSessionService() {
+     else -> CommandButton.ICON_SKIP_FORWARD
+   }
+ 
++  private fun likeIcon(): Int =
++    if (AutoLibrary.liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
++
++  private fun likeLabel(): String = if (AutoLibrary.liked) "Remove from Liked" else "Like"
++
+   private fun updateSessionCustomLayout(isPlaying: Boolean) {
+     val session = mediaSession ?: return
+     val mediaButtons = mutableListOf<CommandButton>()
  
      val playable = currentPlayable
  
@@ -448,7 +499,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      } else if (currentOptions?.showSeekBackward == true) {
        val backwardSeconds = seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds) / 1000.0
        mediaButtons.add(
-@@ -334,14 +432,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -334,14 +458,7 @@ class AudioControlsService : MediaSessionService() {
      )
  
      if (currentOptions?.showNextTrack == true && playable?.supportsNextTrack == true) {
@@ -464,7 +515,27 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      } else if (currentOptions?.showSeekForward == true) {
        val forwardSeconds = seekIntervalMs(currentOptions?.seekForwardIntervalSeconds) / 1000.0
        mediaButtons.add(
-@@ -373,6 +464,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -354,6 +471,19 @@ class AudioControlsService : MediaSessionService() {
+       )
+     }
+ 
++    // Blednify patch: a heart that likes / unlikes the current song (JS does it, see AutoLibrary.toggleLike). It
++    // goes in the overflow slot: a custom button in SLOT_BACK/SLOT_FORWARD would hide previous/next (see above).
++    if (AutoLibrary.likeKey != null) {
++      mediaButtons.add(
++        CommandButton.Builder(likeIcon())
++          .setDisplayName(likeLabel())
++          .setEnabled(true)
++          .setSessionCommand(SessionCommand(ACTION_TOGGLE_LIKE, Bundle.EMPTY))
++          .setSlots(CommandButton.SLOT_OVERFLOW)
++          .build()
++      )
++    }
++
+     session.setCustomLayout(mediaButtons)
+     session.setMediaButtonPreferences(mediaButtons)
+   }
+@@ -373,6 +503,7 @@ class AudioControlsService : MediaSessionService() {
    private fun postOrStartForegroundNotificationNow(startInForeground: Boolean) {
      val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
      val notification = buildNotification() ?: return
@@ -472,7 +543,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
  
      if (startInForeground) {
        try {
-@@ -405,6 +497,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -405,6 +536,7 @@ class AudioControlsService : MediaSessionService() {
      val isLive = options?.isLiveStream ?: playable.isLive
      val forwardMs = seekIntervalMs(options?.seekForwardIntervalSeconds)
      val backwardMs = seekIntervalMs(options?.seekBackwardIntervalSeconds)
@@ -480,7 +551,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
  
      return object : ForwardingPlayer(player) {
        override fun getSeekForwardIncrement(): Long = forwardMs
-@@ -436,7 +529,11 @@ class AudioControlsService : MediaSessionService() {
+@@ -436,7 +568,11 @@ class AudioControlsService : MediaSessionService() {
    ) {
      removePlayerListener()
      currentPlayable?.isActiveForLockScreen = false
@@ -493,7 +564,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
  
      currentPlayable = playable
      currentMetadata = metadata
-@@ -446,29 +543,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -446,29 +582,9 @@ class AudioControlsService : MediaSessionService() {
      playable?.isActiveForLockScreen = true
  
      if (playable != null) {
@@ -525,7 +596,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
  
          updateSessionCustomLayout(playable.player.isPlaying)
  
-@@ -498,22 +575,25 @@ class AudioControlsService : MediaSessionService() {
+@@ -498,22 +614,25 @@ class AudioControlsService : MediaSessionService() {
      playable?.isActiveForLockScreen = false
      removePlayerListener()
      currentMetadata = null
@@ -557,7 +628,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
    }
  
    fun setPlayableMetadata(playable: LockScreenPlayable, metadata: Metadata?) {
-@@ -530,24 +610,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -530,24 +649,9 @@ class AudioControlsService : MediaSessionService() {
        currentOptions = options
        updateArtwork(metadata, postUpdate = false)
  
@@ -584,12 +655,26 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
  
          updateSessionCustomLayout(playable.player.isPlaying)
          postOrStartForegroundNotification(startInForeground = false)
-@@ -644,12 +709,14 @@ class AudioControlsService : MediaSessionService() {
+@@ -583,6 +687,12 @@ class AudioControlsService : MediaSessionService() {
+     currentPlayable?.takeIf { it.supportsPreviousTrack }?.previousTrack()
+   }
+ 
++  /** The heart was tapped. Only while a player is attached: that is when the button is shown. */
++  fun toggleLike() {
++    if (currentPlayable == null || mediaSession == null) return
++    AutoLibrary.toggleLike(this)
++  }
++
+   fun supportsNextTrack(): Boolean {
+     return currentPlayable?.supportsNextTrack == true
+   }
+@@ -644,12 +754,15 @@ class AudioControlsService : MediaSessionService() {
    }
  
    override fun onDestroy() {
 +    mainHandler.removeCallbacks(stopForegroundIfDetached)
 +    AutoLibrary.attachSession(null)
++    AutoLibrary.onLikeChanged = null
 +    librarySession.release()
      super.onDestroy()
  
@@ -600,7 +685,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      mediaSession = null
      sessionMetadataPlayer = null
      currentPlayable = null
-@@ -684,7 +751,11 @@ class AudioControlsService : MediaSessionService() {
+@@ -684,7 +797,11 @@ class AudioControlsService : MediaSessionService() {
    }
  
    companion object {
@@ -612,11 +697,18 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..70de4306c833cdbd05b09adc409b794c
      private const val ACTION_PLAY = "expo.modules.audio.action.PLAY"
      private const val ACTION_PAUSE = "expo.modules.audio.action.PAUSE"
      private const val ACTION_TOGGLE = "expo.modules.audio.action.TOGGLE"
+@@ -693,5 +810,6 @@ class AudioControlsService : MediaSessionService() {
+     const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
+     const val ACTION_NEXT_TRACK = "expo.modules.audio.action.NEXT_TRACK"
+     const val ACTION_PREVIOUS_TRACK = "expo.modules.audio.action.PREVIOUS_TRACK"
++    const val ACTION_TOGGLE_LIKE = "expo.modules.audio.action.TOGGLE_LIKE"
+   }
+ }
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..205aa89e7ff92ee15fc26c3a0b170241c9d9a989 100644
+index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..86e8f3821ed029eac3a15fc4774610bce3b21200 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-@@ -2,54 +2,41 @@ package expo.modules.audio.service
+@@ -2,54 +2,42 @@ package expo.modules.audio.service
  
  import android.os.Bundle
  import androidx.annotation.OptIn
@@ -678,6 +770,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..205aa89e7ff92ee15fc26c3a0b170241
 -        }
 +        .add(SessionCommand(AudioControlsService.ACTION_PREVIOUS_TRACK, Bundle.EMPTY))
 +        .add(SessionCommand(AudioControlsService.ACTION_NEXT_TRACK, Bundle.EMPTY))
++        .add(SessionCommand(AudioControlsService.ACTION_TOGGLE_LIKE, Bundle.EMPTY))
          .build()
  
        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -686,7 +779,14 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..205aa89e7ff92ee15fc26c3a0b170241
          .setAvailableSessionCommands(availableSessionCommands)
          .build()
      } catch (e: Exception) {
-@@ -83,4 +70,125 @@ class AudioMediaSessionCallback(
+@@ -80,7 +68,132 @@ class AudioMediaSessionCallback(
+         service.previousTrack()
+         Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+       }
++      AudioControlsService.ACTION_TOGGLE_LIKE -> {
++        service.toggleLike()
++        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
++      }
        else -> super.onCustomCommand(session, controller, command, args)
      }
    }
@@ -959,10 +1059,10 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +}
 diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1626e9e19a74d16d6ded09231b87c9d074ff40e
+index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105fda37ff3
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,413 @@
+@@ -0,0 +1,442 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1344,6 +1444,35 @@ index 0000000000000000000000000000000000000000..a1626e9e19a74d16d6ded09231b87c9d
 +   * snapshot saved last time. A request, not a JS timer: React Native's timers don't fire without an activity.
 +   */
 +  fun wake(context: Context) = request(context, "refresh")
++
++  // --- Like button (notification, lock screen, car) -----------------------------------------------
++
++  /** Track key of the song the heart button stands for (null: no button), and whether it is liked. From JS. */
++  @Volatile var likeKey: String? = null
++    private set
++  @Volatile var liked: Boolean = false
++    private set
++  /** The service redraws its buttons when the like state changes (main thread). */
++  @Volatile var onLikeChanged: (() -> Unit)? = null
++
++  /** JS: the current song or its like state changed. */
++  fun setLikeState(key: String?, isLiked: Boolean) {
++    likeKey = key
++    liked = key != null && isLiked
++    mainHandler.post { onLikeChanged?.invoke() }
++  }
++
++  /**
++   * The heart was tapped (main thread). The icon flips right away, then JS likes or unlikes the song and confirms
++   * with setLikeState. A request, not a JS timer, so it also works in the background and when the car started
++   * the app. Value: "1" (like) or "0" (unlike), followed by the track key.
++   */
++  fun toggleLike(context: Context) {
++    val key = likeKey ?: return
++    liked = !liked
++    onLikeChanged?.invoke()
++    request(context, "like", (if (liked) "1" else "0") + key)
++  }
 +
 +  /** Called on the main thread by the audio module when JS starts / stops listening. */
 +  fun attachEmitter(emit: ((Map<String, String>) -> Unit)?) {
