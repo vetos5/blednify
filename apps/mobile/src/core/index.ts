@@ -98,7 +98,14 @@ export { MIX_IDS, MIX_INFO, useMix, useMixes, type Mix, type MixId } from './mix
 
 // Player
 export { player } from './player/engine';
-export { onProgress, progressStore, usePlayButton, usePlayer, useProgress, useProgressSeconds } from './player/store';
+export { onProgress, progressStore, usePlayButton, usePlayer, useProgress, useProgressSeconds, useSleepTimer } from './player/store';
+export {
+  formatSleepLeft,
+  SLEEP_EXTEND_MIN,
+  SLEEP_PRESETS_MIN,
+  sleepRemainingMs,
+  type SleepTimer,
+} from './player/sleep';
 export { setVolume, toggleMute, volumeStore, volumeSupported, type VolumeState } from './player/volume';
 
 // Downloads

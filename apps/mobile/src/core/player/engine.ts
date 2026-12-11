@@ -59,7 +59,9 @@ import { artistKey, shuffled } from '../util';
 import { autoplayWanted, planAutoplay, promoteAuto, restoredAutoFrom, shuffleChosen } from './autoplay';
 import { lockArtwork, prefetchLockArtwork } from './lock-art';
 import { fromRow, toRow, type QueueRow } from './queue-rows';
-import { playerStore, progressStore } from './store';
+import { armSleep, chainsNext, extendSleep, sleepStep, songEndAction, type SleepTimer } from './sleep';
+import { playerStore, progressStore, sleepStore } from './store';
+import { setFadeGain } from './volume';
 import { errorPlan, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
 import { backOnlineVerdict, LAN_REPROBE_MS, offlineVerdict, PROBE_TIMEOUT_MS, probeRetriesNow, RETRY_PROBE_MS, type NetState } from './reach';
 import { nextIndexIn, planTail, planWindow, prevIndexIn, resolveNativeMove, WINDOW_AHEAD, type Slot as WindowSlot } from './window';
@@ -190,6 +192,14 @@ let netRetry: {
   answered: boolean;
 } | null = null;
 let netRetrySub: { remove(): void } | null = null;
+
+// Sleep timer state (see "Sleep timer" below); declared here because `createNative` reads the gain.
+const sleepTimer = () => sleepStore.getState().timer;
+/** Whether the previous tick saw the player active: resuming after the deadline lapses instead of firing. */
+let sleepWasActive = false;
+/** Output gain the fade last applied (1 outside the fade). */
+let sleepGain = 1;
+let sleepTimeout: ReturnType<typeof setTimeout> | null = null;
 
 // --- Audio session ---------------------------------------------------------------------------
 
@@ -562,11 +572,14 @@ function createNative(): AudioPlaylist {
   natBroken = false;
   awaitingClear = false;
   applyLoop();
+  // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade over.
+  if (sleepGain !== 1 && Platform.OS !== 'web') p.volume = sleepGain;
   return p;
 }
 
 function applyLoop() {
-  if (nat) nat.loop = S().repeat === 'one' ? 'single' : 'none';
+  // Repeat-one would loop the song forever with "end of song" armed (see `chainsNext`).
+  if (nat) nat.loop = S().repeat === 'one' && chainsNext(sleepTimer()) ? 'single' : 'none';
 }
 
 const NOTIF_ASKED_KEY = 'player.notificationPermissionAsked';
@@ -628,6 +641,8 @@ type Slot = WindowSlot<Source>;
  * While the phone is offline (`offlineOnly`) streamed entries are left out, so native doesn't fail into each one.
  */
 function desiredTail(): Slot[] {
+  // "End of song" armed: native ends at the current song and stops by itself (see `chainsNext`).
+  if (!chainsNext(sleepTimer())) return [];
   return planTail(entries.length, index, S().repeat === 'all', WINDOW_AHEAD, (i) => {
     const t = entries[i].track;
     if (offlineOnly && !playsOffline(t)) return 'skip';
@@ -847,7 +862,13 @@ function onNativeIndex(ci: number) {
   armWatchdog();
 }
 
+/** Every status event is also the sleep timer's clock (see "Sleep timer"). */
 function onStatus(s: NativeStatus) {
+  handleStatus(s);
+  tickSleep();
+}
+
+function handleStatus(s: NativeStatus) {
   if (awaitingClear) {
     if (s.trackCount === 0) awaitingClear = false;
     return;
@@ -1000,6 +1021,19 @@ function onStatus(s: NativeStatus) {
 function onNativeFinished() {
   // Native window ended. Either the queue really ended, or the next entry had no playable source.
   const ni = nextIndex();
+  const end = songEndAction(sleepTimer(), ni);
+  if (end.kind === 'stop') {
+    // "End of song" fired: stop on the song that follows, so Play resumes there. The timer is cleared without
+    // re-syncing the window, which `load` rebuilds (adding slots to an ended ExoPlayer could start them).
+    clearSleep();
+    wantPlay = false;
+    if (end.at === null) endOfQueue();
+    else {
+      kv.set(POSITION_KEY, 0);
+      load(end.at, false);
+    }
+    return;
+  }
   // `ni === index` is repeat-all over a one-song queue: play it again.
   if (ni !== null) {
     load(ni, true);
@@ -1467,6 +1501,8 @@ restoreHead();
 
 AppState.addEventListener('change', (state) => {
   if (state === 'active' && windowDirty) syncWindow();
+  // A timer that ran out while paused in the background had no clock; end it now.
+  if (state === 'active') tickSleep();
   if (state !== 'active') {
     savePosition();
     if (persistTimer) flushQueuePersist();
@@ -1530,6 +1566,8 @@ const isActive = () => wantPlay || S().isPlaying;
 
 function play() {
   if (index < 0 || !entries[index]) return;
+  // While still paused: a sleep timer that ran out meanwhile ends now instead of cutting this play off.
+  if (!isActive()) tickSleep();
   errorStreak = 0;
   if (!nat || !natReady || natBroken) {
     load(index, true, progressStore.getState().positionMs);
@@ -1549,6 +1587,8 @@ function play() {
 function pause() {
   cancelNetworkRetry();
   wantPlay = false;
+  // Recorded here, not only by the next status event: a resume after the deadline must lapse the timer, not fire it.
+  sleepWasActive = false;
   lastCommandAt = Date.now();
   clearWatchdog();
   nat?.pause();
@@ -1760,6 +1800,78 @@ function toggleShuffle() {
   syncWindow();
 }
 
+// --- Sleep timer -----------------------------------------------------------------------------
+// The rules are pure in sleep.ts. On Android, JS timers don't fire with the screen off or when Android Auto runs the
+// app headless, so the clock is the status events native sends while audio plays (`onStatus` calls `tickSleep`).
+// The timeout below only helps in the foreground, where it ends a timer that runs out while paused.
+// Pausing by hand keeps the timer; only firing, lapsing or turning it off ends it.
+
+function applySleepGain(g: number) {
+  if (g === sleepGain) return;
+  sleepGain = g;
+  if (Platform.OS === 'web') setFadeGain(g);
+  else if (nat) {
+    try {
+      nat.volume = g;
+    } catch {
+      // Released natively; a new player gets the gain in `createNative`.
+    }
+  }
+}
+
+function tickSleep() {
+  const active = isActive();
+  const wasActive = sleepWasActive;
+  sleepWasActive = active;
+  const t = sleepTimer();
+  if (!t) return;
+  const step = sleepStep(t, Date.now(), active, wasActive);
+  if (step.kind === 'run') applySleepGain(step.gain);
+  else if (step.kind === 'fire') {
+    // Pause first, then restore the volume, so the restore can't be heard; both reach native in this order.
+    pause();
+    clearSleep();
+  } else clearSleep();
+}
+
+function scheduleSleepTimeout() {
+  if (sleepTimeout) clearTimeout(sleepTimeout);
+  sleepTimeout = null;
+  const t = sleepTimer();
+  if (t?.kind !== 'time') return;
+  sleepTimeout = setTimeout(
+    () => {
+      sleepTimeout = null;
+      tickSleep();
+      scheduleSleepTimeout();
+    },
+    Math.max(250, t.deadline - Date.now() + 50),
+  );
+}
+
+/** Ends the timer and restores the volume; the caller re-syncs the native window if it needs to. */
+function clearSleep() {
+  sleepStore.setState({ timer: null });
+  if (sleepTimeout) clearTimeout(sleepTimeout);
+  sleepTimeout = null;
+  applySleepGain(1);
+}
+
+function setSleep(t: SleepTimer | null) {
+  const before = sleepTimer();
+  if (!t) clearSleep();
+  else sleepStore.setState({ timer: t });
+  sleepWasActive = isActive();
+  // Arming or ending "end of song" changes whether native chains the next song (see `chainsNext`).
+  if (chainsNext(before) !== chainsNext(t)) {
+    applyLoop();
+    syncWindow();
+  }
+  scheduleSleepTimeout();
+  // Applies the gain at once: extending during the fade brings the volume back.
+  if (t) tickSleep();
+}
+
 /** Every entry point reads the saved queue first, in case it is called before startCore restored it. */
 const restoring =
   <A extends unknown[], R>(fn: (...args: A) => R) =>
@@ -1784,4 +1896,11 @@ export const player = {
   setRepeat: restoring(setRepeat),
   cycleRepeat: restoring(cycleRepeat),
   toggleShuffle: restoring(toggleShuffle),
+  sleepIn: (minutes: number) => setSleep(armSleep(minutes, Date.now())),
+  sleepAtEndOfSong: () => setSleep({ kind: 'endOfSong' }),
+  extendSleep: (minutes: number) => {
+    const t = sleepTimer();
+    if (t) setSleep(extendSleep(t, minutes, Date.now()));
+  },
+  cancelSleep: () => setSleep(null),
 };

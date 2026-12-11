@@ -43,6 +43,7 @@ import Mic from 'lucide-react-native/icons/mic';
 import MicOff from 'lucide-react-native/icons/mic-off';
 import MicVocal from 'lucide-react-native/icons/mic-vocal';
 import Minimize2 from 'lucide-react-native/icons/minimize-2';
+import Moon from 'lucide-react-native/icons/moon';
 import Palette from 'lucide-react-native/icons/palette';
 import Pause from 'lucide-react-native/icons/pause';
 import Pencil from 'lucide-react-native/icons/pencil';
@@ -63,6 +64,7 @@ import Smartphone from 'lucide-react-native/icons/smartphone';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
 import Square from 'lucide-react-native/icons/square';
+import TimerOff from 'lucide-react-native/icons/timer-off';
 import Trash from 'lucide-react-native/icons/trash';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Type from 'lucide-react-native/icons/type';
@@ -193,6 +195,9 @@ const ICON_MAP = {
   'contract-outline': { icon: Minimize2 },
   'reorder-three': { icon: Menu },
   'time-outline': { icon: Clock },
+  moon: { icon: Moon, fill: true },
+  'moon-outline': { icon: Moon },
+  'timer-off-outline': { icon: TimerOff },
   'share-outline': { icon: Share2 },
   'copy-outline': { icon: Copy },
   'open-outline': { icon: ExternalLink },

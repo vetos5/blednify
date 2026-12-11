@@ -1,6 +1,7 @@
 import { create, useStore } from 'zustand';
 
 import type { PlayerState } from '../types';
+import type { SleepTimer } from './sleep';
 import { playButtonLabel, playButtonMode, type PlayButtonMode } from './stall';
 
 export const playerStore = create<PlayerState>(() => ({
@@ -50,4 +51,11 @@ export function useProgressSeconds(): { positionSec: number; durationMs: number 
 export function onProgress(fn: (p: Progress) => void): () => void {
   fn(progressStore.getState());
   return progressStore.subscribe(fn);
+}
+
+/** The armed sleep timer (engine.ts, "Sleep timer"). In memory only: a sleep timer ends with the process. */
+export const sleepStore = create<{ timer: SleepTimer | null }>(() => ({ timer: null }));
+
+export function useSleepTimer(): SleepTimer | null {
+  return useStore(sleepStore, (s) => s.timer);
 }

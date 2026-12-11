@@ -43,6 +43,7 @@ import { BusyRing } from '@/ui/components/BusyRing';
 import { ArtistCard } from '@/ui/components/player/ArtistCard';
 import { FileInfoCard } from '@/ui/components/player/FileInfoCard';
 import { LyricsCard } from '@/ui/components/player/LyricsCard';
+import { SleepTimerButton } from '@/ui/components/player/SleepTimer';
 import { UpNextCard } from '@/ui/components/player/UpNextCard';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { SeekBar } from '@/ui/components/SeekBar';
@@ -384,6 +385,7 @@ function NowPlaying({
             size={26}
             onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)}
           />
+          <SleepTimerButton />
           <IconButton icon="list" label="Queue" size={26} onPress={nav.queue} />
         </View>
       </View>
