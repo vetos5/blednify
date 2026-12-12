@@ -24,12 +24,14 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Make your own themes.** Pick any accent or background with a color picker that previews the whole app as you
   drag (and warns when a pick would be hard to read), choose a backdrop (none, stars, night sky or glow), save the
   result under **My themes**, and share it as a short text code that a friend can paste into **Import a theme**.
+- **Four navigation styles** (classic, floating, glass and the new expressive one) and **twelve launcher icons**
+  (Settings → Appearance and Settings → App icon).
 - **Support:** donation addresses in Settings, on the website and in the README.
 
 ### Changed
 - A custom background color is now adjusted when it is too close to mid-grey to read, so text always has enough
   contrast. If you had picked such a color, it may look a little lighter or darker after updating.
-- The release APK is much smaller: native libraries are compressed (the arm64 APK is 26 MB, measured on the CI build, down from about 55 MB).
+- The release APK is much smaller: native libraries are compressed (the arm64 APK is about 27 MB, measured on the CI build, down from about 55 MB).
 - `docker compose up -d` works without a Cloudflare token. The Cloudflare tunnel is opt-in
   (`COMPOSE_PROFILES=tunnel`) and the published address is `BIND` (set `BIND=0.0.0.0` for LAN use).
 - The APK is built without Google's dependency metadata blob (F-Droid / IzzyOnDroid friendly).
