@@ -399,6 +399,30 @@ export default function SettingsScreen() {
           />
         </View>
 
+        <View style={[styles.card, glass]}>
+          <ListRow
+            leading={<RowIcon name="open-outline" />}
+            title="Source code"
+            subtitle="github.com/vetos5/blednify"
+            chevron
+            onPress={() => void Linking.openURL(SOURCE_URL)}
+          />
+          <ListRow
+            leading={<RowIcon name="information-circle-outline" />}
+            title="Licence: AGPL-3.0"
+            subtitle="Free software. Read the full licence"
+            chevron
+            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
+          />
+          <ListRow
+            leading={<RowIcon name="musical-notes-outline" />}
+            title="Demo music credits"
+            subtitle="Who made the songs on the demo server"
+            chevron
+            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
+          />
+        </View>
+
         <View style={styles.about}>
           <BrandMark size={64} />
           <Text variant="subheading">Blednify</Text>
@@ -433,6 +457,7 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
 }
 
 const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
+const SOURCE_URL = 'https://github.com/vetos5/blednify';
 
 function StatsSection() {
   const stats = useStatsState();
