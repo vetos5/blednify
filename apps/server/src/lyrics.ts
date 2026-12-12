@@ -60,7 +60,8 @@ const plainFromSynced = (lines: LyricLine[]) => lines.map((l) => l.text).join("\
 
 /** Lyrics from free text: LRC when it has time tags, plain otherwise. */
 export function lyricsFromText(text: string, source: LyricsSource): Lyrics | null {
-  const t = text.replace(/^﻿/, "").replace(/\u0000/g, "").trim();
+  // eslint-disable-next-line no-control-regex -- strip the BOM, then NUL padding some taggers leave
+  const t = text.replace(/^\uFEFF/, "").replace(/\u0000/g, "").trim();
   if (!t) return null;
   if (isLrc(t)) {
     const synced = parseLrc(t);

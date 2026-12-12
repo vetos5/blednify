@@ -189,7 +189,11 @@ export class Importer {
     if (!job) return null;
     if (job.state === "done" || job.state === "failed" || job.state === "cancelled") return this.view(job);
     job.state = "cancelled";
-    for (const it of job.items) if (it.state === "pending" || it.state === "downloading") it.state = "failed", (it.error = "Cancelled");
+    for (const it of job.items) {
+      if (it.state !== "pending" && it.state !== "downloading") continue;
+      it.state = "failed";
+      it.error = "Cancelled";
+    }
     this.recount(job);
     this.save(job);
     if (this.current?.id === id) this.current.ctrl.abort();
@@ -201,7 +205,11 @@ export class Importer {
     const job = this.jobs.get(id);
     if (!job) return null;
     if (job.state === "queued" || job.state === "resolving" || job.state === "running") return this.view(job);
-    for (const it of job.items) if (it.state === "failed") (it.state = "pending"), (it.error = null);
+    for (const it of job.items) {
+      if (it.state !== "failed") continue;
+      it.state = "pending";
+      it.error = null;
+    }
     job.state = job.plan ? "running" : "queued";
     job.error = null;
     this.recount(job);

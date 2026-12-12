@@ -15,6 +15,7 @@ export function nameKey(name: string): string {
     .replace(/й/g, "\u0001")
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
+    // eslint-disable-next-line no-control-regex -- \u0001 is the sentinel this function put in earlier
     .replace(/\u0001/g, "й");
   const key = s.replace(/[^\p{L}\p{N}]+/gu, "");
   // Names made only of symbols ("†‡†", "...") keep them, so they stay distinct.

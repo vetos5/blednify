@@ -112,7 +112,7 @@ type EmbedEntity = {
 
 const splitArtists = (s: string | undefined) =>
   (s ?? "")
-    .split(/, |,\s+/)
+    .split(/,\u00a0|,\s+/)
     .map((a) => a.trim())
     .filter(Boolean);
 

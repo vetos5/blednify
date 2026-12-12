@@ -12,7 +12,7 @@ MUSIC_DIR=~/Music LISTEN_TOKEN=<secret> ADMIN_TOKEN=<other-secret> bun start   #
 MUSIC_DIR=~/Music ALLOW_OPEN_READS=1 bun start          # trusted LAN / local dev: no listen token
 bun run dev                                            # same, with --watch
 bun run scan                                           # one-off index of MUSIC_DIR, prints {added,removed,total}
-bun run typecheck && bun test
+bun run typecheck && bun run lint && bun test
 ```
 
 The server answers immediately on startup and indexes `MUSIC_DIR` in the background. Later scans are

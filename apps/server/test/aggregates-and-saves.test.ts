@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { join } from "node:path";
 import { AGGREGATE_INTERVAL_MS, SAVE_INTERVAL_MS } from "../src/imports/importer";
 import { testServer, wav } from "./fixtures";
 

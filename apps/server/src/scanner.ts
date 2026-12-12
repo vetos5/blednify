@@ -133,6 +133,7 @@ function parseFolders(rel: string): { artist: string | null; album: string | nul
   return { artist: null, album: null };
 }
 
+// eslint-disable-next-line no-control-regex -- NUL padding in tag strings
 const clean = (s: string | undefined | null) => s?.replace(/\u0000/g, "").trim() || null;
 const posInt = (n: number | null | undefined) => (n != null && Number.isInteger(n) && n > 0 ? n : null);
 

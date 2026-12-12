@@ -36,6 +36,7 @@ export function sanitizeFileName(name: string): string {
   const cleaned = base
     .slice(0, base.length - ext.length)
     .normalize("NFC")
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what a file name must not keep
     .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, "")
     .replace(/\s+/g, " ")
     .replace(/^[.\s]+/, "");
