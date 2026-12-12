@@ -74,3 +74,26 @@ export function chromeInset(style: NavStyle, kind: 'tabs' | 'detail', safeBottom
   // Detail screens pad the safe area themselves.
   return kind === 'tabs' ? bottom + g.navHeight + CHROME_GAP + mini : mini ? mini + bottom - safeBottom : 0;
 }
+
+/** Height of a Library section chip (ui/components/Chip.tsx). */
+const CHIP_HEIGHT = 34;
+/** The Library's section rail: a row of chips with `space.sm` above and below. */
+export const LIBRARY_RAIL_HEIGHT = CHIP_HEIGHT + space.sm * 2;
+
+/**
+ * Distance from the screen bottom to the Library's section rail. The floating styles lay it over the page
+ * just above the pills (and the mini player, when a track is loaded); the classic bar has it in the page's
+ * flow, so it needs no offset.
+ */
+export function libraryRailBottom(style: NavStyle, safeBottom: number, hasTrack: boolean): number {
+  return chromeInset(style, 'tabs', safeBottom, hasTrack);
+}
+
+/**
+ * Bottom padding for a Library list: the chrome, plus the rail when it floats over the page. With the
+ * classic bar the rail is in flow under the list, and without a rail (the wide layout) there is nothing to add.
+ */
+export function libraryListInset(style: NavStyle, safeBottom: number, hasTrack: boolean, rail: boolean): number {
+  const floatingRail = rail && style !== 'classic' ? LIBRARY_RAIL_HEIGHT : 0;
+  return chromeInset(style, 'tabs', safeBottom, hasTrack) + floatingRail;
+}

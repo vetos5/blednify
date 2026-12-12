@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,36 +48,17 @@ import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks, type AlbumSort, type ArtistSort, type TrackSort } from '@/ui/list-sort';
-import { nav, type LibraryFilter } from '@/ui/nav';
-import { useChromeInset } from '@/ui/chrome';
+import { nav } from '@/ui/nav';
+import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
+import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-
-const FILTERS: { key: LibraryFilter; label: string }[] = [
-  { key: 'playlists', label: 'Playlists' },
-  { key: 'recents', label: 'Recents' },
-  { key: 'albums', label: 'Albums' },
-  { key: 'artists', label: 'Artists' },
-  { key: 'songs', label: 'Songs' },
-  { key: 'liked', label: 'Liked' },
-  ...(fileStorageSupported
-    ? ([
-        { key: 'downloaded', label: 'Downloaded' },
-        { key: 'device', label: 'On this device' },
-      ] as const)
-    : []),
-];
-
-function isFilter(v: unknown): v is LibraryFilter {
-  return FILTERS.some((f) => f.key === v);
-}
 
 export default function LibraryScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   // The route param is the single source of truth, so shortcuts (Home → Liked) always win over a stale chip.
-  const params = useLocalSearchParams<{ filter?: string }>();
-  const filter: LibraryFilter = isFilter(params.filter) ? params.filter : 'playlists';
+  const { section: filter, select } = useLibrarySection();
   const wide = useIsWide();
   const gutter = useGutter();
 
@@ -93,15 +73,18 @@ export default function LibraryScreen() {
         <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
         {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipsScroll}
-        contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
-        {FILTERS.map((f) => (
-          <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => router.setParams({ filter: f.key })} />
-        ))}
-      </ScrollView>
+      {wide ? (
+        // The wide layout has no thumb to reach for: the chips stay under the title.
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+          contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
+          {sectionsFor(fileStorageSupported).map((f) => (
+            <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+          ))}
+        </ScrollView>
+      ) : null}
       {filter === 'playlists' ? <PlaylistsList /> : null}
       {filter === 'recents' ? <RecentsList /> : null}
       {filter === 'albums' ? <AlbumsGrid /> : null}
@@ -110,6 +93,7 @@ export default function LibraryScreen() {
       {filter === 'liked' ? <LikedList /> : null}
       {filter === 'downloaded' ? <DownloadedList /> : null}
       {filter === 'device' ? <DeviceList /> : null}
+      {wide ? null : <LibrarySectionRail section={filter} onSelect={select} />}
     </View>
   );
 }
@@ -122,7 +106,7 @@ type PlaylistItem =
 
 function PlaylistsList() {
   const styles = useStyles();
-  const chromeInset = useChromeInset('tabs');
+  const chromeInset = useLibraryInset();
   const colors = useColors();
   const playlists = usePlaylists();
   const server = useServerPlaylists();
@@ -212,7 +196,7 @@ function PlaylistsList() {
 
 function AlbumsGrid() {
   const styles = useStyles();
-  const chromeInset = useChromeInset('tabs');
+  const chromeInset = useLibraryInset();
   const wide = useIsWide();
   // Wide layout: as many ~190px columns as the page column fits.
   const [pageW, setPageW] = useState(0);
@@ -292,7 +276,7 @@ function AlbumsGrid() {
 
 function ArtistsGrid() {
   const styles = useStyles();
-  const chromeInset = useChromeInset('tabs');
+  const chromeInset = useLibraryInset();
   const wide = useIsWide();
   const [pageW, setPageW] = useState(0);
   const columns = wide && pageW > 0 ? Math.max(3, Math.floor((pageW - 48) / 190)) : 2;
@@ -562,7 +546,7 @@ const FILTER_FROM = 12;
 
 function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode }) {
   const styles = useStyles();
-  const chromeInset = useChromeInset('tabs');
+  const chromeInset = useLibraryInset();
   const wide = useIsWide();
   const gutter = useGutter();
   const options = TRACK_SORTS[list]!;

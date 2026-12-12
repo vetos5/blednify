@@ -12,6 +12,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
   signed in and existing logins are moved on first use.
 
 ### Changed
+- **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
 - **Appearance → Navigation** shows what each style does under its preview, and Expressive's preview now shows its
   active tab with the name inside the pill, so it no longer looks like Glass.
 
