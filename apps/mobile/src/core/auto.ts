@@ -29,8 +29,6 @@ import { Platform } from 'react-native';
 import {
   apiGet,
   queryString,
-  sizedArtworkUrl,
-  trackArtworkUrl,
   type ApiAlbum,
   type ApiArtist,
   type ApiPage,
@@ -49,6 +47,27 @@ import {
   searchLocal,
   toggleLike,
 } from './library';
+import {
+  albumNode,
+  artistNode,
+  byName,
+  coverOf,
+  LISTS,
+  mixList,
+  parseEntityList,
+  parseLikeRequest,
+  playlistList,
+  recentAlbums,
+  SEP,
+  serverPlaylistNode,
+  SHUFFLE,
+  sortAlbumTracks,
+  TABS,
+  trackNodes,
+  treePayloadJson,
+  splitPlayId,
+  type AutoNode,
+} from './auto-tree';
 import { libIndex } from './lib-index';
 import { loadMixes } from './mixes';
 import { player } from './player/engine';
@@ -58,7 +77,7 @@ import { fetchServerPlaylist, fetchServerPlaylists } from './server-playlists';
 import { getServerBase, getSubsonic, settingsStore } from './settings';
 import { startCore, whenCoreReady } from './startup';
 import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApiArtist, fromApiTrack, resolveTrack } from './tracks';
-import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
+import type { AlbumView, AppTrack, ArtistView } from './types';
 import { errorMessage } from './util';
 
 type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' | 'like'; value: string };
@@ -71,27 +90,8 @@ type AutoNative = {
   addListener(event: 'onAutoRequest', listener: (r: AutoRequest) => void): { remove(): void };
 };
 
-/**
- * One browse node; `kids` or `lazy` makes it a folder. Mirrors AutoLibrary.walk on the native side.
- * `style` is how the folder shows its sub-folders (tiles or rows); songs are always rows.
- */
-export type AutoNode = {
-  id: string;
-  title: string;
-  sub?: string;
-  play?: boolean;
-  kids?: AutoNode[];
-  lazy?: boolean;
-  art?: string;
-  style?: 'grid' | 'list';
-  group?: string;
-  kind?: 'album' | 'artist' | 'playlist';
-};
-
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<AutoNative>('ExpoAudio') : null;
 
-/** Tracks per list in the car. Driving UIs cap long lists anyway; this keeps the snapshot small. */
-const LIST_CAP = 300;
 const RECENT_LIMIT = 50;
 const RECENT_SHOWN = 20;
 const JUMP_BACK_ALBUMS = 8;
@@ -99,8 +99,6 @@ const NEW_LIMIT = 50;
 const ALBUM_LIMIT = 500;
 const ARTIST_LIMIT = 500;
 const SEARCH_LIMIT = 30;
-/** Covers for the car's tiles; the server and Subsonic both scale to this. */
-const ART_PX = 256;
 const PUBLISH_DEBOUNCE_MS = 2_000;
 /** Recents change with every song played; the car's Recent folder can lag a little behind. */
 const RECENTS_DEBOUNCE_MS = 60_000;
@@ -113,87 +111,8 @@ const SERVER_PLAYLISTS_MS = 5 * 60_000;
 /** After the server didn't answer, publish without its playlists for this long instead of waiting on it each time. */
 const SERVER_PLAYLISTS_FAIL_MS = 60_000;
 const SERVER_PLAYLISTS_TIMEOUT_MS = 6_000;
-const SHUFFLE = '*shuffle';
-const SEP = '|';
-
-export const LISTS = {
-  recent: 'recent',
-  liked: 'liked',
-  offline: 'offline',
-  newest: 'new',
-  albums: 'albums',
-  artists: 'artists',
-  playlists: 'playlists',
-} as const;
-const TABS = { home: 'tab:home', library: 'tab:library', albums: 'tab:albums', artists: 'tab:artists' } as const;
-const playlistList = (id: string) => `pl:${id}`;
-const mixList = (id: string) => `mix:${id}`;
-/** A playlist kept on a Subsonic server; listed when opened (lazy). */
-const serverPlaylistList = (id: string) => `spl:${id}`;
-const SERVER_PLAYLIST_GROUP = 'On your server';
-const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
-const artistList = (origin: Origin, id: string) => `artist:${origin}:${id}`;
-
-/** `album:<origin>:<id>` / `artist:<origin>:<id>` → its parts (ids may contain colons). */
-export function parseEntityList(list: string): { kind: 'album' | 'artist'; origin: Origin; id: string } | null {
-  const m = /^(album|artist):(remote|local):(.+)$/.exec(list);
-  return m ? { kind: m[1] as 'album' | 'artist', origin: m[2] as Origin, id: m[3]! } : null;
-}
-
-/** A play id is `<list>|<track key>`; the list part may itself contain `|` (a search), keys never do. */
-export function splitPlayId(value: string): { list: string; key: string } | null {
-  const at = value.lastIndexOf(SEP);
-  return at > 0 ? { list: value.slice(0, at), key: value.slice(at + 1) } : null;
-}
-
-const art = (uri: string | null | undefined): string | undefined => (uri ? sizedArtworkUrl(uri, ART_PX) : undefined);
-
-const coverOf = (tracks: readonly AppTrack[]) => art(tracks.map((t) => resolveTrack(t)).find((t) => t.artworkUri)?.artworkUri);
 
 // --- Nodes -------------------------------------------------------------------------------------
-
-export function trackNodes(list: string, tracks: readonly AppTrack[], shuffle: boolean, group?: string): AutoNode[] {
-  // Resolved: downloads point at their saved cover, server songs at the current server.
-  const unique = dedupeByKey(tracks).slice(0, LIST_CAP).map((t) => resolveTrack(t));
-  const nodes: AutoNode[] = unique.map((t) => ({ id: `${list}${SEP}${t.key}`, title: t.title, sub: t.artist, art: art(t.artworkUri), group }));
-  if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: 'Shuffle all', play: true, art: nodes[0]?.art, group });
-  return nodes;
-}
-
-export function albumNode(a: AlbumView, group?: string): AutoNode {
-  return { id: albumList(a.origin, a.id), title: a.title, sub: a.artist, art: art(a.artworkUri), lazy: true, kind: 'album', group };
-}
-
-function artistNode(a: ArtistView): AutoNode {
-  return { id: artistList(a.origin, a.id), title: a.name, art: art(a.artworkUri), lazy: true, kind: 'artist' };
-}
-
-/** Albums of the recently played songs, most recent first. */
-export function recentAlbums(recents: readonly AppTrack[], limit: number): AlbumView[] {
-  const seen = new Set<string>();
-  const out: AlbumView[] = [];
-  for (const t of recents) {
-    const key = `${t.origin}:${t.albumId}`;
-    if (!t.albumId || seen.has(key)) continue;
-    seen.add(key);
-    out.push({ id: t.albumId, origin: t.origin, title: t.album, artist: t.artist, artistId: t.artistId, year: t.year, trackCount: 0, durationMs: 0, artworkUri: t.artworkUri });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
-
-/** A server playlist as a lazy folder: its songs are only asked for when the car opens it. */
-export function serverPlaylistNode(p: ApiServerPlaylist, base: string): AutoNode {
-  return {
-    id: serverPlaylistList(p.id),
-    title: p.name,
-    sub: p.trackCount === 1 ? '1 song' : `${p.trackCount} songs`,
-    art: p.artworkTrackId ? art(trackArtworkUrl(base, p.artworkTrackId)) : undefined,
-    lazy: true,
-    kind: 'playlist',
-    group: SERVER_PLAYLIST_GROUP,
-  };
-}
 
 let serverPlaylistsCache: { key: string; at: number; ok: boolean; items: ApiServerPlaylist[] } | null = null;
 let serverPlaylistsLoading: string | null = null;
@@ -300,13 +219,8 @@ async function buildTree(): Promise<AutoNode[]> {
   ];
 }
 
-/** Everything a published tree needs besides the nodes: the header for server covers. */
 function treePayload(tree: AutoNode[]): string {
-  const base = getServerBase();
-  const token = settingsStore.getState().accessToken;
-  // Subsonic covers carry their auth in the URL; a Blednify server takes the listen token as a header.
-  const auth = base && token && !getSubsonic() ? `Bearer ${token}` : undefined;
-  return JSON.stringify({ tree, auth, authBase: auth ? base : undefined });
+  return treePayloadJson(tree, getServerBase(), settingsStore.getState().accessToken, !!getSubsonic());
 }
 
 let publishTimer: ReturnType<typeof setTimeout> | null = null;
@@ -441,8 +355,6 @@ async function allArtists(): Promise<ArtistView[]> {
   }
 }
 
-const byName = <T>(items: T[], name: (t: T) => string) => [...items].sort((a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: 'base' }));
-
 /** Children of a lazy folder (a tab, an album, an artist, a server playlist, "New on server" or a search). */
 export async function browse(parent: string): Promise<AutoNode[]> {
   if (parent === TABS.albums) return byName(await allAlbums(), (a) => a.title).map((a) => albumNode(a));
@@ -463,7 +375,7 @@ export async function browse(parent: string): Promise<AutoNode[]> {
   if (entity) {
     const tracks = await listTracks(parent, true);
     if (entity.kind === 'album') {
-      const sorted = [...tracks].sort((a, b) => (a.discNumber ?? 0) - (b.discNumber ?? 0) || (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
+      const sorted = sortAlbumTracks(tracks);
       listCache.set(parent, { at: Date.now(), tracks: sorted });
       return trackNodes(parent, sorted, true);
     }
@@ -536,13 +448,6 @@ function pushLikeState() {
   if (shown === shownLike) return;
   shownLike = shown;
   native.setLikeState(key, liked);
-}
-
-/** `like` request: `1<key>` likes the song, `0<key>` unlikes it (native already flipped its icon). */
-function parseLikeRequest(value: string): { liked: boolean; key: string } | null {
-  const flag = value[0];
-  const key = value.slice(1);
-  return (flag === '1' || flag === '0') && key ? { liked: flag === '1', key } : null;
 }
 
 async function setLikeFromControls(value: string) {
