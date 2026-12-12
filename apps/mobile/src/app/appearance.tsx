@@ -2,14 +2,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setNavStyle, setThemePref, useNavStyle, useThemePref, type NavStyle } from '@/core';
+import { setNavStyle, setThemePref, updateUserTheme, useNavStyle, useThemePref, type NavStyle, type UserTheme } from '@/core';
+import { BACKDROPS } from '@/core/theme-pref';
 import { Backdrop } from '@/ui/components/Backdrop';
+import { Chip } from '@/ui/components/Chip';
 import { ColorPickerSheet } from '@/ui/components/ColorPickerSheet';
 import { Icon } from '@/ui/components/Icon';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
+import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/components/ThemeSheets';
 import { haptics } from '@/ui/haptics';
 import { showSheet } from '@/ui/overlay';
 import { useIsWide, useReadableColumn } from '@/ui/layout';
@@ -19,11 +22,13 @@ import {
   SWATCH_NAMES,
   makeStyles,
   paletteFor,
-  presetById,
+  resolvePreset,
   radius,
   space,
   THEME_PRESETS,
+  themeWarnings,
   useColors,
+  type Backdrop as BackdropKind,
   type Palette,
   type ThemePreset,
 } from '@/ui/theme';
@@ -34,8 +39,10 @@ export default function AppearanceScreen() {
   const insets = useSafeAreaInsets();
   const readable = useReadableColumn();
   const pref = useThemePref();
-  const preset = presetById(pref.preset);
-  const customized = pref.accent !== null || pref.background !== null;
+  const preset = resolvePreset(pref);
+  const customized = pref.accent !== null || pref.background !== null || (pref.backdrop ?? null) !== null;
+  const userThemes = pref.custom ?? [];
+  const activeUserTheme = userThemes.find((t) => t.id === pref.preset) ?? null;
   const navStyle = useNavStyle();
   // The wide layout navigates from a sidebar; these styles only change the phone layout.
   const wide = useIsWide();
@@ -43,8 +50,17 @@ export default function AppearanceScreen() {
   const choosePreset = (p: ThemePreset) => {
     haptics.select();
     // A preset is a complete look; picking one drops custom colors layered on the previous one.
-    setThemePref({ preset: p.id, accent: null, background: null });
+    setThemePref({ preset: p.id, accent: null, background: null, backdrop: null });
   };
+
+  const pickBackdrop = (b: BackdropKind) => {
+    haptics.select();
+    // Choosing what the theme already has is "no custom backdrop", so the theme keeps its own.
+    setThemePref({ backdrop: b === (preset.backdrop ?? 'none') ? null : b });
+  };
+
+  /** What is on screen right now (theme + tweaks), as a theme that can be saved. */
+  const current = { bg: pref.background ?? preset.bg, accent: pref.accent ?? preset.accent, backdrop: colors.backdrop };
 
   const pickAccent = (hex: string | null) => {
     haptics.select();
@@ -56,8 +72,21 @@ export default function AppearanceScreen() {
     setThemePref({ background: hex });
   };
 
-  const pickColor = (title: string, current: string, swatches: readonly string[], apply: (hex: string) => void) =>
-    showSheet(<ColorPickerSheet title={title} initial={current} swatches={swatches} onApply={apply} />);
+  const pickColor = (kind: 'accent' | 'background', current: string, swatches: readonly string[], apply: (hex: string) => void) =>
+    showSheet(
+      <ColorPickerSheet
+        title={kind === 'accent' ? 'Accent color' : 'Background color'}
+        initial={current}
+        swatches={swatches}
+        // The live preview and the notes are what the app would look like with this one pick, the other color as it is now.
+        paletteFor={(hex) => paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex })}
+        warnings={(hex) => {
+          const next = paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex });
+          return themeWarnings(kind === 'accent' ? next.bg : hex, next.accent);
+        }}
+        onApply={apply}
+      />,
+    );
 
   return (
     <View style={styles.root}>
@@ -76,6 +105,46 @@ export default function AppearanceScreen() {
         </View>
 
         <Text variant="micro" style={styles.label}>
+          MY THEMES
+        </Text>
+        {userThemes.length ? (
+          <View style={styles.grid}>
+            {userThemes.map((t) => (
+              <UserThemeCard
+                key={t.id}
+                theme={t}
+                selected={t.id === pref.preset && !customized}
+                onPress={() => choosePreset({ id: t.id, name: t.name, bg: t.bg, accent: t.accent })}
+                onMenu={() => openThemeActions(t)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text variant="caption">Pick colors below, then save your look here. Or import a theme someone shared.</Text>
+        )}
+        <View style={styles.themeButtons}>
+          {activeUserTheme && customized ? (
+            <PrimaryButton
+              label={`Update “${activeUserTheme.name}”`}
+              icon="checkmark"
+              onPress={() => {
+                haptics.success();
+                updateUserTheme(activeUserTheme.id, current);
+              }}
+            />
+          ) : null}
+          {customized || !activeUserTheme ? (
+            <PrimaryButton
+              label={activeUserTheme ? 'Save as new theme' : 'Save as my theme'}
+              icon="add-circle-outline"
+              variant="surface"
+              onPress={() => promptSaveTheme(current)}
+            />
+          ) : null}
+          <PrimaryButton label="Import a theme" icon="playlist-import" variant="surface" onPress={openThemeImport} />
+        </View>
+
+        <Text variant="micro" style={styles.label}>
           ACCENT
         </Text>
         <View style={styles.swatches}>
@@ -87,7 +156,7 @@ export default function AppearanceScreen() {
             active={pref.accent !== null && !(ACCENT_SWATCHES as readonly string[]).includes(pref.accent)}
             color={pref.accent}
             label="Custom accent"
-            onPress={() => pickColor('Accent color', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
+            onPress={() => pickColor('accent', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
           />
         </View>
 
@@ -103,10 +172,19 @@ export default function AppearanceScreen() {
             active={pref.background !== null && !(BACKGROUND_SWATCHES as readonly string[]).includes(pref.background)}
             color={pref.background}
             label="Custom background"
-            onPress={() => pickColor('Background color', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
+            onPress={() => pickColor('background', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
           />
         </View>
         <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.</Text>
+
+        <Text variant="micro" style={styles.label}>
+          BACKDROP
+        </Text>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          {BACKDROPS.map((b) => (
+            <Chip key={b} label={BACKDROP_NAMES[b]} selected={colors.backdrop === b} onPress={() => pickBackdrop(b)} />
+          ))}
+        </View>
 
         {customized ? (
           <PrimaryButton
@@ -115,7 +193,7 @@ export default function AppearanceScreen() {
             variant="surface"
             onPress={() => {
               haptics.select();
-              setThemePref({ accent: null, background: null });
+              setThemePref({ accent: null, background: null, backdrop: null });
             }}
           />
         ) : null}
@@ -195,6 +273,8 @@ function Preview({ colors }: { colors: Palette }) {
   );
 }
 
+const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow' };
+
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels. Lists end above it.' },
   { id: 'floating', name: 'Floating', hint: 'Pills that float over your music as it scrolls underneath.' },
@@ -265,6 +345,33 @@ function PresetCard({ preset, selected, onPress }: { preset: ThemePreset; select
         {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
       </View>
     </PressableScale>
+  );
+}
+
+function UserThemeCard({ theme, selected, onPress, onMenu }: { theme: UserTheme; selected: boolean; onPress(): void; onMenu(): void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const p = paletteFor({ preset: theme.id, accent: null, background: null, custom: [theme] });
+  return (
+    <View style={[styles.presetCard, selected && { borderColor: colors.accent }]}>
+      <PressableScale onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={theme.name}>
+        <View style={[styles.presetSwatch, { backgroundColor: p.bg }]}>
+          {theme.backdrop === 'stars' || theme.backdrop === 'night' ? <Icon name="sparkles" size={14} color={p.accent} /> : null}
+          <View style={[styles.presetBar, { backgroundColor: p.surface2, width: '70%' }]} />
+          <View style={[styles.presetBar, { backgroundColor: p.surface3, width: '45%' }]} />
+          <View style={[styles.presetDot, { backgroundColor: p.accent }]} />
+        </View>
+        <View style={[styles.presetFoot, styles.userFoot]}>
+          <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
+            {theme.name}
+          </Text>
+          {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
+        </View>
+      </PressableScale>
+      <PressableScale onPress={onMenu} accessibilityRole="button" accessibilityLabel={`${theme.name} options`} hitSlop={6} style={styles.menuButton}>
+        <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
+      </PressableScale>
+    </View>
   );
 }
 
@@ -361,6 +468,10 @@ const useStyles = makeStyles((colors) => ({
   presetBar: { height: 8, borderRadius: 4 },
   presetDot: { position: 'absolute', right: space.md, top: space.md, width: 16, height: 16, borderRadius: 8 },
   presetFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm },
+  userFoot: { paddingRight: 40 },
+  menuButton: { position: 'absolute', right: 0, bottom: 0, width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
+  themeButtons: { gap: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   navRow: { flexDirection: 'row', gap: space.sm },
   navCard: {
     flex: 1,

@@ -4,6 +4,17 @@ import { create, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
 import { isCleartextPublic, isLocalHost, normalizeServerUrl } from './hosts';
+import {
+  DEFAULT_THEME_PREF,
+  MAX_USER_THEMES,
+  THEME_PREF_VERSION,
+  cleanThemeName,
+  newUserThemeId,
+  parseThemePref,
+  type ThemeDraft,
+  type ThemePref,
+  type UserTheme,
+} from './theme-pref';
 import { queryClient } from './query-client';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
@@ -169,32 +180,41 @@ export function useSettings(): SettingsValues & {
 
 const K_THEME = 'settings.theme.v1';
 
-/** A theme preset (see ui/theme.ts) plus optional custom colors layered on top of it. */
-export type ThemePref = {
-  preset: string;
-  /** Custom accent `#RRGGBB`, else the preset's. */
-  accent: string | null;
-  /** Custom background `#RRGGBB` (surfaces and text are derived from it), else the preset's. */
-  background: string | null;
-};
+export type { Backdrop, ThemePref, UserTheme } from './theme-pref';
 
-const DEFAULT_THEME: ThemePref = { preset: 'blednify', accent: null, background: null };
-
-function readTheme(): ThemePref {
-  try {
-    const raw = kv.getString(K_THEME);
-    return raw ? { ...DEFAULT_THEME, ...(JSON.parse(raw) as Partial<ThemePref>) } : DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
-  }
-}
-
-export const themeStore = create<ThemePref>(readTheme);
+// The key keeps its `.v1` name (old installs read it); the JSON inside is versioned by `ThemePref.v`.
+export const themeStore = create<ThemePref>(() => parseThemePref(kv.getString(K_THEME)));
 
 export function setThemePref(patch: Partial<ThemePref>): void {
-  const next = { ...themeStore.getState(), ...patch };
+  const next = { ...themeStore.getState(), ...patch, v: THEME_PREF_VERSION };
   kv.set(K_THEME, JSON.stringify(next));
   themeStore.setState(next, true);
+}
+
+/** Saves a new user theme, selects it (dropping loose color tweaks: they are now the theme), and returns it; null when full. */
+export function addUserTheme(draft: ThemeDraft): UserTheme | null {
+  const { custom = [] } = themeStore.getState();
+  const name = cleanThemeName(draft.name);
+  if (!name || custom.length >= MAX_USER_THEMES) return null;
+  const theme: UserTheme = { id: newUserThemeId(custom), name, bg: draft.bg, accent: draft.accent, backdrop: draft.backdrop };
+  setThemePref({ custom: [...custom, theme], preset: theme.id, accent: null, background: null, backdrop: null });
+  return theme;
+}
+
+/** Changes a saved theme. Editing the active one also drops the tweaks layered on it (they just became the theme). */
+export function updateUserTheme(id: string, patch: Partial<ThemeDraft>): void {
+  const { custom = [], preset } = themeStore.getState();
+  const name = patch.name === undefined ? undefined : cleanThemeName(patch.name);
+  if (patch.name !== undefined && !name) return;
+  const next = custom.map((t) => (t.id === id ? { ...t, ...patch, name: name ?? t.name } : t));
+  setThemePref(preset === id && (patch.bg || patch.accent || patch.backdrop) ? { custom: next, accent: null, background: null, backdrop: null } : { custom: next });
+}
+
+/** Deletes a saved theme; if it was the active one the app goes back to the default look. */
+export function deleteUserTheme(id: string): void {
+  const { custom = [], preset } = themeStore.getState();
+  const next = custom.filter((t) => t.id !== id);
+  setThemePref(preset === id ? { custom: next, preset: DEFAULT_THEME_PREF.preset, accent: null, background: null, backdrop: null } : { custom: next });
 }
 
 export function useThemePref(): ThemePref {
