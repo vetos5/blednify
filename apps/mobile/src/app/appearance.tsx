@@ -12,7 +12,7 @@ import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
-import { openThemeActions, promptSaveTheme } from '@/ui/components/ThemeSheets';
+import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/components/ThemeSheets';
 import { haptics } from '@/ui/haptics';
 import { showSheet } from '@/ui/overlay';
 import { useIsWide, useReadableColumn } from '@/ui/layout';
@@ -120,7 +120,7 @@ export default function AppearanceScreen() {
             ))}
           </View>
         ) : (
-          <Text variant="caption">Pick colors below, then save your look here.</Text>
+          <Text variant="caption">Pick colors below, then save your look here. Or import a theme someone shared.</Text>
         )}
         <View style={styles.themeButtons}>
           {activeUserTheme && customized ? (
@@ -141,6 +141,7 @@ export default function AppearanceScreen() {
               onPress={() => promptSaveTheme(current)}
             />
           ) : null}
+          <PrimaryButton label="Import a theme" icon="playlist-import" variant="surface" onPress={openThemeImport} />
         </View>
 
         <Text variant="micro" style={styles.label}>
