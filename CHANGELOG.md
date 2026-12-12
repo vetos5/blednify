@@ -2,7 +2,7 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
-## Unreleased / v0.2.0
+## v0.2.0 (2026-12-12)
 
 ### New
 - **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
