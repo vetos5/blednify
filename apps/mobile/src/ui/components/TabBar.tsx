@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { create, useStore } from 'zustand';
 
-import { ChromeDock, ChromeSurface, NAV_PILL_HEIGHT } from '../chrome';
+import { ChromeDock, ChromeSurface, NAV_PILL_HEIGHT, NAV_PILL_PAD } from '../chrome';
 import { haptics } from '../haptics';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -88,7 +88,11 @@ export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps
   return null;
 }
 
-const PILL_PAD = 6;
+/** Active indicator: the pill height less its inset on both sides (48 px). */
+const INDICATOR = NAV_PILL_HEIGHT - NAV_PILL_PAD * 2;
+/** Space between tab slots, so neighbouring touch targets never touch. */
+const TAB_GAP = space.sm;
+const TAB_ICON = 22;
 
 /** Mini player and navigation as pills floating over the tab screens. */
 export function FloatingTabs() {
@@ -107,7 +111,8 @@ function FloatingTabBar() {
   const position = useStore(tabsStore, (s) => s.position);
   const jumpTo = useStore(tabsStore, (s) => s.jumpTo);
   const [width, setWidth] = useState(0);
-  const slot = names.length > 0 ? (width - PILL_PAD * 2) / names.length : 0;
+  const n = names.length;
+  const slot = n > 0 ? (width - NAV_PILL_PAD * 2 - TAB_GAP * (n - 1)) / n : 0;
   // Web mirrors the position into a shared value (see WEB_MOTION).
   const pos = useSharedValue(WEB_MOTION ? tabsStore.getState().webIndex : 0);
   // The tab nearest the pager's position: flips (with a tick) as a swipe crosses the middle, not when it settles.
@@ -184,14 +189,14 @@ function NativeHighlight({ position, slot, count }: { position: Position; slot: 
   const styles = useStyles();
   const x = useMemo(() => {
     const last = Math.max(1, count - 1);
-    return position.interpolate({ inputRange: [0, last], outputRange: [0, last * slot], extrapolate: 'clamp' });
+    return position.interpolate({ inputRange: [0, last], outputRange: [0, last * (slot + TAB_GAP)], extrapolate: 'clamp' });
   }, [position, slot, count]);
   return <Animated.View pointerEvents="none" style={[styles.highlight, { width: slot, transform: [{ translateX: x }] }]} />;
 }
 
 function WebHighlight({ pos, slot, count }: { pos: SharedValue<number>; slot: number; count: number }) {
   const styles = useStyles();
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(Math.max(pos.get(), 0), Math.max(1, count - 1)) * slot }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: Math.min(Math.max(pos.get(), 0), Math.max(1, count - 1)) * (slot + TAB_GAP) }] }));
   return <Reanimated.View pointerEvents="none" style={[styles.highlight, { width: slot }, style]} />;
 }
 
@@ -263,15 +268,15 @@ function FaceLayout({
     <AView style={[styles.pillGroup, group]}>
       <View style={styles.pillIcon}>
         <AView style={[StyleSheet.absoluteFill, off]}>
-          <Icon name={tab.icon} size={24} color={colors.textSecondary} strokeWidth={2} />
+          <Icon name={tab.icon} size={TAB_ICON} color={colors.textSecondary} strokeWidth={2} />
         </AView>
         <AView style={[StyleSheet.absoluteFill, on]}>
-          <Icon name={tab.iconActive} size={24} color={colors.text} strokeWidth={2.6} />
+          <Icon name={tab.iconActive} size={TAB_ICON} color={colors.text} strokeWidth={2.6} />
         </AView>
       </View>
       <AView style={[styles.pillLabel, label]} onLayout={(e) => onLabelWidth(e.nativeEvent.layout.width)}>
         {/* The bar's height is fixed and the label shares the pill with the icon: it stops growing at 1.3x. */}
-        <Text variant="bodyStrong" color={colors.text} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        <Text variant="bodyStrong" color={colors.text} style={styles.pillText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {tab.label}
         </Text>
       </AView>
@@ -282,18 +287,19 @@ function FaceLayout({
 const useStyles = makeStyles((colors) => ({
   pill: { height: NAV_PILL_HEIGHT },
   probe: { position: 'absolute', width: 0, height: 0 },
-  pillRow: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PILL_PAD },
+  pillRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: TAB_GAP, paddingHorizontal: NAV_PILL_PAD },
   highlight: {
     position: 'absolute',
-    left: PILL_PAD,
-    height: NAV_PILL_HEIGHT - PILL_PAD * 2,
-    borderRadius: (NAV_PILL_HEIGHT - PILL_PAD * 2) / 2,
+    left: NAV_PILL_PAD,
+    height: INDICATOR,
+    borderRadius: INDICATOR / 2,
     backgroundColor: colors.track,
   },
-  pillTab: { flex: 1, height: NAV_PILL_HEIGHT - PILL_PAD * 2, alignItems: 'center', justifyContent: 'center' },
+  pillTab: { flex: 1, minWidth: INDICATOR, height: INDICATOR, alignItems: 'center', justifyContent: 'center' },
   pillGroup: { flexDirection: 'row', alignItems: 'center' },
-  pillIcon: { width: 24, height: 24 },
+  pillIcon: { width: TAB_ICON, height: TAB_ICON },
   pillLabel: { marginLeft: space.sm },
+  pillText: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
   root: { backgroundColor: colors.bg, paddingTop: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   row: { height: TAB_BAR_HEIGHT, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },

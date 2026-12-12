@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { onProgress, player, usePlayButton, usePlayer } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeStyle } from '../chrome';
+import { ChromeDock, ChromeSurface, MINI_PILL_RADIUS, useChromeStyle } from '../chrome';
 import { nowPlayingLabel } from '../now-playing-label';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
@@ -18,7 +18,7 @@ import { BusyRing } from './BusyRing';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
-const PILL_RADIUS = MINI_PLAYER_HEIGHT / 2;
+const PILL_RADIUS = MINI_PILL_RADIUS;
 const SWIPE_THRESHOLD = 72;
 const OPEN_THRESHOLD = 36;
 

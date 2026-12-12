@@ -23,10 +23,25 @@ export function useChromeStyle(): NavStyle {
   return useIsWide() ? 'classic' : style;
 }
 
-export const NAV_PILL_HEIGHT = 64;
-/** Space between floating pills, and between the lowest one and the screen edge / gesture bar. */
+/**
+ * Floating pill geometry, after One UI 8.5 / Material 3 Expressive: a 58 px stadium with a 5 px inset, so
+ * the 48 px active indicator sits tight inside it, 16 px from the screen sides.
+ */
+export const NAV_PILL_HEIGHT = 58;
+export const NAV_PILL_PAD = 5;
+/** Corner radius of the mini player card, in the same rounded language as the navigation stadium. */
+export const MINI_PILL_RADIUS = 28;
+/** Space between the floating pills. */
 export const CHROME_GAP = space.sm;
-const CHROME_MARGIN = space.md;
+const CHROME_MARGIN = space.lg;
+/** The lowest pill rests this far above the gesture bar, or above `BARE_INSET` on a screen without one. */
+const DOCK_LIFT = 6;
+const BARE_INSET = space.lg;
+
+/** Distance from the screen bottom to the lowest floating pill. */
+export function dockBottom(safeBottom: number): number {
+  return (safeBottom > 0 ? safeBottom : BARE_INSET) + DOCK_LIFT;
+}
 /** Height over which rows fade out above the floating pills, and how far they fade. */
 const DOCK_FADE = space.xxl;
 const SCRIM = 0.9;
@@ -41,12 +56,14 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const insets = useSafeAreaInsets();
   const hasTrack = usePlayer((s) => s.current !== null);
   if (chrome === 'classic') return 0;
+  const bottom = dockBottom(insets.bottom);
   const mini = hasTrack ? MINI_PLAYER_HEIGHT + CHROME_GAP : 0;
-  return kind === 'tabs' ? insets.bottom + CHROME_GAP + NAV_PILL_HEIGHT + CHROME_GAP + mini : mini ? mini + CHROME_GAP : 0;
+  // Detail screens pad the safe area themselves.
+  return kind === 'tabs' ? bottom + NAV_PILL_HEIGHT + CHROME_GAP + mini : mini ? mini + bottom - insets.bottom : 0;
 }
 
 /** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
-const WEB_BLUR = { backdropFilter: 'blur(26px) saturate(170%)' } as ViewStyle;
+const WEB_BLUR = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
 
 type Target = RefObject<ComponentRef<typeof View> | null>;
 const BlurTargetContext = createContext<Target | null>(null);
@@ -85,7 +102,7 @@ export function ChromeDock({ children }: { children: ReactNode }) {
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: insets.bottom + CHROME_GAP }]}>
+    <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: dockBottom(insets.bottom) }]}>
       {chrome === 'floating' ? (
         // Opaque pills over moving rows: the rows fade out as they pass behind. Glass wants them visible.
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
