@@ -10,7 +10,12 @@ mock.module('react-native-mmkv', () => ({
     remove: (k: string) => void disk.delete(k),
   }),
 }));
-mock.module('react-native', () => ({ Platform: { OS: 'android' } }));
+// Same shape as test/theme.test.ts: bun's module mocks leak across files, so every stub of react-native must carry
+// what any later importer of src/ui/theme needs.
+mock.module('react-native', () => ({
+  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+  StyleSheet: { create: <T>(s: T) => s, hairlineWidth: 1, absoluteFillObject: {} },
+}));
 mock.module('../src/core/query-client', () => ({ queryClient: { invalidateQueries: () => Promise.resolve() } }));
 
 const KEY = 'settings.theme.v1';
