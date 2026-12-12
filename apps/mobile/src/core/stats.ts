@@ -130,7 +130,7 @@ function note(track: AppTrack, plays: number, ms: number) {
   dirty = true;
   flushTimer ??= setTimeout(() => {
     flushTimer = null;
-    void flushStats().catch((e) => console.warn('[stats] flush failed', e));
+    void flushStats().catch((e) => console.warn('[stats] flush failed', errorMessage(e)));
   }, FLUSH_MS);
 }
 

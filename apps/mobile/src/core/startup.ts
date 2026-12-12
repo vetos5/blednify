@@ -11,6 +11,7 @@ import { configureAudio, refreshQueueTracks, restoreQueue } from './player/engin
 import { fileStorageSupported } from './platform';
 import { startPruning } from './prune';
 import { settingsStore } from './settings';
+import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
 
 let ready: Promise<void> | null = null;
@@ -37,10 +38,10 @@ export function startCore(): Promise<void> {
       startSubsonicSync();
       startAutoDownloads();
       startListenBrainz();
-      void resumeImports().catch((e) => console.warn('[core] imports resume failed', e));
-      if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', e));
+      void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
+      if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', errorMessage(e)));
     })
-    .catch((e) => console.warn('[core] library init failed', e))
+    .catch((e) => console.warn('[core] library init failed', errorMessage(e)))
     .finally(() => readyListeners.splice(0).forEach((fn) => fn()));
   settingsStore.subscribe((s, prev) => {
     if (s.serverUrl !== prev.serverUrl || s.accessToken !== prev.accessToken) {

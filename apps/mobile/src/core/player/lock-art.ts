@@ -8,6 +8,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { authHeadersFor } from '../auth';
+import { errorMessage } from '../util';
 
 const SIZE = 512;
 const MAX_FILES = 60;
@@ -87,7 +88,7 @@ function fetchArt(uri: string, headers: Record<string, string>): Promise<string 
       } catch {
         // Nothing to clean up.
       }
-      console.warn('[player] lock-screen artwork', e);
+      console.warn('[player] lock-screen artwork', errorMessage(e));
       return null;
     } finally {
       inflight.delete(uri);

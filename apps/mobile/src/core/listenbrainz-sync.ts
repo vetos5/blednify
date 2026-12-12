@@ -14,6 +14,7 @@ import {
 } from './listenbrainz';
 import { kv } from './settings';
 import type { AppTrack } from './types';
+import { errorMessage } from './util';
 
 /**
  * Opt-in ListenBrainz scrobbling: "playing now" when a song starts and a listen once it counts as played (the same
@@ -202,7 +203,7 @@ export async function flushListens(): Promise<void> {
     if (r.stopped === 'unauthorized') lbStore.setState({ rejected: true });
     else if (r.sent) lbStore.setState({ rejected: false });
   } catch (e) {
-    console.warn('[listenbrainz] flush failed', e);
+    console.warn('[listenbrainz] flush failed', errorMessage(e));
   } finally {
     if (flushingSince === mine) flushingSince = 0;
   }

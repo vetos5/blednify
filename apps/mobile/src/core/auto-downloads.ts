@@ -7,6 +7,7 @@ import { fileStorageSupported } from './platform';
 import { libKeys, onInvalidate } from './query-client';
 import { settingsStore } from './settings';
 import { resolveTrack } from './tracks';
+import { errorMessage } from './util';
 
 /**
  * "Download liked songs": every liked server song is kept on the phone, so the music you care about plays through a
@@ -45,7 +46,7 @@ export function syncLikedDownloads(): Promise<void> {
       await syncOnce();
     } while (again);
   })()
-    .catch((e) => console.warn('[downloads] liked songs failed', e))
+    .catch((e) => console.warn('[downloads] liked songs failed', errorMessage(e)))
     .finally(() => {
       running = null;
     });

@@ -11,6 +11,7 @@ import { ApiError, apiGet, type ApiTrack } from './api';
 import { createImportedPlaylist, playlistForImport, setPlaylistTracks } from './library';
 import { getServerBase, kv } from './settings';
 import { fromApiTrack } from './tracks';
+import { errorMessage } from './util';
 
 export type ImportState = 'queued' | 'resolving' | 'running' | 'done' | 'failed' | 'cancelled';
 export type ImportItem = {
@@ -112,7 +113,7 @@ const lastSynced = new Map<string, string>();
 /** Creates/updates the job's playlist with the songs that are done, in the original order. */
 function sync(id: string): Promise<void> {
   const prev = syncing.get(id) ?? Promise.resolve();
-  const next = prev.then(() => doSync(id)).catch((e) => console.warn('[imports] playlist sync failed', e));
+  const next = prev.then(() => doSync(id)).catch((e) => console.warn('[imports] playlist sync failed', errorMessage(e)));
   syncing.set(id, next);
   return next;
 }

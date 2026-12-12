@@ -7,6 +7,7 @@ import { list, mapSong, subsonicClient, SubsonicError, type SubsonicFetch } from
 import { mergeStars } from './star-merge';
 import { fromApiTrack } from './tracks';
 import type { AppTrack } from './types';
+import { errorMessage } from './util';
 
 /**
  * Keeps a Subsonic server (Navidrome…) in step with the app, the way its own clients do:
@@ -201,7 +202,7 @@ function syncSoon(ms: number) {
   if (soonTimer) clearTimeout(soonTimer);
   soonTimer = setTimeout(() => {
     soonTimer = null;
-    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', e));
+    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', errorMessage(e)));
     void flushScrobbles();
   }, ms);
 }
@@ -213,7 +214,7 @@ export function startSubsonicSync(): void {
   started = true;
   // Headless (Android Auto) timers may not fire: start the first round directly.
   if (getSubsonic()) {
-    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', e));
+    void syncStars().catch((e) => console.warn('[subsonic] star sync failed', errorMessage(e)));
     void flushScrobbles();
   }
   AppState.addEventListener('change', (s) => {

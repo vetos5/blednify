@@ -13,6 +13,7 @@ import { playerStore } from './player/store';
 import { invalidate, libKeys } from './query-client';
 import { getServerBase, kv, settingsStore } from './settings';
 import type { AppTrack } from './types';
+import { errorMessage } from './util';
 
 const CHUNK = 200;
 const MIN_INTERVAL_MS = 5 * 60_000;
@@ -171,7 +172,7 @@ export function refreshTrackCopies(): Promise<number> {
   if (!base) return Promise.resolve(0);
   refreshing ??= refreshCopies(base)
     .catch((e) => {
-      console.warn('[refresh] failed', e);
+      console.warn('[refresh] failed', errorMessage(e));
       return 0;
     })
     .finally(() => {
@@ -230,7 +231,7 @@ export function pruneGoneTracks(force = false): Promise<number> {
   lastRun = Date.now();
   running = run()
     .catch((e) => {
-      console.warn('[prune] failed', e);
+      console.warn('[prune] failed', errorMessage(e));
       return 0;
     })
     .finally(() => {

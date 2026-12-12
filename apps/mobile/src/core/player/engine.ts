@@ -56,7 +56,7 @@ import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
-import { artistKey, shuffled } from '../util';
+import { artistKey, errorMessage, shuffled } from '../util';
 import { autoplayWanted, planAutoplay, promoteAuto, restoredAutoFrom, shuffleChosen } from './autoplay';
 import { lockArtwork, prefetchLockArtwork } from './lock-art';
 import { fromRow, toRow, type QueueRow } from './queue-rows';
@@ -215,7 +215,7 @@ export function configureAudio(): Promise<void> {
     allowsRecording: false,
     shouldRouteThroughEarpiece: false,
   })
-    .catch((e) => console.warn('[player] setAudioModeAsync failed', e))
+    .catch((e) => console.warn('[player] setAudioModeAsync failed', errorMessage(e)))
     .finally(() => {
       audioModeSet = true;
     });
@@ -338,7 +338,7 @@ function autoplayCount(): number {
 function scheduleAutoplay() {
   if (!restored || autoFill || Date.now() < autoEmptyUntil || autoplayCount() === 0) return;
   autoFill = fillAutoplay()
-    .catch((e) => console.warn('[player] autoplay failed', e))
+    .catch((e) => console.warn('[player] autoplay failed', errorMessage(e)))
     .finally(() => {
       autoFill = null;
     });
@@ -589,7 +589,7 @@ const NOTIF_ASKED_KEY = 'player.notificationPermissionAsked';
 function ensureNotificationPermission() {
   if (Platform.OS !== 'android' || kv.getBoolean(NOTIF_ASKED_KEY)) return;
   kv.set(NOTIF_ASKED_KEY, true);
-  requestNotificationPermissionsAsync().catch((e) => console.warn('[player] notification permission', e));
+  requestNotificationPermissionsAsync().catch((e) => console.warn('[player] notification permission', errorMessage(e)));
 }
 
 function activateLockScreen(t: AppTrack, force = false) {
@@ -894,7 +894,7 @@ function handleStatus(s: NativeStatus) {
     const network = s.network === true || isNetworkError(e);
     if (network) onPlaybackError("Can't reach the server", true);
     else {
-      console.warn('[player] playback error', e);
+      console.warn('[player] playback error', errorMessage(e));
       const { message, stop } = describeError(e, entries[index]?.track);
       onPlaybackError(message, false, false, stop);
     }
@@ -969,7 +969,7 @@ function handleStatus(s: NativeStatus) {
     if (!seekGuard && d > 0) listenedMs += Math.min(d, 5) * 1000;
     if (!recorded && listenedMs >= RECENT_AFTER_MS && cur) {
       recorded = true;
-      void recordRecent(cur).catch((e) => console.warn('[player] recordRecent failed', e));
+      void recordRecent(cur).catch((e) => console.warn('[player] recordRecent failed', errorMessage(e)));
     }
     // Stats: what was heard since the last event, never more than the wall clock allows (a seek, or a jump after
     // a load, moves currentTime without anything being heard; background events may come seconds apart).
@@ -1483,7 +1483,7 @@ export function restoreQueue() {
     }
     autoFrom = restoredAutoFrom(entries.length, entries.length - autoFrom, index);
   } catch (e) {
-    console.warn('[player] could not restore queue', e);
+    console.warn('[player] could not restore queue', errorMessage(e));
     entries = [];
     original = [];
     index = -1;
