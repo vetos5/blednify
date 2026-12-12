@@ -32,7 +32,7 @@
       },
       "predictiveBackGestureEnabled": true,
       "package": "pro.vetos.blednify",
-      "versionCode": 2000,
+      "versionCode": 200999,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",

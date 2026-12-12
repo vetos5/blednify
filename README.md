@@ -166,7 +166,7 @@ provides it) and iOS 17 or later.
 |---|---|
 | Server · typecheck + test | `bun run typecheck`, `bun test` in `apps/server` |
 | Mobile · typecheck + lint + doctor | `tsc --noEmit`, `expo lint`, `expo-doctor` in `apps/mobile` |
-| Android · release APK | `expo prebuild` + `gradlew assembleRelease` (arm64-v8a). A `v0.2.0` tag builds version `0.2.0` with version code `2000` (`M*1000000 + m*1000 + patch`), and the release notes are that version's CHANGELOG.md section; other builds are `0.2.<run>` |
+| Android · release APK | `expo prebuild` + `gradlew assembleRelease` (arm64-v8a). A `v0.2.0` tag builds version `0.2.0` with version code `200999` (`M*10^7 + m*10^5 + patch*10^3 + 999`), and the release notes are that version's CHANGELOG.md section. Other builds are `0.2.0-dev.<run>` with code `200000 + run`: always below the release of the same version, so a CI-artifact install can still update to it. After tagging, bump `version` and `versionCode` in `apps/mobile/app.json` (and the changelog filename in `fastlane/`) to the next release |
 | Web · bundle | on a `v*` tag, attaches `blednify-web.zip` to the release |
 | Server · Docker image | pushes `ghcr.io/<owner>/blednify-server:latest` and `:<sha>` (main and `v*` tags) |
 

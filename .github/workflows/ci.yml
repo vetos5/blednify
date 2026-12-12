@@ -84,14 +84,22 @@ jobs:
             const fs = require("fs");
             const j = JSON.parse(fs.readFileSync("app.json"));
             const run = Number(process.env.GITHUB_RUN_NUMBER);
-            // A v* tag names the version (Obtainium matches it against the release tag); other builds are x.y.<run>.
+            // A v* tag names the version (Obtainium matches it against the release tag).
             const tag = /^refs\/tags\/v(\d+\.\d+\.\d+)$/.exec(process.env.GITHUB_REF || "");
-            const [major, minor] = j.expo.version.split(".").map(Number);
-            const [M, m, p] = tag ? tag[1].split(".").map(Number) : [major, minor, Math.min(run, 999)];
-            // versionCode = M*1000000 + m*1000 + patch (v0.2.0 is 2000), so it always matches
-            // fastlane/metadata/android/en-US/changelogs/<versionCode>.txt for a release, and rises with the version.
-            j.expo.android.versionCode = M * 1000000 + m * 1000 + p;
-            j.expo.version = `${M}.${m}.${tag ? p : run}`;
+            const [major, minor, patch] = j.expo.version.split(".").map(Number);
+            const [M, m, p] = tag ? tag[1].split(".").map(Number) : [major, minor, patch];
+            // versionCode = M*10^7 + m*10^5 + patch*10^3 + build.
+            //  - A release (v* tag) is build 999: v0.2.0 is 200999, so it matches
+            //    fastlane/metadata/android/en-US/changelogs/200999.txt and apps/mobile/app.json (F-Droid reads that one).
+            //  - Every other build (main, PRs) is build min(run, 998) of the version in app.json: 0.2.0 -> 200000 + run.
+            //    It sits BELOW the release of that same version, so a CI-artifact install can always update to the
+            //    release, and ABOVE every earlier release, so it still updates over them.
+            //  - After tagging, bump "version" and "versionCode" in app.json to the next release (0.2.1 -> 201999 is
+            //    the release; main builds of it are 201000+run) so main builds keep rising past the release.
+            // Android refuses a downgrade, so these must only ever go up across releases and builds in this order.
+            const build = tag ? 999 : Math.min(run, 998);
+            j.expo.android.versionCode = M * 10000000 + m * 100000 + p * 1000 + build;
+            j.expo.version = tag ? `${M}.${m}.${p}` : `${M}.${m}.${p}-dev.${run}`;
             fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
             console.log("version", j.expo.version, "code", j.expo.android.versionCode);
           '
