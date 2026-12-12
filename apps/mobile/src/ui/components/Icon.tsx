@@ -16,6 +16,7 @@ import CircleExclamationPoint from 'lucide-react-native/icons/circle-exclamation
 import CircleMinus from 'lucide-react-native/icons/circle-minus';
 import CirclePlus from 'lucide-react-native/icons/circle-plus';
 import CircleX from 'lucide-react-native/icons/circle-x';
+import ClipboardPaste from 'lucide-react-native/icons/clipboard-paste';
 import Clock from 'lucide-react-native/icons/clock';
 import CloudOff from 'lucide-react-native/icons/cloud-off';
 import Copy from 'lucide-react-native/icons/copy';
@@ -200,6 +201,7 @@ const ICON_MAP = {
   'timer-off-outline': { icon: TimerOff },
   'share-outline': { icon: Share2 },
   'copy-outline': { icon: Copy },
+  'clipboard-paste': { icon: ClipboardPaste },
   'open-outline': { icon: ExternalLink },
   'link-outline': { icon: Link },
   'playlist-import': { icon: ListMusic },

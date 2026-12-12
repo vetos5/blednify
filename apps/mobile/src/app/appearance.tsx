@@ -141,7 +141,7 @@ export default function AppearanceScreen() {
               onPress={() => promptSaveTheme(current)}
             />
           ) : null}
-          <PrimaryButton label="Import a theme" icon="playlist-import" variant="surface" onPress={openThemeImport} />
+          <PrimaryButton label="Import a theme" icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
         </View>
 
         <Text variant="micro" style={styles.label}>
@@ -353,8 +353,9 @@ function UserThemeCard({ theme, selected, onPress, onMenu }: { theme: UserTheme;
   const colors = useColors();
   const p = paletteFor({ preset: theme.id, accent: null, background: null, custom: [theme] });
   return (
-    <View style={[styles.presetCard, selected && { borderColor: colors.accent }]}>
+    <View style={[styles.presetCard, { borderColor: selected ? colors.accent : colors.borderStrong }]}>
       <PressableScale onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={theme.name}>
+        {/* A hairline keeps the swatch visible when the saved theme's background equals the screen's. */}
         <View style={[styles.presetSwatch, { backgroundColor: p.bg }]}>
           {theme.backdrop === 'stars' || theme.backdrop === 'night' ? <Icon name="sparkles" size={14} color={p.accent} /> : null}
           <View style={[styles.presetBar, { backgroundColor: p.surface2, width: '70%' }]} />
@@ -409,6 +410,8 @@ function Swatch({
 function CustomSwatch({ active, color, label, onPress }: { active: boolean; color: string | null; label: string; onPress(): void }) {
   const styles = useStyles();
   const colors = useColors();
+  // The swatch is filled with the picked color, so its icon needs ink that reads on that color, not the accent's.
+  const ink = active && color ? paletteFor({ preset: 'blednify', accent: color, background: null }).onAccent : colors.text;
   return (
     <PressableScale
       onPress={onPress}
@@ -417,7 +420,7 @@ function CustomSwatch({ active, color, label, onPress }: { active: boolean; colo
       style={[styles.swatchRing, active && { borderColor: colors.accent }]}
     >
       <View style={[styles.swatch, styles.customSwatch, active && color ? { backgroundColor: color } : null]}>
-        <Icon name="color-palette-outline" size={16} color={active ? colors.onAccent : colors.text} />
+        <Icon name="color-palette-outline" size={16} color={ink} />
       </View>
     </PressableScale>
   );
@@ -464,7 +467,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
-  presetSwatch: { height: 76, padding: space.md, gap: 6, justifyContent: 'flex-end' },
+  presetSwatch: { height: 76, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong, padding: space.md, gap: 6, justifyContent: 'flex-end' },
   presetBar: { height: 8, borderRadius: 4 },
   presetDot: { position: 'absolute', right: space.md, top: space.md, width: 16, height: 16, borderRadius: 8 },
   presetFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm },
