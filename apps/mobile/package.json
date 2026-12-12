@@ -80,6 +80,27 @@
           "expo-audio"
         ]
       }
+    },
+    "install": {
+      "exclude": [
+        "expo-asset",
+        "expo-audio",
+        "expo-blur",
+        "expo-constants",
+        "expo-crypto",
+        "expo-document-picker",
+        "expo-file-system",
+        "expo-font",
+        "expo-haptics",
+        "expo-image",
+        "expo-linear-gradient",
+        "expo-linking",
+        "expo-network",
+        "expo-splash-screen",
+        "expo-sqlite",
+        "expo-status-bar",
+        "react-native"
+      ]
     }
   }
 }
