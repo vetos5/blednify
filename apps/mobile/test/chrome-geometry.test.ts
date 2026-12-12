@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor } = await import('../src/ui/chrome-geometry');
+const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -80,5 +80,53 @@ describe('chromeInset', () => {
       // Without one: mini + the whole dock offset.
       expect(chromeInset(style, 'detail', 0, true)).toBe(MINI + dockBottom(g, 0));
     }
+  });
+});
+
+describe('library section rail', () => {
+  test('it is a 34 px chip with 8 px above and below', () => {
+    expect(LIBRARY_RAIL_HEIGHT).toBe(34 + 16);
+  });
+  test('classic has it in flow, at the page bottom', () => {
+    for (const inset of [0, GESTURE_BAR]) {
+      for (const track of [false, true]) expect(libraryRailBottom('classic', inset, track)).toBe(0);
+    }
+  });
+  test('the floating styles rest it right above the nav pill, and above the mini player when a track is loaded', () => {
+    for (const style of ['floating', 'glass', 'expressive'] as const) {
+      const g = pillGeometryFor(style);
+      for (const inset of [0, GESTURE_BAR]) {
+        const nav = dockBottom(g, inset) + g.navHeight + CHROME_GAP;
+        expect(libraryRailBottom(style, inset, false)).toBe(nav);
+        expect(libraryRailBottom(style, inset, true)).toBe(nav + MINI);
+      }
+    }
+  });
+  test('it never overlaps the pills: its bottom edge is at least the chrome gap above the top pill', () => {
+    for (const style of ['floating', 'glass', 'expressive'] as const) {
+      const g = pillGeometryFor(style);
+      for (const track of [false, true]) {
+        const pillsTop = dockBottom(g, GESTURE_BAR) + g.navHeight + (track ? CHROME_GAP + MINI_PLAYER_HEIGHT : 0);
+        expect(libraryRailBottom(style, GESTURE_BAR, track) - pillsTop).toBe(CHROME_GAP);
+      }
+    }
+  });
+  test('list padding adds the rail where it floats, so the last rows clear it', () => {
+    for (const style of ['floating', 'glass', 'expressive'] as const) {
+      for (const track of [false, true]) {
+        expect(libraryListInset(style, GESTURE_BAR, track, true)).toBe(libraryRailBottom(style, GESTURE_BAR, track) + LIBRARY_RAIL_HEIGHT);
+        expect(libraryListInset(style, GESTURE_BAR, track, false)).toBe(chromeInset(style, 'tabs', GESTURE_BAR, track));
+      }
+    }
+  });
+  test('classic needs no extra padding: the in-flow rail already ends the page', () => {
+    for (const track of [false, true]) {
+      expect(libraryListInset('classic', GESTURE_BAR, track, true)).toBe(0);
+      expect(libraryListInset('classic', 0, track, false)).toBe(0);
+    }
+  });
+  test('concrete numbers: floating, gesture bar, no track', () => {
+    expect(libraryRailBottom('floating', GESTURE_BAR, false)).toBe(GESTURE_BAR + 8 + 64 + 8);
+    expect(libraryListInset('floating', GESTURE_BAR, false, true)).toBe(GESTURE_BAR + 8 + 64 + 8 + 50);
   });
 });

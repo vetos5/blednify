@@ -2,6 +2,11 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
+## Unreleased / v0.2.1
+
+### Changed
+- **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
+
 ## v0.2.0 (2026-12-12)
 
 ### New

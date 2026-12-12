@@ -1,0 +1,1 @@
+Library sections are now in thumb reach: the chips (Playlists, Recents, Albums, Liked...) sit just above the mini player and navigation, and the Library opens on the section you were last in.
