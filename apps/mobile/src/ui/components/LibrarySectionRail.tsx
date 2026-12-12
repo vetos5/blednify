@@ -101,10 +101,10 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const [offset, setOffset] = useState(0);
-  const centre = (key: string, animated: boolean) => {
+  const centre = (key: string, animated: boolean, width = viewport) => {
     const span = spans.current.get(key);
-    if (!span || !viewport) return;
-    scroller.current?.scrollTo({ x: Math.max(0, span.x + span.w / 2 - viewport / 2), animated });
+    if (!span || !width) return;
+    scroller.current?.scrollTo({ x: Math.max(0, span.x + span.w / 2 - width / 2), animated });
   };
   // Bring the selected chip into view when it changes from elsewhere too (a Home shortcut), and once the row is measured.
   useEffect(() => {
@@ -130,8 +130,16 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={32}
         onScroll={onScroll}
-        onLayout={(e: LayoutChangeEvent) => setViewport(e.nativeEvent.layout.width)}
-        onContentSizeChange={(w) => setContent(w)}
+        onLayout={(e: LayoutChangeEvent) => {
+          // Also on a fresh ScrollView (a nav-style switch rebuilds the tree), whose offset starts at 0.
+          const w = e.nativeEvent.layout.width;
+          setViewport(w);
+          centre(section, false, w);
+        }}
+        onContentSizeChange={(w) => {
+          setContent(w);
+          centre(section, false);
+        }}
         contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
         {sectionsFor(fileStorageSupported).map((s) => (
           <View key={s.key} onLayout={(e) => spans.current.set(s.key, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}>
@@ -144,12 +152,11 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
     </View>
   );
 
-  // In flow (classic) there is nothing to float, and with the keyboard up the page is the filter box's.
-  if (keyboard) return null;
-  if (!floating) return row;
+  // With the keyboard up the page is the filter box's. The row stays mounted (collapsed, or see-through) so its scroll position survives.
+  if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.floating, slide]}>
-      <LinearGradient pointerEvents="none" colors={[clear, withAlpha(colors.bg, 0.94)]} locations={[0, 0.45]} style={styles.backdrop} />
+    <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
+      <LinearGradient pointerEvents="none" colors={[clear, withAlpha(colors.bg, 0.94)]} locations={[0, 0.3]} style={styles.backdrop} />
       {row}
     </Animated.View>
   );
@@ -161,6 +168,8 @@ const useStyles = makeStyles(() => ({
   floating: { position: 'absolute', left: 0, right: 0, height: LIBRARY_RAIL_HEIGHT },
   // Reaches above the rail so rows fade out behind it instead of being cut off.
   backdrop: { position: 'absolute', left: 0, right: 0, bottom: 0, top: -space.lg },
+  hidden: { opacity: 0 },
+  collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
   chips: { gap: space.sm, alignItems: 'center', height: LIBRARY_RAIL_HEIGHT },
   edge: { position: 'absolute', top: 0, bottom: 0, width: FADE_W },
