@@ -1,13 +1,15 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { TextInput, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '../haptics';
 import { closeSheet } from '../overlay';
 import { makeStyles, normalizeHex, parseHex, radius, space, useColors, type Palette } from '../theme';
+import { SheetScrollView } from './ActionSheet';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
@@ -49,6 +51,8 @@ function hexToHsv(hex: string): HSV | null {
 const HUES = ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'] as const;
 const THUMB = 26;
 const HUE_H = 28;
+/** Grabber + sheet padding + the Cancel / Apply row + gaps: what the scrolling body must leave free. */
+const BUTTONS_RESERVE = 130;
 
 export type ColorPickerSheetProps = {
   title: string;
@@ -150,84 +154,96 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
   const draftValid = normalizeHex(draft) !== null;
   const notes = warnings?.(hex) ?? [];
 
+  // The sheet is capped at 0.86 x the window (ActionSheet). Reserve room for the grabber, the safe-area inset and
+  // the Cancel / Apply row so the body scrolls on short phones and the buttons always stay on screen.
+  const { height: windowH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const bodyMax = Math.max(160, windowH * 0.86 - insets.bottom - BUTTONS_RESERVE);
+
   return (
     <View style={styles.root}>
-      <View style={styles.head}>
-        <Text variant="heading" style={styles.flex}>
-          {title}
-        </Text>
-        <View style={styles.compare}>
-          <View style={[styles.compareHalf, { backgroundColor: initial }]} />
-          <Animated.View style={[styles.compareHalf, preview]} />
-        </View>
-      </View>
-
-      <ThemePreview palette={paletteFor(hex)} />
-
-      <GestureDetector gesture={field}>
-        <Animated.View style={[styles.field, fieldBg]} onLayout={onFieldLayout}>
-          <LinearGradient colors={['#FFFFFF', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.fill} />
-          <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={styles.fill} />
-          <Animated.View pointerEvents="none" style={[styles.thumb, fieldThumb]} />
-        </Animated.View>
-      </GestureDetector>
-
-      <GestureDetector gesture={hue}>
-        <View style={styles.hueTrack} onLayout={onHueLayout}>
-          <LinearGradient colors={HUES} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.fill, styles.hueBar]} />
-          <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
-        </View>
-      </GestureDetector>
-
-      <View style={styles.hexRow}>
-        <Animated.View style={[styles.hexChip, preview]} />
-        <TextInput
-          value={draft}
-          onChangeText={(t) => {
-            setDraft(t);
-            const n = normalizeHex(t);
-            if (n && t.replace('#', '').length === 6) setFrom(n);
-          }}
-          onSubmitEditing={() => {
-            const n = normalizeHex(draft);
-            if (n) setFrom(n);
-          }}
-          onBlur={() => setDraft(hex)}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={7}
-          returnKeyType="done"
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          style={[styles.hexInput, !draftValid && { color: colors.danger }]}
-        />
-      </View>
-
-      {swatches.length ? (
-        <View style={styles.swatches}>
-          {swatches.map((c) => (
-            <PressableScale
-              key={c}
-              onPress={() => {
-                haptics.select();
-                setFrom(c);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Pick ${c}`}
-              style={[styles.swatch, { backgroundColor: c }, c === hex && { borderColor: colors.text, borderWidth: 2 }]}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      {notes.map((note) => (
-        <View key={note} style={styles.note} accessibilityLiveRegion="polite">
-          <Icon name="alert-circle-outline" size={16} color={colors.warning} />
-          <Text variant="caption" style={styles.flex}>
-            {note}
+      <SheetScrollView
+        style={{ maxHeight: bodyMax }}
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        <View style={styles.head}>
+          <Text variant="heading" style={styles.flex}>
+            {title}
           </Text>
+          <View style={styles.compare}>
+            <View style={[styles.compareHalf, { backgroundColor: initial }]} />
+            <Animated.View style={[styles.compareHalf, preview]} />
+          </View>
         </View>
-      ))}
+
+        <ThemePreview palette={paletteFor(hex)} />
+
+        <GestureDetector gesture={field}>
+          <Animated.View style={[styles.field, fieldBg]} onLayout={onFieldLayout}>
+            <LinearGradient colors={['#FFFFFF', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.fill} />
+            <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={styles.fill} />
+            <Animated.View pointerEvents="none" style={[styles.thumb, fieldThumb]} />
+          </Animated.View>
+        </GestureDetector>
+
+        <GestureDetector gesture={hue}>
+          <View style={styles.hueTrack} onLayout={onHueLayout}>
+            <LinearGradient colors={HUES} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.fill, styles.hueBar]} />
+            <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
+          </View>
+        </GestureDetector>
+
+        <View style={styles.hexRow}>
+          <Animated.View style={[styles.hexChip, preview]} />
+          <TextInput
+            value={draft}
+            onChangeText={(t) => {
+              setDraft(t);
+              const n = normalizeHex(t);
+              if (n && t.replace('#', '').length === 6) setFrom(n);
+            }}
+            onSubmitEditing={() => {
+              const n = normalizeHex(draft);
+              if (n) setFrom(n);
+            }}
+            onBlur={() => setDraft(hex)}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={7}
+            returnKeyType="done"
+            selectionColor={colors.accent}
+            cursorColor={colors.accent}
+            style={[styles.hexInput, !draftValid && { color: colors.danger }]}
+          />
+        </View>
+
+        {swatches.length ? (
+          <View style={styles.swatches}>
+            {swatches.map((c) => (
+              <PressableScale
+                key={c}
+                onPress={() => {
+                  haptics.select();
+                  setFrom(c);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Pick ${c}`}
+                style={[styles.swatch, { backgroundColor: c }, c === hex && { borderColor: colors.text, borderWidth: 2 }]}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {notes.map((note) => (
+          <View key={note} style={styles.note} accessibilityLiveRegion="polite">
+            <Icon name="alert-circle-outline" size={16} color={colors.warning} />
+            <Text variant="caption" style={styles.flex}>
+              {note}
+            </Text>
+          </View>
+        ))}
+      </SheetScrollView>
 
       <View style={styles.buttons}>
         <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
@@ -246,7 +262,9 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
+  // No horizontal padding on the root: the scroll view clips, and the drag thumbs overhang the field by half their size.
+  root: { paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
+  body: { paddingHorizontal: space.xl, gap: space.md },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   flex: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
@@ -293,5 +311,5 @@ const useStyles = makeStyles((colors) => ({
   hexInput: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: 1, fontVariant: ['tabular-nums'] },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.borderStrong },
-  buttons: { flexDirection: 'row', gap: space.md },
+  buttons: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.xl },
 }));
