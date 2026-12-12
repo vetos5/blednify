@@ -101,10 +101,10 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const [offset, setOffset] = useState(0);
-  const centre = (key: string, animated: boolean) => {
+  const centre = (key: string, animated: boolean, width = viewport) => {
     const span = spans.current.get(key);
-    if (!span || !viewport) return;
-    scroller.current?.scrollTo({ x: Math.max(0, span.x + span.w / 2 - viewport / 2), animated });
+    if (!span || !width) return;
+    scroller.current?.scrollTo({ x: Math.max(0, span.x + span.w / 2 - width / 2), animated });
   };
   // Bring the selected chip into view when it changes from elsewhere too (a Home shortcut), and once the row is measured.
   useEffect(() => {
@@ -130,8 +130,16 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={32}
         onScroll={onScroll}
-        onLayout={(e: LayoutChangeEvent) => setViewport(e.nativeEvent.layout.width)}
-        onContentSizeChange={(w) => setContent(w)}
+        onLayout={(e: LayoutChangeEvent) => {
+          // Also on a fresh ScrollView (a nav-style switch rebuilds the tree), whose offset starts at 0.
+          const w = e.nativeEvent.layout.width;
+          setViewport(w);
+          centre(section, false, w);
+        }}
+        onContentSizeChange={(w) => {
+          setContent(w);
+          centre(section, false);
+        }}
         contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
         {sectionsFor(fileStorageSupported).map((s) => (
           <View key={s.key} onLayout={(e) => spans.current.set(s.key, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}>
