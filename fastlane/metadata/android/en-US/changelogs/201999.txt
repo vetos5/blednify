@@ -1,0 +1,1 @@
+New: the server rescans your music folder every 10 minutes, so new files show up on their own.

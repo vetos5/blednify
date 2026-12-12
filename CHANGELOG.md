@@ -2,6 +2,12 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
+## Unreleased / v0.2.1
+
+### New
+- **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
+  it off), so files you copy in show up without a manual rescan.
+
 ## v0.2.0 (2026-12-12)
 
 ### New
