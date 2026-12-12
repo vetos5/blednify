@@ -5,7 +5,20 @@ import { makeStyles, space, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export function EmptyState({ icon, title, message, children }: { icon: IconName; title: string; message?: string; children?: ReactNode }) {
+export function EmptyState({
+  icon,
+  title,
+  message,
+  stacked,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  message?: string;
+  /** Lay the actions out as one full-width column instead of a wrapping row. */
+  stacked?: boolean;
+  children?: ReactNode;
+}) {
   const styles = useStyles();
   const colors = useColors();
   return (
@@ -21,7 +34,7 @@ export function EmptyState({ icon, title, message, children }: { icon: IconName;
           {message}
         </Text>
       ) : null}
-      {children ? <View style={styles.actions}>{children}</View> : null}
+      {children ? <View style={[styles.actions, stacked && styles.stacked]}>{children}</View> : null}
     </View>
   );
 }
@@ -39,5 +52,6 @@ const useStyles = makeStyles((colors) => ({
   },
   center: { textAlign: 'center' },
   message: { maxWidth: 300 },
+  stacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', alignSelf: 'stretch', maxWidth: 340, width: '100%' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, marginTop: space.md },
 }));

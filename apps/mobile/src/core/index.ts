@@ -18,6 +18,7 @@ export { serverUrlProblem } from './api';
 
 // Server catalog
 export {
+  blednifyReachable,
   recheckServer,
   testServer,
   type ServerTest,

@@ -148,6 +148,15 @@ async function blednifyHealth(base: string, token: string): Promise<ApiHealth | 
   }
 }
 
+/** True when a Blednify server at `url` answers its health check (used before the demo server is saved). */
+export async function blednifyReachable(url: string): Promise<boolean> {
+  try {
+    return (await blednifyHealth(normalizeServerUrl(url), '')) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Probes a server address before it is saved: a Blednify server (with an optional access token) or a Subsonic one
  * (with `login`). Without a login, finding a Subsonic server reports `needsLogin`.

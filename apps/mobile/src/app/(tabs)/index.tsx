@@ -21,6 +21,7 @@ import {
   type AppTrack,
   fileStorageSupported,
   saveConnection,
+  blednifyReachable,
   DEMO_SERVER_URL,
 } from '@/core';
 import { importMusic } from '@/ui/actions';
@@ -99,6 +100,15 @@ export default function HomeScreen() {
   const newOnServer = useRemoteTracks({ sort: 'added' });
   const remoteAlbums = useRemoteAlbums();
   const [refreshing, setRefreshing] = useState(false);
+  const [demo, setDemo] = useState<'idle' | 'checking' | 'down'>('idle');
+
+  // The demo runs on the author's own server: check it answers before making it the stranger's server, so a
+  // dead demo leaves the welcome screen (and its other ways in) instead of a "Server offline" they never chose.
+  const tryDemo = useCallback(async () => {
+    setDemo('checking');
+    if (await blednifyReachable(DEMO_SERVER_URL)) saveConnection(DEMO_SERVER_URL, '');
+    else setDemo('down');
+  }, []);
 
   const fresh = newOnServer.tracks.slice(0, 20);
   const albums = remoteAlbums.albums.slice(0, 20);
@@ -154,6 +164,7 @@ export default function HomeScreen() {
 
         {showWelcome ? (
           <EmptyState
+            stacked
             icon="musical-notes"
             title="Your music, nothing else"
             message={
@@ -161,10 +172,15 @@ export default function HomeScreen() {
                 ? 'Connect your Blednify or Navidrome server to stream your collection, import audio files already on this phone, or try the demo.'
                 : 'Connect your Blednify or Navidrome server to stream your collection, or try the demo.'
             }>
-            <PrimaryButton label="Connect Blednify server" icon="server-outline" onPress={nav.settings} />
+            <PrimaryButton label="Try the demo" icon="play" loading={demo === 'checking'} onPress={tryDemo} />
+            {demo === 'down' ? (
+              <Text variant="caption" style={styles.demoDown} accessibilityLiveRegion="polite">
+                {"The demo server isn't answering right now. Try again later, or connect your own server."}
+              </Text>
+            ) : null}
+            <PrimaryButton label="Connect Blednify server" icon="server-outline" variant="surface" onPress={nav.settings} />
             <PrimaryButton label="Use Navidrome" icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
             {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
-            <PrimaryButton label="Try the demo" icon="play" variant="surface" onPress={() => saveConnection(DEMO_SERVER_URL, '')} />
           </EmptyState>
         ) : (
           <>
@@ -404,6 +420,7 @@ function noticeCaption(n: Notice, login: boolean): string {
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1 },
+  demoDown: { textAlign: 'center', color: colors.warning },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xl },
   headerText: { flex: 1, gap: space.xs },
   pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
