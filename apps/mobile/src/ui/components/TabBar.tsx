@@ -6,6 +6,7 @@ import { create, useStore } from 'zustand';
 
 import { ChromeDock, ChromeSurface, usePillGeometry, type PillGeometry } from '../chrome';
 import { haptics } from '../haptics';
+import { nearestTab, shouldJumpToTab } from '../tab-focus';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { MiniPlayer } from './MiniPlayer';
@@ -45,7 +46,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTab
               style={styles.tab}
               onPress={() => {
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+                if (shouldJumpToTab(state.index, i) && !event.defaultPrevented) navigateToTab(route.key);
               }}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}>
               <Icon name={focused ? tab.iconActive : tab.icon} size={24} color={color} strokeWidth={focused ? 2.6 : 2} />
@@ -71,20 +72,20 @@ export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTab
  * mid-swipe instead of waiting for the page to settle.
  */
 type Position = Animated.AnimatedInterpolation<number>;
-const tabsStore = create<{ names: readonly string[]; keys: readonly string[]; position: Position; webIndex: number; jumpTo: (key: string) => void }>(() => ({
+const tabsStore = create<{ names: readonly string[]; keys: readonly string[]; position: Position; index: number; jumpTo: (key: string) => void }>(() => ({
   names: [],
   keys: [],
   position: new Animated.Value(0).interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
-  webIndex: 0,
+  index: 0,
   jumpTo: () => {},
 }));
 
 export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps) {
   const { routes } = state;
-  const webIndex = Platform.OS === 'web' ? state.index : 0;
+  const { index } = state;
   useEffect(() => {
-    tabsStore.setState({ names: routes.map((r) => r.name), keys: routes.map((r) => r.key), position, jumpTo, webIndex });
-  }, [routes, position, jumpTo, webIndex]);
+    tabsStore.setState({ names: routes.map((r) => r.name), keys: routes.map((r) => r.key), position, jumpTo, index });
+  }, [routes, position, jumpTo, index]);
   return null;
 }
 
@@ -111,30 +112,24 @@ function FloatingTabBar() {
   const keys = useStore(tabsStore, (s) => s.keys);
   const position = useStore(tabsStore, (s) => s.position);
   const jumpTo = useStore(tabsStore, (s) => s.jumpTo);
+  // The focused tab is the navigator's own index, republished on every change; never a copy fed by pager events,
+  // which went stale when this bar remounted (a nav-style switch) and left the wrong tab marked and unpressable.
+  const focused = useStore(tabsStore, (s) => s.index);
   const [width, setWidth] = useState(0);
   const n = names.length;
   const slot = n > 0 ? (width - g.navPad * 2 - g.tabGap * (n - 1)) / n : 0;
   // Web mirrors the position into a shared value (see WEB_MOTION).
-  const pos = useSharedValue(WEB_MOTION ? tabsStore.getState().webIndex : 0);
-  // The tab nearest the pager's position: flips (with a tick) as a swipe crosses the middle, not when it settles.
-  const [active, setActive] = useState(() => WEB_MOTION ? tabsStore.getState().webIndex : 0);
-  const [webPosition, setWebPosition] = useState(WEB_MOTION ? position : null);
-  // The web pager can reach its initial offset before the live listener attaches.
-  // Reset only when binding a position; animation frames still control active afterwards.
-  if (WEB_MOTION && webPosition !== position) {
-    setWebPosition(position);
-    setActive(tabsStore.getState().webIndex);
-  }
+  const pos = useSharedValue(WEB_MOTION ? tabsStore.getState().index : 0);
   useEffect(() => {
-    if (WEB_MOTION) pos.set(tabsStore.getState().webIndex);
+    if (WEB_MOTION) pos.set(tabsStore.getState().index);
     let last = -1;
     const id = position.addListener(({ value }) => {
       if (WEB_MOTION) pos.set(value);
-      const next = Math.round(value);
+      // A tick as a swipe crosses the middle of a tab, not when it settles.
+      const next = nearestTab(value, tabsStore.getState().names.length);
       if (next === last) return;
       if (last !== -1) haptics.select();
       last = next;
-      setActive(next);
     });
     return () => position.removeListener(id);
   }, [position, pos]);
@@ -152,12 +147,12 @@ function FloatingTabBar() {
             <Pressable
               key={name}
               accessibilityRole="tab"
-              accessibilityState={{ selected: i === active }}
+              accessibilityState={{ selected: i === focused }}
               accessibilityLabel={tab.label}
               style={[styles.pillTab, { minWidth: indicator, height: indicator }]}
               onPress={() => {
                 const key = keys[i];
-                if (i !== active && key) jumpTo(key);
+                if (shouldJumpToTab(focused, i) && key) jumpTo(key);
               }}>
               <TabFace motion={motion} index={i} tab={tab} />
             </Pressable>

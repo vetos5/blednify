@@ -72,15 +72,16 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
   const chrome = useChromeStyle();
   const target = useRef<ComponentRef<typeof View>>(null);
   const blurs = NATIVE_BLUR && blursBehind(chrome);
+  // The content's wrapper must keep its type across nav-style switches: Android's blur target is the same view
+  // whether or not a pill blurs it (a target nobody blurs costs nothing). Swapping it for a plain View on a
+  // switch remounted the whole tab pager, which came back out of step with the router (screen on Library,
+  // tab bar on Home, Home press ignored).
+  const Content = NATIVE_BLUR ? BlurTargetView : View;
   return (
     <View style={styles.fill}>
-      {blurs ? (
-        <BlurTargetView ref={target} style={styles.content}>
-          {children}
-        </BlurTargetView>
-      ) : (
-        <View style={styles.content}>{children}</View>
-      )}
+      <Content ref={target} style={styles.content}>
+        {children}
+      </Content>
       <BlurTargetContext.Provider value={blurs ? target : null}>{overlay}</BlurTargetContext.Provider>
     </View>
   );
