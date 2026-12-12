@@ -1,5 +1,6 @@
 /** Server contract types — mirror of docs/API.md (v1). */
 import { getSubsonic, settingsStore } from './settings';
+import { redactSecrets } from './redact';
 import { isSubsonicCoverUrl, SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
@@ -95,7 +96,7 @@ export function serverUrlProblem(url: string): string | null {
  */
 export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
-  const raw = e instanceof Error ? `${e.message} ${String((e as { cause?: unknown }).cause ?? '')}` : String(e);
+  const raw = redactSecrets(e instanceof Error ? `${e.message} ${String((e as { cause?: unknown }).cause ?? '')}` : String(e));
   console.warn('[api] request failed:', raw);
   const has = (re: RegExp) => re.test(raw);
   if (has(/MalformedURL|unknown protocol|invalid url|cannot be cast to type class java\.net\.URL/i))

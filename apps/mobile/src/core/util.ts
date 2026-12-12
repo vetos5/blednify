@@ -1,5 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
+import { redactSecrets } from './redact';
+
 /** FNV-1a over UTF-16 code units or bytes. */
 function fnv1a(input: string | Uint8Array, seed: number): number {
   let h = seed >>> 0;
@@ -52,9 +54,9 @@ export function shuffled<T>(items: readonly T[]): T[] {
 }
 
 export function errorMessage(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  if (typeof e === 'string') return e;
-  if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') return e.message;
+  if (e instanceof Error) return redactSecrets(e.message);
+  if (typeof e === 'string') return redactSecrets(e);
+  if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') return redactSecrets(e.message);
   return 'Unknown error';
 }
 
