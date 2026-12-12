@@ -12,6 +12,7 @@ import {
   type LbFetch,
   type QueuedListen,
 } from './listenbrainz';
+import { secrets } from './secrets';
 import { kv } from './settings';
 import type { AppTrack } from './types';
 
@@ -35,7 +36,7 @@ type Account = { token: string; user: string };
 
 function readAccount(): Account | null {
   try {
-    const v = JSON.parse(kv.getString(K_ACCOUNT) ?? 'null') as Partial<Account> | null;
+    const v = JSON.parse(secrets.get(K_ACCOUNT) ?? 'null') as Partial<Account> | null;
     return v?.token && v.user ? { token: v.token, user: v.user } : null;
   } catch {
     return null;
@@ -122,7 +123,7 @@ export async function connectListenBrainz(token: string): Promise<string> {
   // Listens queued for another account aren't this one's to send.
   if (account && account.user !== check.user) writeQueue([]);
   account = { token: t, user: check.user };
-  kv.set(K_ACCOUNT, JSON.stringify(account));
+  secrets.set(K_ACCOUNT, JSON.stringify(account));
   kv.set(K_ENABLED, true);
   lbStore.setState({ user: check.user, enabled: true, rejected: false });
   void flushListens();
@@ -132,7 +133,7 @@ export async function connectListenBrainz(token: string): Promise<string> {
 /** Forgets the token and drops the listens that weren't sent yet. */
 export function disconnectListenBrainz(): void {
   account = null;
-  kv.remove(K_ACCOUNT);
+  secrets.set(K_ACCOUNT, null);
   kv.remove(K_ENABLED);
   kv.remove(K_BLOCKED);
   writeQueue([]);

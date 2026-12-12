@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { isCleartextPublic, isLocalHost, normalizeServerUrl } from './hosts';
 import { queryClient } from './query-client';
+import { secrets } from './secrets';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
 
@@ -30,7 +31,7 @@ export type SubsonicAuth = { user: string; t: string; s: string };
 
 function readSubsonic(): SubsonicAuth | null {
   try {
-    const raw = kv.getString(K_SUBSONIC);
+    const raw = secrets.get(K_SUBSONIC);
     const v = raw ? (JSON.parse(raw) as Partial<SubsonicAuth>) : null;
     return v?.user && v.t && v.s ? { user: v.user, t: v.t, s: v.s } : null;
   } catch {
@@ -66,11 +67,11 @@ function defaultWebServer(): string {
 
 export const settingsStore = create<SettingsValues>(() => ({
   serverUrl: kv.getString(K_SERVER) ?? process.env.EXPO_PUBLIC_API_URL ?? defaultWebServer(),
-  accessToken: kv.getString(K_TOKEN) ?? '',
+  accessToken: secrets.get(K_TOKEN) ?? '',
   downloadOnWifiOnly: kv.getBoolean(K_WIFI) ?? true,
   downloadLiked: kv.getBoolean(K_DL_LIKED) ?? false,
   adminMode: kv.getBoolean(K_ADMIN) ?? false,
-  adminToken: kv.getString(K_ADMIN_TOKEN) ?? '',
+  adminToken: secrets.get(K_ADMIN_TOKEN) ?? '',
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
   reportPlays: kv.getBoolean(K_REPORT_PLAYS) ?? true,
@@ -105,10 +106,9 @@ export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
 /** Saves the server address and access token together, then refetches everything against them. */
 export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null): void {
   setServerUrl(url);
-  kv.set(K_TOKEN, subsonic ? '' : token.trim());
+  secrets.set(K_TOKEN, subsonic ? '' : token.trim());
   kv.set(K_KIND, subsonic ? 'subsonic' : 'blednify');
-  if (subsonic) kv.set(K_SUBSONIC, JSON.stringify(subsonic));
-  else kv.remove(K_SUBSONIC);
+  secrets.set(K_SUBSONIC, subsonic ? JSON.stringify(subsonic) : null);
   settingsStore.setState({ accessToken: subsonic ? '' : token.trim(), serverKind: subsonic ? 'subsonic' : 'blednify', subsonic });
   void queryClient.invalidateQueries();
 }
@@ -129,7 +129,7 @@ function setAdminMode(v: boolean) {
 }
 
 function setAdminToken(token: string) {
-  kv.set(K_ADMIN_TOKEN, token.trim());
+  secrets.set(K_ADMIN_TOKEN, token.trim());
   settingsStore.setState({ adminToken: token.trim() });
 }
 
