@@ -125,6 +125,10 @@ jobs:
           echo "path=apps/mobile/$OUT" >> "$GITHUB_OUTPUT"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
           ls -lh "$OUT"
+          # IzzyOnDroid refuses APKs over 30 MB: make a regression visible in the run summary.
+          BYTES=$(stat -c %s "$OUT")
+          echo "APK size: $((BYTES / 1048576)) MiB" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BYTES" -gt 31457280 ]; then echo "::warning::APK is over IzzyOnDroid's 30 MB limit ($BYTES bytes)"; fi
 
       - uses: actions/upload-artifact@v4
         with:
