@@ -1,0 +1,51 @@
+name: Demo uptime
+
+# Checks the public demo server from outside the box it runs on, so a power cut or a dead tunnel there is noticed.
+# A failed scheduled run makes GitHub email whoever last changed this schedule.
+# Optional Telegram alert: set the repo secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: demo-uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: blednify-demo.vetos.site answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Health check (3 tries, 30 s apart)
+        id: health
+        run: |
+          URL=https://blednify-demo.vetos.site/api/health
+          for i in 1 2 3; do
+            BODY=$(curl -fsS --max-time 15 "$URL" || true)
+            if echo "$BODY" | jq -e '.ok == true and .name == "blednify"' >/dev/null 2>&1; then
+              echo "up: $BODY"
+              echo "### Demo is up" >> "$GITHUB_STEP_SUMMARY"
+              echo "\`$BODY\`" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "try $i failed: ${BODY:-no answer}"
+            [ "$i" -lt 3 ] && sleep 30
+          done
+          echo "### Demo is DOWN: $URL did not answer like Blednify after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Telegram alert (optional)
+        if: failure()
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "No Telegram secrets; email only."; exit 0; fi
+          curl -fsS --max-time 15 "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" \
+            --data-urlencode "text=Blednify demo is down: https://blednify-demo.vetos.site did not answer the health check (3 tries). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            >/dev/null
