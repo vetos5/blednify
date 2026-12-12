@@ -2,6 +2,8 @@
 // Device modules are stubbed like in test/queue-rows.test.ts.
 import { describe, expect, mock, test } from 'bun:test';
 
+import type { AppTrack } from '../src/core/types';
+
 const BASE = 'https://music.example.com';
 let subsonic: { user: string; t: string; s: string } | null = null;
 mock.module('../src/core/settings', () => ({
@@ -20,7 +22,6 @@ mock.module('../src/core/paths', () => ({
 }));
 
 const T = await import('../src/core/auto-tree');
-import type { AppTrack } from '../src/core/types';
 
 const track = (id: string, over: Partial<AppTrack> = {}): AppTrack => ({
   key: `r:${id}`,
