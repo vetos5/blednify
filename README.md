@@ -47,7 +47,9 @@
 - **Playlist import** (Admin mode): paste a Spotify, SoundCloud or YouTube playlist link and the server downloads
   the songs with `yt-dlp`. Downloading from those services may break their terms: it is for music you may keep,
   and `IMPORTS=0` turns it off.
-- Themes, a custom accent color, three navigation styles and twelve launcher icons.
+- Themes you can make yourself: a color picker with a live preview of the whole app, your saved themes under
+  *My themes*, a text code to share one, and an optional backdrop (stars, night sky, glow). Plus three navigation
+  styles and twelve launcher icons.
 
 ## Is it for you?
 
@@ -73,6 +75,8 @@ Credentials (your server token, a Subsonic login token, your ListenBrainz token)
 Two trade-offs to know: the app allows plain `http://` so a server on your home network works, and the app warns
 in Settings when you point it at a public address over http. And the Subsonic protocol puts its login token in
 every stream and cover URL, so use https for a Navidrome server that is reachable from the internet.
+Those credentials sit in the app's private storage, which other apps and Android backups can't reach, but they are
+not encrypted with the Android Keystore: a rooted phone or a debug build could read them.
 
 ## Install
 

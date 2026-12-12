@@ -14,7 +14,7 @@
 <li>Navidrome and other Subsonic servers: plays are scrobbled, likes sync with stars, server playlists show up</li>
 <li>ListenBrainz scrobbling, if you want it (off by default)</li>
 <li>No server yet? Import songs from your phone or try the public demo from the welcome screen</li>
-<li>Dark themes, accent colours and alternative app icons</li>
+<li>Make your own themes: a colour picker with a live preview, saved themes you can share as a code, optional starry or glowing backdrops, and alternative app icons</li>
 </ul>
 
 <p><b>Privacy</b></p>
