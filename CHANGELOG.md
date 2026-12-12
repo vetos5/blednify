@@ -11,6 +11,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   stored encrypted by Android instead of as plain text in the app's storage. Nothing to do on update: you stay
   signed in and existing logins are moved on first use.
 
+### Changed
+- **Appearance → Navigation** shows what each style does under its preview, and Expressive's preview now shows its
+  active tab with the name inside the pill, so it no longer looks like Glass.
+
 ## v0.2.0 (2026-12-12)
 
 ### New

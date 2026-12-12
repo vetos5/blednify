@@ -216,7 +216,6 @@ export default function AppearanceScreen() {
                 />
               ))}
             </View>
-            <Text variant="caption">{NAV_STYLES.find((n) => n.id === navStyle)?.hint}</Text>
           </>
         )}
       </ScrollView>
@@ -276,10 +275,10 @@ function Preview({ colors }: { colors: Palette }) {
 const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow' };
 
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
-  { id: 'classic', name: 'Classic', hint: 'A docked bar with labels. Lists end above it.' },
-  { id: 'floating', name: 'Floating', hint: 'Pills that float over your music as it scrolls underneath.' },
-  { id: 'glass', name: 'Glass', hint: 'Translucent pills that blur whatever is behind them.' },
-  { id: 'expressive', name: 'Expressive', hint: 'Slim frosted pills in Material 3 Expressive proportions, with a snug active indicator.' },
+  { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },
+  { id: 'floating', name: 'Floating', hint: 'Solid pills floating over your music.' },
+  { id: 'glass', name: 'Glass', hint: 'Translucent pills that blur what is behind.' },
+  { id: 'expressive', name: 'Expressive', hint: 'Slim pills; the active tab shows its name.' },
 ];
 
 /** A navigation style, drawn as the bottom edge of a phone showing it. */
@@ -291,8 +290,10 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
   const dots = (
     <>
       {expressive ? (
+        // The active tab is a capsule holding its icon and its name; the others are bare icons.
         <View style={styles.navIndicator}>
-          <View style={[styles.navDot, styles.navDotActive]} />
+          <View style={[styles.navDot, { backgroundColor: colors.text }]} />
+          <View style={styles.navLabel} />
         </View>
       ) : (
         <View style={[styles.navDot, styles.navDotActive]} />
@@ -318,11 +319,16 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
           <View style={[styles.navPill, glass && styles.navPillGlass, expressive && styles.navPillExpressive]}>{dots}</View>
         )}
       </View>
-      <View style={styles.presetFoot}>
-        <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
-          {option.name}
+      <View style={styles.navFoot}>
+        <View style={styles.navName}>
+          <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
+            {option.name}
+          </Text>
+          {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
+        </View>
+        <Text variant="caption" numberOfLines={3}>
+          {option.hint}
         </Text>
-        {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
       </View>
     </PressableScale>
   );
@@ -527,8 +533,11 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.16)',
     borderColor: colors.isLight ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.28)',
   },
-  navPillExpressive: { left: space.md, right: space.md, bottom: 6, height: 22, borderRadius: 11, paddingHorizontal: 2 },
-  navIndicator: { height: 18, paddingHorizontal: space.sm, borderRadius: 9, justifyContent: 'center', backgroundColor: colors.track },
+  navPillExpressive: { left: space.lg, right: space.lg, bottom: 6, height: 22, borderRadius: 11, paddingHorizontal: 2 },
+  navIndicator: { height: 18, paddingHorizontal: 6, borderRadius: 9, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.track },
+  navLabel: { width: 18, height: 3, borderRadius: 2, backgroundColor: colors.text },
+  navFoot: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 },
+  navName: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   navDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textTertiary },
   navDotActive: { width: 16, backgroundColor: colors.text },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
