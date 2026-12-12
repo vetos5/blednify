@@ -1,13 +1,16 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { makeStyles, MINI_PLAYER_HEIGHT, space, useColors, withAlpha } from './theme';
+import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, type PillGeometry } from './chrome-geometry';
+import { makeStyles, space, useColors, withAlpha } from './theme';
+
+export { CHROME_GAP, type PillGeometry };
 
 /**
  * Bottom chrome of the phone layout: the tab navigation and the mini player.
@@ -24,59 +27,8 @@ export function useChromeStyle(): NavStyle {
   return useIsWide() ? 'classic' : style;
 }
 
-/** Sizes of the floating pills, which depend on the style. */
-export type PillGeometry = {
-  /** Navigation pill height, and its inner inset around the active indicator. */
-  navHeight: number;
-  navPad: number;
-  /** Space between tab slots, and the tab icon size. */
-  tabGap: number;
-  tabIcon: number;
-  /** Active tab label: Expressive sets its own size, the others use the text variant's. */
-  label: TextStyle | null;
-  miniRadius: number;
-  /** Distance from the screen sides. */
-  margin: number;
-  /** The lowest pill rests `lift` above the gesture bar, or above `bareInset` on a screen without one. */
-  lift: number;
-  bareInset: number;
-};
-
-const PILLS: PillGeometry = {
-  navHeight: 64,
-  navPad: 6,
-  tabGap: 0,
-  tabIcon: 24,
-  label: null,
-  miniRadius: MINI_PLAYER_HEIGHT / 2,
-  margin: space.md,
-  lift: space.sm,
-  bareInset: 0,
-};
-
-/** A 58 px stadium with a 5 px inset, so the 48 px indicator sits tight inside it; 16 px from the sides. */
-const EXPRESSIVE_PILLS: PillGeometry = {
-  navHeight: 58,
-  navPad: 5,
-  tabGap: space.sm,
-  tabIcon: 22,
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
-  miniRadius: 28,
-  margin: space.lg,
-  lift: 6,
-  bareInset: space.lg,
-};
-
 export function usePillGeometry(): PillGeometry {
-  return useChromeStyle() === 'expressive' ? EXPRESSIVE_PILLS : PILLS;
-}
-
-/** Space between the floating pills. */
-export const CHROME_GAP = space.sm;
-
-/** Distance from the screen bottom to the lowest floating pill. */
-function dockBottom(g: PillGeometry, safeBottom: number): number {
-  return (safeBottom > 0 ? safeBottom : g.bareInset) + g.lift;
+  return pillGeometryFor(useChromeStyle());
 }
 
 /** Styles whose pills are translucent and blur the content behind them. */
@@ -96,12 +48,7 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
   const hasTrack = usePlayer((s) => s.current !== null);
-  const g = usePillGeometry();
-  if (chrome === 'classic') return 0;
-  const bottom = dockBottom(g, insets.bottom);
-  const mini = hasTrack ? MINI_PLAYER_HEIGHT + CHROME_GAP : 0;
-  // Detail screens pad the safe area themselves.
-  return kind === 'tabs' ? bottom + g.navHeight + CHROME_GAP + mini : mini ? mini + bottom - insets.bottom : 0;
+  return chromeInset(chrome, kind, insets.bottom, hasTrack);
 }
 
 /** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
