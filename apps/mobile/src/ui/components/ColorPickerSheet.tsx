@@ -235,14 +235,18 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
           </View>
         ) : null}
 
-        {notes.map((note) => (
-          <View key={note} style={styles.note} accessibilityLiveRegion="polite">
-            <Icon name="alert-circle-outline" size={16} color={colors.warning} />
-            <Text variant="caption" style={styles.flex}>
-              {note}
-            </Text>
-          </View>
-        ))}
+        {/* Always mounted with room for a two-line note: the sheet is anchored to the bottom, so a note that appeared
+            mid-drag used to grow it and shift the field and hue slider up under the finger. */}
+        <View style={styles.notes} accessibilityLiveRegion="polite">
+          {notes.map((note) => (
+            <View key={note} style={styles.note}>
+              <Icon name="alert-circle-outline" size={16} color={colors.warning} />
+              <Text variant="caption" style={styles.flex}>
+                {note}
+              </Text>
+            </View>
+          ))}
+        </View>
       </SheetScrollView>
 
       <View style={styles.buttons}>
@@ -264,7 +268,8 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
 const useStyles = makeStyles((colors) => ({
   // No horizontal padding on the root: the scroll view clips, and the drag thumbs overhang the field by half their size.
   root: { paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
-  body: { paddingHorizontal: space.xl, gap: space.md },
+  body: { paddingHorizontal: space.xl, paddingBottom: space.sm, gap: space.md },
+  notes: { minHeight: 40, gap: space.sm },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   flex: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
