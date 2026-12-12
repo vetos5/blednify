@@ -1,7 +1,7 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
@@ -15,6 +15,7 @@ import { makeStyles, MINI_PLAYER_HEIGHT, space, useColors, withAlpha } from './t
  * - `classic`: a docked bar in the layout flow; content ends above it.
  * - `floating`: pills floating over the content, which scrolls underneath.
  * - `glass`: the same pills, translucent, blurring whatever is behind them.
+ * - `expressive`: slimmer translucent pills in One UI 8.5 / Material 3 Expressive proportions.
  *
  * The wide layout has a sidebar and a player bar instead, so it always reports `classic`.
  */
@@ -23,24 +24,64 @@ export function useChromeStyle(): NavStyle {
   return useIsWide() ? 'classic' : style;
 }
 
-/**
- * Floating pill geometry, after One UI 8.5 / Material 3 Expressive: a 58 px stadium with a 5 px inset, so
- * the 48 px active indicator sits tight inside it, 16 px from the screen sides.
- */
-export const NAV_PILL_HEIGHT = 58;
-export const NAV_PILL_PAD = 5;
-/** Corner radius of the mini player card, in the same rounded language as the navigation stadium. */
-export const MINI_PILL_RADIUS = 28;
+/** Sizes of the floating pills, which depend on the style. */
+export type PillGeometry = {
+  /** Navigation pill height, and its inner inset around the active indicator. */
+  navHeight: number;
+  navPad: number;
+  /** Space between tab slots, and the tab icon size. */
+  tabGap: number;
+  tabIcon: number;
+  /** Active tab label: Expressive sets its own size, the others use the text variant's. */
+  label: TextStyle | null;
+  miniRadius: number;
+  /** Distance from the screen sides. */
+  margin: number;
+  /** The lowest pill rests `lift` above the gesture bar, or above `bareInset` on a screen without one. */
+  lift: number;
+  bareInset: number;
+};
+
+const PILLS: PillGeometry = {
+  navHeight: 64,
+  navPad: 6,
+  tabGap: 0,
+  tabIcon: 24,
+  label: null,
+  miniRadius: MINI_PLAYER_HEIGHT / 2,
+  margin: space.md,
+  lift: space.sm,
+  bareInset: 0,
+};
+
+/** A 58 px stadium with a 5 px inset, so the 48 px indicator sits tight inside it; 16 px from the sides. */
+const EXPRESSIVE_PILLS: PillGeometry = {
+  navHeight: 58,
+  navPad: 5,
+  tabGap: space.sm,
+  tabIcon: 22,
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
+  miniRadius: 28,
+  margin: space.lg,
+  lift: 6,
+  bareInset: space.lg,
+};
+
+export function usePillGeometry(): PillGeometry {
+  return useChromeStyle() === 'expressive' ? EXPRESSIVE_PILLS : PILLS;
+}
+
 /** Space between the floating pills. */
 export const CHROME_GAP = space.sm;
-const CHROME_MARGIN = space.lg;
-/** The lowest pill rests this far above the gesture bar, or above `BARE_INSET` on a screen without one. */
-const DOCK_LIFT = 6;
-const BARE_INSET = space.lg;
 
 /** Distance from the screen bottom to the lowest floating pill. */
-export function dockBottom(safeBottom: number): number {
-  return (safeBottom > 0 ? safeBottom : BARE_INSET) + DOCK_LIFT;
+function dockBottom(g: PillGeometry, safeBottom: number): number {
+  return (safeBottom > 0 ? safeBottom : g.bareInset) + g.lift;
+}
+
+/** Styles whose pills are translucent and blur the content behind them. */
+function blursBehind(style: NavStyle): boolean {
+  return style === 'glass' || style === 'expressive';
 }
 /** Height over which rows fade out above the floating pills, and how far they fade. */
 const DOCK_FADE = space.xxl;
@@ -55,15 +96,18 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
   const hasTrack = usePlayer((s) => s.current !== null);
+  const g = usePillGeometry();
   if (chrome === 'classic') return 0;
-  const bottom = dockBottom(insets.bottom);
+  const bottom = dockBottom(g, insets.bottom);
   const mini = hasTrack ? MINI_PLAYER_HEIGHT + CHROME_GAP : 0;
   // Detail screens pad the safe area themselves.
-  return kind === 'tabs' ? bottom + NAV_PILL_HEIGHT + CHROME_GAP + mini : mini ? mini + bottom - insets.bottom : 0;
+  return kind === 'tabs' ? bottom + g.navHeight + CHROME_GAP + mini : mini ? mini + bottom - insets.bottom : 0;
 }
 
 /** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
-const WEB_BLUR = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
+const WEB_BLUR = { backdropFilter: 'blur(26px) saturate(170%)' } as ViewStyle;
+/** Expressive's softer frost. */
+const WEB_BLUR_SOFT = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
 
 type Target = RefObject<ComponentRef<typeof View> | null>;
 const BlurTargetContext = createContext<Target | null>(null);
@@ -80,7 +124,7 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
   const styles = useStyles();
   const chrome = useChromeStyle();
   const target = useRef<ComponentRef<typeof View>>(null);
-  const blurs = NATIVE_BLUR && chrome === 'glass';
+  const blurs = NATIVE_BLUR && blursBehind(chrome);
   return (
     <View style={styles.fill}>
       {blurs ? (
@@ -100,9 +144,10 @@ export function ChromeDock({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeStyle();
+  const g = usePillGeometry();
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: dockBottom(insets.bottom) }]}>
+    <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
       {chrome === 'floating' ? (
         // Opaque pills over moving rows: the rows fade out as they pass behind. Glass wants them visible.
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -121,7 +166,7 @@ export function ChromeSurface({ radius, style, children }: { radius: number; sty
   const colors = useColors();
   const chrome = useChromeStyle();
   const target = useContext(BlurTargetContext);
-  if (chrome !== 'glass') return <View style={[styles.solid, { borderRadius: radius }, style]}>{children}</View>;
+  if (!blursBehind(chrome)) return <View style={[styles.solid, { borderRadius: radius }, style]}>{children}</View>;
   const round = { borderRadius: radius };
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
   // relies on the clip to cut it to the pill; on the view that also casts the shadow, that clip leaked
@@ -141,7 +186,7 @@ export function ChromeSurface({ radius, style, children }: { radius: number; sty
             style={[StyleSheet.absoluteFill, round]}
           />
         ) : (
-          <View style={[StyleSheet.absoluteFill, WEB_BLUR]} />
+          <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
         )}
         <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
         {/* Light catching the top edge. */}
@@ -181,7 +226,6 @@ const useStyles = makeStyles((colors) => ({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: CHROME_MARGIN,
     paddingTop: DOCK_FADE,
     gap: CHROME_GAP,
   },

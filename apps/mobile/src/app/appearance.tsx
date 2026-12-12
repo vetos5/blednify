@@ -279,16 +279,24 @@ const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels. Lists end above it.' },
   { id: 'floating', name: 'Floating', hint: 'Pills that float over your music as it scrolls underneath.' },
   { id: 'glass', name: 'Glass', hint: 'Translucent pills that blur whatever is behind them.' },
+  { id: 'expressive', name: 'Expressive', hint: 'Slim frosted pills in Material 3 Expressive proportions, with a snug active indicator.' },
 ];
 
 /** A navigation style, drawn as the bottom edge of a phone showing it. */
 function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLES)[number]; selected: boolean; onPress(): void }) {
   const styles = useStyles();
   const colors = useColors();
-  const glass = option.id === 'glass';
+  const expressive = option.id === 'expressive';
+  const glass = option.id === 'glass' || expressive;
   const dots = (
     <>
-      <View style={[styles.navDot, styles.navDotActive]} />
+      {expressive ? (
+        <View style={styles.navIndicator}>
+          <View style={[styles.navDot, styles.navDotActive]} />
+        </View>
+      ) : (
+        <View style={[styles.navDot, styles.navDotActive]} />
+      )}
       <View style={styles.navDot} />
       <View style={styles.navDot} />
     </>
@@ -307,7 +315,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
         {option.id === 'classic' ? (
           <View style={styles.navDocked}>{dots}</View>
         ) : (
-          <View style={[styles.navPill, glass && styles.navPillGlass]}>{dots}</View>
+          <View style={[styles.navPill, glass && styles.navPillGlass, expressive && styles.navPillExpressive]}>{dots}</View>
         )}
       </View>
       <View style={styles.presetFoot}>
@@ -475,9 +483,10 @@ const useStyles = makeStyles((colors) => ({
   menuButton: { position: 'absolute', right: 0, bottom: 0, width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
   themeButtons: { gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  navRow: { flexDirection: 'row', gap: space.sm },
+  navRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   navCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '40%',
     borderRadius: radius.md,
     borderWidth: 2,
     borderColor: colors.border,
@@ -518,6 +527,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.16)',
     borderColor: colors.isLight ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.28)',
   },
+  navPillExpressive: { left: space.md, right: space.md, bottom: 6, height: 22, borderRadius: 11, paddingHorizontal: 2 },
+  navIndicator: { height: 18, paddingHorizontal: space.sm, borderRadius: 9, justifyContent: 'center', backgroundColor: colors.track },
   navDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textTertiary },
   navDotActive: { width: 16, backgroundColor: colors.text },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { onProgress, player, usePlayButton, usePlayer } from '@/core';
 
-import { ChromeDock, ChromeSurface, MINI_PILL_RADIUS, useChromeStyle } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeStyle, usePillGeometry } from '../chrome';
 import { nowPlayingLabel } from '../now-playing-label';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
@@ -18,7 +18,6 @@ import { BusyRing } from './BusyRing';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
-const PILL_RADIUS = MINI_PILL_RADIUS;
 const SWIPE_THRESHOLD = 72;
 const OPEN_THRESHOLD = 36;
 
@@ -38,6 +37,7 @@ export function MiniPlayer() {
   const current = usePlayer((s) => s.current);
   const { mode, label } = usePlayButton();
   const floating = useChromeStyle() !== 'classic';
+  const pillRadius = usePillGeometry().miniRadius;
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   /** Axis the drag locked to on activation: 0 horizontal (skip), 1 vertical (open player). */
@@ -84,7 +84,7 @@ export function MiniPlayer() {
       <GestureDetector gesture={pan}>
         {/* The play and next buttons are siblings of the main button, not nested in it: a screen reader on web
             can't reach a button inside a button. */}
-        <View style={floating ? styles.pill : styles.card}>
+        <View style={floating ? [styles.pill, { borderRadius: pillRadius }] : styles.card}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={nowPlayingLabel(current.title, current.artist, Platform.OS === 'web')}
@@ -111,13 +111,13 @@ export function MiniPlayer() {
             {mode === 'busy' && <BusyRing size={40} stroke={2.5} color={colors.textSecondary} />}
           </View>
           <IconButton icon="play-skip-forward" label="Next song" size={22} haptic onPress={player.next} />
-          <MiniProgress inset={floating ? PILL_RADIUS : space.sm} />
+          <MiniProgress inset={floating ? pillRadius : space.sm} />
         </View>
       </GestureDetector>
   );
   return (
     <Animated.View style={[floating ? null : styles.wrap, liftStyle]}>
-      {floating ? <ChromeSurface radius={PILL_RADIUS}>{card}</ChromeSurface> : card}
+      {floating ? <ChromeSurface radius={pillRadius}>{card}</ChromeSurface> : card}
     </Animated.View>
   );
 }
@@ -190,7 +190,6 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     paddingLeft: space.sm,
     paddingRight: space.sm,
-    borderRadius: PILL_RADIUS,
     overflow: 'hidden',
   },
   main: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },

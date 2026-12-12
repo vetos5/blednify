@@ -228,11 +228,11 @@ const K_NAV_STYLE = 'settings.navStyle.v1';
 
 /**
  * How the phone layout draws its bottom navigation and mini player: `classic` docks a bar under the
- * content, `floating` and `glass` float pills over it (see ui/chrome).
+ * content, `floating`, `glass` and `expressive` float pills over it (see ui/chrome).
  */
-export type NavStyle = 'classic' | 'floating' | 'glass';
+export type NavStyle = 'classic' | 'floating' | 'glass' | 'expressive';
 
-const NAV_STYLES: readonly NavStyle[] = ['classic', 'floating', 'glass'];
+const NAV_STYLES: readonly NavStyle[] = ['classic', 'floating', 'glass', 'expressive'];
 
 function readNavStyle(): NavStyle {
   const raw = kv.getString(K_NAV_STYLE);
