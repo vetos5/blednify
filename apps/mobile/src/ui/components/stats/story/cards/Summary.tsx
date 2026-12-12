@@ -130,7 +130,7 @@ function ShareContent({
         <Artwork uri={cover} label={s.tracks[0]?.info.al ?? '♪'} size={compact ? 84 : 112} radius={8} fallbackIcon={s.tracks[0] ? undefined : 'musical-note'} />
         <View style={kit.flex}>
           <Text style={styles.kicker} color={W2}>
-            MY WRAPPED
+            MY ENCORE
           </Text>
           <Text style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.06) }]} color={W} numberOfLines={2}>
             {title}

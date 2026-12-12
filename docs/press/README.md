@@ -15,7 +15,7 @@ it at a folder and it indexes tags, covers and lyrics, streams with range reques
 Android app adds gapless playback, synced lyrics you can tap to seek, Android Auto, offline downloads,
 playlists, themes and an animated year-in-music story ("Encore") computed on the phone, so the server never
 sees your listening history. On iPhone, the same app installs from Safari and keeps playing with the screen
-locked. It was built in Kyiv during a winter of power cuts, which is why it recovers from a server that
+locked. It was built in Ukraine during a winter of power cuts, which is why it recovers from a server that
 disappears mid-song. Most of the code was written with AI coding agents; it's tested in CI and used daily.
 
 **Links:** site https://vetos5.github.io/blednify · demo https://blednify-demo.vetos.site · code https://github.com/vetos5/blednify
@@ -25,6 +25,8 @@ disappears mid-song. Most of the code was written with AI coding agents; it's te
 | `home.png`, `player.png`, `lyrics.png`, `album.png`, `search.png`, `library.png` | Phone screenshots (780×1688) |
 | `desktop.png` | Desktop browser (2160×1350) |
 | `social-preview.png` | 1200×630 card |
-| [`../../apps/mobile/assets/brand/blednify-mark.svg`](../../apps/mobile/assets/brand/blednify-mark.svg) | Logo (SVG) |
+| [`../../apps/mobile/assets/brand/blednify-mark.svg`](../../apps/mobile/assets/brand/blednify-mark.svg) | Logo (SVG, red on transparent) |
+| [`../../apps/mobile/assets/brand/blednify-lockup.svg`](../../apps/mobile/assets/brand/blednify-lockup.svg) | Logo with wordmark (SVG, on #0A0A0C) |
+| `logo-1024.png` | Logo, 1024×1024 on #0A0A0C (avatars) |
 
 Screenshots show the public demo, which plays Creative Commons music ([credits](../demo/CREDITS.md)).

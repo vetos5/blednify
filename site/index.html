@@ -19,7 +19,7 @@ a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.3px;text-decoration:none}
-.logo img{width:32px;height:32px}
+.logo img{width:auto;height:30px}
 nav a{color:var(--mute);text-decoration:none;margin-left:22px;font-size:15px}
 nav a:hover{color:var(--ink)}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:56px 0 72px}
@@ -69,7 +69,7 @@ footer a{color:var(--mute)}
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="./"><img src="img/mark.svg" alt="">Blednify</a>
+    <a class="logo" href="./"><img src="img/logo.svg" alt="">Blednify</a>
     <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#honest">FAQ</a><a href="#support">Support</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a></nav>
   </header>
 
@@ -133,7 +133,7 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel for
       <div class="card"><h3>Already on Navidrome?</h3><p>Keep your server. The app also connects to Navidrome and other Subsonic servers with your username and password: player, lyrics, offline downloads, Android Auto and Encore all work.</p><p>Sharing links, library backups and Admin mode need a Blednify server. Jellyfin isn't supported.</p></div>
       <div class="card"><h3>Built with AI, said up front</h3><p>One person designs it, tests it on their own phone and uses it daily. Most of the code is written with AI coding agents.</p><p>CI runs typechecks, lint and test suites on every push; the server fails closed without tokens and rate-limits token guessing.</p></div>
       <div class="card"><h3>What leaves your server</h3><p>Nothing about you. The app has no analytics and the server keeps no play history. Optional lyrics lookups send artist, title, album and duration to LRCLIB; turn them off with one variable.</p><p>ListenBrainz scrobbling is off until you connect your own account; then the app sends what you play straight to it.</p></div>
-      <div class="card"><h3>Why "between blackouts"?</h3><p>It was built in Kyiv through a winter of power cuts. So it resumes a song paused by an outage, survives a server that vanished mid-stream, and keeps your downloads playing offline.</p></div>
+      <div class="card"><h3>Why "between blackouts"?</h3><p>It was built in Ukraine through a winter of power cuts. So it resumes a song paused by an outage, survives a server that vanished mid-stream, and keeps your downloads playing offline.</p></div>
     </div>
   </section>
 
@@ -149,7 +149,7 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel for
   </section>
 
   <footer>
-    <span>Blednify · AGPL-3.0 · made in Kyiv, between blackouts</span>
+    <span>Blednify · AGPL-3.0 · made in Ukraine, between blackouts</span>
     <span><a href="https://github.com/vetos5/blednify">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="#support">Donate</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md">Demo music credits</a></span>
   </footer>
 </div>

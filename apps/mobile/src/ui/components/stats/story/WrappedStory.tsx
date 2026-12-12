@@ -171,7 +171,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
           <View style={styles.topRow} pointerEvents="box-none">
             <BrandMark size={22} />
             <Text variant="micro" color="#FFFFFF" style={styles.brand} numberOfLines={1}>
-              {`WRAPPED · ${title.toUpperCase()}`}
+              {`ENCORE · ${title.toUpperCase()}`}
             </Text>
             <IconButton icon="close" label="Close" color="#FFFFFF" onPress={onClose} />
           </View>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/mobile/assets/brand/blednify-mark.svg" width="72" height="72" alt="">
+  <img src="apps/mobile/assets/brand/blednify-mark.svg" width="60" height="72" alt="Blednify">
 </p>
 
 <h1 align="center">Blednify</h1>

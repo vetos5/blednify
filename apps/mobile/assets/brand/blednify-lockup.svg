@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 480" width="1090" height="480">
+  <title>Blednify</title>
+  <rect width="1090" height="480" fill="#0A0A0C"/>
+  <g transform="translate(80 99.0) scale(0.46)"><path fill="#DC3135" fill-rule="evenodd" d="M0 0H284C404 0 494 65 494 180C494 230 459 280 399 301C479 317 511 370 511 440C511 545 434 613 304 613H0ZM274 93H330A20 20 0 0 1 350 113V131A20 20 0 0 1 330 151H189A148 190 0 0 0 189 462H330A20 20 0 0 1 350 482V500A20 20 0 0 1 330 520H274A213.5 213.5 0 0 1 60.5 306.5A213.5 213.5 0 0 1 274 93ZM233 183H342A32 32 0 0 1 374 215V235A32 32 0 0 1 342 267H233A32 32 0 0 1 201 235V215A32 32 0 0 1 233 183ZM233 346H342A32 32 0 0 1 374 378V398A32 32 0 0 1 342 430H233A32 32 0 0 1 201 398V378A32 32 0 0 1 233 346Z"/></g>
+  <text x="379.1" y="295.7" fill="#FFFFFF" font-family="system-ui, 'Noto Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" font-size="156" letter-spacing="-2">Blednify</text>
+</svg>

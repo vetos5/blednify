@@ -1,8 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#F0484B"/><stop offset="1" stop-color="#B8161B"/>
-  </linearGradient>
-  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-    <rect width="1024" height="1024" fill="#fff"/>
-    <path d="M130 503C160 503 170 473 200 473S262 533 292 533S354 473 384 473S446 533 476 533S538 473 568 473S630 533 660 533S722 473 752 473S814 533 844 533S906 473 936 473" fill="none" stroke="#000" stroke-width="30" stroke-linecap="round"/>
-  </mask></defs><rect width="1024" height="1024" rx="232" fill="url(#bg)"/><g><g transform="translate(-43 0)"><path d="M318 280Q318 236 362 236H584C700 236 770 296 770 384C770 438 742 480 694 502C756 524 792 574 792 642C792 734 718 788 604 788H362Q318 788 318 744ZM444 340H570C614 340 642 362 642 398C642 434 614 456 570 456H444ZM444 550H584C636 550 664 576 664 616C664 658 636 684 584 684H444Z" fill="#FFFFFF" fill-rule="evenodd" mask="url(#cut)"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 511 613" width="511" height="613">
+  <title>Blednify</title>
+  <path fill="#DC3135" fill-rule="evenodd" d="M0 0H284C404 0 494 65 494 180C494 230 459 280 399 301C479 317 511 370 511 440C511 545 434 613 304 613H0ZM274 93H330A20 20 0 0 1 350 113V131A20 20 0 0 1 330 151H189A148 190 0 0 0 189 462H330A20 20 0 0 1 350 482V500A20 20 0 0 1 330 520H274A213.5 213.5 0 0 1 60.5 306.5A213.5 213.5 0 0 1 274 93ZM233 183H342A32 32 0 0 1 374 215V235A32 32 0 0 1 342 267H233A32 32 0 0 1 201 235V215A32 32 0 0 1 233 183ZM233 346H342A32 32 0 0 1 374 378V398A32 32 0 0 1 342 430H233A32 32 0 0 1 201 398V378A32 32 0 0 1 233 346Z"/>
+</svg>
