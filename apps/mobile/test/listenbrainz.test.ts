@@ -7,6 +7,9 @@ import {
   LB_API,
   MAX_BATCH,
   MAX_QUEUE,
+  parseAccount,
+  parseQueue,
+  queuedListen,
   rateLimitWait,
   submitBody,
   trackMetadata,
@@ -242,5 +245,46 @@ describe('flushQueue', () => {
     // listen 2 arrived during the first request and went out right after it.
     expect(r.sent).toBe(2);
     expect(f.calls.map((c) => c.body!.payload.map((p) => p.listened_at))).toEqual([[T0 + 1], [T0 + 2]]);
+  });
+});
+
+describe('saved account and queue (what listenbrainz-sync.ts reads back)', () => {
+  test('an account needs both token and user; anything else is signed out, not a crash', () => {
+    expect(parseAccount(JSON.stringify({ token: 't', user: 'me' }))).toEqual({ token: 't', user: 'me' });
+    expect(parseAccount(JSON.stringify({ token: 't', user: 'me', extra: 1 }))).toEqual({ token: 't', user: 'me' });
+    for (const bad of [null, undefined, '', 'null', '{', '[]', JSON.stringify({ token: 't' }), JSON.stringify({ user: 'me' }), JSON.stringify({ token: '', user: 'me' })])
+      expect(parseAccount(bad)).toBeNull();
+  });
+
+  test('a queue is read back as stored; damaged storage is an empty queue', () => {
+    const q = many(2);
+    expect(parseQueue(JSON.stringify(q))).toEqual(q);
+    for (const bad of [null, undefined, '', '{', '{"a":1}', 'null', '5']) expect(parseQueue(bad)).toEqual([]);
+  });
+});
+
+describe('queuedListen', () => {
+  const meta = trackMetadata(song, '1.2.3')!;
+  test('uses the start time the player announced, in whole seconds', () => {
+    const l = queuedListen(meta, T0 * 1000 + 999, T0 * 1000 + 200_000, 0.5);
+    expect(l.listened_at).toBe(T0);
+    expect(l.track_metadata).toBe(meta);
+  });
+
+  test('without a start (another song was announced) the listen is dated now', () => {
+    expect(queuedListen(meta, null, (T0 + 50) * 1000, 0.5).listened_at).toBe(T0 + 50);
+  });
+
+  test('ids differ between plays of the same song, and are the same for the same inputs', () => {
+    const a = queuedListen(meta, 1000, 5000, 0.111111);
+    const b = queuedListen(meta, 1000, 5000, 0.222222);
+    expect(a.id).not.toBe(b.id);
+    expect(queuedListen(meta, 1000, 5000, 0.111111).id).toBe(a.id);
+    expect(a.id).toMatch(/^[0-9a-z]+-[0-9a-z]{1,6}$/);
+  });
+
+  test('a play from a bad clock is not queued (enqueue skips it)', () => {
+    expect(enqueue([], queuedListen(meta, 5, 5))).toEqual([]);
+    expect(enqueue([], queuedListen(meta, T0 * 1000, T0 * 1000))).toHaveLength(1);
   });
 });

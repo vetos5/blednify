@@ -5,6 +5,9 @@ import { create, useStore } from 'zustand';
 import {
   enqueue,
   flushQueue,
+  parseAccount,
+  parseQueue,
+  queuedListen,
   rateLimitWait,
   submitListens,
   trackMetadata,
@@ -35,23 +38,9 @@ const STALE_FLUSH_MS = 90_000;
 
 type Account = { token: string; user: string };
 
-function readAccount(): Account | null {
-  try {
-    const v = JSON.parse(secrets.get(K_ACCOUNT) ?? 'null') as Partial<Account> | null;
-    return v?.token && v.user ? { token: v.token, user: v.user } : null;
-  } catch {
-    return null;
-  }
-}
+const readAccount = (): Account | null => parseAccount(secrets.get(K_ACCOUNT));
 
-function readQueue(): QueuedListen[] {
-  try {
-    const v = JSON.parse(kv.getString(K_QUEUE) ?? '[]') as unknown;
-    return Array.isArray(v) ? (v as QueuedListen[]) : [];
-  } catch {
-    return [];
-  }
-}
+const readQueue = (): QueuedListen[] => parseQueue(kv.getString(K_QUEUE));
 
 function writeQueue(q: QueuedListen[]): void {
   if (q.length) kv.set(K_QUEUE, JSON.stringify(q));
@@ -176,9 +165,7 @@ export function lbPlayed(track: AppTrack): void {
   if (!active()) return;
   const meta = trackMetadata(track, version());
   if (!meta) return;
-  const at = started?.key === track.key ? started.at : Date.now();
-  const id = `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  writeQueue(enqueue(readQueue(), { id, listened_at: Math.floor(at / 1000), track_metadata: meta }));
+  writeQueue(enqueue(readQueue(), queuedListen(meta, started?.key === track.key ? started.at : null, Date.now())));
   void flushListens();
 }
 

@@ -88,6 +88,36 @@ export function enqueue(queue: readonly QueuedListen[], listen: QueuedListen): Q
   return [...queue, listen].slice(-MAX_QUEUE);
 }
 
+/** The saved account (a JSON string in the secret store): both the token and the user name are needed. */
+export function parseAccount(raw: string | null | undefined): { token: string; user: string } | null {
+  try {
+    const v = JSON.parse(raw ?? 'null') as { token?: string; user?: string } | null;
+    return v?.token && v.user ? { token: v.token, user: v.user } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The saved queue (a JSON string); anything unreadable is an empty queue. */
+export function parseQueue(raw: string | null | undefined): QueuedListen[] {
+  try {
+    const v = JSON.parse(raw ?? '[]') as unknown;
+    return Array.isArray(v) ? (v as QueuedListen[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The listen for a song that counted as played. ListenBrainz wants the START time: `startedAt` is when the player
+ * announced this very song (`null`, or another song's start, falls back to `now`). The id is local only (it lets a
+ * retry find the listen again) and unique per play.
+ */
+export function queuedListen(meta: TrackMetadata, startedAt: number | null, now: number, random: number = Math.random()): QueuedListen {
+  const at = startedAt ?? now;
+  return { id: `${at.toString(36)}-${random.toString(36).slice(2, 8)}`, listened_at: Math.floor(at / 1000), track_metadata: meta };
+}
+
 export type LbFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<Response>;
 
 const headers = (token: string, extra: Record<string, string> | undefined, json: boolean): Record<string, string> => ({
