@@ -8,7 +8,17 @@ import { trackArtworkUrl, trackStreamUrl } from './api';
 import { getDb, writeTx } from './db';
 import { libIndex, setDownload, setDownloads, type DownloadEntry } from './lib-index';
 import { classifyDownloadError, errorBodyMessage } from './download-errors';
-import { renameInQueue } from './download-queue';
+import {
+  missingFrom,
+  networkAllows,
+  parseSavedQueue,
+  planEnqueue,
+  renameInQueue,
+  requeueFailedItems,
+  restoreFailedItems,
+  retryDelay,
+  serializeQueue,
+} from './download-queue';
 import { DIRS, deleteQuietly, ensureDir, fileAt } from './paths';
 import { authHeadersFor } from './auth';
 import { refreshQueueTracks } from './player/engine';
@@ -23,8 +33,6 @@ const PROGRESS_THROTTLE_MS = 250;
 /** v1: serialized tracks still to download; v2 also keeps failed ones (with their error) across launches. */
 const QUEUE_KEY_V1 = 'downloads.queue.v1';
 const QUEUE_KEY = 'downloads.queue.v2';
-/** Automatic retries of a failed transfer (connection dropped, server restarting) before it shows as failed. */
-const RETRY_DELAYS_MS = [5_000, 30_000, 120_000];
 const MISSING_CHECK_CHUNK = 50;
 const PERSIST_DEBOUNCE_MS = 1000;
 const COMPLETION_BATCH_MS = 400;
@@ -41,7 +49,6 @@ type Item = {
   /** The server refused the access token: retried once the server URL or token changes. */
   auth?: boolean;
 };
-type Persisted = { track: string; error?: string; permanent?: boolean; auth?: boolean };
 type DlState = { items: Record<string, Item>; order: string[] };
 
 const dlStore = create<DlState>(() => ({ items: {}, order: [] }));
@@ -99,16 +106,7 @@ function flushQueue() {
   persistTimer = null;
   const { items, order } = dlStore.getState();
   // Failed items are kept too: they come back as failed rows (retried automatically) instead of vanishing.
-  const pending: Persisted[] = order.map((k) => {
-    const it = items[k];
-    if (it.status !== 'error') return { track: serializeTrack(it.track) };
-    return {
-      track: serializeTrack(it.track),
-      error: it.error ?? 'Failed',
-      ...(it.permanent ? { permanent: true } : {}),
-      ...(it.auth ? { auth: true } : {}),
-    };
-  });
+  const pending = serializeQueue(items, order, serializeTrack);
   kv.set(QUEUE_KEY, JSON.stringify(pending));
 }
 
@@ -124,16 +122,13 @@ export function retryFailedDownloads(byUser = true): void {
 
 /** Failed items `which` accepts go back in the queue with a fresh round of retries. */
 function requeueFailed(which: (it: Item) => boolean): void {
-  const { items } = dlStore.getState();
-  const failed = Object.keys(items).filter((k) => items[k].status === 'error' && which(items[k]));
-  if (!failed.length) return;
-  const next = { ...items };
-  for (const k of failed) {
+  const next = requeueFailedItems<AppTrack, Item>(dlStore.getState().items, which);
+  if (!next) return;
+  for (const k of next.keys) {
     clearTimeout(retryTimers.get(k));
     retryTimers.delete(k);
-    next[k] = { ...items[k], status: 'queued', error: undefined, attempts: 0, retrying: false, permanent: false, auth: false };
   }
-  dlStore.setState({ items: next });
+  dlStore.setState({ items: next.items });
   persistQueue();
   void pump();
 }
@@ -173,8 +168,7 @@ function flushCompletions() {
 const UNMETERED = new Set<NetworkStateType | undefined>([NetworkStateType.WIFI, NetworkStateType.ETHERNET]);
 
 function allowedOn(net: NetworkState): boolean {
-  if (net.isConnected === false) return false;
-  return !settingsStore.getState().downloadOnWifiOnly || UNMETERED.has(net.type);
+  return networkAllows(net.isConnected, UNMETERED.has(net.type), settingsStore.getState().downloadOnWifiOnly);
 }
 
 let netSub: { remove(): void } | null = null;
@@ -349,7 +343,7 @@ async function run(key: string): Promise<void> {
       const { permanent, auth, message } = classifyDownloadError(raw);
       console.warn(`[downloads] ${track.key} failed: ${raw}`);
       // Most failures are a dropped connection or a server restart: retry a few times with backoff.
-      const delay = permanent ? undefined : RETRY_DELAYS_MS[attempts - 1];
+      const delay = retryDelay(attempts, permanent);
       patch(key, {
         status: 'error',
         error: message,
@@ -385,23 +379,13 @@ async function run(key: string): Promise<void> {
 export function downloadTracks(tracks: AppTrack[]): void {
   const { downloads } = libIndex.getState();
   const { items, order } = dlStore.getState();
-  const nextItems = { ...items };
-  const nextOrder = order.slice();
-  let changed = false;
-  for (const t of tracks) {
-    if (t.origin !== 'remote' || downloads.has(t.key)) continue;
-    const existing = nextItems[t.key];
-    if (existing && existing.status !== 'error') continue;
-    if (existing) {
-      clearTimeout(retryTimers.get(t.key));
-      retryTimers.delete(t.key);
-    }
-    nextItems[t.key] = { track: t, status: 'queued' };
-    if (!existing) nextOrder.push(t.key);
-    changed = true;
+  const next = planEnqueue<AppTrack, Item>(items, order, tracks, (k) => downloads.has(k), (track) => ({ track, status: 'queued' }));
+  if (!next) return;
+  for (const k of next.restarted) {
+    clearTimeout(retryTimers.get(k));
+    retryTimers.delete(k);
   }
-  if (!changed) return;
-  dlStore.setState({ items: nextItems, order: nextOrder });
+  dlStore.setState({ items: next.items, order: next.order });
   persistQueue();
   void pump();
 }
@@ -418,7 +402,7 @@ export function isHandled(key: string): boolean {
 export function downloadMissing(tracks: readonly AppTrack[]): number {
   const { downloads } = libIndex.getState();
   const { items } = dlStore.getState();
-  const fresh = tracks.filter((t) => t.origin === 'remote' && !downloads.has(t.key) && !items[t.key]);
+  const fresh = missingFrom(tracks, (k) => downloads.has(k), (k) => !!items[k]);
   if (fresh.length) downloadTracks(fresh);
   return fresh.length;
 }
@@ -426,14 +410,8 @@ export function downloadMissing(tracks: readonly AppTrack[]): number {
 function restoreFailed(failed: { track: AppTrack; error?: string; auth?: boolean }[]): void {
   const { downloads } = libIndex.getState();
   const { items, order } = dlStore.getState();
-  const nextItems = { ...items };
-  const nextOrder = order.slice();
-  for (const { track, error, auth } of failed) {
-    if (downloads.has(track.key) || nextItems[track.key]) continue;
-    nextItems[track.key] = { track, status: 'error', error: error ?? 'Failed', permanent: true, auth };
-    nextOrder.push(track.key);
-  }
-  if (nextOrder.length !== order.length) dlStore.setState({ items: nextItems, order: nextOrder });
+  const next = restoreFailedItems<AppTrack, Item>(items, order, failed, (k) => downloads.has(k));
+  if (next) dlStore.setState(next);
 }
 
 export function cancelDownload(key: string): void {
@@ -510,11 +488,9 @@ export async function resumeDownloads(): Promise<void> {
   const raw = kv.getString(QUEUE_KEY) ?? kv.getString(QUEUE_KEY_V1);
   if (raw) {
     try {
-      const saved = (JSON.parse(raw) as (string | Persisted)[]).map((p) => (typeof p === 'string' ? { track: p } : p));
-      const parsed = saved.map((p) => ({ p, t: parseTrack(p.track) })).filter((x): x is { p: Persisted; t: AppTrack } => !!x.t);
-      downloadTracks(parsed.filter((x) => !x.p.permanent).map((x) => x.t));
-      const refused = (p: Persisted) => p.auth ?? p.error === 'The server refused the access token'; // saved before `auth`
-      restoreFailed(parsed.filter((x) => x.p.permanent).map((x) => ({ track: x.t, error: x.p.error, auth: refused(x.p) })));
+      const { retry, failed } = parseSavedQueue(raw, parseTrack);
+      downloadTracks(retry);
+      restoreFailed(failed);
     } catch {
       kv.remove(QUEUE_KEY);
     }

@@ -1,7 +1,8 @@
 import { Paths } from 'expo-file-system';
 
 import { downloadMissing, isHandled } from './downloads';
-import { fitToFreeSpace } from './download-queue';
+import { coalesce } from './coalesce';
+import { planLikedDownloads } from './download-queue';
 import { fetchLikes } from './library';
 import { fileStorageSupported } from './platform';
 import { libKeys, onInvalidate } from './query-client';
@@ -15,9 +16,6 @@ import { errorMessage } from './util';
  * The download queue itself handles Wi-Fi-only, retries and a server that is away.
  */
 
-let running: Promise<void> | null = null;
-let again = false;
-
 async function syncOnce() {
   if (!fileStorageSupported || !settingsStore.getState().downloadLiked) return;
   const likes = await fetchLikes();
@@ -30,27 +28,14 @@ async function syncOnce() {
   }
   // Keep 1 GB free: a big like list must never fill the phone. What doesn't fit waits for the next sync (the next
   // like, app start or toggle) once space is back. Songs already queued or downloaded don't count against the budget.
-  const queued = new Set(tracks.filter((t) => isHandled(t.key)).map((t) => t.key));
-  downloadMissing(fitToFreeSpace(tracks.filter((t) => !queued.has(t.key)), free));
+  downloadMissing(planLikedDownloads(tracks, free, isHandled));
 }
+
+const syncRun = coalesce(syncOnce);
 
 /** Queues liked songs that aren't downloaded yet (once more after a run already going). */
 export function syncLikedDownloads(): Promise<void> {
-  if (running) {
-    again = true;
-    return running;
-  }
-  running = (async () => {
-    do {
-      again = false;
-      await syncOnce();
-    } while (again);
-  })()
-    .catch((e) => console.warn('[downloads] liked songs failed', errorMessage(e)))
-    .finally(() => {
-      running = null;
-    });
-  return running;
+  return syncRun().catch((e) => console.warn('[downloads] liked songs failed', errorMessage(e)));
 }
 
 let started = false;

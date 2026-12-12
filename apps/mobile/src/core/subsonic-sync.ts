@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 
+import { coalesce } from './coalesce';
 import { applyServerLikes, fetchRemoteLikeTimes } from './library';
 import { libIndex } from './lib-index';
 import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
@@ -101,8 +102,6 @@ async function eachLimited<T>(items: readonly T[], fn: (t: T) => Promise<void>):
 }
 
 let applying = false;
-let running: Promise<void> | null = null;
-let again = false;
 
 /** Merges likes and stars once. Throws when the server can't be reached; nothing is half-applied then. */
 async function syncStarsOnce(): Promise<void> {
@@ -152,21 +151,7 @@ async function syncStarsOnce(): Promise<void> {
 }
 
 /** Runs a star sync now, or once more after the one running. */
-export function syncStars(): Promise<void> {
-  if (running) {
-    again = true;
-    return running;
-  }
-  running = (async () => {
-    do {
-      again = false;
-      await syncStarsOnce();
-    } while (again);
-  })().finally(() => {
-    running = null;
-  });
-  return running;
-}
+export const syncStars = coalesce(syncStarsOnce);
 
 let soonTimer: ReturnType<typeof setTimeout> | null = null;
 function syncSoon(ms: number) {
