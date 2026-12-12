@@ -51,6 +51,19 @@ function hexToHsv(hex: string): HSV | null {
 const HUES = ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'] as const;
 const THUMB = 26;
 const HUE_H = 28;
+/**
+ * The drag thumbs overhang their track by half their size. With the track at the content edge, a thumb at
+ * either end sits ~11 dp from the screen edge, inside the system back gesture zone (about 26 dp on gesture
+ * navigation): a touch there is a back swipe, which closes the sheet through the back handler before any
+ * gesture here can claim it. So the field and the hue track are inset by the overhang plus
+ * `EDGE_CLEAR`, which leaves the thumb's outer edge ~36 dp from the screen edge. The pan is attached to a
+ * wrapper that also covers that inset and `PAD_Y` above and below, so a touch anywhere on the thumb or just
+ * outside the track belongs to the slider and not to the sheet's dismiss drag or scroll.
+ * Positions are measured from the track's edge.
+ */
+const EDGE_CLEAR = 12;
+const PAD_X = THUMB / 2 + EDGE_CLEAR;
+const PAD_Y = 6;
 /** Grabber + sheet padding + the Cancel / Apply row + gaps: what the scrolling body must leave free. */
 const BUTTONS_RESERVE = 130;
 
@@ -100,14 +113,14 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
     minDistance: 0,
     onActivate: (e) => {
       'worklet';
-      s.set(Math.min(1, Math.max(0, e.x / fieldW.get())));
-      v.set(1 - Math.min(1, Math.max(0, e.y / fieldH.get())));
+      s.set(Math.min(1, Math.max(0, (e.x - PAD_X) / fieldW.get())));
+      v.set(1 - Math.min(1, Math.max(0, (e.y - PAD_Y) / fieldH.get())));
       scheduleOnRN(publish, hsvToHex(h.get(), s.get(), v.get()));
     },
     onUpdate: (e) => {
       'worklet';
-      s.set(Math.min(1, Math.max(0, e.x / fieldW.get())));
-      v.set(1 - Math.min(1, Math.max(0, e.y / fieldH.get())));
+      s.set(Math.min(1, Math.max(0, (e.x - PAD_X) / fieldW.get())));
+      v.set(1 - Math.min(1, Math.max(0, (e.y - PAD_Y) / fieldH.get())));
       scheduleOnRN(publish, hsvToHex(h.get(), s.get(), v.get()));
     },
     onDeactivate: () => {
@@ -120,12 +133,12 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
     minDistance: 0,
     onActivate: (e) => {
       'worklet';
-      h.set(Math.min(359.9, Math.max(0, (e.x / hueW.get()) * 360)));
+      h.set(Math.min(359.9, Math.max(0, ((e.x - PAD_X) / hueW.get()) * 360)));
       scheduleOnRN(publish, hsvToHex(h.get(), s.get(), v.get()));
     },
     onUpdate: (e) => {
       'worklet';
-      h.set(Math.min(359.9, Math.max(0, (e.x / hueW.get()) * 360)));
+      h.set(Math.min(359.9, Math.max(0, ((e.x - PAD_X) / hueW.get()) * 360)));
       scheduleOnRN(publish, hsvToHex(h.get(), s.get(), v.get()));
     },
     onDeactivate: () => {
@@ -180,17 +193,21 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
         <ThemePreview palette={paletteFor(hex)} />
 
         <GestureDetector gesture={field}>
-          <Animated.View style={[styles.field, fieldBg]} onLayout={onFieldLayout}>
-            <LinearGradient colors={['#FFFFFF', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.fill} />
-            <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={styles.fill} />
-            <Animated.View pointerEvents="none" style={[styles.thumb, fieldThumb]} />
-          </Animated.View>
+          <View style={styles.slop}>
+            <Animated.View style={[styles.field, fieldBg]} onLayout={onFieldLayout}>
+              <LinearGradient colors={['#FFFFFF', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.fill} />
+              <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={styles.fill} />
+              <Animated.View pointerEvents="none" style={[styles.thumb, fieldThumb]} />
+            </Animated.View>
+          </View>
         </GestureDetector>
 
         <GestureDetector gesture={hue}>
-          <View style={styles.hueTrack} onLayout={onHueLayout}>
-            <LinearGradient colors={HUES} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.fill, styles.hueBar]} />
-            <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
+          <View style={styles.slop}>
+            <View style={styles.hueTrack} onLayout={onHueLayout}>
+              <LinearGradient colors={HUES} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.fill, styles.hueBar]} />
+              <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
+            </View>
           </View>
         </GestureDetector>
 
@@ -266,7 +283,6 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
 }
 
 const useStyles = makeStyles((colors) => ({
-  // No horizontal padding on the root: the scroll view clips, and the drag thumbs overhang the field by half their size.
   root: { paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
   body: { paddingHorizontal: space.xl, paddingBottom: space.sm, gap: space.md },
   notes: { minHeight: 40, gap: space.sm },
@@ -284,6 +300,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
   },
   compareHalf: { flex: 1 },
+  // The horizontal padding insets the track; the vertical one is cancelled by the negative margin, so only the touch area grows.
+  slop: { marginVertical: -PAD_Y, paddingHorizontal: PAD_X, paddingVertical: PAD_Y },
   field: { height: 164, borderRadius: radius.lg, overflow: 'visible' },
   thumb: {
     position: 'absolute',
