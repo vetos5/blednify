@@ -75,8 +75,11 @@ Credentials (your server token, a Subsonic login token, your ListenBrainz token)
 Two trade-offs to know: the app allows plain `http://` so a server on your home network works, and the app warns
 in Settings when you point it at a public address over http. And the Subsonic protocol puts its login token in
 every stream and cover URL, so use https for a Navidrome server that is reachable from the internet.
-Those credentials sit in the app's private storage, which other apps and Android backups can't reach, but they are
-not encrypted with the Android Keystore: a rooted phone or a debug build could read them.
+On Android those credentials are kept in the Android Keystore (the server token, admin token, Subsonic login token
+and ListenBrainz token; older plain copies are moved there the first time they are read). If the Keystore ever
+refuses a write the app keeps that value in its private storage instead of signing you out, and Android backups
+are off, so nothing leaves the phone. The web app has no Keystore and keeps them in the browser's local storage.
+The library backup key is not secret-stored: it is your recovery key and is shown in Settings.
 
 ## Install
 

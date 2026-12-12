@@ -121,14 +121,16 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - `testServer(url: string): Promise<{ ok: boolean; trackCount?: number; error?: string }>`
 - Default `serverUrl` = `process.env.EXPO_PUBLIC_API_URL ?? ''`. Empty url ⇒ app works fully offline with local library; remote hooks return empty, `online: false`.
 
-### Tokens and privacy (checked 2026-11-20)
-- The listen and admin tokens live in MMKV (`settings.ts`), in the app's private storage; Android backup is off
-  (`allowBackup: false`), so they don't leave the phone in a cloud or adb backup. Not in the Keystore
-  (SecureStore): a rooted phone or a debug build can read them; accepted for a personal app, revisit if the
-  server ever holds more than music.
+### Tokens and privacy (checked 2026-12-12)
+- The server (listen) token, admin token, Subsonic login token and ListenBrainz token live in the Android Keystore
+  through `expo-secure-store` (`core/secrets.ts`; the logic and its tests are `core/secret-store.ts` and
+  `test/secret-store.test.ts`). A plain MMKV copy is read once and moved on first use, and a Keystore that fails
+  keeps the value in MMKV rather than signing the user out. Settings are loaded synchronously at import
+  (`SecureStore.getItem`), so the Android Auto headless start reads them before any screen. Android backup is off
+  (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
 - They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up
   in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings.
-- Web: MMKV is localStorage, so a script injected into the page could read the listen token; the page loads only
+- Web: no Keystore, tokens stay in MMKV (localStorage), so a script injected into the page could read the listen token; the page loads only
   its own bundles (no third-party script). Media elements use the HttpOnly `blednify_listen` cookie
   (`SameSite=Strict`, `Path=/api`). The service worker never touches `/api/`, so no authenticated response or
   stream is cached.

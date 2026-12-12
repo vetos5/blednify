@@ -1,1 +1,1 @@
-New: the server rescans your music folder every 10 minutes, so new files show up on their own.
+New: the server rescans your music folder every 10 minutes, so new files show up on their own. Your server, Navidrome and ListenBrainz logins are now kept in the Android Keystore; you stay signed in.

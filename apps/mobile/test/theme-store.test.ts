@@ -10,6 +10,12 @@ mock.module('react-native-mmkv', () => ({
     remove: (k: string) => void disk.delete(k),
   }),
 }));
+// settings.ts reads credentials through core/secrets.ts (expo-secure-store, a native module).
+mock.module('expo-secure-store', () => ({
+  getItem: () => null,
+  setItem: () => {},
+  deleteItemAsync: () => Promise.resolve(),
+}));
 // Same shape as test/theme.test.ts: bun's module mocks leak across files, so every stub of react-native must carry
 // what any later importer of src/ui/theme needs.
 mock.module('react-native', () => ({
