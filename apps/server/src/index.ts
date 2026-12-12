@@ -1,6 +1,7 @@
 import { createApp, createContext, VERSION } from "./app";
 import { DEFAULT_TRUSTED_PROXIES, refreshTrustedHosts } from "./auth-limit";
 import { loadConfig } from "./config";
+import { startPeriodicScan } from "./scan-schedule";
 
 export { createApp, createContext } from "./app";
 
@@ -48,13 +49,16 @@ if (import.meta.main) {
       ` · music ${config.musicDir} · data ${config.dataDir}` +
       ` · reads ${config.listenToken ? "require LISTEN_TOKEN" : "OPEN (ALLOW_OPEN_READS)"}` +
       ` · writes ${config.adminToken ? "require ADMIN_TOKEN" : config.allowOpenWrites ? "OPEN (ALLOW_OPEN_WRITES)" : "disabled (no ADMIN_TOKEN)"}` +
-      ` · search ${ctx.db.fts ? "fts5" : "like"}`,
+      ` · search ${ctx.db.fts ? "fts5" : "like"}` +
+      ` · rescan ${config.scanIntervalMin ? `every ${config.scanIntervalMin} min` : "off"}`,
   );
 
   ctx.importer.boot();
 
   // Answer requests immediately; index in the background.
   setTimeout(() => ctx.scanner.scan().catch((err) => console.error("[scan] failed:", err)), 0);
+  // Then every SCAN_INTERVAL_MIN minutes (default 10, 0 = off), so new files appear without a manual rescan.
+  startPeriodicScan(ctx.scanner, config.scanIntervalMin);
 
   const shutdown = (signal: string) => {
     console.log(`${signal}: shutting down`);

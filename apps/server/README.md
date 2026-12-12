@@ -17,7 +17,9 @@ bun run typecheck && bun test
 
 The server answers immediately on startup and indexes `MUSIC_DIR` in the background. Later scans are
 incremental: files whose size and mtime are unchanged are skipped and rows for deleted files are removed.
-Trigger one with `POST /api/rescan` or `bun run scan` (safe while the server is running).
+The server repeats the scan every `SCAN_INTERVAL_MIN` minutes (default 10, never while another scan is running), so
+music you copy into the folder shows up on its own. Trigger one right away with `POST /api/rescan` or
+`bun run scan` (safe while the server is running).
 
 Scans never wipe the library because a volume is missing. An unreadable `MUSIC_DIR` fails the scan, tracks under
 an unreadable subfolder are kept, and a background scan that finds no files at all while tracks are indexed
@@ -37,6 +39,7 @@ symlinks are followed. A file that fails to parse is logged and skipped until it
 | `LISTEN_TOKEN` | unset | Every read (except `/api/health`) needs `Authorization: Bearer <token>`. Writes use `ADMIN_TOKEN` instead. Unset: the server refuses to start unless `ALLOW_OPEN_READS=1`. |
 | `ALLOW_OPEN_READS` | unset | `1` serves the library without a listen token. Only for a trusted LAN. |
 | `ALLOW_OPEN_WRITES` | unset | `1` allows writes without a token when `ADMIN_TOKEN` is unset. Only for a trusted LAN. |
+| `SCAN_INTERVAL_MIN` | `10` | Minutes between background rescans of `MUSIC_DIR`, so new files appear without a manual rescan. `0` scans only at start and on `POST /api/rescan`. A tick is skipped while a scan is still running. |
 | `MAX_UPLOAD_MB` | `95` | Max size of one upload request. Larger requests get `413 {"error": ...}`. |
 | `LYRICS_ONLINE` | `1` | `0` stops looking up missing lyrics on [lrclib.net](https://lrclib.net). Lookups send only artist, title, album and duration, and are cached (hits 180 days, misses 7 days). |
 | `IMPORTS` | `1` | `0` turns playlist imports off. They need `yt-dlp`, `ffmpeg` and `ffprobe` on `PATH` (the Docker image ships them, plus `deno` for YouTube). |

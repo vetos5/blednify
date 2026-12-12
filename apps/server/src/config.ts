@@ -40,6 +40,8 @@ export type Config = {
   /** Built web app (`expo export -p web` output) served at `/`; null when WEB_DIR is unset. */
   webDir: string | null;
   logRequests: boolean;
+  /** Minutes between background rescans of the music folder; 0 = only at start and on request (`SCAN_INTERVAL_MIN`). */
+  scanIntervalMin: number;
   /** Peers whose CF-Connecting-IP / X-Forwarded-For name the client for the token-guess limit (auth-limit.ts). */
   trustedProxies: TrustedProxies;
 };
@@ -48,6 +50,14 @@ function int(name: string, value: string | undefined, fallback: number): number 
   if (value === undefined || value.trim() === "") return fallback;
   const n = Number(value);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`${name} must be a positive integer, got "${value}"`);
+  return n;
+}
+
+/** A non-negative integer; 0 is allowed (it means "off" for the setting that uses this). */
+function nonNegInt(name: string, value: string | undefined, fallback: number): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a non-negative integer, got "${value}"`);
   return n;
 }
 
@@ -76,6 +86,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     },
     webDir: env.WEB_DIR?.trim() ? resolve(env.WEB_DIR.trim()) : null,
     logRequests: env.NODE_ENV !== "test" && env.LOG_REQUESTS !== "0",
+    scanIntervalMin: nonNegInt("SCAN_INTERVAL_MIN", env.SCAN_INTERVAL_MIN, 10),
     trustedProxies: parseTrustedProxies(env.TRUSTED_PROXIES?.trim() || DEFAULT_TRUSTED_PROXIES),
   };
 }

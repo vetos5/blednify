@@ -28,6 +28,9 @@ services:
       # service name). Without the tunnel the name doesn't resolve and every peer is counted by its own address, so a
       # LAN-published port is safe too.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-dns:tunnel}
+      # Minutes between background rescans of ./music, so files you copy in show up on their own (0 = off; a manual
+      # rescan is POST /api/rescan with the admin token).
+      SCAN_INTERVAL_MIN: ${SCAN_INTERVAL_MIN:-10}
       # Cloudflare's free plan rejects request bodies over 100 MB, so stay under that behind the tunnel.
       MAX_UPLOAD_MB: "95"
       # Missing lyrics are looked up on lrclib.net (artist, title, album, duration only). "0" turns it off.

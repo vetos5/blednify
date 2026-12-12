@@ -128,7 +128,8 @@ bun install
 MUSIC_DIR=~/Music LISTEN_TOKEN=<secret> ADMIN_TOKEN=<other-secret> bun start   # http://0.0.0.0:8787
 ```
 
-Environment variables, indexing, search, streaming and upload behaviour are documented in
+The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns it off), so files you copy
+in appear on their own. Environment variables, indexing, search, streaming and upload behaviour are documented in
 [`apps/server/README.md`](apps/server/README.md).
 
 ## Run the app
