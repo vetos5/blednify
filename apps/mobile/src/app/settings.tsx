@@ -70,6 +70,12 @@ export default function SettingsScreen() {
   const [token, setToken] = useState(settings.accessToken);
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ServerKind>(params.kind === 'subsonic' ? 'subsonic' : settings.serverKind);
+  // "Use Navidrome" can land on a Settings screen that is already open: follow the param, not just its first value.
+  const [seenKind, setSeenKind] = useState(params.kind);
+  if (params.kind !== seenKind) {
+    setSeenKind(params.kind);
+    if (params.kind === 'subsonic') setKind('subsonic');
+  }
   const [user, setUser] = useState(settings.subsonic?.user ?? '');
   const [password, setPassword] = useState('');
   const [testing, setTesting] = useState(false);
