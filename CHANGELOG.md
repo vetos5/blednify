@@ -12,6 +12,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   signed in and existing logins are moved on first use, and the old plain copies are wiped from the app's storage
   file once. Android Auto's saved copy of the server token (used for cover art) is sealed the same way.
 
+### Fixed
+- **Android Auto no longer opens empty folders when the app starts late.** "New on server", Albums, Artists and
+  recent searches show what they held last time straight away and refresh once the app has loaded.
+
 ### Changed
 - **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
 - **Appearance → Navigation** shows what each style does under its preview, and Expressive's preview now shows its

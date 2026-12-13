@@ -211,3 +211,22 @@ describe('tree payload', () => {
       expect(JSON.parse(T.treePayloadJson(tree, base, token, sub))).toEqual({ tree });
   });
 });
+
+describe('answers to the car for lazy folders', () => {
+  const nodes = T.trackNodes('new', [track('a'), track('b')], true);
+  test('a real answer carries the parent and the items, nothing that native would not keep', () => {
+    expect(JSON.parse(T.browseAnswerJson('new', nodes))).toEqual({ parent: 'new', items: nodes });
+    expect(T.browseAnswerJson('new', nodes)).not.toContain('Bearer');
+  });
+  test('a partial answer is marked transient so native never saves it over the last real list', () => {
+    expect(JSON.parse(T.browseAnswerJson('tab:albums', nodes, true))).toEqual({ parent: 'tab:albums', items: nodes, transient: true });
+    expect(JSON.parse(T.browseAnswerJson('?love', [], true)).transient).toBe(true);
+  });
+  test('the stand-in for an unreachable folder plays the downloads and is a song, not a folder', () => {
+    const [n, ...rest] = T.offlineFallbackNodes();
+    expect(rest).toEqual([]);
+    expect(n).toMatchObject({ id: `offline${T.SEP}${T.SHUFFLE}`, play: true });
+    expect(n?.kids).toBeUndefined();
+    expect(n?.lazy).toBeUndefined();
+  });
+});

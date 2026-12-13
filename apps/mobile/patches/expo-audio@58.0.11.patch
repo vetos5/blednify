@@ -933,7 +933,7 @@ index c6121d74cdb0d06e567d2903d858df5df46a1179..31a1e171b51e4d36fe070895bc2a78fa
  
        if (!serviceStarted) {
          onBindingFailed("Failed to start the expo-audio playback service.")
-diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
+diff --git a/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95e3cd84ae
 --- /dev/null
@@ -1057,12 +1057,12 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +  override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
 +  override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 +}
-diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
+diff --git a/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b31536afd7b8
+index 0000000000000000000000000000000000000000..64e4e745e207829aa97ed2e5f6a97fa87b973175
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,468 @@
+@@ -0,0 +1,617 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1093,7 +1093,9 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 + * The app's library lives in JS (SQLite and the server), so JS publishes a snapshot of the top of the tree with
 + * `setAutoLibrary`. It is persisted to a file so the car can browse even when the service starts before JS does.
 + * Folders marked `lazy` (server albums, artists, search results) are listed on demand: the car's request goes to JS
-+ * as a `browse` request and JS answers with `setAutoChildren`. Covers are served to the car through
++ * as a `browse` request and JS answers with `setAutoChildren`. The last answer of each lazy folder is kept in the same
++ * file (a capped copy), so a cold start, where JS may take longer than the car waits, shows what the folder held
++ * last time instead of an empty list. Covers are served to the car through
 + * AutoArtProvider, since the car only loads content:// artwork.
 + *
 + * Choosing an item does not touch the native player: the request goes to JS (`onAutoRequest`), which builds the
@@ -1114,6 +1116,10 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +  private const val LAZY_TIMEOUT_MS = 12_000L
 +  /** A listed lazy folder is asked for again after this. */
 +  private const val LAZY_TTL_MS = 5 * 60_000L
++  /** The snapshot keeps the last answer of this many lazy folders (the least recently answered go first)... */
++  private const val LAZY_SAVE_FOLDERS = 16
++  /** ...and at most this many items of each; the live answer is never cut, only the saved copy. */
++  private const val LAZY_SAVE_ITEMS = 100
 +
 +  // Content style hints (androidx.media.utils.MediaConstants, spelled out: that library isn't a dependency here).
 +  private const val KEY_BROWSABLE_STYLE = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
@@ -1160,6 +1166,16 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +  /** Main thread only: callbacks waiting for a lazy folder. */
 +  private val waiting = HashMap<String, MutableList<(List<String>) -> Unit>>()
 +
++  /** The last answer of a lazy folder, as the snapshot file holds it. */
++  private class SavedFolder(val at: Long, val items: JSONArray)
++  private val savedLazy = ConcurrentHashMap<String, SavedFolder>()
++  @Volatile private var lazyRestored = false
++  /** The snapshot as JS last published it (tree, sealed token, base); `savedLazy` goes on top when it is written. */
++  private var storedBase: JSONObject? = null
++  private val fileLock = Any()
++  /** When JS was last asked to refresh a folder that the car is already shown from its saved copy. */
++  private val refreshAsked = ConcurrentHashMap<String, Long>()
++
 +  /** Cover sources by the hash in their content:// URI, and the header that authorises server covers. */
 +  private val artByHash = ConcurrentHashMap<String, String>()
 +  @Volatile var artAuth: String? = null
@@ -1168,7 +1184,7 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    private set
 +
 +  private val pending = ArrayList<Map<String, String>>()
-+  private var emitter: ((Map<String, String>) -> Unit)? = null
++  @Volatile private var emitter: ((Map<String, String>) -> Unit)? = null
 +  private var reactStartRequested = false
 +
 +  @Volatile private var playRequestedAt = 0L
@@ -1179,6 +1195,8 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +
 +  fun setTree(context: Context, json: String) {
 +    appContext = context.applicationContext
++    // The saved lazy folders live in the file this overwrites: read them first (JS can publish before any browse).
++    restoreLazy(context)
 +    val parsed = try {
 +      parseTree(json)
 +    } catch (e: Exception) {
@@ -1189,7 +1207,10 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    loaded = true
 +    try {
 +      // The token is sealed by the Keystore on its way to disk (AutoSecret); the file never holds it in plain text.
-+      persistable(json)?.let { File(context.filesDir, FILE_NAME).writeText(it) }
++      sealedBase(json)?.let {
++        synchronized(fileLock) { storedBase = it }
++        writeSnapshot(context)
++      }
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not persist Android Auto library", e)
 +    }
@@ -1198,6 +1219,7 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +
 +  fun ensureLoaded(context: Context) {
 +    if (appContext == null) appContext = context.applicationContext
++    restoreLazy(context)
 +    if (loaded) return
 +    loaded = true
 +    try {
@@ -1205,8 +1227,9 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +      if (file.exists()) {
 +        val text = file.readText()
 +        nodes = parseTree(text)
++        sealedBase(text)?.let { synchronized(fileLock) { if (storedBase == null) storedBase = it } }
 +        // A file written by a build that kept the token in plain text: seal it now, not at the next publish.
-+        if (text.contains("\"auth\":")) persistable(text)?.let { file.writeText(it) }
++        if (text.contains("\"auth\":")) writeSnapshot(context)
 +      }
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not read Android Auto library", e)
@@ -1214,18 +1237,64 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +  }
 +
 +  /**
++   * Once per process: the lazy folders' saved answers from the snapshot file become the last known lists, so a
++   * folder the car opens before JS is up (or before it answers) shows what it held last time.
++   */
++  private fun restoreLazy(context: Context) {
++    if (lazyRestored) return
++    synchronized(fileLock) {
++      if (lazyRestored) return
++      lazyRestored = true
++      try {
++        val file = File(context.filesDir, FILE_NAME)
++        if (!file.exists()) return
++        val text = file.readText()
++        if (!text.trimStart().startsWith("{")) return
++        val saved = JSONObject(text).optJSONObject("lazy") ?: return
++        val keys = saved.keys()
++        while (keys.hasNext()) {
++          val parent = keys.next()
++          val entry = saved.optJSONObject(parent) ?: continue
++          val items = entry.optJSONArray("items") ?: continue
++          val at = entry.optLong("at", 0L)
++          val out = HashMap<String, Node>()
++          val ids = walk(items, out)
++          lazyNodes.putAll(out)
++          savedLazy.putIfAbsent(parent, SavedFolder(at, items))
++          lazyKids.putIfAbsent(parent, at to ids)
++        }
++      } catch (e: Exception) {
++        Log.w(TAG, "Could not read the saved Android Auto folders", e)
++      }
++    }
++  }
++
++  /** The file's content: the published snapshot plus the saved lazy folders. */
++  private fun writeSnapshot(context: Context) {
++    synchronized(fileLock) {
++      val base = storedBase ?: JSONObject().put("tree", JSONArray())
++      val lazy = JSONObject()
++      for ((parent, folder) in savedLazy) lazy.put(parent, JSONObject().put("at", folder.at).put("items", folder.items))
++      base.put("lazy", lazy)
++      File(context.filesDir, FILE_NAME).writeText(base.toString())
++    }
++  }
++
++  /**
 +   * The snapshot as it is written to disk: `auth` (the server token, needed so the car can load covers while no JS
 +   * runs) replaced by `authEnc`, the token sealed with a Keystore key. Without a usable key the file carries no token
-+   * and server covers wait until JS publishes again. Null when the JSON can't be read.
++   * and server covers wait until JS publishes again. The saved lazy folders are not part of it (they are added when
++   * the file is written). Null when the JSON can't be read.
 +   */
-+  private fun persistable(json: String): String? {
-+    if (!json.trimStart().startsWith("{")) return json
++  private fun sealedBase(json: String): JSONObject? {
 +    return try {
++      if (!json.trimStart().startsWith("{")) return JSONObject().put("tree", JSONArray(json))
 +      val o = JSONObject(json)
 +      val auth = o.optString("auth")
 +      o.remove("auth")
++      o.remove("lazy")
 +      if (auth.isNotEmpty()) AutoSecret.seal(auth)?.let { o.put("authEnc", it) }
-+      o.toString()
++      o
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not prepare the Android Auto library for storage", e)
 +      null
@@ -1233,8 +1302,9 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +  }
 +
 +  /**
-+   * JSON: `{ tree: Node[], auth?, authEnc?, authBase? }` (or, from older builds, just the array); JS sends `auth`,
-+   * the file on disk has `authEnc` (or, from v0.2.0, plain `auth`). A node is
++   * JSON: `{ tree: Node[], auth?, authEnc?, authBase?, lazy? }` (or, from older builds, just the array); JS sends
++   * `auth`, the file on disk has `authEnc` (or, from v0.2.0, plain `auth`) and `lazy` (the saved lazy folders:
++   * `{ [folderId]: { at, items: Node[] } }`, see restoreLazy). A node is
 +   * `{ id, title, sub?, play?, kids?, lazy?, art?, style?, group?, kind? }`; `kids` or `lazy` makes it a folder.
 +   */
 +  private fun parseTree(json: String): Map<String, Node> {
@@ -1280,7 +1350,12 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    return ids
 +  }
 +
-+  /** JS answers a `browse` request: `{ parent, items: Node[] }`. */
++  /**
++   * JS answers a `browse` request: `{ parent, items: Node[], transient? }`. `transient` marks an answer that is not
++   * the folder's real content (JS couldn't reach its sources, or only had part of them): it goes to whoever waits for
++   * the folder but is neither kept nor saved. An empty answer never replaces a saved list that had items, for the same
++   * reason: JS answers empty when its sources didn't respond, and the car should not lose a folder because of that.
++   */
 +  fun setChildren(json: String) {
 +    val o = try {
 +      JSONObject(json)
@@ -1290,16 +1365,74 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    }
 +    val parent = o.optString("parent")
 +    if (parent.isEmpty()) return
++    val transient = o.optBoolean("transient", false)
++    val items = o.optJSONArray("items") ?: JSONArray()
 +    val out = HashMap<String, Node>()
-+    val ids = try {
-+      walk(o.optJSONArray("items") ?: JSONArray(), out)
++    var ids = try {
++      walk(items, out)
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Invalid Android Auto folder items", e)
 +      emptyList()
 +    }
 +    lazyNodes.putAll(out)
-+    lazyKids[parent] = System.currentTimeMillis() to ids
-+    mainHandler.post { waiting.remove(parent)?.forEach { it(ids) } }
++    refreshAsked.remove(parent)
++    var changed = false
++    if (!transient) {
++      val before = savedLazy[parent]
++      if (ids.isEmpty() && before != null && before.items.length() > 0) {
++        ids = lazyKids[parent]?.second ?: ids
++      } else {
++        val now = System.currentTimeMillis()
++        val kept = cappedItems(items)
++        lazyKids[parent] = now to ids
++        savedLazy[parent] = SavedFolder(now, kept)
++        pruneSaved()
++        changed = before?.items?.toString() != kept.toString()
++        appContext?.let {
++          try {
++            writeSnapshot(it)
++          } catch (e: Exception) {
++            Log.w(TAG, "Could not save the Android Auto folder", e)
++          }
++        }
++      }
++    }
++    val shown = ids
++    val notify = changed
++    mainHandler.post {
++      val late = waiting.remove(parent)
++      if (late != null) {
++        late.forEach { it(shown) }
++      } else if (notify) {
++        // The car was already shown the saved copy (or an empty list after the timeout): tell it there is more.
++        notifyFolderChanged(parent, shown.size)
++      }
++    }
++  }
++
++  private fun cappedItems(items: JSONArray): JSONArray {
++    val n = items.length()
++    if (n <= LAZY_SAVE_ITEMS) return items
++    val out = JSONArray()
++    for (i in 0 until LAZY_SAVE_ITEMS) out.put(items.get(i))
++    return out
++  }
++
++  /** Keeps the newest LAZY_SAVE_FOLDERS saved folders. */
++  private fun pruneSaved() {
++    while (savedLazy.size > LAZY_SAVE_FOLDERS) {
++      val oldest = savedLazy.entries.minByOrNull { it.value.at }?.key ?: return
++      savedLazy.remove(oldest)
++    }
++  }
++
++  private fun notifyFolderChanged(parent: String, count: Int) {
++    val session = sessionRef?.get() ?: return
++    try {
++      session.notifyChildrenChanged(parent, count, null)
++    } catch (e: Exception) {
++      Log.w(TAG, "notifyChildrenChanged failed", e)
++    }
 +  }
 +
 +  private fun node(id: String): Node? = nodes[id] ?: lazyNodes[id]
@@ -1375,7 +1508,8 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +
 +  /**
 +   * A folder's children. Lazy folders (and searches) ask JS and wait for the answer, up to LAZY_TIMEOUT_MS; then
-+   * the last known list (or nothing) is returned. Null for an unknown id.
++   * the last known list (the saved copy after a restart; nothing if there never was one) is returned. When JS isn't
++   * running yet the last known list is returned at once. Null for an unknown id.
 +   */
 +  fun children(context: Context, parentId: String, page: Int, pageSize: Int): ListenableFuture<List<MediaItem>?> {
 +    ensureLoaded(context)
@@ -1387,9 +1521,24 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    if (known != null && System.currentTimeMillis() - known.first < LAZY_TTL_MS) {
 +      return Futures.immediateFuture(pageOf(known.second, page, pageSize))
 +    }
++    if (known != null && emitter == null) {
++      // JS isn't running (the car woke the app) and may take longer than the car waits: show the last list now and
++      // let JS refresh it behind the car's back (setChildren tells the car when it differs).
++      askRefresh(context, parentId)
++      return Futures.immediateFuture(pageOf(known.second, page, pageSize))
++    }
 +    val future = SettableFuture.create<List<MediaItem>?>()
 +    whenListed(context, parentId) { ids -> future.set(pageOf(ids, page, pageSize)) }
 +    return future
++  }
++
++  /** One `browse` request per folder until JS answers, however many pages of it the car asks for. */
++  private fun askRefresh(context: Context, parentId: String) {
++    val now = System.currentTimeMillis()
++    val asked = refreshAsked[parentId]
++    if (asked != null && now - asked < LAZY_TIMEOUT_MS) return
++    refreshAsked[parentId] = now
++    request(context, "browse", parentId)
 +  }
 +
 +  /** Calls `done` (on the main thread) once JS has listed `parentId`, or with the last known list on a timeout. */
@@ -1531,80 +1680,7 @@ index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b315
 +    }
 +  }
 +}
-diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
-new file mode 100644
-index 0000000000000000000000000000000000000000..d91321dff63eeb7e05d94edb98f9d0c2b2fad8af
---- /dev/null
-+++ b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
-@@ -0,0 +1,67 @@
-+package expo.modules.audio.service
-+
-+import android.security.keystore.KeyGenParameterSpec
-+import android.security.keystore.KeyProperties
-+import android.util.Base64
-+import android.util.Log
-+import java.security.KeyStore
-+import javax.crypto.Cipher
-+import javax.crypto.KeyGenerator
-+import javax.crypto.SecretKey
-+import javax.crypto.spec.GCMParameterSpec
-+
-+/**
-+ * Blednify patch: seals the server token AutoLibrary keeps on disk, so the car can load server covers while no JS
-+ * runs, without the token sitting in plain text in the app's files. AES-GCM with a key that lives in the Android
-+ * Keystore (created on first use, not exportable, gone with the app). The sealed form is base64(iv + ciphertext).
-+ * Both calls return null instead of throwing: without a usable key covers just wait for JS to publish again.
-+ */
-+internal object AutoSecret {
-+  private const val TAG = "BlednifyAuto"
-+  private const val PROVIDER = "AndroidKeyStore"
-+  private const val ALIAS = "blednify.auto.art"
-+  private const val TRANSFORMATION = "AES/GCM/NoPadding"
-+  private const val IV_BYTES = 12
-+  private const val TAG_BITS = 128
-+
-+  private fun key(create: Boolean): SecretKey? {
-+    val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
-+    (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-+    if (!create) return null
-+    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
-+    generator.init(
-+      KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-+        .setKeySize(256)
-+        .build()
-+    )
-+    return generator.generateKey()
-+  }
-+
-+  fun seal(plain: String): String? {
-+    return try {
-+      val cipher = Cipher.getInstance(TRANSFORMATION)
-+      cipher.init(Cipher.ENCRYPT_MODE, key(true))
-+      val sealed = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
-+      Base64.encodeToString(sealed, Base64.NO_WRAP)
-+    } catch (e: Exception) {
-+      Log.w(TAG, "Could not seal the cover token", e)
-+      null
-+    }
-+  }
-+
-+  fun open(sealed: String): String? {
-+    return try {
-+      val raw = Base64.decode(sealed, Base64.NO_WRAP)
-+      if (raw.size <= IV_BYTES) return null
-+      val secretKey = key(false) ?: return null
-+      val cipher = Cipher.getInstance(TRANSFORMATION)
-+      cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(TAG_BITS, raw, 0, IV_BYTES))
-+      String(cipher.doFinal(raw, IV_BYTES, raw.size - IV_BYTES), Charsets.UTF_8)
-+    } catch (e: Exception) {
-+      Log.w(TAG, "Could not open the cover token", e)
-+      null
-+    }
-+  }
-+}
-diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt
+diff --git a/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt b/android/src/main/java/expo/modules/audio/service/AutoPlayers.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..d23caa7836581a40f516e83dc8978c03fd7ea3ca
 --- /dev/null
@@ -1694,7 +1770,80 @@ index 0000000000000000000000000000000000000000..d23caa7836581a40f516e83dc8978c03
 +    super.setPlayWhenReady(playWhenReady)
 +  }
 +}
-diff --git a/b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt
+diff --git a/android/src/main/java/expo/modules/audio/service/AutoSecret.kt b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d91321dff63eeb7e05d94edb98f9d0c2b2fad8af
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
+@@ -0,0 +1,67 @@
++package expo.modules.audio.service
++
++import android.security.keystore.KeyGenParameterSpec
++import android.security.keystore.KeyProperties
++import android.util.Base64
++import android.util.Log
++import java.security.KeyStore
++import javax.crypto.Cipher
++import javax.crypto.KeyGenerator
++import javax.crypto.SecretKey
++import javax.crypto.spec.GCMParameterSpec
++
++/**
++ * Blednify patch: seals the server token AutoLibrary keeps on disk, so the car can load server covers while no JS
++ * runs, without the token sitting in plain text in the app's files. AES-GCM with a key that lives in the Android
++ * Keystore (created on first use, not exportable, gone with the app). The sealed form is base64(iv + ciphertext).
++ * Both calls return null instead of throwing: without a usable key covers just wait for JS to publish again.
++ */
++internal object AutoSecret {
++  private const val TAG = "BlednifyAuto"
++  private const val PROVIDER = "AndroidKeyStore"
++  private const val ALIAS = "blednify.auto.art"
++  private const val TRANSFORMATION = "AES/GCM/NoPadding"
++  private const val IV_BYTES = 12
++  private const val TAG_BITS = 128
++
++  private fun key(create: Boolean): SecretKey? {
++    val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
++    (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
++    if (!create) return null
++    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
++    generator.init(
++      KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
++        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++        .setKeySize(256)
++        .build()
++    )
++    return generator.generateKey()
++  }
++
++  fun seal(plain: String): String? {
++    return try {
++      val cipher = Cipher.getInstance(TRANSFORMATION)
++      cipher.init(Cipher.ENCRYPT_MODE, key(true))
++      val sealed = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
++      Base64.encodeToString(sealed, Base64.NO_WRAP)
++    } catch (e: Exception) {
++      Log.w(TAG, "Could not seal the cover token", e)
++      null
++    }
++  }
++
++  fun open(sealed: String): String? {
++    return try {
++      val raw = Base64.decode(sealed, Base64.NO_WRAP)
++      if (raw.size <= IV_BYTES) return null
++      val secretKey = key(false) ?: return null
++      val cipher = Cipher.getInstance(TRANSFORMATION)
++      cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(TAG_BITS, raw, 0, IV_BYTES))
++      String(cipher.doFinal(raw, IV_BYTES, raw.size - IV_BYTES), Charsets.UTF_8)
++    } catch (e: Exception) {
++      Log.w(TAG, "Could not open the cover token", e)
++      null
++    }
++  }
++}
+diff --git a/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt b/android/src/main/java/expo/modules/audio/service/DelegatingPlayerListener.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..7ad534f26fec0bab869178b71f3bc04754495351
 --- /dev/null
@@ -1837,7 +1986,7 @@ index 18203a364d17dcf3de95d22a20175308e3363889..795fa6f44027e28d1670badeeb0eca39
      override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
        listener.onMediaMetadataChanged(this@MetadataInjectingPlayer.mediaMetadata)
      }
-diff --git a/b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
+diff --git a/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..48876fd152a2632e1fffd927a6a26848b4168c58
 --- /dev/null

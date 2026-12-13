@@ -127,3 +127,24 @@ export function treePayloadJson(tree: AutoNode[], base: string, token: string, s
   const auth = base && token && !subsonic ? `Bearer ${token}` : undefined;
   return JSON.stringify({ tree, auth, authBase: auth ? base : undefined });
 }
+
+/** What JS knows about a lazy folder when the car opens it. */
+export type BrowseAnswer = {
+  items: AutoNode[];
+  /** Not the folder's real content: a source didn't answer (server down, search without the server). */
+  partial?: boolean;
+};
+
+/**
+ * The answer to a native `browse` request. Native keeps the last real answer of every lazy folder on disk and shows it
+ * when JS is slow to start, or answers with nothing; a `transient` answer (a partial list, or the "couldn't reach"
+ * stand-in) is shown to the car that asked but never replaces that copy.
+ */
+export function browseAnswerJson(parent: string, items: AutoNode[], transient = false): string {
+  return JSON.stringify(transient ? { parent, items, transient: true } : { parent, items });
+}
+
+/** The stand-in for a folder JS failed to list: downloads still play without a signal. */
+export const offlineFallbackNodes = (): AutoNode[] => [
+  { id: `${LISTS.offline}${SEP}${SHUFFLE}`, title: "Couldn't reach your server", sub: 'Shuffle your downloads instead', play: true },
+];

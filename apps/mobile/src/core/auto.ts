@@ -50,10 +50,12 @@ import {
 import {
   albumNode,
   artistNode,
+  browseAnswerJson,
   byName,
   coverOf,
   LISTS,
   mixList,
+  offlineFallbackNodes,
   parseEntityList,
   parseLikeRequest,
   playlistList,
@@ -67,6 +69,7 @@ import {
   treePayloadJson,
   splitPlayId,
   type AutoNode,
+  type BrowseAnswer,
 } from './auto-tree';
 import { libIndex } from './lib-index';
 import { loadMixes } from './mixes';
@@ -329,37 +332,44 @@ async function listTracks(list: string, fresh = false): Promise<AppTrack[]> {
 
 // --- Lazy folders ------------------------------------------------------------------------------
 
-async function allAlbums(): Promise<AlbumView[]> {
+/** `partial`: a server is set but didn't answer, so only the phone's own items are here. */
+async function allAlbums(): Promise<{ items: AlbumView[]; partial: boolean }> {
   const base = getServerBase();
   const local = albumsFromTracks(await fetchLocalLibrary()).filter((a) => a.origin === 'local');
-  if (!base) return local;
+  if (!base) return { items: local, partial: false };
   try {
     const page = await apiGet<ApiPage<ApiAlbum>>(base, `/api/albums${queryString({ limit: ALBUM_LIMIT })}`);
-    return [...page.items.map((a) => fromApiAlbum(a, base)), ...local];
+    return { items: [...page.items.map((a) => fromApiAlbum(a, base)), ...local], partial: false };
   } catch (e) {
     console.warn('[auto] albums failed', errorMessage(e));
-    return local;
+    return { items: local, partial: true };
   }
 }
 
-async function allArtists(): Promise<ArtistView[]> {
+async function allArtists(): Promise<{ items: ArtistView[]; partial: boolean }> {
   const base = getServerBase();
   const local = artistsFromTracks(await fetchLocalLibrary()).filter((a) => a.origin === 'local');
-  if (!base) return local;
+  if (!base) return { items: local, partial: false };
   try {
     const page = await apiGet<ApiPage<ApiArtist>>(base, `/api/artists${queryString({ limit: ARTIST_LIMIT })}`);
-    return [...page.items.map((a) => fromApiArtist(a, base)), ...local];
+    return { items: [...page.items.map((a) => fromApiArtist(a, base)), ...local], partial: false };
   } catch (e) {
     console.warn('[auto] artists failed', errorMessage(e));
-    return local;
+    return { items: local, partial: true };
   }
 }
 
 /** Children of a lazy folder (a tab, an album, an artist, a server playlist, "New on server" or a search). */
-export async function browse(parent: string): Promise<AutoNode[]> {
-  if (parent === TABS.albums) return byName(await allAlbums(), (a) => a.title).map((a) => albumNode(a));
-  if (parent === TABS.artists) return byName(await allArtists(), (a) => a.name).map(artistNode);
-  if (parent === LISTS.newest || parent.startsWith('spl:')) return trackNodes(parent, await listTracks(parent, true), true);
+async function browseFolder(parent: string): Promise<BrowseAnswer> {
+  if (parent === TABS.albums) {
+    const { items, partial } = await allAlbums();
+    return { items: byName(items, (a) => a.title).map((a) => albumNode(a)), partial };
+  }
+  if (parent === TABS.artists) {
+    const { items, partial } = await allArtists();
+    return { items: byName(items, (a) => a.name).map(artistNode), partial };
+  }
+  if (parent === LISTS.newest || parent.startsWith('spl:')) return { items: trackNodes(parent, await listTracks(parent, true), true) };
   if (parent.startsWith('?')) {
     const q = parent.slice(1).trim();
     const found = await serverSearch(q, SEARCH_LIMIT);
@@ -369,7 +379,8 @@ export async function browse(parent: string): Promise<AutoNode[]> {
       nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), 'Albums')));
       nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: 'Artists' })));
     }
-    return nodes;
+    // Without the server only the phone's own songs matched.
+    return { items: nodes, partial: !!base && !found };
   }
   const entity = parseEntityList(parent);
   if (entity) {
@@ -377,24 +388,28 @@ export async function browse(parent: string): Promise<AutoNode[]> {
     if (entity.kind === 'album') {
       const sorted = sortAlbumTracks(tracks);
       listCache.set(parent, { at: Date.now(), tracks: sorted });
-      return trackNodes(parent, sorted, true);
+      return { items: trackNodes(parent, sorted, true) };
     }
-    return trackNodes(parent, tracks, true);
+    return { items: trackNodes(parent, tracks, true) };
   }
-  return [];
+  return { items: [] };
+}
+
+export async function browse(parent: string): Promise<AutoNode[]> {
+  return (await browseFolder(parent)).items;
 }
 
 async function answerBrowse(parent: string) {
-  let items: AutoNode[] = [];
+  let answer: BrowseAnswer;
   try {
     await startCore();
-    items = await browse(parent);
+    answer = await browseFolder(parent);
   } catch (e) {
     console.warn('[auto] browse failed', parent, errorMessage(e));
-    // Usually no signal in the car; downloads play without one.
-    items = [{ id: `${LISTS.offline}${SEP}${SHUFFLE}`, title: "Couldn't reach your server", sub: 'Shuffle your downloads instead', play: true }];
+    // Usually no signal in the car; downloads play without one. Native keeps the folder's last real list.
+    answer = { items: offlineFallbackNodes(), partial: true };
   }
-  native?.setAutoChildren(JSON.stringify({ parent, items }));
+  native?.setAutoChildren(browseAnswerJson(parent, answer.items, answer.partial));
 }
 
 // --- Requests from the car ---------------------------------------------------------------------

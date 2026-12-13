@@ -139,6 +139,13 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   when the library first loads. If the Keystore can't seal, the file carries no token and server covers wait for
   JS to publish again. Android backup is off
   (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
+- Android Auto's lazy folders ("New on server", Albums, Artists, searches, server playlists, album and artist pages) are
+  answered by JS (`browse` request, `setAutoChildren`). A cold start can take JS longer than the car waits (12 s,
+  `LAZY_TIMEOUT_MS`), so `AutoLibrary` keeps the last real answer of each folder in the same snapshot file (`lazy`:
+  16 folders, 100 items each) and serves it when JS isn't listening yet (at once, JS refreshes behind it and
+  `notifyChildrenChanged` updates the car if the list differs) and on the timeout. Answers JS marks `transient`
+  (server unreachable, the "Couldn't reach your server" stand-in) and empty answers never replace a saved list that
+  had items. The copy holds titles and cover URLs only; the server token stays sealed as `authEnc`.
 - They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up
   in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings.
 - Web: no Keystore, tokens stay in MMKV (localStorage), so a script injected into the page could read the listen token; the page loads only
