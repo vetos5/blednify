@@ -1,0 +1,72 @@
+// What Save does on Settings > Server (ui/settings/save-plan.ts). The point: an empty token is a valid Blednify save (open
+// servers need none), and Save uses exactly the values it is given, so the caller can pass the fields' latest text.
+import { describe, expect, test } from 'bun:test';
+
+import { planSave } from '../src/ui/settings/save-plan';
+
+const base = { url: 'https://music.example.com', urlProblem: null, kind: 'blednify' as const, token: '', user: '', password: '', saved: null };
+
+describe('planSave: Blednify server', () => {
+  test('an empty token is saved as it is (open servers need none)', () => {
+    expect(planSave(base)).toEqual({ type: 'blednify', url: 'https://music.example.com', token: '' });
+  });
+
+  test('saves the token it is given, untrimmed (the caller trims what it keeps)', () => {
+    expect(planSave({ ...base, token: ' secret ' })).toEqual({ type: 'blednify', url: 'https://music.example.com', token: ' secret ' });
+  });
+
+  test('an empty address removes the server (offline mode), whatever the token', () => {
+    expect(planSave({ ...base, url: '', token: 'x' })).toEqual({ type: 'blednify', url: '', token: 'x' });
+  });
+
+  test('an address that cannot work is an error and nothing is saved', () => {
+    expect(planSave({ ...base, urlProblem: 'Use http:// or https://' })).toEqual({ type: 'error', message: 'Use http:// or https://' });
+  });
+
+  test('a problem with an empty address is ignored (nothing to check)', () => {
+    expect(planSave({ ...base, url: '', urlProblem: 'x' })).toEqual({ type: 'blednify', url: '', token: '' });
+  });
+});
+
+describe('planSave: Subsonic server', () => {
+  const sub = { ...base, kind: 'subsonic' as const, user: 'demo' };
+
+  test('a new password is checked against the server before it is saved', () => {
+    expect(planSave({ ...sub, password: 'pw' })).toEqual({ type: 'subsonic-test' });
+    expect(planSave({ ...sub, password: 'pw', saved: { user: 'other' } })).toEqual({ type: 'subsonic-test' });
+  });
+
+  test('the saved login is kept when only the address changed (same user, no new password)', () => {
+    expect(planSave({ ...sub, saved: { user: 'demo' } })).toEqual({ type: 'subsonic-keep' });
+    expect(planSave({ ...sub, user: ' demo ', saved: { user: 'demo' } })).toEqual({ type: 'subsonic-keep' });
+  });
+
+  test('typing a password for the saved user checks it again', () => {
+    expect(planSave({ ...sub, password: 'new', saved: { user: 'demo' } })).toEqual({ type: 'subsonic-test' });
+  });
+
+  test('a different user needs its password', () => {
+    expect(planSave({ ...sub, user: 'other', saved: { user: 'demo' } })).toEqual({
+      type: 'error',
+      message: 'Enter the username and password for this server',
+    });
+  });
+
+  test('no login at all is an error', () => {
+    const missing = { type: 'error', message: 'Enter the username and password for this server' };
+    expect(planSave(sub)).toEqual(missing);
+    expect(planSave({ ...sub, user: '  ', password: 'pw' })).toEqual(missing);
+  });
+
+  test('the token field is never used for a Subsonic server', () => {
+    expect(planSave({ ...sub, token: 'ignored', password: 'pw' })).toEqual({ type: 'subsonic-test' });
+  });
+
+  test('an empty address on the Subsonic form removes the server like on the Blednify form', () => {
+    expect(planSave({ ...sub, url: '' })).toEqual({ type: 'blednify', url: '', token: '' });
+  });
+
+  test('a bad address is reported before the login is looked at', () => {
+    expect(planSave({ ...sub, urlProblem: 'bad' })).toEqual({ type: 'error', message: 'bad' });
+  });
+});

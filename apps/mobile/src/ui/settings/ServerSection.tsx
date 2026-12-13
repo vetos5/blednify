@@ -22,7 +22,9 @@ import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, Section, type TestResult } from './parts';
+import { planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
+import { useField } from './useField';
 import { SubsonicFields } from './SubsonicFields';
 
 /** Where the songs come from: the server address, its login (a Blednify token, or a Subsonic user and password), Test and Save. */
@@ -31,8 +33,9 @@ export function ServerSection() {
   const colors = useColors();
   const settings = useSettings();
   const status = useServerStatus();
-  const [url, setUrl] = useState(settings.serverUrl);
-  const [token, setToken] = useState(settings.accessToken);
+  // Fields keep their latest text in a ref too: Save pressed right after typing must not use the text from before.
+  const [url, setUrl, urlRef] = useField(settings.serverUrl);
+  const [token, setToken, tokenRef] = useField(settings.accessToken);
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ServerKind>(params.kind === 'subsonic' ? 'subsonic' : settings.serverKind);
   // "Use Navidrome" can land on a Settings screen that is already open: follow the param, not just its first value.
@@ -41,8 +44,8 @@ export function ServerSection() {
     setSeenKind(params.kind);
     if (params.kind === 'subsonic') setKind('subsonic');
   }
-  const [user, setUser] = useState(settings.subsonic?.user ?? '');
-  const [password, setPassword] = useState('');
+  const [user, setUser, userRef] = useField(settings.subsonic?.user ?? '');
+  const [password, setPassword, passwordRef] = useField('');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult>(null);
 
@@ -54,11 +57,16 @@ export function ServerSection() {
     (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (subsonicSaved?.user ?? '') || !!password);
 
   const runTest = async (): Promise<ServerTest | null> => {
-    if (!normalized) return null;
+    const target = normalizeServerUrl(urlRef.current);
+    if (!target) return null;
     setTesting(true);
     setResult(null);
     try {
-      const r = await testServer(normalized, kind === 'blednify' ? token : '', kind === 'subsonic' ? { user, password } : undefined);
+      const r = await testServer(
+        target,
+        kind === 'blednify' ? tokenRef.current : '',
+        kind === 'subsonic' ? { user: userRef.current, password: passwordRef.current } : undefined,
+      );
       if (r.kind && r.kind !== kind) setKind(r.kind);
       const name = r.flavor ? r.flavor.charAt(0).toUpperCase() + r.flavor.slice(1) : r.kind === 'subsonic' ? 'Subsonic' : null;
       setResult(
@@ -79,35 +87,40 @@ export function ServerSection() {
   };
 
   const save = async () => {
-    const problem = normalized ? serverUrlProblem(normalized) : null;
-    if (problem) {
-      setResult({ ok: false, message: problem });
+    // Read the fields now, not what this render saw (see useField).
+    const target = normalizeServerUrl(urlRef.current);
+    const plan = planSave({
+      url: target,
+      urlProblem: target ? serverUrlProblem(target) : null,
+      kind,
+      token: tokenRef.current,
+      user: userRef.current,
+      password: passwordRef.current,
+      saved: subsonicSaved,
+    });
+    if (plan.type === 'error') {
+      setResult({ ok: false, message: plan.message });
       haptics.warn();
       return;
     }
-    if (normalized && kind === 'subsonic') {
-      // Keep the saved login when only the address changed; a new password is checked before it is saved.
-      let auth = !password && subsonicSaved && subsonicSaved.user === user.trim() ? subsonicSaved : null;
-      if (!auth) {
-        if (!user.trim() || !password) {
-          setResult({ ok: false, message: 'Enter the username and password for this server' });
-          haptics.warn();
-          return;
-        }
-        const r = await runTest();
-        if (!r?.ok || !r.subsonic) return;
-        auth = r.subsonic;
-      }
-      saveConnection(normalized, '', auth);
-      setUrl(normalized);
-      setPassword('');
-      showToast('Server saved', 'success');
+    if (plan.type === 'blednify') {
+      saveConnection(plan.url, plan.token);
+      setUrl(plan.url);
+      setToken(plan.token.trim());
+      showToast(plan.url ? 'Server saved' : 'Server removed — offline mode', 'success');
       return;
     }
-    saveConnection(normalized, token);
-    setUrl(normalized);
-    setToken(token.trim());
-    showToast(normalized ? 'Server saved' : 'Server removed — offline mode', 'success');
+    // Keep the saved login when only the address changed; a new password is checked before it is saved.
+    let auth = subsonicSaved;
+    if (plan.type === 'subsonic-test') {
+      const r = await runTest();
+      if (!r?.ok || !r.subsonic) return;
+      auth = r.subsonic;
+    }
+    saveConnection(target, '', auth);
+    setUrl(target);
+    setPassword('');
+    showToast('Server saved', 'success');
   };
 
   return (
