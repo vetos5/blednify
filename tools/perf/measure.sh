@@ -125,11 +125,12 @@ if has_step jank; then
   done
 fi
 
-# True while a media session of the app reports PLAYING (state 3). Reads all the output, so nothing upstream gets SIGPIPE.
+# True while a media session of the app reports PLAYING (state 3; Android 16 prints it as "state=PLAYING(3)", older
+# releases as "state=3"). Reads all the output, so nothing upstream gets SIGPIPE.
 playing() {
   dev dumpsys media_session | awk -v pkg="package=$PKG" '
     index($0, pkg) { seen = NR }
-    seen && NR - seen < 40 && index($0, "state=PlaybackState {state=3") { found = 1 }
+    seen && NR - seen < 40 && (index($0, "state=PlaybackState {state=3") || index($0, "state=PlaybackState {state=PLAYING(3)")) { found = 1 }
     END { exit found ? 0 : 1 }'
 }
 
