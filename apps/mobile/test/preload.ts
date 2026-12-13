@@ -2,6 +2,10 @@ import { mock } from 'bun:test';
 
 import { reactNativeStub } from './rn-stub';
 
+// React Native's bundler defines __DEV__; under bun nothing does. CI's fresh install reaches expo's
+// async-require setup (it reads __DEV__ at import), so define it like a release build.
+(globalThis as { __DEV__?: boolean }).__DEV__ ??= false;
+
 mock.module('react-native', () => reactNativeStub);
 // Instantiate it now: the export names are fixed here (see rn-stub.ts), before any test file mocks it with fewer.
 await import('react-native');
