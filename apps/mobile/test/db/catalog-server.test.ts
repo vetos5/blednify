@@ -3,6 +3,20 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import { normalizeServerUrl } from '../../src/core/hosts';
+import { sharedDb } from './sqlite-adapter';
+
+// catalog.ts reaches core/library -> core/db and core/paths. Mock their native modules here so this file also runs
+// on its own (CI ran it first and loaded the real expo-sqlite / expo-file-system).
+mock.module('expo-sqlite', () => ({ openDatabaseAsync: async () => sharedDb }));
+mock.module('../../src/core/paths', () => ({
+  absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
+  relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),
+  deleteQuietly: () => {},
+  DIRS: {},
+  docUri: () => '',
+  ensureDir: () => {},
+  fileAt: () => ({}),
+}));
 
 mock.module('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => {} }),
