@@ -12,7 +12,7 @@ mock.module('../src/core/settings', () => ({
 }));
 mock.module('../src/core/lib-index', () => {
   const state = { ready: true, liked: new Set(), downloads: new Map() };
-  return { libIndex: { getState: () => state, setState: () => {}, subscribe: () => () => {} }, loadLibIndexAgain: async () => {} };
+  return { libIndex: { getState: () => state, setState: () => {}, subscribe: () => () => {} } };
 });
 mock.module('../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),

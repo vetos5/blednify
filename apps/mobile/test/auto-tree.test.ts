@@ -15,8 +15,7 @@ mock.module('../src/core/settings', () => ({
   kv: { getString: () => undefined, set: () => {}, remove: () => {} },
 }));
 const libState = { ready: true, liked: new Set<string>(), downloads: new Map<string, { file: string; art: string | null }>() };
-// loadLibIndexAgain: the export names of a mocked module are fixed by its first mock (library-sync.test.ts needs it).
-mock.module('../src/core/lib-index', () => ({ libIndex: { getState: () => libState, setState: () => {}, subscribe: () => () => {} }, loadLibIndexAgain: async () => {} }));
+mock.module('../src/core/lib-index', () => ({ libIndex: { getState: () => libState, setState: () => {}, subscribe: () => () => {} } }));
 mock.module('../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
   relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),

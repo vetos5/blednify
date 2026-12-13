@@ -1,28 +1,11 @@
 // Library backup and restore (core/library-sync.ts): the part that protects "never lose the library". Runs the real
 // sync against real SQLite (bun:sqlite behind expo-sqlite's method names, real migrations) and a fake /api/library
 // that behaves like apps/server/src/user-library.ts (404 without a copy, 409 with the current copy on a stale push).
-import { Database } from 'bun:sqlite';
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
-const sql = new Database(':memory:');
-sql.exec('PRAGMA foreign_keys = ON');
-const adapter = {
-  execAsync: async (s: string) => void sql.exec(s),
-  getFirstAsync: async <T>(s: string, ...p: never[]) => (sql.query(s).get(...p) as T | null) ?? null,
-  getAllAsync: async <T>(s: string, ...p: never[]) => sql.query(s).all(...p) as T[],
-  runAsync: async (s: string, ...p: unknown[]) => void sql.query(s).run(...(p as never[])),
-  withTransactionAsync: async (task: () => Promise<void>) => {
-    sql.exec('BEGIN');
-    try {
-      await task();
-      sql.exec('COMMIT');
-    } catch (e) {
-      sql.exec('ROLLBACK');
-      throw e;
-    }
-  },
-};
-mock.module('expo-sqlite', () => ({ openDatabaseAsync: async () => adapter }));
+import { sharedDb } from './sqlite-adapter';
+
+mock.module('expo-sqlite', () => ({ openDatabaseAsync: async () => sharedDb }));
 mock.module('expo-crypto', () => ({
   randomUUID: () => '00000000-0000-4000-8000-000000000000',
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
@@ -32,7 +15,7 @@ const BASE = 'https://music.example.com';
 let serverBase = BASE;
 let subsonic: { user: string } | null = null;
 const store = new Map<string, string | number>();
-mock.module('../src/core/settings', () => ({
+mock.module('../../src/core/settings', () => ({
   getServerBase: () => serverBase,
   getSubsonic: () => subsonic,
   useServerBase: () => serverBase,
@@ -46,13 +29,13 @@ mock.module('../src/core/settings', () => ({
   },
 }));
 let indexReloads = 0;
-mock.module('../src/core/lib-index', () => ({
+mock.module('../../src/core/lib-index', () => ({
   libIndex: { getState: () => ({ ready: true, liked: new Set(), downloads: new Map() }), setState: () => {}, subscribe: () => () => {} },
   loadLibIndexAgain: async () => void indexReloads++,
 }));
 
-const { getDb } = await import('../src/core/db');
-const L = await import('../src/core/library-sync');
+const { getDb } = await import('../../src/core/db');
+const L = await import('../../src/core/library-sync');
 
 // --- A fake server: one stored copy per library key -------------------------------------------------------------
 

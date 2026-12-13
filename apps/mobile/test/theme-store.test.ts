@@ -22,13 +22,7 @@ mock.module('react-native', () => ({
   Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
   StyleSheet: { create: <T>(s: T) => s, hairlineWidth: 1, absoluteFillObject: {} },
 }));
-// invalidate, libKeys, onInvalidate: the export names of a mocked module are fixed by its first mock (library-sync.test.ts).
-mock.module('../src/core/query-client', () => ({
-  queryClient: { invalidateQueries: () => Promise.resolve() },
-  invalidate: () => {},
-  onInvalidate: () => () => {},
-  libKeys: { all: ['lib'], likes: ['lib', 'likes'], playlists: ['lib', 'playlists'], playlist: (id: string) => ['lib', 'playlist', id] },
-}));
+mock.module('../src/core/query-client', () => ({ queryClient: { invalidateQueries: () => Promise.resolve() } }));
 
 const KEY = 'settings.theme.v1';
 const settings = await import('../src/core/settings?theme-store');
