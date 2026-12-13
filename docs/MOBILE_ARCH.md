@@ -139,6 +139,11 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   when the library first loads. If the Keystore can't seal, the file carries no token and server covers wait for
   JS to publish again. Android backup is off
   (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
+- A server rescan shows up without a pull to refresh (`core/library-watch.ts`, started from `startCore`): the health query
+  (every minute while open, and on return to the foreground) carries the song count; when it differs from the last one
+  seen for that server, the catalog queries (`tracks`, `albums`, `artists`, `album`, `artist`, `search`) are invalidated,
+  at most once per 30 s (later changes wait for the window). The first answer is only a baseline; Subsonic servers,
+  unreachable servers and answers without a count do nothing.
 - Android Auto's lazy folders ("New on server", Albums, Artists, searches, server playlists, album and artist pages) are
   answered by JS (`browse` request, `setAutoChildren`). A cold start can take JS longer than the car waits (12 s,
   `LAZY_TIMEOUT_MS`), so `AutoLibrary` keeps the last real answer of each folder in the same snapshot file (`lazy`:

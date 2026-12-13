@@ -7,6 +7,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### New
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
   it off), so files you copy in show up without a manual rescan.
+- **New songs appear without a pull to refresh.** When the server's song count changes (a rescan, an upload) the app
+  notices on its next check (when you open it, then every minute) and refreshes Home, Library and search. Not for
+  Navidrome, which has no such count.
 - **Logins in the Android Keystore.** Your server token, admin token, Navidrome login and ListenBrainz token are now
   stored encrypted by Android instead of as plain text in the app's storage. Nothing to do on update: you stay
   signed in and existing logins are moved on first use, and the old plain copies are wiped from the app's storage

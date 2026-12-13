@@ -4,6 +4,7 @@ import { loadLibIndex } from './lib-index';
 import { startListenBrainz } from './listenbrainz-sync';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
+import { startLibraryWatch } from './library-watch';
 import { startStats } from './stats';
 import { startSubsonicSync } from './subsonic-sync';
 import { startAutoDownloads } from './auto-downloads';
@@ -33,6 +34,7 @@ export function startCore(): Promise<void> {
     .then(() => {
       refreshQueueTracks();
       startPruning();
+      startLibraryWatch();
       startLibrarySync();
       startStats();
       startSubsonicSync();
