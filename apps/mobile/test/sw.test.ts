@@ -70,7 +70,7 @@ describe('offline shell (sw.js)', () => {
     const sw = setup(async (url) => (url === '/' || url === '/album/1' ? html() : new Response(`file ${url}`)));
     const res = await sw.request('/album/1', { navigate: true });
     expect(await res!.text()).toBe(HTML);
-    expect([...sw.stores.get('blednify-shell-v1')!.keys()]).toEqual(['/']);
+    expect([...sw.stores.get('blednify-shell-v1')!.keys()][0]).toBe('/');
     expect([...sw.stores.get('blednify-assets-v1')!.keys()].sort()).toEqual(['/_expo/static/js/web/index-abc.js', '/assets/font-1.ttf']);
   });
 
@@ -141,5 +141,31 @@ describe('offline shell (sw.js)', () => {
     expect(keys).not.toContain('/_expo/static/js/web/index-abc.js');
     expect(keys).not.toContain('/_expo/static/js/web/chunk-0.js');
     expect(keys).toContain('/_expo/static/js/web/chunk-204.js');
+  });
+
+  test('offline: the manifest and its icons come from the cache', async () => {
+    let online = true;
+    const sw = setup(async (url) => {
+      if (!online) throw new TypeError('Network request failed');
+      return url === '/' ? html() : new Response(`file ${url}`);
+    });
+    await sw.request('/', { navigate: true });
+    online = false;
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, '../public/manifest.webmanifest'), 'utf8'));
+    for (const icon of [...manifest.icons.map((i: { src: string }) => i.src), '/manifest.webmanifest']) {
+      expect(await (await sw.request(icon))!.text()).toBe(`file ${icon}`);
+    }
+  });
+
+  test('every icon the manifest and index.html name is in the precache list', () => {
+    const list = [...SRC.match(/const STATIC = \[([^\]]*)\]/)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, '../public/manifest.webmanifest'), 'utf8'));
+    const page = readFileSync(join(import.meta.dir, '../public/index.html'), 'utf8');
+    const wanted = [
+      ...manifest.icons.map((i: { src: string }) => i.src),
+      ...[...page.matchAll(/<link[^>]*rel="(?:apple-touch-icon|icon|manifest)"[^>]*href="([^"]+)"/g)].map((m) => m[1]),
+    ];
+    expect(wanted.length).toBeGreaterThanOrEqual(4);
+    for (const w of wanted) expect(list).toContain(w);
   });
 });

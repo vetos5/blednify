@@ -12,12 +12,23 @@
  *   used out first. A file every build shares (a font, an icon) keeps its name across deploys, so it was stored
  *   long ago: a hit moves it to the back of the line (Cache Storage keeps insertion order, a put re-appends), and
  *   the current shell's own files are never trimmed.
+ * - Static files the page and manifest reference by fixed name (STATIC: the manifest and every icon): fetched into the
+ *   shell cache with the shell, network first so a changed icon still arrives, the stored copy when offline.
+ *   test/sw.test.ts fails if the manifest names an icon missing from STATIC.
  * - Everything else (the API, streams, artwork, other origins) is left to the network untouched.
  * Cached responses keep their headers, so the shell stays cross-origin isolated (COOP/COEP) when served from here.
  */
 const SHELL_CACHE = 'blednify-shell-v1';
 const ASSET_CACHE = 'blednify-assets-v1';
 const SHELL_KEY = '/';
+/** Fixed-name files kept for offline: the manifest and each icon it or index.html names. */
+const STATIC = [
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-512.png',
+  '/icons/apple-touch-icon.png',
+];
 const NAV_TIMEOUT_MS = 4000;
 const MAX_ASSETS = 200;
 
@@ -91,6 +102,34 @@ async function storeShell(res) {
     }
   }
   await trimAssets(new Set(paths));
+  await storeStatic(shell);
+}
+
+/** Fetches the STATIC files not stored yet. */
+async function storeStatic(shell) {
+  for (const path of STATIC) {
+    if (await shell.match(path)) continue;
+    try {
+      const r = await fetch(path);
+      if (r.ok && r.status === 200) await shell.put(path, r);
+    } catch {
+      // Offline again; the next launch fills it in.
+    }
+  }
+}
+
+async function staticFile(event) {
+  const shell = await caches.open(SHELL_CACHE);
+  const path = pathOf(event.request);
+  try {
+    const res = await fetch(event.request);
+    if (res.ok && res.status === 200) event.waitUntil(shell.put(path, res.clone()));
+    return res;
+  } catch (e) {
+    const hit = await shell.match(path);
+    if (hit) return hit;
+    throw e;
+  }
 }
 
 function withTimeout(promise, ms) {
@@ -154,5 +193,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') event.respondWith(page(event));
+  else if (STATIC.includes(url.pathname)) event.respondWith(staticFile(event));
   else if (isHashed(url.pathname) && !req.headers.has('range')) event.respondWith(hashed(event));
 });
