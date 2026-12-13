@@ -1,0 +1,83 @@
+import type { ReactNode } from 'react';
+import { Platform, Switch, View } from 'react-native';
+
+import { Icon, type IconName } from '@/ui/components/Icon';
+import { Text } from '@/ui/components/Text';
+import { haptics } from '@/ui/haptics';
+import { useGlassSurface } from '@/ui/chrome';
+import { useColors } from '@/ui/theme';
+import { useSettingsStyles } from './styles';
+
+/** A rounded surface that groups rows. */
+export function SettingsCard({ children }: { children: ReactNode }) {
+  const styles = useSettingsStyles();
+  const glass = useGlassSurface();
+  return <View style={[styles.card, glass]}>{children}</View>;
+}
+
+/** A card with a heading (icon + upper-case title) and a padded body. */
+export function Section({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
+  const styles = useSettingsStyles();
+  const colors = useColors();
+  return (
+    <SettingsCard>
+      <View style={styles.sectionHead}>
+        <Icon name={icon} size={18} color={colors.accentText} />
+        <Text variant="micro">{title.toUpperCase()}</Text>
+      </View>
+      <View style={styles.sectionBody}>{children}</View>
+    </SettingsCard>
+  );
+}
+
+export function ToggleRow({ title, caption, value, onChange }: { title: string; caption: string; value: boolean; onChange(v: boolean): void }) {
+  const styles = useSettingsStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.toggleRow}>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption">{caption}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        onValueChange={(v) => {
+          haptics.select();
+          onChange(v);
+        }}
+        trackColor={{ false: colors.surface3, true: colors.accent }}
+        thumbColor={colors.white}
+        // react-native-web ignores thumbColor while on and falls back to a teal Material thumb.
+        {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
+        ios_backgroundColor={colors.surface3}
+      />
+    </View>
+  );
+}
+
+export function RowIcon({ name, color }: { name: IconName; color?: string }) {
+  const styles = useSettingsStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.rowIcon}>
+      <Icon name={name} size={20} color={color ?? colors.text} />
+    </View>
+  );
+}
+
+export type TestResult = { ok: boolean; message: string } | null;
+
+/** The green / red status line under a form. */
+export function ResultLine({ result }: { result: NonNullable<TestResult> }) {
+  const styles = useSettingsStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.result}>
+      <Icon name={result.ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={result.ok ? colors.success : colors.danger} />
+      <Text variant="caption" color={result.ok ? colors.success : colors.danger} style={styles.flex}>
+        {result.message}
+      </Text>
+    </View>
+  );
+}
