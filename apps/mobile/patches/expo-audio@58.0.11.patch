@@ -705,12 +705,14 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5152cbfe7196478968b5ed1a97eaf4b1
    }
  }
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..86e8f3821ed029eac3a15fc4774610bce3b21200 100644
+index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..1ab601603e0a81230e235d69142b0481241d82c9 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-@@ -2,54 +2,42 @@ package expo.modules.audio.service
+@@ -1,55 +1,44 @@
+ package expo.modules.audio.service
  
  import android.os.Bundle
++import android.util.Log
  import androidx.annotation.OptIn
 -import androidx.media3.common.Player
 +import androidx.media3.common.MediaItem
@@ -779,7 +781,7 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..86e8f3821ed029eac3a15fc4774610bc
          .setAvailableSessionCommands(availableSessionCommands)
          .build()
      } catch (e: Exception) {
-@@ -80,7 +68,132 @@ class AudioMediaSessionCallback(
+@@ -80,7 +69,150 @@ class AudioMediaSessionCallback(
          service.previousTrack()
          Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
        }
@@ -829,6 +831,24 @@ index ee83be1fa02e01f15d9040e6f5fedb3c7e1ac34a..86e8f3821ed029eac3a15fc4774610bc
 +    val item = AutoLibrary.item(mediaId)
 +      ?: return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
 +    return Futures.immediateFuture(LibraryResult.ofItem(item, null))
++  }
++
++  /**
++   * media3 only calls notifyChildrenChanged for browsers registered here (MediaLibrarySession keeps the
++   * subscriptions; android.media.browse.MediaBrowser clients never reach this, androidx MediaBrowserCompat ones,
++   * which is what Android Auto uses, do). The default accepts only ids onGetItem knows as a browsable item, so a
++   * folder it can't resolve (a tab, a search) would silently never be pushed. Accept every id for an allowed
++   * browser; the list itself is still served by onGetChildren, which media3 calls again after each push.
++   */
++  override fun onSubscribe(
++    session: MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    parentId: String,
++    params: MediaLibraryService.LibraryParams?
++  ): ListenableFuture<LibraryResult<Void>> {
++    if (!canBrowse(browser)) return denied()
++    Log.d(AutoLibrary.TAG, "onSubscribe ${browser.packageName} to $parentId")
++    return Futures.immediateFuture(LibraryResult.ofVoid())
 +  }
 +
 +  override fun onGetChildren(
@@ -1059,10 +1079,10 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..64e4e745e207829aa97ed2e5f6a97fa87b973175
+index 0000000000000000000000000000000000000000..542d40656212099f7d59b5ab0a9f94152f7755cd
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,617 @@
+@@ -0,0 +1,620 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1107,7 +1127,7 @@ index 0000000000000000000000000000000000000000..64e4e745e207829aa97ed2e5f6a97fa8
 +  const val ROOT_ID = "__blednify_root__"
 +  /** Lazy folder ids for search results start with this, followed by the query. */
 +  const val SEARCH_PREFIX = "?"
-+  private const val TAG = "BlednifyAuto"
++  const val TAG = "BlednifyAuto"
 +  private const val FILE_NAME = "blednify-auto-library.json"
 +
 +  /** After a play request, ignore `play()` from the controller until JS has loaded the new queue. */
@@ -1429,6 +1449,8 @@ index 0000000000000000000000000000000000000000..64e4e745e207829aa97ed2e5f6a97fa8
 +  private fun notifyFolderChanged(parent: String, count: Int) {
 +    val session = sessionRef?.get() ?: return
 +    try {
++      // Reaches only the browsers that subscribed (AudioMediaSessionCallback.onSubscribe).
++      Log.d(TAG, "push folder $parent ($count items) to ${session.getSubscribedControllers(parent).size} subscribed browsers")
 +      session.notifyChildrenChanged(parent, count, null)
 +    } catch (e: Exception) {
 +      Log.w(TAG, "notifyChildrenChanged failed", e)
@@ -1445,6 +1467,7 @@ index 0000000000000000000000000000000000000000..64e4e745e207829aa97ed2e5f6a97fa8
 +    mainHandler.post {
 +      val session = sessionRef?.get() ?: return@post
 +      val snapshot = nodes
++      Log.d(TAG, "push the library tree (${snapshot.size} nodes) to subscribed browsers")
 +      for (node in snapshot.values) {
 +        val kids = node.children ?: continue
 +        try {

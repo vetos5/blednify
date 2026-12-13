@@ -151,6 +151,11 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   `notifyChildrenChanged` updates the car if the list differs) and on the timeout. Answers JS marks `transient`
   (server unreachable, the "Couldn't reach your server" stand-in) and empty answers never replace a saved list that
   had items. The copy holds titles and cover URLs only; the server token stays sealed as `authEnc`.
+  The push only reaches browsers that subscribed: media3 1.9.1 keeps the subscriptions of `MediaLibrarySession`, filled by
+  `Callback.onSubscribe`, which runs for androidx `MediaBrowserCompat` clients (Android Auto) but never for platform
+  `android.media.browse.MediaBrowser` ones. `AudioMediaSessionCallback.onSubscribe` accepts every id for an allowed
+  browser (the default rejects ids `onGetItem` can't resolve as browsable), and `BlednifyAuto` logs (debug)
+  `onSubscribe <package> to <id>` and `push folder <id> (<n> items) to <k> subscribed browsers`.
 - They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up
   in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings.
 - Web: no Keystore, tokens stay in MMKV (localStorage), so a script injected into the page could read the listen token; the page loads only
