@@ -18,6 +18,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### Fixed
 - **Android Auto no longer opens empty folders when the app starts late.** "New on server", Albums, Artists and
   recent searches show what they held last time straight away and refresh once the app has loaded.
+- **Android Auto picks up changes while a folder is open.** A song you like, or a list that refreshed, now shows in
+  the car without leaving and reopening the folder.
 
 ### Changed
 - **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
