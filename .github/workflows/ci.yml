@@ -48,7 +48,7 @@ jobs:
       - run: bunx expo lint
       # Pure core logic (library merge, saved queue rows, palette contrast); device modules are stubbed.
       - run: bun run test
-      - run: bunx expo-doctor || echo "::warning::expo-doctor reported issues"
+      - run: bunx expo-doctor
 
   android:
     name: Android · release APK

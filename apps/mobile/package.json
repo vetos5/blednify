@@ -84,6 +84,7 @@
     },
     "install": {
       "exclude": [
+        "expo",
         "expo-asset",
         "expo-audio",
         "expo-blur",
@@ -97,10 +98,12 @@
         "expo-linear-gradient",
         "expo-linking",
         "expo-network",
+        "expo-router",
         "expo-splash-screen",
         "expo-sqlite",
         "expo-status-bar",
-        "react-native"
+        "react-native",
+        "react-native-screens"
       ]
     }
   }
