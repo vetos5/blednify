@@ -141,8 +141,9 @@ export function ServerSection() {
         }}
       />
       <Text variant="caption">
-        Address of your Blednify server, or of a Navidrome or other Subsonic server. Leave empty to use only music on this
-        phone.
+        {kind === 'blednify'
+          ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
+          : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
       </Text>
       <TextInput
         value={url}
