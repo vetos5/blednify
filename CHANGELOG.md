@@ -10,7 +10,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Logins in the Android Keystore.** Your server token, admin token, Navidrome login and ListenBrainz token are now
   stored encrypted by Android instead of as plain text in the app's storage. Nothing to do on update: you stay
   signed in and existing logins are moved on first use, and the old plain copies are wiped from the app's storage
-  file once.
+  file once. Android Auto's saved copy of the server token (used for cover art) is sealed the same way.
 
 ### Changed
 - **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.

@@ -1059,10 +1059,10 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +}
 diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105fda37ff3
+index 0000000000000000000000000000000000000000..0db8767d900e2e6a092a79848659b31536afd7b8
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,442 @@
+@@ -0,0 +1,468 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1188,7 +1188,8 @@ index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105
 +    nodes = parsed
 +    loaded = true
 +    try {
-+      File(context.filesDir, FILE_NAME).writeText(json)
++      // The token is sealed by the Keystore on its way to disk (AutoSecret); the file never holds it in plain text.
++      persistable(json)?.let { File(context.filesDir, FILE_NAME).writeText(it) }
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not persist Android Auto library", e)
 +    }
@@ -1201,14 +1202,39 @@ index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105
 +    loaded = true
 +    try {
 +      val file = File(context.filesDir, FILE_NAME)
-+      if (file.exists()) nodes = parseTree(file.readText())
++      if (file.exists()) {
++        val text = file.readText()
++        nodes = parseTree(text)
++        // A file written by a build that kept the token in plain text: seal it now, not at the next publish.
++        if (text.contains("\"auth\":")) persistable(text)?.let { file.writeText(it) }
++      }
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not read Android Auto library", e)
 +    }
 +  }
 +
 +  /**
-+   * JSON: `{ tree: Node[], auth?, authBase? }` (or, from older builds, just the array). A node is
++   * The snapshot as it is written to disk: `auth` (the server token, needed so the car can load covers while no JS
++   * runs) replaced by `authEnc`, the token sealed with a Keystore key. Without a usable key the file carries no token
++   * and server covers wait until JS publishes again. Null when the JSON can't be read.
++   */
++  private fun persistable(json: String): String? {
++    if (!json.trimStart().startsWith("{")) return json
++    return try {
++      val o = JSONObject(json)
++      val auth = o.optString("auth")
++      o.remove("auth")
++      if (auth.isNotEmpty()) AutoSecret.seal(auth)?.let { o.put("authEnc", it) }
++      o.toString()
++    } catch (e: Exception) {
++      Log.w(TAG, "Could not prepare the Android Auto library for storage", e)
++      null
++    }
++  }
++
++  /**
++   * JSON: `{ tree: Node[], auth?, authEnc?, authBase? }` (or, from older builds, just the array); JS sends `auth`,
++   * the file on disk has `authEnc` (or, from v0.2.0, plain `auth`). A node is
 +   * `{ id, title, sub?, play?, kids?, lazy?, art?, style?, group?, kind? }`; `kids` or `lazy` makes it a folder.
 +   */
 +  private fun parseTree(json: String): Map<String, Node> {
@@ -1217,7 +1243,7 @@ index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105
 +    if (trimmed.startsWith("{")) {
 +      val o = JSONObject(json)
 +      tree = o.optJSONArray("tree") ?: JSONArray()
-+      artAuth = o.optString("auth").ifEmpty { null }
++      artAuth = o.optString("auth").ifEmpty { null } ?: o.optString("authEnc").ifEmpty { null }?.let { AutoSecret.open(it) }
 +      artAuthBase = o.optString("authBase").ifEmpty { null }
 +    } else {
 +      tree = JSONArray(json)
@@ -1502,6 +1528,79 @@ index 0000000000000000000000000000000000000000..5bc79c96d164d1ad41fbb992e7f43105
 +      host.javaClass.getMethod("start").invoke(host)
 +    } catch (e: Exception) {
 +      Log.w(TAG, "Could not start React for an Android Auto request", e)
++    }
++  }
++}
+diff --git a/b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d91321dff63eeb7e05d94edb98f9d0c2b2fad8af
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/service/AutoSecret.kt
+@@ -0,0 +1,67 @@
++package expo.modules.audio.service
++
++import android.security.keystore.KeyGenParameterSpec
++import android.security.keystore.KeyProperties
++import android.util.Base64
++import android.util.Log
++import java.security.KeyStore
++import javax.crypto.Cipher
++import javax.crypto.KeyGenerator
++import javax.crypto.SecretKey
++import javax.crypto.spec.GCMParameterSpec
++
++/**
++ * Blednify patch: seals the server token AutoLibrary keeps on disk, so the car can load server covers while no JS
++ * runs, without the token sitting in plain text in the app's files. AES-GCM with a key that lives in the Android
++ * Keystore (created on first use, not exportable, gone with the app). The sealed form is base64(iv + ciphertext).
++ * Both calls return null instead of throwing: without a usable key covers just wait for JS to publish again.
++ */
++internal object AutoSecret {
++  private const val TAG = "BlednifyAuto"
++  private const val PROVIDER = "AndroidKeyStore"
++  private const val ALIAS = "blednify.auto.art"
++  private const val TRANSFORMATION = "AES/GCM/NoPadding"
++  private const val IV_BYTES = 12
++  private const val TAG_BITS = 128
++
++  private fun key(create: Boolean): SecretKey? {
++    val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
++    (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
++    if (!create) return null
++    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
++    generator.init(
++      KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
++        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
++        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++        .setKeySize(256)
++        .build()
++    )
++    return generator.generateKey()
++  }
++
++  fun seal(plain: String): String? {
++    return try {
++      val cipher = Cipher.getInstance(TRANSFORMATION)
++      cipher.init(Cipher.ENCRYPT_MODE, key(true))
++      val sealed = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
++      Base64.encodeToString(sealed, Base64.NO_WRAP)
++    } catch (e: Exception) {
++      Log.w(TAG, "Could not seal the cover token", e)
++      null
++    }
++  }
++
++  fun open(sealed: String): String? {
++    return try {
++      val raw = Base64.decode(sealed, Base64.NO_WRAP)
++      if (raw.size <= IV_BYTES) return null
++      val secretKey = key(false) ?: return null
++      val cipher = Cipher.getInstance(TRANSFORMATION)
++      cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(TAG_BITS, raw, 0, IV_BYTES))
++      String(cipher.doFinal(raw, IV_BYTES, raw.size - IV_BYTES), Charsets.UTF_8)
++    } catch (e: Exception) {
++      Log.w(TAG, "Could not open the cover token", e)
++      null
 +    }
 +  }
 +}

@@ -131,7 +131,13 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   the file (overwrites everything behind the data), remove it, `trim()` again. Only ordinary MMKV writes, each valid on
   its own, so a crash half-way loses nothing; a `secrets.scrubPending` marker makes the next start retry (checked
   against MMKV core 2.4 on Linux: `trim()` alone left the old token in the file, the sequence removed it). Settings are loaded synchronously at import
-  (`SecureStore.getItem`), so the Android Auto headless start reads them before any screen. Android backup is off
+  (`SecureStore.getItem`), so the JS of an Android Auto headless start has them before any screen. Native code can't
+  call expo-secure-store, and the car's cover requests may arrive while no JS runs, so the Android Auto snapshot
+  (`files/blednify-auto-library.json`, written by `AutoLibrary` in the expo-audio patch) keeps its own copy of the
+  server token for `AutoArtProvider`: sealed with an AES-GCM key in the Android Keystore (`AutoSecret`, alias
+  `blednify.auto.art`) as `authEnc`, never in plain text. A v0.2.0 file with a plain `auth` is rewritten sealed
+  when the library first loads. If the Keystore can't seal, the file carries no token and server covers wait for
+  JS to publish again. Android backup is off
   (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
 - They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up
   in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings.
