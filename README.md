@@ -5,8 +5,8 @@
 <h1 align="center">Blednify</h1>
 
 <p align="center">
-  <b>A Spotify-grade player for the music you actually own.</b><br>
-  Your files on your server, a fast app on your phone. No ads, no accounts, no tracking.
+  <b>A polished, ad-free player for the music you actually own.</b><br>
+  Your files on your server, a fast app on your phone. No accounts, no tracking.
 </p>
 
 <p align="center">

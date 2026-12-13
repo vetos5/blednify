@@ -2,7 +2,7 @@
 
 Free to use in articles, videos and posts about Blednify.
 
-**One line:** Blednify is a self-hosted music server and phone app: a Spotify-grade player for the music you own.
+**One line:** Blednify is a self-hosted music server and phone app: a polished, ad-free player for the music you own.
 
 **Short (50 words):** Blednify is a free, open-source (AGPL-3.0) music setup for people who keep their own
 library. A single-container server indexes a folder of audio files; the Android app and an App-Store-free
