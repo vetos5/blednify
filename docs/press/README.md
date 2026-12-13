@@ -23,6 +23,7 @@ disappears mid-song. Most of the code was written with AI coding agents; it's te
 | File | What |
 |---|---|
 | `home.png`, `player.png`, `lyrics.png`, `album.png`, `search.png`, `library.png` | Phone screenshots (780×1688) |
+| `sleep-timer.png`, `appearance.png`, `expressive-nav.png` | More phone screenshots (780×1688): the sleep timer sheet, Appearance with a custom theme and the four navigation styles, Home with the Expressive navigation |
 | `desktop.png` | Desktop browser (2160×1350) |
 | `social-preview.png` | 1200×630 card |
 | [`../../apps/mobile/assets/brand/blednify-mark.svg`](../../apps/mobile/assets/brand/blednify-mark.svg) | Logo (SVG, red on transparent) |
