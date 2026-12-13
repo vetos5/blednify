@@ -15,6 +15,7 @@ import {
   pickLrclibHit,
   type LyricLine,
 } from '../src/core/lyrics-pure';
+import { mapLyrics } from '../src/core/subsonic';
 
 describe('parseLrc', () => {
   test('reads timed lines in order', () => {
@@ -239,5 +240,43 @@ describe('canReuseLocalAnswer', () => {
   test('a miss is kept for a week, then asked again', () => {
     expect(canReuseLocalAnswer({ at: now - MISS_RETRY_MS + 1, lyrics: NONE }, now)).toBe(true);
     expect(canReuseLocalAnswer({ at: now - MISS_RETRY_MS, lyrics: NONE }, now)).toBe(false);
+  });
+});
+
+describe("a Subsonic server's lyrics (mapLyrics)", () => {
+  const ok = { status: 'ok' as const };
+  const lines = [
+    { start: 3000, value: 'two' },
+    { start: 1000, value: 'one' },
+  ];
+
+  test('synced lines are sorted by time and shifted by the offset (never below zero)', () => {
+    const l = mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, offset: 500, line: lines }] } });
+    expect(l?.synced).toEqual([
+      { timeMs: 500, text: 'one' },
+      { timeMs: 2500, text: 'two' },
+    ]);
+    expect(l?.plain).toBe('two\none'); // plain keeps the server's order
+    expect(mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, offset: 5000, line: lines }] } })?.synced?.[0].timeMs).toBe(0);
+  });
+
+  test('prefers a synced version over an unsynced one that comes first', () => {
+    const l = mapLyrics({
+      ...ok,
+      lyricsList: { structuredLyrics: [{ synced: false, line: [{ value: 'plain only' }] }, { synced: true, line: lines }] },
+    });
+    expect(l?.synced).toHaveLength(2);
+  });
+
+  test('an unsynced version is plain text', () => {
+    const l = mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: false, line: [{ value: 'a' }, { value: 'b' }] }] } });
+    expect(l).toEqual({ synced: null, plain: 'a\nb', instrumental: false, source: 'embedded' });
+  });
+
+  test('falls back to the older getLyrics text, and to nothing', () => {
+    expect(mapLyrics({ ...ok, lyrics: { value: '  words  ' } })).toMatchObject({ synced: null, plain: 'words' });
+    expect(mapLyrics({ ...ok, lyrics: { value: '   ' } })).toBeNull();
+    expect(mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, line: [] }] } })).toBeNull();
+    expect(mapLyrics(ok)).toBeNull();
   });
 });

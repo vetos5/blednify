@@ -20,13 +20,12 @@ import {
   type AlbumView,
   type AppTrack,
   type ArtistView,
-  type Playlist,
-  type ServerPlaylist,
   type Unreachable,
   fileStorageSupported,
   unreachablePrefix,
   useConnection,
 } from '@/core';
+import { playlistRows } from '@/core/server-playlists-pure';
 import { importMusic } from '@/ui/actions';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
@@ -98,12 +97,6 @@ export default function LibraryScreen() {
   );
 }
 
-/** Rows of the Playlists list: the phone's playlists, then (on a Subsonic server) the server's own under a heading. */
-type PlaylistItem =
-  | { type: 'local'; playlist: Playlist }
-  | { type: 'heading'; title: string }
-  | { type: 'server'; playlist: ServerPlaylist };
-
 function PlaylistsList() {
   const styles = useStyles();
   const chromeInset = useLibraryInset();
@@ -112,14 +105,7 @@ function PlaylistsList() {
   const server = useServerPlaylists();
   const { adminMode, adminToken, subsonic } = useSettings();
   const admin = adminMode && !!adminToken;
-  const items = useMemo(() => {
-    const out: PlaylistItem[] = playlists.map((p) => ({ type: 'local', playlist: p }));
-    if (server.length) {
-      out.push({ type: 'heading', title: 'On your server' });
-      for (const p of server) out.push({ type: 'server', playlist: p });
-    }
-    return out;
-  }, [playlists, server]);
+  const items = useMemo(() => playlistRows(playlists, server), [playlists, server]);
   return (
     <FlashList
       data={items}

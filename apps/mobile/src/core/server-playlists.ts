@@ -9,9 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useStore } from 'zustand';
 
-import { ApiError, apiGet, trackArtworkUrl, type ApiServerPlaylist, type ApiServerPlaylistDetail } from './api';
+import { apiGet, trackArtworkUrl, type ApiServerPlaylist, type ApiServerPlaylistDetail } from './api';
 import { addToPlaylist, createPlaylist } from './library';
 import { queryClient } from './query-client';
+import { playlistHeaderSource, playlistUnreachable, toServerPlaylist } from './server-playlists-pure';
 import { getServerBase, getSubsonic, settingsStore, useServerBase } from './settings';
 import { EMPTY_TRACKS, fromApiTrack, useResolvedTracks } from './tracks';
 import type { AppTrack, ServerPlaylist } from './types';
@@ -29,15 +30,7 @@ export const serverPlaylistKeys = {
 const useSubsonicUser = () => useStore(settingsStore, (s) => (s.serverKind === 'subsonic' ? (s.subsonic?.user ?? '') : ''));
 
 export function fromApiServerPlaylist(p: ApiServerPlaylist, base: string): ServerPlaylist {
-  return {
-    id: p.id,
-    name: p.name,
-    owner: p.owner,
-    comment: p.comment,
-    trackCount: p.trackCount,
-    durationMs: p.durationMs,
-    artworkUris: p.artworkTrackId && base ? [trackArtworkUrl(base, p.artworkTrackId)] : [],
-  };
+  return toServerPlaylist(p, p.artworkTrackId && base ? trackArtworkUrl(base, p.artworkTrackId) : null);
 }
 
 export const fetchServerPlaylists = (base: string, signal?: AbortSignal, timeoutMs?: number) =>
@@ -88,14 +81,11 @@ export function useServerPlaylist(id: string): ServerPlaylistState {
   );
   const apiTracks = useMemo(() => q.data?.tracks.map((t) => fromApiTrack(t, base)), [q.data, base]);
   const tracks = useResolvedTracks(apiTracks ?? EMPTY_TRACKS);
-  const source = q.data ?? (q.isError ? undefined : seed);
+  const source = playlistHeaderSource(q.data, q.isError, seed);
   const playlist = useMemo(() => (source ? fromApiServerPlaylist(source, base) : null), [source, base]);
   const { refetch } = q;
   const retry = useCallback(() => void refetch(), [refetch]);
-  let unreachable: ServerPlaylistState['unreachable'] = false;
-  if (q.isError && !q.data && !(q.error instanceof ApiError && q.error.status === 404)) {
-    unreachable = q.error instanceof ApiError && (q.error.status === 401 || q.error.status === 403) ? 'refused' : 'offline';
-  }
+  const unreachable = playlistUnreachable(q.isError, !!q.data, q.error);
   return { playlist, tracks, isLoading: !!user && q.isLoading, unreachable, retry };
 }
 
