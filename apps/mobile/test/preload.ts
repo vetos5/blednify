@@ -1,3 +1,21 @@
+// Why the tests are set up like this (read before adding a test that mocks a module).
+//
+// 1. bun's `mock.module` is process-wide and outlives the test file that called it. Test files that run in the same
+//    process therefore see each other's mocks: engine.test.ts, for one, replaces core/library.ts and core/settings with
+//    stubs, and a later file that imports the real module gets the stub instead.
+// 2. A mocked module's export NAMES are fixed by the first mock; a later `mock.module` only updates the values of those
+//    names. A second mock that lists fewer exports leaves the rest as they were, and one that lists a new name has it
+//    ignored for modules that already imported it. So a module that several tests mock is mocked here once with every
+//    export stubbed (inert), imported once so the shape is frozen (`await import`), and each test then mocks it again
+//    with the values it needs. Add a new export to the real module -> add it to its stub here, or tests break depending
+//    on which file runs first.
+// 3. The SQLite tests (test/db/) need the real library.ts, db.ts and migrations on real SQLite, which point 1 makes
+//    impossible next to engine.test.ts. `bun run test` therefore runs two bun processes: test/ without test/db/, then
+//    test/db/ alone (see package.json). A bare `bun test test/` runs everything in one process and the db tests fail
+//    there; that is expected. core/db.ts also keeps the first database it opened for the whole process, so all db tests
+//    share one in-memory database (test/db/sqlite-adapter.ts) and each empties the tables it uses before each test.
+//    Every test file, db or not, must also pass on its own: `bun test <file>`.
+
 import { mock } from 'bun:test';
 
 import { reactNativeStub } from './rn-stub';
