@@ -39,7 +39,7 @@ register('../src/core/settings', () => ({
 }));
 register('../src/core/lib-index', () => {
   const state = { ready: true, liked: new Set(), downloads: new Map() };
-  return { libIndex: { getState: () => state, setState: () => {}, subscribe: () => () => {} } };
+  return { libIndex: { getState: () => state, setState: () => {}, subscribe: () => () => {} }, loadLibIndexAgain: async () => {} };
 });
 register('../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
@@ -47,8 +47,13 @@ register('../src/core/paths', () => ({
 }));
 register('../src/core/auth', () => ({ authHeadersFor: () => ({}) }));
 register('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000000' }));
+// invalidate, libKeys, onInvalidate: the export names of a mocked module are fixed by its first mock, and
+// library-sync.test.ts (which runs later) uses them through the real core modules.
 register('../src/core/query-client', () => ({
   queryClient: { getQueryData: () => undefined, invalidateQueries: () => Promise.resolve() },
+  invalidate: () => {},
+  onInvalidate: () => () => {},
+  libKeys: { all: ['lib'], likes: ['lib', 'likes'], playlists: ['lib', 'playlists'], playlist: (id: string) => ['lib', 'playlist', id] },
 }));
 register('../src/core/library', () => ({ fetchLocalLibrary: async () => [], recordRecent: async () => {} }));
 register('../src/core/stats', () => ({ noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
