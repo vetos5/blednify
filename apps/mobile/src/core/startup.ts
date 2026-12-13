@@ -15,6 +15,16 @@ import { settingsStore } from './settings';
 import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
 
+/** Background work starts this long after the library index is loaded (the first screen is up by then). */
+const BACKGROUND_START_DELAY_MS = 1_500;
+
+/**
+ * Starts work nobody is waiting for (backups, pruning, scrobble and star sync, import resume): network and database
+ * only, so it doesn't compete with the first frames. React Native has no "after interactions" hook any more, so this
+ * is a plain delay; a headless start (Android Auto) runs it when JS timers do.
+ */
+const afterLaunch = (fn: () => void): void => void setTimeout(fn, BACKGROUND_START_DELAY_MS);
+
 let ready: Promise<void> | null = null;
 const readyListeners: (() => void)[] = [];
 
@@ -33,14 +43,16 @@ export function startCore(): Promise<void> {
   ready = loadLibIndex()
     .then(() => {
       refreshQueueTracks();
-      startPruning();
-      startLibraryWatch();
-      startLibrarySync();
       startStats();
-      startSubsonicSync();
       startAutoDownloads();
-      startListenBrainz();
-      void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
+      afterLaunch(() => {
+        startPruning();
+        startLibraryWatch();
+        startLibrarySync();
+        startSubsonicSync();
+        startListenBrainz();
+        void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
+      });
       if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', errorMessage(e)));
     })
     .catch((e) => console.warn('[core] library init failed', errorMessage(e)))
