@@ -46,6 +46,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx tsc --noEmit
       - run: bunx expo lint
+      # expo lint only covers app/, src/ and components/.
+      - run: bunx eslint test
       # Pure core logic (library merge, saved queue rows, palette contrast); device modules are stubbed.
       - run: bun run test
       - run: bunx expo-doctor

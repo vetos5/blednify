@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import type { AppTrack } from '../src/core/types';
-import { appStateListeners, reactNativeStub } from './rn-stub';
+import { appStateListeners } from './rn-stub';
 
 const registrations: (() => void)[] = [];
 const register = (path: string, factory: () => unknown) => {
