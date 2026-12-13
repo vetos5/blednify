@@ -2,15 +2,24 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
-import { createSecretStore } from './secret-store';
+import { compactStorage, createSecretStore } from './secret-store';
 
 // Same MMKV instance as settings.ts' `kv` (instances are shared by id); imported separately to avoid a cycle.
 const mmkv = createMMKV({ id: 'blednify' });
 
+/** Every key `secrets` holds; the stores that read them use these names. */
+export const SECRET_KEYS = {
+  accessToken: 'settings.accessToken',
+  adminToken: 'settings.adminToken',
+  subsonic: 'settings.subsonic',
+  listenbrainz: 'settings.listenbrainz',
+} as const;
+
 /**
  * Credentials (server token, admin token, Subsonic login token, ListenBrainz token): in the Android Keystore through
  * expo-secure-store, with a plain MMKV fallback (and for the web app, which has no Keystore). Older plain copies are
- * moved on first read. See core/secret-store.ts.
+ * moved on first read, and once all of them are moved the MMKV file is compacted so the old bytes are gone from the
+ * disk too. See core/secret-store.ts.
  */
 export const secrets = createSecretStore(
   Platform.OS === 'web'
@@ -25,4 +34,8 @@ export const secrets = createSecretStore(
     set: (k, v) => mmkv.set(k, v),
     remove: (k) => void mmkv.remove(k),
   },
+  { keys: Object.values(SECRET_KEYS), scrub: () => compactStorage(mmkv) },
 );
+
+// Before any screen: move leftovers of older versions out of the plain file (sync, a few ms; a no-op afterwards).
+secrets.migrateAll();

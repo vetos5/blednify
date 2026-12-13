@@ -15,7 +15,7 @@ import {
   type LbFetch,
   type QueuedListen,
 } from './listenbrainz';
-import { secrets } from './secrets';
+import { SECRET_KEYS, secrets } from './secrets';
 import { kv } from './settings';
 import type { AppTrack } from './types';
 import { errorMessage } from './util';
@@ -28,7 +28,7 @@ import { errorMessage } from './util';
  * run in the background on Android, so nothing here waits on one.
  */
 
-const K_ACCOUNT = 'settings.listenbrainz';
+const K_ACCOUNT = SECRET_KEYS.listenbrainz;
 const K_ENABLED = 'settings.listenbrainz.enabled';
 const K_QUEUE = 'listenbrainz.queue';
 const K_BLOCKED = 'listenbrainz.blockedUntil';

@@ -124,8 +124,13 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 ### Tokens and privacy (checked 2026-12-12)
 - The server (listen) token, admin token, Subsonic login token and ListenBrainz token live in the Android Keystore
   through `expo-secure-store` (`core/secrets.ts`; the logic and its tests are `core/secret-store.ts` and
-  `test/secret-store.test.ts`). A plain MMKV copy is read once and moved on first use, and a Keystore that fails
-  keeps the value in MMKV rather than signing the user out. Settings are loaded synchronously at import
+  `test/secret-store.test.ts`). `secrets.migrateAll()` runs at import and moves every plain MMKV copy to the
+  Keystore; a Keystore that fails keeps the value in MMKV rather than signing the user out. MMKV is append-only
+  (a removed value's bytes stay in `files/mmkv/blednify`) and `trim()` alone leaves them behind the data, so once
+  a plain copy was dropped and none is left, `compactStorage` runs once: `trim()`, append a zero-filled value as big as
+  the file (overwrites everything behind the data), remove it, `trim()` again. Only ordinary MMKV writes, each valid on
+  its own, so a crash half-way loses nothing; a `secrets.scrubPending` marker makes the next start retry (checked
+  against MMKV core 2.4 on Linux: `trim()` alone left the old token in the file, the sequence removed it). Settings are loaded synchronously at import
   (`SecureStore.getItem`), so the Android Auto headless start reads them before any screen. Android backup is off
   (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
 - They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up

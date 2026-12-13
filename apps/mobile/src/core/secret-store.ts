@@ -7,6 +7,48 @@ export type SecretBackend = {
   remove(key: string): void;
 };
 
+/** What `compactStorage` needs from an MMKV instance. */
+export type CompactableStorage = {
+  /** Size of the storage file in bytes. */
+  readonly byteSize: number;
+  set(key: string, value: ArrayBuffer): void;
+  remove(key: string): boolean | void;
+  trim(): void;
+};
+
+/** Marker value in the plain storage: a plain copy of a secret was dropped and its bytes may still be in the file. */
+const SCRUB_PENDING_KEY = 'secrets.scrubPending';
+const SCRUB_PAD_KEY = 'secrets.scrubPad';
+/** Above this the padding would cost more memory than it is worth; the file is only trimmed then. */
+const MAX_PAD_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Makes MMKV forget values that were removed from it. MMKV is append-only: `remove` writes a tombstone and leaves the
+ * old bytes in the file, and `trim()` only compacts the live part (checked against MMKV 2.4: bytes behind the new end
+ * of the data stay where they were). So: compact, then append a zero-filled value as big as the whole file (which
+ * overwrites everything behind the data), remove it and compact again. Only ordinary MMKV writes, each valid on its
+ * own, so an app that dies half-way loses nothing.
+ */
+export function compactStorage(storage: CompactableStorage): void {
+  storage.trim();
+  const size = storage.byteSize;
+  if (size > 0 && size <= MAX_PAD_BYTES) {
+    try {
+      storage.set(SCRUB_PAD_KEY, new ArrayBuffer(size));
+    } finally {
+      storage.remove(SCRUB_PAD_KEY);
+    }
+  }
+  storage.trim();
+}
+
+export type SecretStoreOptions = {
+  /** Every key that holds a secret: `migrateAll` moves all of them, and the scrub waits until none is left in `plain`. */
+  keys: readonly string[];
+  /** Removes the bytes of dropped plain copies from the storage behind `plain` (see `compactStorage`). */
+  scrub: () => void;
+};
+
 /**
  * Reads and writes secrets in `primary` (the Keystore) and falls back to `plain` (MMKV) whenever the primary
  * can't be used, so a Keystore that fails never signs the user out:
@@ -14,20 +56,31 @@ export type SecretBackend = {
  * - a write that `primary` refuses is kept in `plain` instead;
  * - without a `primary` (the web app) everything stays in `plain`.
  */
-export function createSecretStore(primary: SecretBackend | null, plain: SecretBackend) {
+export function createSecretStore(primary: SecretBackend | null, plain: SecretBackend, options?: SecretStoreOptions) {
+  /** Removes a plain copy and, when there was one, notes that its bytes may still be in the file. */
+  function dropPlain(key: string): void {
+    if (plain.get(key) === null) return;
+    plain.remove(key);
+    plain.set(SCRUB_PENDING_KEY, '1');
+  }
+
   function get(key: string): string | null {
     if (primary) {
+      let v: string | null;
       try {
-        const v = primary.get(key);
-        if (v) return v;
+        v = primary.get(key);
       } catch {
         return plain.get(key);
+      }
+      if (v) {
+        dropPlain(key); // the Keystore copy wins; a plain one left over is dropped
+        return v;
       }
       const old = plain.get(key);
       if (old) {
         try {
           primary.set(key, old);
-          plain.remove(key);
+          dropPlain(key);
         } catch {
           // Keep it in plain storage; the next read tries again.
         }
@@ -44,13 +97,13 @@ export function createSecretStore(primary: SecretBackend | null, plain: SecretBa
       } catch {
         // Nothing stored there that could be read back anyway.
       }
-      plain.remove(key);
+      dropPlain(key);
       return;
     }
     if (primary) {
       try {
         primary.set(key, value);
-        plain.remove(key);
+        dropPlain(key);
         return;
       } catch {
         // Fall through: better stored unencrypted than lost.
@@ -59,5 +112,22 @@ export function createSecretStore(primary: SecretBackend | null, plain: SecretBa
     plain.set(key, value);
   }
 
-  return { get, set };
+  /**
+   * At startup: moves every secret out of `plain`, then, if plain copies were dropped since the last scrub and no
+   * secret is left in `plain`, runs `options.scrub` once. A scrub that fails stays pending for the next start.
+   */
+  function migrateAll(): void {
+    if (!primary || !options) return;
+    for (const key of options.keys) get(key);
+    if (plain.get(SCRUB_PENDING_KEY) === null) return;
+    if (options.keys.some((key) => plain.get(key) !== null)) return;
+    try {
+      options.scrub();
+    } catch {
+      return;
+    }
+    plain.remove(SCRUB_PENDING_KEY);
+  }
+
+  return { get, set, migrateAll };
 }

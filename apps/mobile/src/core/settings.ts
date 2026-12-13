@@ -16,7 +16,7 @@ import {
   type UserTheme,
 } from './theme-pref';
 import { queryClient } from './query-client';
-import { secrets } from './secrets';
+import { SECRET_KEYS, secrets } from './secrets';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
 
@@ -26,14 +26,14 @@ export const kv = createMMKV({ id: 'blednify' });
 const K_SERVER = 'settings.serverUrl';
 const K_WIFI = 'settings.downloadOnWifiOnly';
 const K_DL_LIKED = 'settings.downloadLiked';
-const K_TOKEN = 'settings.accessToken';
+const K_TOKEN = SECRET_KEYS.accessToken;
 const K_ADMIN = 'settings.adminMode';
-const K_ADMIN_TOKEN = 'settings.adminToken';
+const K_ADMIN_TOKEN = SECRET_KEYS.adminToken;
 const K_LYRICS_ONLINE = 'settings.lyricsOnline';
 const K_AUTOPLAY = 'settings.autoplay';
 const K_REPORT_PLAYS = 'settings.reportPlays';
 const K_KIND = 'settings.serverKind';
-const K_SUBSONIC = 'settings.subsonic';
+const K_SUBSONIC = SECRET_KEYS.subsonic;
 
 /** What the saved server speaks: Blednify's own API, or the Subsonic API (Navidrome, Gonic, Airsonic, ...). */
 export type ServerKind = 'blednify' | 'subsonic';
