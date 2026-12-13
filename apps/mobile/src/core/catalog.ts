@@ -17,6 +17,7 @@ import {
   type ApiSearch,
   type ApiTrack,
 } from './api';
+import { dedupeById, failedToReach, fetchAllPages, listUnreachable, nextOffset, type Unreachable } from './catalog-pure';
 import { fetchLocalAlbumTracks, fetchLocalArtistTracks, searchLocal } from './library';
 import { libKeys, queryClient } from './query-client';
 import { normalizeServerUrl, settingsStore, useServerBase, type ServerKind, type SubsonicAuth } from './settings';
@@ -35,6 +36,8 @@ import {
 } from './tracks';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
+
+export type { Unreachable } from './catalog-pure';
 
 const PAGE_SIZE = 100;
 const CATALOG_STALE_MS = 5 * 60_000;
@@ -215,10 +218,7 @@ export function useRemoteTracks(params?: { q?: string; sort?: 'added' | 'title' 
         signal,
       ),
     initialPageParam: 0,
-    getNextPageParam: (last) => {
-      const next = last.offset + last.items.length;
-      return last.items.length > 0 && next < last.total ? next : undefined;
-    },
+    getNextPageParam: nextOffset,
     enabled: !!base,
     staleTime: CATALOG_STALE_MS,
   });
@@ -246,23 +246,10 @@ export function useRemoteTracks(params?: { q?: string; sort?: 'added' | 'title' 
   };
 }
 
-async function fetchAllTracks(base: string, signal: AbortSignal): Promise<ApiTrack[]> {
-  const out: ApiTrack[] = [];
-  for (;;) {
-    const page = await apiGet<ApiPage<ApiTrack>>(
-      base,
-      `/api/tracks${queryString({ sort: 'title', limit: 500, offset: out.length })}`,
-      signal,
-    );
-    out.push(...page.items);
-    if (!page.items.length || out.length >= page.total) return out;
-  }
-}
-
-/** Why a whole-catalog list couldn't load (it has no "not found"): see `Unreachable`. */
-function listUnreachable(q: { isError: boolean; data: unknown; error: unknown }): Unreachable {
-  if (!q.isError || q.data) return false;
-  return q.error instanceof ApiError && (q.error.status === 401 || q.error.status === 403) ? 'refused' : 'offline';
+function fetchAllTracks(base: string, signal: AbortSignal): Promise<ApiTrack[]> {
+  return fetchAllPages((offset) =>
+    apiGet<ApiPage<ApiTrack>>(base, `/api/tracks${queryString({ sort: 'title', limit: 500, offset })}`, signal),
+  );
 }
 
 /** Every server song, A–Z (Library → Songs). Loaded whole like the albums, so Play all / Shuffle cover all of them. */
@@ -288,17 +275,8 @@ export function useAllRemoteTracks(): {
   return { tracks, isLoading: q.isLoading, unreachable: listUnreachable(q), refetch: () => void refetch() };
 }
 
-async function fetchAllAlbums(base: string, signal: AbortSignal): Promise<ApiAlbum[]> {
-  const out: ApiAlbum[] = [];
-  for (;;) {
-    const page = await apiGet<ApiPage<ApiAlbum>>(
-      base,
-      `/api/albums${queryString({ limit: 500, offset: out.length })}`,
-      signal,
-    );
-    out.push(...page.items);
-    if (!page.items.length || out.length >= page.total) return out;
-  }
+function fetchAllAlbums(base: string, signal: AbortSignal): Promise<ApiAlbum[]> {
+  return fetchAllPages((offset) => apiGet<ApiPage<ApiAlbum>>(base, `/api/albums${queryString({ limit: 500, offset })}`, signal));
 }
 
 const EMPTY_ALBUMS: AlbumView[] = [];
@@ -322,13 +300,8 @@ export function useRemoteAlbums(): {
   return { albums, isLoading: q.isLoading, unreachable: listUnreachable(q), refetch: () => void refetch() };
 }
 
-async function fetchAllArtists(base: string, signal: AbortSignal): Promise<ApiArtist[]> {
-  const out: ApiArtist[] = [];
-  for (;;) {
-    const page = await apiGet<ApiPage<ApiArtist>>(base, `/api/artists${queryString({ limit: 500, offset: out.length })}`, signal);
-    out.push(...page.items);
-    if (!page.items.length || out.length >= page.total) return out;
-  }
+function fetchAllArtists(base: string, signal: AbortSignal): Promise<ApiArtist[]> {
+  return fetchAllPages((offset) => apiGet<ApiPage<ApiArtist>>(base, `/api/artists${queryString({ limit: 500, offset })}`, signal));
 }
 
 export function useRemoteArtists(): {
@@ -364,16 +337,6 @@ function cachedRemoteAlbum(base: string, id: string): ApiAlbum | undefined {
     }
   }
   return undefined;
-}
-
-/** Why server content couldn't be shown: `offline` (no network, server down) or `refused` (token not accepted). */
-export type Unreachable = false | 'offline' | 'refused';
-
-/** A remote query failed for a reason other than "not found". */
-function failedToReach(q: { isError: boolean; data: unknown; error: unknown }): Unreachable {
-  if (!q.isError || q.data) return false;
-  if (q.error instanceof ApiError && q.error.status === 404) return false;
-  return q.error instanceof ApiError && (q.error.status === 401 || q.error.status === 403) ? 'refused' : 'offline';
 }
 
 export function useAlbum(
@@ -477,9 +440,6 @@ export function useDebounced<T>(value: T, ms: number): T {
   }, [value, ms]);
   return v;
 }
-
-const dedupeById = <T extends { id: string; origin: Origin }>(items: readonly T[]): T[] =>
-  dedupeByKey(items.map((it) => ({ key: `${it.origin}:${it.id}`, it }))).map((x) => x.it);
 
 export function useSearch(q: string): {
   tracks: AppTrack[];
