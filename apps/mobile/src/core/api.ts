@@ -2,7 +2,7 @@
 import { ApiError } from './api-error';
 import { getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
-import { isSubsonicCoverUrl, SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
+import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
   id: string;
@@ -171,17 +171,4 @@ export function trackArtworkUrl(base: string, id: string): string {
   return subsonic ? subsonicCoverUrl(base, subsonic, id) : `${base}/api/tracks/${seg(id)}/artwork`;
 }
 
-/** The server's resize buckets (apps/server/src/artwork.ts). Asking for exactly these lets nearby sizes share a cached image. */
-const ARTWORK_SIZES = [64, 128, 256, 512, 1024] as const;
-
-/**
- * A server cover scaled down for a slot `px` device pixels wide. Downloaded files, other image endpoints
- * and already sized URLs are unchanged.
- */
-export function sizedArtworkUrl(uri: string, px: number): string {
-  if (!/^https?:\/\//i.test(uri) && !uri.startsWith('/')) return uri;
-  const size = ARTWORK_SIZES.find((s) => s >= px) ?? ARTWORK_SIZES[ARTWORK_SIZES.length - 1];
-  if (isSubsonicCoverUrl(uri) && !/[?&]size=/.test(uri)) return `${uri}&size=${size}`;
-  if (!/\/api\/tracks\/[^/?#]+\/artwork$/.test(uri)) return uri;
-  return `${uri}?size=${size}`;
-}
+export { sizedArtworkUrl } from './cover-size';

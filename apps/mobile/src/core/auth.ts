@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { PixelRatio, Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { sizedArtworkUrl } from './api';
+import { coverUriForWidth } from './cover-size';
 import { normalizeServerUrl, settingsStore } from './settings';
 
 export type ImageSource = { uri: string; headers?: Record<string, string> };
@@ -41,21 +41,11 @@ export function imageSourceFor(uri: string): ImageSource {
 }
 
 /**
- * Native image views downsample on their own, so on a phone the original URL is kept by default (one cache entry per
- * cover); the cost is that a 48 pt row thumbnail downloads and decodes the full original. Building with
- * `EXPO_PUBLIC_NATIVE_SIZED_COVERS=1` asks the server's resize buckets there too, as the web does, to measure whether that
- * lowers the memory and decode work of long lists (docs/PERFORMANCE.md). Unset, nothing changes.
- */
-const NATIVE_SIZED_COVERS = process.env.EXPO_PUBLIC_NATIVE_SIZED_COVERS === '1';
-
-/**
- * The URL of a cover sized for a slot `width` points wide. Browsers decode an image at its full size, so a thumbnail
- * showing a 3000px original holds ~36 MB each; the server keeps scaled copies, so the web always asks for one (see the
- * flag above for native).
+ * The URL of a cover sized for a slot `width` points wide (see `coverUriForWidth`: the web always asks for a resize bucket,
+ * native does for Blednify-server covers unless the build turned sized covers off).
  */
 export function imageUriForWidth(uri: string, width: number | undefined): string {
-  if ((Platform.OS !== 'web' && !NATIVE_SIZED_COVERS) || !width) return uri;
-  return sizedArtworkUrl(uri, Math.ceil(width * PixelRatio.get()));
+  return coverUriForWidth(uri, width, { web: Platform.OS === 'web', ratio: PixelRatio.get() });
 }
 
 /**

@@ -133,25 +133,53 @@ What the code does with covers, read from the installed expo-image 58.0.18 and t
 - On Android, decoded bitmaps live in the native heap, so a warmed-up image cache is one candidate for the native growth;
   the Hermes heap (JS objects, the query cache, the library index) also lives in the native heap and is the other one. The
   r6 numbers cannot tell them apart. This is not attributed yet.
-- Native keeps the original cover URL for every slot (the web asks the server's resize buckets). A 48 pt row thumbnail
-  therefore downloads and decodes the full original, subsampled by Glide, and the disk cache holds originals.
+- Until round 7b native kept the original cover URL for every slot (the web asks the server's resize buckets): a 48 pt row
+  thumbnail downloaded and decoded the full original, subsampled by Glide, and the disk cache held originals. Since 7b
+  native asks the buckets too (next section).
 - Moving list rows to `cachePolicy="disk"` is supported but was not made the default: an un-cached row would load
   asynchronously and fade its cover in again every time it is recycled while scrolling, which is a visible change and a
   possible jank cost, and it would not lower the cache's cap. That needs a phone to judge.
 
-Two build-time flags exist so the device run can test both ideas without a code change. Both are off by default and
-change nothing then:
+### Sized covers are the default on native (round 7b)
+
+Native now asks the Blednify server's resize buckets (`?size=64|128|256|512|1024`, the smallest bucket at or above
+`ceil(points × PixelRatio)`) like the web. A 48 pt row at 3x is 144 px and loads the 256 bucket (a few KB instead of a
+multi-megapixel original); a 56 pt row at 3x the same; a 170 pt card at 3x (510 px) the 512 bucket; the player's artwork
+(about 340 pt, 1026 px at 3x) the largest bucket, 1024. The logic is in `core/cover-size.ts` and tested in
+`test/cover-size.test.ts` (it also checks the bucket list against `apps/server/src/artwork.ts`).
+
+What is sized and what is not:
+
+| Cover | Native |
+|---|---|
+| Blednify server cover (`/api/tracks/<id>/artwork`) in a slot with a size | resize bucket |
+| Cover filling its cell (album/artist grids, playlist mosaic) | measured after layout, then a bucket (it used to load the original) |
+| Local file, imported song, downloaded song's saved cover (`file://`, `content://`) | unchanged |
+| Subsonic/Navidrome cover | unchanged on native (the web sizes it); a candidate for a follow-up once measured |
+| Blurred backdrops (player, lyrics, album headers) | unchanged: still the original on native |
+| Android Auto covers | unchanged: `core/auto-tree.ts` already asked for `?size=256`, and `AutoArtProvider` downloads exactly the URL JS publishes |
+| Lock-screen artwork | unchanged (`core/player/lock-art.ts` downloads its own 512 copy) |
+
+Offline: expo-image's disk cache is keyed by URL, so covers cached before this update sit under the original URL and the
+sized URL is a miss. If the sized load fails the cover component retries the original once (native only), so covers seen
+before the update still show offline; covers seen after it are cached sized. Downloaded songs use their saved file as
+before.
+
+To turn it off, build with `EXPO_PUBLIC_NATIVE_SIZED_COVERS=0` (also `false` or `off`): every native slot loads the original
+again, as before 7b. Any other value, or the variable unset, is on.
+
+One build-time flag remains off by default and changes nothing then:
 
 | Flag (set when the bundle is built) | Effect |
 |---|---|
 | `EXPO_PUBLIC_ROW_THUMB_CACHE=disk` | covers up to 64 pt wide (list rows) skip the memory cache; larger ones keep it |
-| `EXPO_PUBLIC_NATIVE_SIZED_COVERS=1` | native asks the server's resize buckets for sized covers, like the web |
 
 ### What the device re-soak must check
 
-Build three arm64 release APKs from the same commit: plain, `EXPO_PUBLIC_ROW_THUMB_CACHE=disk`, and
-`EXPO_PUBLIC_NATIVE_SIZED_COVERS=1`. For each, on the same library and the same device (the emulator now, a phone when you
-have one), run `PLAY_MIN=30 STEPS=mem TAP_Y_PCT=<first song row> tools/perf/measure.sh`; it saves `meminfo-start.txt` and
+Build three arm64 release APKs from the same commit: plain (sized covers on, the default), `EXPO_PUBLIC_NATIVE_SIZED_COVERS=0`
+(the pre-7b behaviour, the baseline for this comparison), and `EXPO_PUBLIC_ROW_THUMB_CACHE=disk`. For each, on the same
+library and the same device (the emulator now, a phone when you have one), run
+`PLAY_MIN=30 STEPS=mem TAP_Y_PCT=<first song row> tools/perf/measure.sh`; it saves `meminfo-start.txt` and
 `meminfo-after-playback.txt` with the category rows.
 
 1. PSS at minute 30 and the slope over minutes 1 to 20, against the plain build (r6: 359 MB, 3.3 MB per minute).
@@ -160,8 +188,12 @@ have one), run `PLAY_MIN=30 STEPS=mem TAP_Y_PCT=<first song row> tools/perf/meas
    (likely Hermes or caches in JS), and the flags can be deleted.
 3. Janky frames on Library → Songs with `LABEL=<variant> STEPS=jank` for the `disk` build: it must stay under 5% and not
    rise clearly above the plain build's, and look at the rows by eye while scrolling for covers fading in again.
-4. For the sized-covers build: cover images still load on every screen (rows, album grids, player, lock screen, Android Auto
-   art are not affected), a first scroll through a long list is not slower on a cold disk cache, and the downloaded
-   covers of offline songs still show with the server stopped.
-5. Keep a flag's behaviour only if it lowers the plateau or the jank without a visible regression; otherwise remove it.
+4. Sized covers (the default build against `=0`): compare the Native Heap and Graphics rows and the PSS plateau; the
+   download size of a first scroll through Library → Songs on a cold disk cache (`adb shell dumpsys netstats` or the server's
+   access log: far fewer bytes expected); covers sharp on rows, album grids, the playlist mosaic, Home rails, the player and
+   Android Auto; covers of downloaded songs still show with the server stopped, and so do covers seen before updating
+   (the retry of the original). Judge sharpness by eye on a 3x phone at 48 pt rows and the player.
+5. Keep a behaviour only if it lowers the plateau or the jank without a visible regression; if sized covers do not move
+   Native Heap, the growth is not the images: say so here and keep them anyway for the bytes and decode work they save,
+   or build with `=0`. Remove `EXPO_PUBLIC_ROW_THUMB_CACHE` if it does not help.
 

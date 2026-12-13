@@ -7,7 +7,7 @@ import { gradientFor, makeStyles, radius as radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { coverCachePolicy } from './image-policy';
 import { Text } from './Text';
-import { sizedArtworkUrl, useImageSource } from '@/core';
+import { NATIVE_SIZED_COVERS, sizedArtworkUrl, useImageSource } from '@/core';
 
 /** A blurred cover needs little source detail, even behind a full-screen surface. */
 const BACKDROP_PX = 64;
@@ -40,11 +40,15 @@ function initials(label: string) {
 export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIcon, recyclingKey, priority, style }: ArtworkProps) {
   const styles = useStyles();
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  // The sized copy of this cover failed to load (offline, covers cached before sizing): try the original once.
+  const [originalUri, setOriginalUri] = useState<string | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>();
-  const measure = Platform.OS === 'web' && size === undefined;
+  // A cover that fills its cell (a grid) has no size to ask the server for until it is laid out.
+  const measure = size === undefined && (Platform.OS === 'web' || NATIVE_SIZED_COVERS);
   // Grid cells can be wider on desktop. Wait for their actual width instead of decoding an original
-  // or requesting a phone-sized thumbnail first. Native keeps its original source and layout path.
-  const source = useImageSource(measure && !measuredWidth ? null : uri, size ?? measuredWidth);
+  // or requesting a phone-sized thumbnail first.
+  const slot = originalUri === uri ? undefined : (size ?? measuredWidth);
+  const source = useImageSource(measure && !measuredWidth ? null : uri, slot);
   const showImage = !!uri && uri !== failedUri;
   const borderRadius = round ? 9999 : radius;
   const box = size !== undefined ? { width: size, height: size } : styles.fill;
@@ -62,7 +66,11 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           recyclingKey={recyclingKey ?? uri}
           transition={120}
           priority={priority}
-          onError={() => setFailedUri(uri)}
+          onError={() => {
+            // Native only: the web keeps one request per cover.
+            if (Platform.OS !== 'web' && uri && source && source.uri !== uri && originalUri !== uri) setOriginalUri(uri);
+            else setFailedUri(uri);
+          }}
           // Decorative: the row or card around it carries the name. (expo-image web ignores `alt` on the loaded image.)
           accessibilityLabel=""
           accessibilityIgnoresInvertColors
