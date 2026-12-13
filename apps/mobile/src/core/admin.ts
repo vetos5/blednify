@@ -3,12 +3,23 @@ import { File } from 'expo-file-system';
 import { create, useStore } from 'zustand';
 
 import { ApiError, toApiError, type ApiArtist, type ApiTrack } from './api';
+import {
+  adminCheckError,
+  adminErrorText,
+  buildAdminRequest,
+  isTooBig,
+  pickedUploadMime,
+  pickedUploadName,
+  tooBigText,
+  uploadErrorText,
+  uploadFileName,
+} from './admin-pure';
 import { libIndex } from './lib-index';
 import { forgetTracks, pruneGoneTracks, refreshTrackCopies } from './prune';
 import { queryClient } from './query-client';
 import { getServerBase, normalizeServerUrl, settingsStore } from './settings';
 import type { AppTrack } from './types';
-import { errorMessage, extForMime, extOf, randomId } from './util';
+import { errorMessage, randomId } from './util';
 
 /** Admin requests carry only the admin token: the server accepts writes without the listen token. */
 export async function adminRequest<T>(
@@ -16,23 +27,15 @@ export async function adminRequest<T>(
   path: string,
   opts: { base?: string; token?: string; timeoutMs?: number; body?: unknown } = {},
 ): Promise<T> {
-  const base = opts.base ?? getServerBase();
-  const token = (opts.token ?? settingsStore.getState().adminToken).trim();
-  if (!base) throw new ApiError('No server configured');
-  if (!token) throw new ApiError('Enter the admin token in Settings');
+  const { url, init } = buildAdminRequest(method, path, {
+    base: opts.base ?? getServerBase(),
+    token: opts.token ?? settingsStore.getState().adminToken,
+    body: opts.body,
+  });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 15_000);
   try {
-    const res = await fetch(base + path, {
-      method,
-      signal: ctrl.signal,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    });
+    const res = await fetch(url, { ...init, signal: ctrl.signal });
     if (!res.ok) throw new ApiError(await errorFrom(res), res.status);
     return (res.status === 204 ? undefined : await res.json()) as T;
   } catch (e) {
@@ -44,14 +47,13 @@ export async function adminRequest<T>(
 }
 
 async function errorFrom(res: Response): Promise<string> {
-  if (res.status === 401) return 'Admin token was rejected';
+  let body: unknown = null;
   try {
-    const body = (await res.json()) as { error?: unknown };
-    if (typeof body?.error === 'string') return body.error;
+    body = await res.json();
   } catch {
     // not JSON
   }
-  return `HTTP ${res.status}`;
+  return adminErrorText(res.status, body);
 }
 
 /** Refetch everything that comes from the server after the library changed. */
@@ -78,9 +80,7 @@ export async function checkAdmin(url?: string, token?: string): Promise<{ ok: bo
     });
     return { ok: true, maxUploadBytes: r.maxUploadBytes };
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return { ok: false, error: 'Server is too old for uploads; update it' };
-    if (e instanceof ApiError && e.status === 403) return { ok: false, error: 'Uploads are disabled: set ADMIN_TOKEN on the server' };
-    return { ok: false, error: errorMessage(e) };
+    return { ok: false, error: adminCheckError(e instanceof ApiError ? e.status : null) ?? errorMessage(e) };
   }
 }
 
@@ -202,7 +202,7 @@ function enqueue(job: Job, sizeBytes: number) {
   const id = randomId();
   jobs.set(id, job);
   const max = adminInfo.getState().info?.maxUploadBytes;
-  const tooBig = !!max && sizeBytes > max;
+  const tooBig = isTooBig(sizeBytes, max);
   uploadStore.setState((s) => ({
     items: [
       ...s.items,
@@ -212,7 +212,7 @@ function enqueue(job: Job, sizeBytes: number) {
         sizeBytes,
         status: tooBig ? 'error' : 'queued',
         progress: 0,
-        error: tooBig ? `Larger than the server limit (${Math.round(max! / 1048576)} MB)` : undefined,
+        error: tooBig ? tooBigText(max!) : undefined,
       },
     ],
   }));
@@ -224,15 +224,16 @@ function enqueue(job: Job, sizeBytes: number) {
 
 function send(id: string, job: Job): Promise<ApiTrack[]> {
   return new Promise((resolve, reject) => {
-    const base = getServerBase();
-    const token = settingsStore.getState().adminToken.trim();
-    if (!base) return reject(new Error('No server configured'));
-    if (!token) return reject(new Error('Enter the admin token in Settings'));
+    let req: ReturnType<typeof buildAdminRequest>;
+    try {
+      req = buildAdminRequest('POST', '/api/tracks', { base: getServerBase(), token: settingsStore.getState().adminToken });
+    } catch (e) {
+      return reject(e);
+    }
     const xhr = new XMLHttpRequest();
     current = { id, xhr };
-    xhr.open('POST', `${base}/api/tracks`);
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.open('POST', req.url);
+    for (const [k, v] of Object.entries(req.init.headers)) xhr.setRequestHeader(k, v);
     let last = 0;
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable || !e.total) return;
@@ -249,9 +250,7 @@ function send(id: string, job: Job): Promise<ApiTrack[]> {
         // not JSON
       }
       if (xhr.status >= 200 && xhr.status < 300) return resolve(body?.items ?? []);
-      if (xhr.status === 401) return reject(new Error('Admin token was rejected'));
-      if (xhr.status === 413 && !body?.error) return reject(new Error('File is larger than the server allows'));
-      reject(new Error(body?.error ?? `HTTP ${xhr.status}`));
+      reject(new Error(uploadErrorText(xhr.status, body)));
     };
     xhr.onerror = () => reject(new Error('Network error while uploading'));
     xhr.ontimeout = () => reject(new Error('Upload timed out'));
@@ -301,24 +300,18 @@ export async function pickAndUpload(): Promise<number> {
   const res = await getDocumentAsync({ type: 'audio/*', multiple: true, copyToCacheDirectory: true });
   if (res.canceled) return 0;
   for (const a of res.assets) {
-    const ext = extOf(a.name) || extForMime(a.mimeType);
-    const mime = a.mimeType?.startsWith('audio/') ? a.mimeType : 'application/octet-stream';
-    enqueue({ uri: a.uri, name: a.name || `upload.${ext}`, mime, temp: true }, a.size ?? 0);
+    enqueue({ uri: a.uri, name: pickedUploadName(a.name, a.mimeType), mime: pickedUploadMime(a.mimeType), temp: true }, a.size ?? 0);
   }
   void pump();
   return res.assets.length;
 }
-
-const safeName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim();
 
 /** Uploads imported (on-device) tracks to the server. The local copies stay. */
 export function uploadLocalTracks(tracks: AppTrack[]): number {
   let n = 0;
   for (const t of tracks) {
     if (t.origin !== 'local' || !t.localUri) continue;
-    const ext = extOf(t.localUri) || extForMime(t.mimeType);
-    const stem = safeName(t.artist && t.artist !== 'Unknown Artist' ? `${t.artist} - ${t.title}` : t.title) || 'upload';
-    enqueue({ uri: t.localUri, name: `${stem}.${ext}`, mime: t.mimeType, temp: false }, t.sizeBytes);
+    enqueue({ uri: t.localUri, name: uploadFileName(t), mime: t.mimeType, temp: false }, t.sizeBytes);
     n++;
   }
   if (n) void pump();

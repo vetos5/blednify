@@ -1,4 +1,5 @@
 /** Server contract types — mirror of docs/API.md (v1). */
+import { ApiError } from './api-error';
 import { getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
 import { isSubsonicCoverUrl, SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
@@ -68,17 +69,9 @@ export type ApiPage<T> = { items: T[]; total: number; limit: number; offset: num
 export type ApiHealth = { ok: boolean; name: string; version: string; trackCount?: number; authRequired?: boolean };
 export type ApiSearch = { tracks: ApiTrack[]; albums: ApiAlbum[]; artists: ApiArtist[] };
 
-const DEFAULT_TIMEOUT_MS = 12_000;
+export { ApiError };
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number | null = null,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
+const DEFAULT_TIMEOUT_MS = 12_000;
 
 /** Plain-language reason for a server URL that can't work, or null when it looks fine. */
 export function serverUrlProblem(url: string): string | null {
