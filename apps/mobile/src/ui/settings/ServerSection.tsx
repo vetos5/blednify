@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import {
   isCleartextPublic,
@@ -16,6 +16,7 @@ import {
 import { errorMessage } from '@/ui/actions';
 import { Icon } from '@/ui/components/Icon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
+import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -26,6 +27,11 @@ import { planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { SubsonicFields } from './SubsonicFields';
+
+const SERVER_KINDS: readonly { value: ServerKind; label: string }[] = [
+  { value: 'blednify', label: 'Blednify' },
+  { value: 'subsonic', label: 'Navidrome / Subsonic' },
+];
 
 /** Where the songs come from: the server address, its login (a Blednify token, or a Subsonic user and password), Test and Save. */
 export function ServerSection() {
@@ -125,6 +131,15 @@ export function ServerSection() {
 
   return (
     <Section title="Server" icon="server-outline">
+      <Segmented
+        label="Server type"
+        options={SERVER_KINDS}
+        value={kind}
+        onChange={(k) => {
+          setKind(k);
+          setResult(null);
+        }}
+      />
       <Text variant="caption">
         Address of your Blednify server, or of a Navidrome or other Subsonic server. Leave empty to use only music on this
         phone.
@@ -188,17 +203,6 @@ export function ServerSection() {
           passwordSaved={!!subsonicSaved}
         />
       )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          setKind(kind === 'blednify' ? 'subsonic' : 'blednify');
-          setResult(null);
-        }}
-        hitSlop={8}>
-        <Text variant="caption" color={colors.accentText}>
-          {kind === 'blednify' ? 'Using Navidrome or another Subsonic server?' : 'Using a Blednify server?'}
-        </Text>
-      </Pressable>
       {normalized && isCleartextPublic(normalized) && (token.trim() || settings.adminToken || kind === 'subsonic') ? (
         <View style={styles.result}>
           <Icon name="alert-circle-outline" size={16} color={colors.warning} />

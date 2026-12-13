@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, TextInput, View } from 'react-native';
+import { Linking, TextInput, View } from 'react-native';
 
 import { connectListenBrainz, disconnectListenBrainz, LB_TOKEN_URL, setListenBrainzEnabled, useListenBrainz } from '@/core';
 import { errorMessage } from '@/ui/actions';
@@ -63,11 +63,12 @@ export function ListenBrainzSection() {
           Off unless you connect it. Sends the artist, title, album and length of each song you play, and when you played
           it, to your ListenBrainz account (listenbrainz.org). Nothing else, and nothing to your server.
         </Text>
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(LB_TOKEN_URL)} hitSlop={8}>
-          <Text variant="caption" color={colors.accentText}>
-            Copy your user token from listenbrainz.org/settings
-          </Text>
-        </Pressable>
+        <PrimaryButton
+          label="Get your token at listenbrainz.org"
+          icon="open-outline"
+          variant="surface"
+          onPress={() => void Linking.openURL(LB_TOKEN_URL)}
+        />
         <TextInput
           value={token}
           onChangeText={(v) => {

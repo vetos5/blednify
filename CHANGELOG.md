@@ -15,6 +15,11 @@ User-facing changes per release. The newest is first; versions follow the app's 
   signed in and existing logins are moved on first use, and the old plain copies are wiped from the app's storage
   file once. Android Auto's saved copy of the server token (used for cover art) is sealed the same way.
 
+### Changed
+- **Settings controls look like controls.** The server type is a "Blednify | Navidrome / Subsonic" switch at the top
+  of the Server card (it was a small accent-coloured sentence), and the ListenBrainz token link is a button that
+  opens listenbrainz.org.
+
 ### Fixed
 - **Android Auto no longer opens empty folders when the app starts late.** "New on server", Albums, Artists and
   recent searches show what they held last time straight away and refresh once the app has loaded.
