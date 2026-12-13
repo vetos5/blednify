@@ -20,6 +20,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   recent searches show what they held last time straight away and refresh once the app has loaded.
 - **Android Auto picks up changes while a folder is open.** A song you like, or a list that refreshed, now shows in
   the car without leaving and reopening the folder.
+- **Save in Settings keeps the token you just typed.** Pressing Save straight after typing the access token could
+  store the token from before (an empty one on a fresh install, ending in "Server needs a token").
 
 ### Changed
 - **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
