@@ -153,6 +153,8 @@ if has_step mem; then
     echo "nothing is playing: open Library > Songs and check TAP_Y_PCT (now $TAP_Y_PCT) hits the first song" >&2
     exit 1
   fi
+  # The categories (Java heap, native heap, ...) at the start and the end say where a growth is.
+  dev dumpsys meminfo "$PKG" > "$OUT/meminfo-start.txt"
   echo "minute,pss_kb,rss_kb" > "$OUT/meminfo.csv"
   for m in $(seq 1 "$PLAY_MIN"); do
     sleep 60
@@ -168,7 +170,7 @@ if has_step mem; then
   PSS=${PSS%,*}
   MAXPSS=$(tail -n +2 "$OUT/meminfo.csv" | cut -d, -f2 | sort -n | tail -1)
   say "after $PLAY_MIN min of playback: PSS $((PSS / 1024)) MB, RSS $((RSS / 1024)) MB (peak PSS $((MAXPSS / 1024)) MB)"
-  say "details: $OUT/meminfo-after-playback.txt"
+  say "details: $OUT/meminfo-start.txt, $OUT/meminfo-after-playback.txt"
 fi
 
 say ""

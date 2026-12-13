@@ -34,6 +34,34 @@ Settings are environment variables, listed at the top of the script (`RUNS`, `SC
 `TAP_Y_PCT`, `OUT`, `PKG`). It prints a summary and writes `summary.txt`, the raw cold-start times, the `gfxinfo`
 and `meminfo` dumps and a per-minute `meminfo.csv` to the output folder.
 
+## A 15-minute run on a real phone
+
+This is what fills the "real device" gap in the results below. It needs an Android phone with USB debugging, a USB
+cable and a computer with `adb` and this repo. It never clears the app's data.
+
+1. **Install** the release APK (the CI artifact, or `blednify-latest.apk` from the GitHub release), open it once, and
+   connect it to a server with music (your own is fine; the run only reads). Turn the screen timeout off or leave the
+   phone plugged in: the script keeps it awake while it runs.
+2. **Plug it in**, `adb devices` shows it. Set `ANDROID_SERIAL` if more than one device is listed.
+3. **Find the first song row.** Open Library → Songs, look at the screen, and work out how far down the first row is as
+   a percentage of the screen height (about 29 to 33 on most phones). That is `TAP_Y_PCT`.
+4. **Run it** (about 15 minutes: 1 for the cold starts, 1 for the scroll, 10 for the memory soak, a few for set-up):
+
+   ```sh
+   LABEL=my-phone TAP_Y_PCT=30 tools/perf/measure.sh
+   ```
+
+   Leave the phone alone while it runs; it taps and swipes by itself.
+5. **Send back** the whole `perf-out/<time>-my-phone/` folder (it is a few text files), plus the phone model, its Android
+   version and how many songs the library has. The numbers that fill the empty cells are in `summary.txt`: cold-start
+   median, janky-frame percentage, PSS after 10 minutes.
+
+Two things only a person can judge, worth a line each in your report: does the app feel quick to open and to scroll,
+and does a song keep playing with the screen off for the whole run (the script does not turn the screen off).
+
+For the image-cache question (see "Image cache and the soak growth" below), run it a second time from a build made with
+the flag set and compare `meminfo-start.txt` / `meminfo-after-playback.txt`.
+
 ## Two library sizes
 
 Scrolling cost depends on the list length, so measure a small and a large library. Point the app at a staging
@@ -70,6 +98,7 @@ builds on the same setup. No real-device numbers have been recorded yet.
 |---|---|---|---|---|---|
 | r6, `9e78c11` (0.2.1-dev.122, arm64 release) | emulator, ARM translation | 221 songs | 1990 ms (20 runs) | 0.7% (measured on the r4 build, not repeated) | 323 MB |
 | r6, `9e78c11` | emulator, ARM translation | 2069 songs | | 0.85% and 1.22% (two runs, about 580 frames each) | |
+| *(pending)* | real arm64 phone, see "A 15-minute run on a real phone" | | | | |
 | r5a, `5e8919d` (versionCode 201118, arm64 release) | emulator, ARM translation | 221 songs | 2087 ms (20 runs) | | |
 
 - **Cold start.** Ten runs per APK, twice, interleaved r6 / r5a / r6 / r5a, after forcing the speed-profile compile.
@@ -89,3 +118,50 @@ builds on the same setup. No real-device numbers have been recorded yet.
   flat (+2.5 MB, 23 to 25 MB). It plateaus after about 20 minutes, so this is cache warm-up rather than a straight-line
   leak, but it is one library on one emulator for 30 minutes: the "no growth over the run" goal in the table at the
   top is therefore not met for a 10-minute run (296 to 323 MB), only for the plateau after it.
+
+## Image cache and the soak growth
+
+The r6 soak grew the native heap by 35 MB and anonymous memory by 33 MB over 30 minutes while the Java heap stayed flat.
+What the code does with covers, read from the installed expo-image 58.0.18 and the app:
+
+- Every cover (`Artwork`, `PlaylistArtwork`, the blurred backdrops) uses `cachePolicy="memory-disk"`. Glide, which expo-image
+  uses on Android, keeps the decoded bitmaps in a memory cache whose size it chooses itself (about two screens of pixels, plus
+  a bitmap pool) and trims on low memory. expo-image sets none of this and offers no option for it: there is no prop, no config
+  plugin setting and no JS call that bounds the cache (`Image.clearMemoryCache()` only empties it). Bounding it would need a
+  native patch, which the project avoids. So the memory cache is already bounded by Glide, and a plateau rather than a
+  straight line is what a bounded cache looks like.
+- On Android, decoded bitmaps live in the native heap, so a warmed-up image cache is one candidate for the native growth;
+  the Hermes heap (JS objects, the query cache, the library index) also lives in the native heap and is the other one. The
+  r6 numbers cannot tell them apart. This is not attributed yet.
+- Native keeps the original cover URL for every slot (the web asks the server's resize buckets). A 48 pt row thumbnail
+  therefore downloads and decodes the full original, subsampled by Glide, and the disk cache holds originals.
+- Moving list rows to `cachePolicy="disk"` is supported but was not made the default: an un-cached row would load
+  asynchronously and fade its cover in again every time it is recycled while scrolling, which is a visible change and a
+  possible jank cost, and it would not lower the cache's cap. That needs a phone to judge.
+
+Two build-time flags exist so the device run can test both ideas without a code change. Both are off by default and
+change nothing then:
+
+| Flag (set when the bundle is built) | Effect |
+|---|---|
+| `EXPO_PUBLIC_ROW_THUMB_CACHE=disk` | covers up to 64 pt wide (list rows) skip the memory cache; larger ones keep it |
+| `EXPO_PUBLIC_NATIVE_SIZED_COVERS=1` | native asks the server's resize buckets for sized covers, like the web |
+
+### What the device re-soak must check
+
+Build three arm64 release APKs from the same commit: plain, `EXPO_PUBLIC_ROW_THUMB_CACHE=disk`, and
+`EXPO_PUBLIC_NATIVE_SIZED_COVERS=1`. For each, on the same library and the same device (the emulator now, a phone when you
+have one), run `PLAY_MIN=30 STEPS=mem TAP_Y_PCT=<first song row> tools/perf/measure.sh`; it saves `meminfo-start.txt` and
+`meminfo-after-playback.txt` with the category rows.
+
+1. PSS at minute 30 and the slope over minutes 1 to 20, against the plain build (r6: 359 MB, 3.3 MB per minute).
+2. The categories at the start and end: Native Heap, Graphics, Java Heap and the App Summary "Unknown" row. If Native Heap
+   growth shrinks with a variant, images were part of it; if all three grow the same, the growth is not the image cache
+   (likely Hermes or caches in JS), and the flags can be deleted.
+3. Janky frames on Library → Songs with `LABEL=<variant> STEPS=jank` for the `disk` build: it must stay under 5% and not
+   rise clearly above the plain build's, and look at the rows by eye while scrolling for covers fading in again.
+4. For the sized-covers build: cover images still load on every screen (rows, album grids, player, lock screen, Android Auto
+   art are not affected), a first scroll through a long list is not slower on a cold disk cache, and the downloaded
+   covers of offline songs still show with the server stopped.
+5. Keep a flag's behaviour only if it lowers the plateau or the jank without a visible regression; otherwise remove it.
+

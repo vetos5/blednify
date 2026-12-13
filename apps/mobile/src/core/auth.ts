@@ -41,12 +41,20 @@ export function imageSourceFor(uri: string): ImageSource {
 }
 
 /**
- * Web: the URL of a cover sized for a slot `width` points wide. Browsers decode an image at its full size, so a
- * thumbnail showing a 3000px original holds ~36 MB each; the server keeps scaled copies. Native image views
- * downsample on their own and keep the original URL (one cache entry per cover).
+ * Native image views downsample on their own, so on a phone the original URL is kept by default (one cache entry per
+ * cover); the cost is that a 48 pt row thumbnail downloads and decodes the full original. Building with
+ * `EXPO_PUBLIC_NATIVE_SIZED_COVERS=1` asks the server's resize buckets there too, as the web does, to measure whether that
+ * lowers the memory and decode work of long lists (docs/PERFORMANCE.md). Unset, nothing changes.
+ */
+const NATIVE_SIZED_COVERS = process.env.EXPO_PUBLIC_NATIVE_SIZED_COVERS === '1';
+
+/**
+ * The URL of a cover sized for a slot `width` points wide. Browsers decode an image at its full size, so a thumbnail
+ * showing a 3000px original holds ~36 MB each; the server keeps scaled copies, so the web always asks for one (see the
+ * flag above for native).
  */
 export function imageUriForWidth(uri: string, width: number | undefined): string {
-  if (Platform.OS !== 'web' || !width) return uri;
+  if ((Platform.OS !== 'web' && !NATIVE_SIZED_COVERS) || !width) return uri;
   return sizedArtworkUrl(uri, Math.ceil(width * PixelRatio.get()));
 }
 

@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 
 import { gradientFor, makeStyles, radius as radii } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { coverCachePolicy } from './image-policy';
 import { Text } from './Text';
 import { sizedArtworkUrl, useImageSource } from '@/core';
 
@@ -35,7 +36,7 @@ function initials(label: string) {
   return (words[0][0] + (words[1]?.[0] ?? '')).toUpperCase();
 }
 
-/** Cover art via expo-image (memory+disk cache) with a branded gradient fallback. */
+/** Cover art via expo-image (memory+disk cache, see image-policy.ts) with a branded gradient fallback. */
 export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIcon, recyclingKey, priority, style }: ArtworkProps) {
   const styles = useStyles();
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           source={source}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          cachePolicy="memory-disk"
+          cachePolicy={coverCachePolicy(size)}
           recyclingKey={recyclingKey ?? uri}
           transition={120}
           priority={priority}
