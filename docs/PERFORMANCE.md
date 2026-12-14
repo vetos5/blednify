@@ -233,12 +233,12 @@ What changed, and which metric it should move:
    is first used. `index.ts` imports the engine for its side effect so the mini player's saved song is still restored before the
    first screen. Measured on the web production bundle (same module graph, different platform files), Home rendered:
    **1827 modules initialised before, 1198 after** (`/player` 1743 vs 1095, `/settings` 1748 vs 1144); same text on screen,
-   same console errors (none new). Expected: lower `TotalTime` and time to content, by the share of start-up spent in module
-   top levels; unknown until measured, and smaller than the module count suggests because the modules Home needs still run.
-2. **Credential reads are remembered** (`core/secret-store.ts` `cache`, on only in `core/secrets.ts`). Expected: a few
+   same console errors (none new). On the emulator this did not change `TotalTime` (see "Measured" below): module top
+   levels were a small share of start-up, and the modules Home needs still run.
+2. **Credential reads are remembered** (`core/secret-store.ts` `cache`, on only in `core/secrets.ts`). Not measurable on its own: a few
    milliseconds per decrypt saved on `TotalTime`; more on a phone with a hardware Keystore than on the emulator.
-3. **The saved queue is read once**, after the library index (`core/startup.ts`). Expected: the work leaves the first effect,
-   so it helps `TotalTime` slightly and time to content slightly; large queues gain most.
+3. **The saved queue is read once**, after the library index (`core/startup.ts`). The work leaves the first effect,
+   which can only help time to content, and mostly for large queues; no change was visible on the emulator.
 4. **Marks.** The app logs `[perf] js-start`, `bundle-evaluated`, `root-layout` and `home-content` (milliseconds since
    `js-start`) to logcat, and `STEPS=ttc tools/perf/measure.sh` reports each as milliseconds after the activity START plus
    `TotalTime`. `home-content` is Home's welcome card or its first songs; on a phone with only local songs the welcome card
@@ -287,4 +287,6 @@ grew (a `libhermes` or `[anon:...]` region for the JS heap, `libc_malloc` for na
   vs r7 291/334/359/366. The growth from start to end of the soak is the Hermes heap (`[anon:hades-segment]`, about +31 MB)
   and the native malloc heap (`[anon:scudo:primary]`, about +33 MB, plus 3 MB secondary); code, `.so` mappings and
   graphics stayed flat. Which native library allocates the malloc growth needs a heap profiler (heapprofd), not showmap.
+  This is not yet a proven plateau: PSS still rose about 0.7 MB a minute between minutes 20 and 30, and the soak cannot
+  tell garbage Hermes has not collected yet from objects the app keeps.
 - **Jank** is unchanged: Songs 1.0-1.2%, Albums 0.4-0.9% (r7 0.7-1.4%).
