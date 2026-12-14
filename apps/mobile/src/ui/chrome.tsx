@@ -113,7 +113,9 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
 }
 
 /**
- * Pins floating chrome to the bottom of a `ChromeHost`. Touches between and around the pills fall through.
+ * Pins floating chrome to the bottom of a `ChromeHost`. Touches above the pills fall through to the page; from the top
+ * pill down (the gaps, the margins, the strip under the pills) the page is hidden, so touches there stop at the dock
+ * instead of reaching a row nobody can see.
  * `railAbove`: the Library's chip track is just above the pills, and its own band ends solid at the top pill's edge,
  * so the dock's band starts solid there too (a fade would leave a seam beside the pills).
  */
@@ -137,6 +139,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
         // hidden around them rather than under them: a band between and below the pills, drawn behind them.
         <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
+      {chrome === 'classic' ? null : <View style={[styles.band, { top: DOCK_FADE }]} />}
       {children}
     </View>
   );
