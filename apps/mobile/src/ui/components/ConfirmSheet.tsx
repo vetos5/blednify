@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { haptics } from '../haptics';
 import { closeSheet, showSheet } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
+import { noWidow } from '../text';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 
@@ -28,7 +29,7 @@ function ConfirmSheet({ title, message, confirmLabel = 'Confirm', cancelLabel = 
     <View style={styles.root} accessibilityRole="alert">
       <View style={styles.copy}>
         <Text variant="heading">{title}</Text>
-        {message ? <Text variant="body" color={colors.textSecondary}>{message}</Text> : null}
+        {message ? <Text variant="body" color={colors.textSecondary}>{noWidow(message)}</Text> : null}
       </View>
       <View style={styles.buttons}>
         <PrimaryButton label={cancelLabel} variant="surface" onPress={closeSheet} style={styles.flex} />

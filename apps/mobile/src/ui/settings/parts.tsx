@@ -4,6 +4,7 @@ import { Platform, Switch, View } from 'react-native';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
+import { noWidow } from '@/ui/text';
 import { useGlassSurface } from '@/ui/chrome';
 import { useColors } from '@/ui/theme';
 import { useSettingsStyles } from './styles';
@@ -37,7 +38,7 @@ export function ToggleRow({ title, caption, value, onChange }: { title: string; 
     <View style={styles.toggleRow}>
       <View style={styles.flex}>
         <Text variant="bodyStrong">{title}</Text>
-        <Text variant="caption">{caption}</Text>
+        <Text variant="caption">{noWidow(caption)}</Text>
       </View>
       <Switch
         accessibilityLabel={title}
@@ -76,7 +77,7 @@ export function ResultLine({ result }: { result: NonNullable<TestResult> }) {
     <View style={styles.result}>
       <Icon name={result.ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={result.ok ? colors.success : colors.danger} />
       <Text variant="caption" color={result.ok ? colors.success : colors.danger} style={styles.flex}>
-        {result.message}
+        {noWidow(result.message)}
       </Text>
     </View>
   );

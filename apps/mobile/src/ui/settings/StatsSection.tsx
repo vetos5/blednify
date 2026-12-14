@@ -12,7 +12,7 @@ export function StatsSection() {
     <Section title="Listening stats" icon="trending-up">
       <ToggleRow
         title="Keep listening stats"
-        caption="Counts what you play, per day, for your stats and Encore. Only daily totals are kept, never when each song played. The backup on your server is encrypted with your library key, so the server can’t read it."
+        caption="Keeps daily play totals for your stats and Encore, never when each song played. The server backup is encrypted with your library key, so the server can’t read it."
         value={stats.enabled}
         onChange={setStatsEnabled}
       />
