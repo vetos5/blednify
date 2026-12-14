@@ -47,6 +47,13 @@ export type SecretStoreOptions = {
   keys: readonly string[];
   /** Removes the bytes of dropped plain copies from the storage behind `plain` (see `compactStorage`). */
   scrub: () => void;
+  /**
+   * Remember what `get` returned, until the next `set` of that key. Every read of a Keystore value is a decrypt on the
+   * calling thread (and start-up reads each credential a few times), so this makes the later ones free. Off by default:
+   * it assumes nothing but this store writes to the two backends. A read that fell back to `plain` because the
+   * Keystore threw is not remembered, so the next one tries the Keystore again.
+   */
+  cache?: boolean;
 };
 
 /**
@@ -64,12 +71,24 @@ export function createSecretStore(primary: SecretBackend | null, plain: SecretBa
     plain.set(SCRUB_PENDING_KEY, '1');
   }
 
+  const remembered = options?.cache ? new Map<string, string | null>() : null;
+
   function get(key: string): string | null {
+    if (remembered?.has(key)) return remembered.get(key) ?? null;
+    const stable = { ok: true };
+    const value = read(key, stable);
+    if (stable.ok) remembered?.set(key, value);
+    return value;
+  }
+
+  /** `stable.ok` goes false when the answer came from the fallback because the Keystore threw. */
+  function read(key: string, stable: { ok: boolean }): string | null {
     if (primary) {
       let v: string | null;
       try {
         v = primary.get(key);
       } catch {
+        stable.ok = false;
         return plain.get(key);
       }
       if (v) {
@@ -83,6 +102,7 @@ export function createSecretStore(primary: SecretBackend | null, plain: SecretBa
           dropPlain(key);
         } catch {
           // Keep it in plain storage; the next read tries again.
+          stable.ok = false;
         }
       }
       return old;
@@ -91,6 +111,7 @@ export function createSecretStore(primary: SecretBackend | null, plain: SecretBa
   }
 
   function set(key: string, value: string | null): void {
+    remembered?.delete(key);
     if (!value) {
       try {
         primary?.remove(key);
