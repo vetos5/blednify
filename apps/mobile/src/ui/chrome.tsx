@@ -153,7 +153,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
 /**
  * The material of a floating pill: a tonal surface, or glass that blurs the content behind it. `frosted` is the same
  * glass without the blur, for a surface that lives inside the blurred content itself (a view can't blur its own
- * target on Android): an opaque frosted fill with the same edge, sheen and shadow.
+ * target on Android): an opaque frosted fill with the same edge and sheen, and no shadow.
  */
 export function ChromeSurface({ radius, style, frosted, children }: { radius: number; style?: StyleProp<ViewStyle>; frosted?: boolean; children: ReactNode }) {
   const styles = useStyles();
@@ -165,8 +165,10 @@ export function ChromeSurface({ radius, style, frosted, children }: { radius: nu
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
   // relies on the clip to cut it to the pill; on the view that also casts the shadow, that clip leaked
   // a band of blur under the pill, over its own shadow.
+  // A frosted surface lives inside the content Android blurs, so it casts no shadow: on Android a box-shadow is a
+  // RenderEffect, and one inside the blur target is redrawn in every blur pass (the emulator's GPU crashed on it).
   return (
-    <View style={[styles.glass, round, style]}>
+    <View style={[frosted ? null : styles.glass, round, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, round]}>
         {frosted ? (
           <View style={[StyleSheet.absoluteFill, styles.glassFrost]} />
