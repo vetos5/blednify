@@ -209,8 +209,8 @@ library and the same device (the emulator now, a phone when you have one), run
 
 ## Round 8: cold start
 
-Status: **code written and checked on the web bundle only; nothing below is measured on a device yet.** The "expected"
-effects are reasoning, to be replaced by a device pass (`STEPS=cold,ttc tools/perf/measure.sh` on this build against r7).
+Status: **measured on the emulator (r8 device pass, CI APKs r7 92bd02e vs r8 9a61243); no real phone yet.** The
+"expected" notes below were written before the pass; the measured result is under "Measured" at the end of this section.
 
 **What `TotalTime` ends on.** expo-splash-screen's `SplashScreenManager.registerOnActivity` installs a pre-draw listener
 that refuses the activity's first draw until the splash is hidden (the React `CONTENT_APPEARED` marker, or expo-router
@@ -270,3 +270,21 @@ Java heap flat). Holders, with what bounds them:
 No unbounded structure big enough to explain 70 MB turned up, so no cap was added. The next device soak saves
 `meminfo-a-start.txt` / `meminfo-a-end.txt` (every mapping) and `showmap-*.txt` on a rooted device or the emulator; whichever mapping
 grew (a `libhermes` or `[anon:...]` region for the JS heap, `libc_malloc` for native allocations) names the holder.
+
+### Measured (r8 device pass, emulator under ARM translation)
+
+- **Cold start did not move.** Median `TotalTime` over 20 interleaved runs: r7 1946.5 ms (IQR 100), r8 1942.0 ms (IQR 44).
+  The difference is noise; the 1.5 s goal is still not met on the emulator.
+- **Why: half of it is before JS.** r8's marks (median of 5, ms after the activity START): `js-start` 1054,
+  `bundle-evaluated` 1055, `root-layout` 1427, `home-content` 1595, `TotalTime` 1985. About 1050 ms is stock native
+  start-up (SoLoader, Hermes, Expo modules) translated from arm64, which a real arm64 phone runs natively; module evaluation
+  is now about 1 ms; the first render of the root layout and Home takes about 540 ms, and the last ~390 ms is the native
+  first draw after the splash is released. The real-phone run in the procedure above is what tells whether 1.5 s is met.
+- **Nothing broke.** Saved song on launch, playback, notification controls and Like, downloads and import, Reanimated and
+  Skia, Settings, lyrics, Stats, admin, offline with the server stopped, and the Android Auto headless start (10-45 ms
+  with a snapshot, as r7) all passed; app warnings and errors in logcat were identical to r7. Inline requires stay on.
+- **Memory is the JS heap and native malloc, not covers.** 30-min soak PSS at minutes 1/10/20/30: r8 293/322/347/354 MB
+  vs r7 291/334/359/366. The growth from start to end of the soak is the Hermes heap (`[anon:hades-segment]`, about +31 MB)
+  and the native malloc heap (`[anon:scudo:primary]`, about +33 MB, plus 3 MB secondary); code, `.so` mappings and
+  graphics stayed flat. Which native library allocates the malloc growth needs a heap profiler (heapprofd), not showmap.
+- **Jank** is unchanged: Songs 1.0-1.2%, Albums 0.4-0.9% (r7 0.7-1.4%).
