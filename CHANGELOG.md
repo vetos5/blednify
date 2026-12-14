@@ -20,8 +20,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   of the Server card (it was a small accent-coloured sentence), and the ListenBrainz token link is a button that
   opens listenbrainz.org.
 
-- **Covers load smaller and faster on the phone.** A list row now fetches a small copy of the cover from your Blednify
-  server instead of the full-size original, as the web app always did, so long lists use less data and memory.
+- **Smaller cover downloads on the phone.** Each cover is fetched from your Blednify server at the size it is shown
+  (a small copy for list rows, a large one for the player) instead of the full-size original, as the web app always
+  did, so browsing uses less data.
   Local songs, downloads, Navidrome covers and Android Auto are unchanged. Build with
   `EXPO_PUBLIC_NATIVE_SIZED_COVERS=0` to turn it off.
 
