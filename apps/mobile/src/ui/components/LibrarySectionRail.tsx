@@ -144,6 +144,8 @@ export function LibrarySectionRail({
     };
   }, [pilled, tab.index, tab.position, width]);
 
+  const stopsTouches = pilled && tab.focused && !keyboard;
+
   const scroller = useRef<ScrollViewInstance>(null);
   const spans = useRef(new Map<string, { x: number; w: number }>());
   // The track's indicator slides to the selected chip; the first placement (and a fresh row) jumps.
@@ -237,8 +239,10 @@ export function LibrarySectionRail({
   if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
   return (
     <>
-      <RNAnimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pinned]}>
-        <Animated.View style={[styles.backing, keyboard && styles.hidden, backing]}>
+      {/* Glass and Expressive: the band hides the rows beside and under the track, so it stops touches too (like the dock),
+          but only while the Library is the settled tab: pinned, it sits over the neighbouring page mid-swipe. */}
+      <RNAnimated.View pointerEvents={stopsTouches ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, pinned]}>
+        <Animated.View style={[styles.backing, stopsTouches && styles.touchStop, keyboard && styles.hidden, backing]}>
           {pilled ? (
             // The same band as around the navigation pills; the track itself blurs the list, not this.
             <GlassBand fade={PILL_FADE} style={styles.fill} />
@@ -266,6 +270,8 @@ const useStyles = makeStyles((c) => ({
   rise: { height: SCRIM_RISE },
   solid: { flex: 1, backgroundColor: c.bg },
   fill: { flex: 1 },
+  // A background nobody can see: gesture handler lets touches through a view without one (see ChromeDock).
+  touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },

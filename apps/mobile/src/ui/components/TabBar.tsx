@@ -82,12 +82,13 @@ const tabsStore = create<{ names: readonly string[]; keys: readonly string[]; po
 
 /**
  * The pager's live position and where the tab `name` sits in it (-1 before the pager has published, or with no such
- * tab), for page content that has to track a swipe as it happens.
+ * tab), for page content that has to track a swipe as it happens; `focused` once the pager has settled on it.
  */
-export function useTabPosition(name: string): { position: Position; index: number } {
+export function useTabPosition(name: string): { position: Position; index: number; focused: boolean } {
   const position = useStore(tabsStore, (s) => s.position);
   const index = useStore(tabsStore, (s) => s.names.indexOf(name));
-  return { position, index };
+  const focused = useStore(tabsStore, (s) => s.names[s.index] === name);
+  return { position, index, focused };
 }
 
 export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps) {
