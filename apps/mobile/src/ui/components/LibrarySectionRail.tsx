@@ -75,9 +75,8 @@ const MOVE_MS = 240;
 const FADE_W = space.xl;
 /** How far above the chips the artwork starts to fade. */
 const SCRIM_RISE = space.xxl + space.lg;
-/** How far the backing runs below the rail: into the opaque pill under it (floating), or only to the pill's edge, which would show a seam through glass. */
-const SCRIM_DROP_OPAQUE = CHROME_GAP + space.xl;
-const SCRIM_DROP_GLASS = CHROME_GAP;
+/** The chips' top edge, from the rail's bottom: the backing is solid from here down. */
+const CHIPS_TOP = LIBRARY_RAIL_HEIGHT - space.sm;
 
 /**
  * The Library's section chips, at thumb height just above the mini player and the navigation. Classic has it
@@ -100,6 +99,16 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
     bottom.set(withTiming(bottomTarget, { duration: MOVE_MS, easing: Easing.out(Easing.cubic) }));
   }, [bottom, bottomTarget]);
   const slide = useAnimatedStyle(() => ({ bottom: bottom.get() }));
+  // The backing the chips float on: the artwork fades out over SCRIM_RISE above them and is fully hidden from their top edge
+  // down. Under the opaque floating pills it runs to the screen's bottom; under glass it stops at the pill's edge, so the
+  // pills still blur the page and no seam shows through them. It is its own layer sized from the screen's bottom (not a
+  // child overflowing the rail), so it never leaves a strip of artwork between the chips and the pill.
+  const toScreenBottom = chrome === 'floating';
+  const backing = useAnimatedStyle(() => {
+    const railBottom = bottom.get();
+    const base = toScreenBottom ? 0 : railBottom - CHROME_GAP;
+    return { bottom: base, height: railBottom + CHIPS_TOP + SCRIM_RISE - base };
+  });
 
   const scroller = useRef<ScrollViewInstance>(null);
   const spans = useRef(new Map<string, { x: number; w: number }>());
@@ -124,11 +133,6 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const more = content - viewport > 1;
   const fadeLeft = more && offset > 4;
   const fadeRight = more && offset < content - viewport - 4;
-  // The backing the chips float on. Under the opaque floating pills it matches their own scrim; under glass it is a touch lighter so the blur still has something to show.
-  const strength = chrome === 'floating' ? 0.94 : 0.88;
-  const drop = chrome === 'floating' ? SCRIM_DROP_OPAQUE : SCRIM_DROP_GLASS;
-  // Fully backed from the top edge of the chips down; the artwork fades in over the rise above them.
-  const solidAt = (SCRIM_RISE + space.sm) / (SCRIM_RISE + LIBRARY_RAIL_HEIGHT + drop);
   const solid = withAlpha(colors.bg, 1);
   const clear = withAlpha(colors.bg, 0);
 
@@ -165,24 +169,26 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   // With the keyboard up the page is the filter box's. The row stays mounted (collapsed, or see-through) so its scroll position survives.
   if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
   return (
-    <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={[clear, withAlpha(colors.bg, 0.8 * strength), withAlpha(colors.bg, strength)]}
-        locations={[0, solidAt * 0.6, solidAt]}
-        style={[styles.backdrop, { bottom: -drop }]}
-      />
-      {row}
-    </Animated.View>
+    <>
+      <Animated.View pointerEvents="none" style={[styles.backing, keyboard && styles.hidden, backing]}>
+        <LinearGradient colors={[clear, withAlpha(colors.bg, 0.85), solid]} locations={[0, 0.6, 1]} style={styles.rise} />
+        <View style={styles.solid} />
+      </Animated.View>
+      <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
+        {row}
+      </Animated.View>
+    </>
   );
 }
 
 export { LIBRARY_RAIL_HEIGHT };
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((c) => ({
   floating: { position: 'absolute', left: 0, right: 0, height: LIBRARY_RAIL_HEIGHT },
-  // Reaches above the rail so rows fade out behind it instead of being cut off; its bottom is set where it is used.
-  backdrop: { position: 'absolute', left: 0, right: 0, top: -SCRIM_RISE },
+  // Positioned and sized from the screen's bottom in the component (see `backing`).
+  backing: { position: 'absolute', left: 0, right: 0 },
+  rise: { height: SCRIM_RISE },
+  solid: { flex: 1, backgroundColor: c.bg },
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
