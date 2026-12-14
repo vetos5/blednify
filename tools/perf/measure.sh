@@ -2,6 +2,8 @@
 # Performance numbers for a Blednify build on an Android device or emulator, over adb:
 #
 #   cold    cold start: `am start -W` after a force-stop, RUNS times (first launch discarded), median/min/max in ms
+#   ttc     time to content: the same start, then the `[perf]` marks the app logs (js-start, bundle-evaluated,
+#           root-layout, home-content; see apps/mobile/src/core/perf-mark.ts), as ms after the activity START, TTC_RUNS times
 #   jank    frame stats from `dumpsys gfxinfo` while scrolling Library -> Songs
 #   mem     PSS/RSS from `dumpsys meminfo` while a song plays for PLAY_MIN minutes
 #
@@ -16,18 +18,19 @@
 # Settings (environment): ADB (adb binary), ANDROID_SERIAL (device, as for adb itself), PKG, RUNS (cold starts, default
 # 10), SCROLLS (swipes, default 30), PLAY_MIN (minutes of playback, default 10), LABEL (names the library in the output,
 # e.g. 221-songs), TAP_Y_PCT (where the first song row is, % of screen height, default 33), OUT (output folder),
-# STEPS (comma list of cold,jank,mem; default all). The app must be installed and pointed at a server with music;
+# TTC_RUNS (time-to-content starts, default 5), STEPS (comma list of cold,ttc,jank,mem; default all). The app must be installed and pointed at a server with music;
 # the script never clears data, it only force-stops the app and sends input. See docs/PERFORMANCE.md.
 set -euo pipefail
 
 ADB=${ADB:-adb}
 PKG=${PKG:-pro.vetos.blednify}
 RUNS=${RUNS:-10}
+TTC_RUNS=${TTC_RUNS:-5}
 SCROLLS=${SCROLLS:-30}
 PLAY_MIN=${PLAY_MIN:-10}
 LABEL=${LABEL:-library}
 TAP_Y_PCT=${TAP_Y_PCT:-33}
-STEPS=${STEPS:-cold,jank,mem}
+STEPS=${STEPS:-cold,ttc,jank,mem}
 OUT=${OUT:-perf-out/$(date +%Y%m%d-%H%M%S)-$LABEL}
 SONGS_LINK="blednify://library?filter=songs"
 
@@ -91,6 +94,43 @@ if has_step cold; then
   done
   MED=$(median < "$OUT/cold-start-ms.txt")
   say "cold start: ${MED} ms median of $RUNS (min $(sort -n "$OUT/cold-start-ms.txt" | head -1), max $(sort -n "$OUT/cold-start-ms.txt" | tail -1)); goal under 1500 ms"
+fi
+
+# Milliseconds from the activity START line to each `[perf]` mark, from a `logcat -d -v epoch` dump on stdin:
+# one "name ms" line per mark. START is the first "START u0" line that names the package.
+ttc_marks() {
+  awk -v pkg="$PKG" '
+    index($0, "START u0") && index($0, pkg) && !start { start = $1 + 0 }
+    match($0, /\[perf\] [a-z-]+ \+[0-9]+ms/) {
+      split(substr($0, RSTART + 7, RLENGTH - 7), f, " ")
+      if (!(f[1] in at)) at[f[1]] = $1 + 0
+    }
+    END { if (!start) exit 1; for (n in at) printf "%s %d\n", n, (at[n] - start) * 1000 }'
+}
+
+if has_step ttc; then
+  say ""
+  say "== Time to content ($TTC_RUNS runs; ms after the activity START, from the app's [perf] log lines) =="
+  : > "$OUT/ttc-raw.txt"
+  for i in $(seq 1 "$TTC_RUNS"); do
+    dev am force-stop "$PKG" > /dev/null
+    dev logcat -b all -c > /dev/null 2>&1 || true
+    sleep 3
+    total=$(dev am start -W -n "$COMPONENT" | sed -n 's/^TotalTime: *//p')
+    sleep 8
+    dev logcat -b all -d -v epoch > "$OUT/logcat-ttc-$i.txt" 2>&1 || true
+    ttc_marks < "$OUT/logcat-ttc-$i.txt" | { echo "total $total"; cat; } > "$OUT/ttc-$i.txt" || true
+    sed "s/^/run $i /" "$OUT/ttc-$i.txt" >> "$OUT/ttc-raw.txt"
+    echo "  run $i: $(tr '\n' ' ' < "$OUT/ttc-$i.txt")"
+  done
+  for mark in total js-start bundle-evaluated root-layout home-content; do
+    vals=$(awk -v m="$mark" '$3 == m { print $4 }' "$OUT/ttc-raw.txt")
+    if [ -n "$vals" ]; then
+      say "$mark: $(printf '%s\n' "$vals" | median) ms median of $(printf '%s\n' "$vals" | wc -l) (TotalTime for 'total', the others after the START line)"
+    else
+      say "$mark: no log line (is this build older than round 8, or is the START line missing from logcat?)"
+    fi
+  done
 fi
 
 # Opens Library -> Songs in a freshly started app and waits for the list.

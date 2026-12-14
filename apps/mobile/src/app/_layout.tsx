@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CoreProvider } from '@/core';
+import { perfMark } from '@/core/perf-mark';
 import { ActionSheetHost } from '@/ui/components/ActionSheet';
 import { ToastHost } from '@/ui/components/Toast';
 import { DesktopShell } from '@/ui/desktop/DesktopShell';
@@ -23,6 +24,7 @@ export default function RootLayout() {
   const colors = useColors();
   const wide = useIsWide();
   useWebChrome();
+  useEffect(() => perfMark('root-layout'), []);
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.bg);
   }, [colors.bg]);
