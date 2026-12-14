@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Keyboard, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported, usePlayer } from '@/core';
 import { kv } from '@/core/settings';
 
-import { CHROME_GAP, ChromeSurface, easedFade, frostedFill, useChromeStyle, usePillGeometry } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, useChromeStyle, usePillGeometry } from '../chrome';
 import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -85,11 +85,19 @@ const INDICATOR_MS = 220;
  * in the page's flow; the floating styles lay it over the page at the chrome's inset, on a fade of the
  * background. It lives in the page, so it slides away with it when you swipe to Search.
  *
- * Glass and Expressive hold the chips in one pill track made of the pills' own material (frosted, not blurred:
- * the rail is part of the content Android blurs, and a view can't blur its own target), with the selected chip
- * marked by a sliding indicator like the navigation pill's.
+ * Glass and Expressive hold the chips in one glass pill track like the navigation pill, blurring the list behind it,
+ * with the selected chip marked by a sliding indicator. The rail is part of the content Android blurs and a view
+ * can't blur its own target, so there it blurs `blurTarget`: the screen's `BlurScope` around the list.
  */
-export function LibrarySectionRail({ section, onSelect }: { section: LibrarySection; onSelect: (s: LibrarySection) => void }) {
+export function LibrarySectionRail({
+  section,
+  onSelect,
+  blurTarget,
+}: {
+  section: LibrarySection;
+  onSelect: (s: LibrarySection) => void;
+  blurTarget: RefObject<ComponentRef<typeof View> | null>;
+}) {
   const styles = useStyles();
   const colors = useColors();
   const gutter = useGutter();
@@ -153,12 +161,11 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
     setOffset((prev) => (Math.abs(prev - x) >= 4 || x <= 0 ? x : prev));
   };
   const more = content - viewport > 1;
-  const fadeLeft = more && offset > 4;
-  const fadeRight = more && offset < content - viewport - 4;
-  // The edge fades have to match what the chips scroll over: the page color, or the track's frosted fill.
-  const base = pilled ? frostedFill(colors) : colors.bg;
-  const edgeSolid = withAlpha(base, 1);
-  const edgeClear = withAlpha(base, 0);
+  // The edge fades match the page the chips scroll over. The glass track has none: its round ends clip the chips.
+  const fadeLeft = !pilled && more && offset > 4;
+  const fadeRight = !pilled && more && offset < content - viewport - 4;
+  const edgeSolid = withAlpha(colors.bg, 1);
+  const edgeClear = withAlpha(colors.bg, 0);
 
   const row = (
     <View style={pilled ? styles.trackClip : styles.row}>
@@ -198,9 +205,11 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
 
   const body = pilled ? (
     <View pointerEvents="box-none" style={[styles.trackRow, { paddingHorizontal: g.margin }]}>
-      <ChromeSurface frosted radius={LIBRARY_TRACK_HEIGHT / 2} style={styles.track}>
-        {row}
-      </ChromeSurface>
+      <BlursScope target={blurTarget}>
+        <ChromeSurface inContent radius={LIBRARY_TRACK_HEIGHT / 2} style={styles.track}>
+          {row}
+        </ChromeSurface>
+      </BlursScope>
     </View>
   ) : (
     row
@@ -211,8 +220,15 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   return (
     <>
       <Animated.View pointerEvents="none" style={[styles.backing, keyboard && styles.hidden, backing]}>
-        <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
-        <View style={styles.solid} />
+        {pilled ? (
+          // The same band as around the navigation pills; the track itself blurs the list, not this.
+          <GlassBand fade={SCRIM_RISE} style={styles.fill} />
+        ) : (
+          <>
+            <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
+            <View style={styles.solid} />
+          </>
+        )}
       </Animated.View>
       <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
         {body}
@@ -229,6 +245,7 @@ const useStyles = makeStyles((c) => ({
   backing: { position: 'absolute', left: 0, right: 0 },
   rise: { height: SCRIM_RISE },
   solid: { flex: 1, backgroundColor: c.bg },
+  fill: { flex: 1 },
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },

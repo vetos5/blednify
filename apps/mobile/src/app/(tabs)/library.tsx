@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,6 +27,7 @@ import {
 } from '@/core';
 import { playlistRows } from '@/core/server-playlists-pure';
 import { importMusic } from '@/ui/actions';
+import { BlurScope } from '@/ui/chrome';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
 import { Chip } from '@/ui/components/Chip';
@@ -60,39 +61,43 @@ export default function LibraryScreen() {
   const { section: filter, select } = useLibrarySection();
   const wide = useIsWide();
   const gutter = useGutter();
+  // The list the glass chip track blurs (see `BlurScope`); the rail is outside it.
+  const listTarget = useRef<ComponentRef<typeof View>>(null);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
-      <Backdrop />
-      <View style={[styles.header, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
-        <Text variant="display" style={styles.flex}>
-          Library
-        </Text>
-        <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
-        <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-        {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
-      </View>
-      {wide ? (
-        // The wide layout has no thumb to reach for: the chips stay under the title.
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsScroll}
-          contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
-          {sectionsFor(fileStorageSupported).map((f) => (
-            <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
-          ))}
-        </ScrollView>
-      ) : null}
-      {filter === 'playlists' ? <PlaylistsList /> : null}
-      {filter === 'recents' ? <RecentsList /> : null}
-      {filter === 'albums' ? <AlbumsGrid /> : null}
-      {filter === 'artists' ? <ArtistsGrid /> : null}
-      {filter === 'songs' ? <SongsList /> : null}
-      {filter === 'liked' ? <LikedList /> : null}
-      {filter === 'downloaded' ? <DownloadedList /> : null}
-      {filter === 'device' ? <DeviceList /> : null}
-      {wide ? null : <LibrarySectionRail section={filter} onSelect={select} />}
+    <View style={styles.flex}>
+      <BlurScope target={listTarget} style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
+        <Backdrop />
+        <View style={[styles.header, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
+          <Text variant="display" style={styles.flex}>
+            Library
+          </Text>
+          <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
+          <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
+          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
+        </View>
+        {wide ? (
+          // The wide layout has no thumb to reach for: the chips stay under the title.
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsScroll}
+            contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
+            {sectionsFor(fileStorageSupported).map((f) => (
+              <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+            ))}
+          </ScrollView>
+        ) : null}
+        {filter === 'playlists' ? <PlaylistsList /> : null}
+        {filter === 'recents' ? <RecentsList /> : null}
+        {filter === 'albums' ? <AlbumsGrid /> : null}
+        {filter === 'artists' ? <ArtistsGrid /> : null}
+        {filter === 'songs' ? <SongsList /> : null}
+        {filter === 'liked' ? <LikedList /> : null}
+        {filter === 'downloaded' ? <DownloadedList /> : null}
+        {filter === 'device' ? <DeviceList /> : null}
+      </BlurScope>
+      {wide ? null : <LibrarySectionRail section={filter} onSelect={select} blurTarget={listTarget} />}
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, type PillGeometry } from './chrome-geometry';
-import { blend, makeStyles, space, useColors, withAlpha, type Palette } from './theme';
+import { makeStyles, space, useColors, withAlpha } from './theme';
 
 export { CHROME_GAP, type PillGeometry };
 
@@ -134,16 +134,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
       ) : blursBehind(chrome) ? (
         // Glass pills blur the page itself (Android: the blur target, web: what is behind them), so the page has to be
         // hidden around them rather than under them: a band between and below the pills, drawn behind them.
-        <View pointerEvents="none" style={[styles.band, { top: DOCK_FADE - fade }]}>
-          {NATIVE_BLUR ? (
-            <>
-              <LinearGradient {...easedFade(colors.bg)} style={{ height: fade }} />
-              <View style={styles.bandSolid} />
-            </>
-          ) : (
-            <View style={[StyleSheet.absoluteFill, WEB_BAND, webBandMask(fade), styles.bandWeb]} />
-          )}
-        </View>
+        <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE - fade }]} />
       ) : null}
       {children}
     </View>
@@ -151,11 +142,52 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
 }
 
 /**
- * The material of a floating pill: a tonal surface, or glass that blurs the content behind it. `frosted` is the same
- * glass without the blur, for a surface that lives inside the blurred content itself (a view can't blur its own
- * target on Android): an opaque frosted fill with the same edge and sheen, and no shadow.
+ * What Glass and Expressive draw around their pills so the page never shows sharp in the gaps: clear at the top, eased
+ * over `fade` into the solid page colour on Android (the pills blur their target, not this band), a blurred, masked tint
+ * on web (where the pills see whatever is painted behind them). Always behind the pills, never their parent.
  */
-export function ChromeSurface({ radius, style, frosted, children }: { radius: number; style?: StyleProp<ViewStyle>; frosted?: boolean; children: ReactNode }) {
+export function GlassBand({ fade, style }: { fade: number; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <View pointerEvents="none" style={style}>
+      {NATIVE_BLUR ? (
+        <>
+          <LinearGradient {...easedFade(colors.bg)} style={{ height: fade }} />
+          <View style={styles.bandSolid} />
+        </>
+      ) : (
+        <View style={[StyleSheet.absoluteFill, WEB_BAND, webBandMask(fade), styles.bandWeb]} />
+      )}
+    </View>
+  );
+}
+
+/**
+ * Part of a screen that glass inside the same screen blurs. On Android a view inside the blurred content can't blur the
+ * content's own target (it is part of it), so it blurs a nested one instead. `target` is a `useRef` shared with the
+ * `BlursScope` around the glass. The wrapper keeps its type across nav styles (see `ChromeHost`).
+ */
+export function BlurScope({ target, style, children }: { target: Target; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const Content = NATIVE_BLUR ? BlurTargetView : View;
+  return (
+    <Content ref={target} style={style}>
+      {children}
+    </Content>
+  );
+}
+
+/** Glass inside this blurs `target` (a `BlurScope` it is not part of) instead of the screen's content. */
+export function BlursScope({ target, children }: { target: Target; children: ReactNode }) {
+  const chrome = useChromeStyle();
+  return <BlurTargetContext.Provider value={NATIVE_BLUR && blursBehind(chrome) ? target : null}>{children}</BlurTargetContext.Provider>;
+}
+
+/**
+ * The material of a floating pill: a tonal surface, or glass that blurs the content behind it. `inContent` is glass
+ * that lives inside the screen's content (under a `BlursScope`): on Android it casts no shadow there.
+ */
+export function ChromeSurface({ radius, style, inContent, children }: { radius: number; style?: StyleProp<ViewStyle>; inContent?: boolean; children: ReactNode }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeStyle();
@@ -165,32 +197,26 @@ export function ChromeSurface({ radius, style, frosted, children }: { radius: nu
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
   // relies on the clip to cut it to the pill; on the view that also casts the shadow, that clip leaked
   // a band of blur under the pill, over its own shadow.
-  // A frosted surface lives inside the content Android blurs, so it casts no shadow: on Android a box-shadow is a
-  // RenderEffect, and one inside the blur target is redrawn in every blur pass (the emulator's GPU crashed on it).
+  // A surface inside the content Android blurs casts no shadow: on Android a box-shadow is a RenderEffect, and one
+  // inside the blur target is redrawn in every blur pass (the emulator's GPU crashed on it).
   return (
-    <View style={[frosted ? null : styles.glass, round, style]}>
+    <View style={[inContent && NATIVE_BLUR ? null : styles.glass, round, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, round]}>
-        {frosted ? (
-          <View style={[StyleSheet.absoluteFill, styles.glassFrost]} />
+        {NATIVE_BLUR ? (
+          <BlurView
+            blurTarget={target ?? undefined}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            // Android derives both the blur radius (intensity / reduction) and the opacity of its own
+            // tint from intensity, and the radius is applied to a downscaled copy, so a small one goes a long way.
+            intensity={16}
+            blurReductionFactor={2}
+            tint={colors.isLight ? 'light' : 'dark'}
+            style={[StyleSheet.absoluteFill, round]}
+          />
         ) : (
-          <>
-            {NATIVE_BLUR ? (
-              <BlurView
-                blurTarget={target ?? undefined}
-                blurMethod="dimezisBlurViewSdk31Plus"
-                // Android derives both the blur radius (intensity / reduction) and the opacity of its own
-                // tint from intensity, and the radius is applied to a downscaled copy, so a small one goes a long way.
-                intensity={16}
-                blurReductionFactor={2}
-                tint={colors.isLight ? 'light' : 'dark'}
-                style={[StyleSheet.absoluteFill, round]}
-              />
-            ) : (
-              <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
-          </>
+          <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
         )}
+        <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
         {/* Light catching the top edge. */}
         <LinearGradient
           colors={[colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0)']}
@@ -201,11 +227,6 @@ export function ChromeSurface({ radius, style, frosted, children }: { radius: nu
       {children}
     </View>
   );
-}
-
-/** The fill of a frosted surface (`ChromeSurface frosted`): the page color with a tonal lift, opaque so edge fades can match it. */
-export function frostedFill(colors: Palette): string {
-  return blend(colors.bg, colors.surface2, 0.7);
 }
 
 /**
@@ -252,7 +273,6 @@ const useStyles = makeStyles((colors) => ({
     boxShadow: colors.isLight ? '0 8px 28px rgba(0,0,0,0.16)' : '0 10px 32px rgba(0,0,0,0.5)',
   },
   clip: { overflow: 'hidden' },
-  glassFrost: { backgroundColor: frostedFill(colors) },
   glassEdge: { borderWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
   // Keeps text readable over any artwork. Without a working blur the tint has to do it alone.
   glassTint: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.34 : 0.45) },

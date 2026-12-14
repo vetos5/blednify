@@ -30,8 +30,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Glass and Expressive no longer show sharp content around the pills.** Rows and covers used to peek out, unblurred,
   between the mini player and the navigation pill and below it. The gaps and the strip under the pills are now hidden
   (on Android) or blurred (on the web), with a soft fade at the top, and the pills still blur the page behind them.
-  In these two styles the Library's section chips are now one frosted pill, like the navigation pill, with a sliding
-  highlight on the selected section. Floating and Classic look as before.
+  In these two styles the Library's section chips are now one glass pill made like the navigation pill: see-through,
+  with the songs and covers behind it blurred, and a sliding highlight on the selected section. Floating and Classic
+  look as before.
 - **Tidier Library chips and Settings text.** The Library's section chips sit on a soft backdrop, so a bright cover scrolling
   under them no longer shows between the chips (all navigation styles, light and dark), and short last lines in
   Settings descriptions no longer end on a lone word.
