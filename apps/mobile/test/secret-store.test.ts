@@ -203,3 +203,59 @@ test('compactStorage only trims a file too big to pad', () => {
   compactStorage(storage);
   expect(log).toEqual(['trim', 'trim']);
 });
+
+function counting(backend: SecretBackend & { data: Map<string, string> }) {
+  const reads: string[] = [];
+  return { reads, backend: { ...backend, get: (k: string) => (reads.push(k), backend.get(k)) } };
+}
+
+test('with the cache on, a credential is read from the keystore once until it is written', () => {
+  const primary = memory();
+  primary.data.set('t', 'one');
+  const { reads, backend } = counting(primary);
+  const s = createSecretStore(backend, memory(), { keys: ['t'], scrub: () => {}, cache: true });
+  expect(s.get('t')).toBe('one');
+  expect(s.get('t')).toBe('one');
+  expect(reads).toEqual(['t']);
+  s.set('t', 'two');
+  expect(s.get('t')).toBe('two');
+  s.set('t', null);
+  expect(s.get('t')).toBeNull();
+  expect(s.get('t')).toBeNull();
+  expect(reads).toEqual(['t', 't', 't']);
+});
+
+test('with the cache on, a missing credential is remembered as missing', () => {
+  const { reads, backend } = counting(memory());
+  const s = createSecretStore(backend, memory(), { keys: ['t'], scrub: () => {}, cache: true });
+  expect(s.get('t')).toBeNull();
+  expect(s.get('t')).toBeNull();
+  expect(reads).toEqual(['t']);
+});
+
+test('with the cache on, an answer that came from the fallback because the keystore threw is not remembered', () => {
+  let broken = true;
+  const primary = memory(() => broken);
+  const plain = memory();
+  plain.data.set('t', 'plain');
+  const s = createSecretStore(primary, plain, { keys: ['t'], scrub: () => {}, cache: true });
+  expect(s.get('t')).toBe('plain');
+  broken = false;
+  expect(s.get('t')).toBe('plain'); // asks the keystore again and moves the copy
+  expect(primary.data.get('t')).toBe('plain');
+  expect(plain.data.has('t')).toBe(false);
+});
+
+test('the migration at start-up still moves every plain copy with the cache on', () => {
+  const primary = memory();
+  const plain = memory();
+  plain.data.set('a', '1');
+  plain.data.set('b', '2');
+  let scrubbed = 0;
+  const s = createSecretStore(primary, plain, { keys: ['a', 'b'], scrub: () => void scrubbed++, cache: true });
+  s.migrateAll();
+  expect(primary.data.get('a')).toBe('1');
+  expect(primary.data.get('b')).toBe('2');
+  expect(plain.data.has('a') || plain.data.has('b')).toBe(false);
+  expect(scrubbed).toBe(1);
+});

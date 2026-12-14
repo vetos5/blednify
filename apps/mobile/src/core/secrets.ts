@@ -19,7 +19,8 @@ export const SECRET_KEYS = {
  * Credentials (server token, admin token, Subsonic login token, ListenBrainz token): in the Android Keystore through
  * expo-secure-store, with a plain MMKV fallback (and for the web app, which has no Keystore). Older plain copies are
  * moved on first read, and once all of them are moved the MMKV file is compacted so the old bytes are gone from the
- * disk too. See core/secret-store.ts.
+ * disk too. Reads are remembered for the life of the process (start-up reads each credential several times and every
+ * read of a Keystore value is a decrypt). See core/secret-store.ts.
  */
 export const secrets = createSecretStore(
   Platform.OS === 'web'
@@ -34,7 +35,7 @@ export const secrets = createSecretStore(
     set: (k, v) => mmkv.set(k, v),
     remove: (k) => void mmkv.remove(k),
   },
-  { keys: Object.values(SECRET_KEYS), scrub: () => compactStorage(mmkv) },
+  { keys: Object.values(SECRET_KEYS), scrub: () => compactStorage(mmkv), cache: true },
 );
 
 // Before any screen: move leftovers of older versions out of the plain file (sync, a few ms; a no-op afterwards).

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +24,7 @@ import {
   blednifyReachable,
   DEMO_SERVER_URL,
 } from '@/core';
+import { perfMark } from '@/core/perf-mark';
 import { importMusic } from '@/ui/actions';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
@@ -116,6 +117,11 @@ export default function HomeScreen() {
   const login = useServerKind() === 'subsonic';
   const hasLibrary = localTracks.length > 0 || recent.length > 0 || liked.length > 0;
   const showWelcome = !hasServer && !hasLibrary;
+  // For tools/perf/measure.sh: Home has something real on screen (see core/perf-mark.ts).
+  const hasContent = showWelcome || hasLibrary || fresh.length > 0;
+  useEffect(() => {
+    if (hasContent) perfMark('home-content');
+  }, [hasContent]);
   // No connection at all: always say so (cached "New on server" cards don't make the phone online). A server that
   // doesn't answer while the phone is online only gets the card when there's nothing cached to show instead.
   const notice = conn.state === 'phone-offline' || ((conn.state === 'server-offline' || conn.state === 'needs-token') && fresh.length === 0) ? conn.state : null;

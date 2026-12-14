@@ -35,8 +35,9 @@ const readyListeners: (() => void)[] = [];
  */
 export function startCore(): Promise<void> {
   if (ready) return ready;
-  // Runs from an effect, so after the first frame: only the current song was read before it (see engine.ts).
-  restoreQueue();
+  // Runs from an effect, so after the first frame: only the current song was read before it (see engine.ts). The rest
+  // of the saved queue is read once the library index is in (refreshQueueTracks below), so its songs are resolved
+  // against the downloads once instead of twice; every player entry point reads it first if it is asked sooner.
   void configureAudio();
   void syncWebSession();
   registerOfflineShell();
@@ -55,7 +56,10 @@ export function startCore(): Promise<void> {
       });
       if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', errorMessage(e)));
     })
-    .catch((e) => console.warn('[core] library init failed', errorMessage(e)))
+    .catch((e) => {
+      console.warn('[core] library init failed', errorMessage(e));
+      restoreQueue();
+    })
     .finally(() => readyListeners.splice(0).forEach((fn) => fn()));
   settingsStore.subscribe((s, prev) => {
     if (s.serverUrl !== prev.serverUrl || s.accessToken !== prev.accessToken) {

@@ -6,6 +6,7 @@ the app and sends input; it never clears data.
 | What | How | Goal |
 |---|---|---|
 | Cold start | `am start -W` after a force-stop, 10 runs (one warm-up discarded), median | under 1.5 s |
+| Time to content | same start, then the app's `[perf]` log marks (`STEPS=ttc`), 5 runs, median | no goal yet |
 | Scroll jank | `dumpsys gfxinfo` frame stats while swiping through Library → Songs | under 5% janky frames |
 | Memory | `dumpsys meminfo` (PSS and RSS) every minute while a song plays for 10 minutes | no growth over the run |
 
@@ -30,7 +31,7 @@ On the legion emulator, run it from legion (where `adb` lives):
 ADB=~/Android/Sdk/platform-tools/adb ANDROID_SERIAL=emulator-5554 tools/perf/measure.sh
 ```
 
-Settings are environment variables, listed at the top of the script (`RUNS`, `SCROLLS`, `PLAY_MIN`, `LABEL`,
+Settings are environment variables, listed at the top of the script (`RUNS`, `TTC_RUNS`, `SCROLLS`, `PLAY_MIN`, `LABEL`,
 `TAP_Y_PCT`, `OUT`, `PKG`). It prints a summary and writes `summary.txt`, the raw cold-start times, the `gfxinfo`
 and `meminfo` dumps and a per-minute `meminfo.csv` to the output folder.
 
@@ -206,3 +207,66 @@ library and the same device (the emulator now, a phone when you have one), run
    Native Heap, the growth is not the images: say so here and keep them anyway for the bytes and decode work they save,
    or build with `=0`. Remove `EXPO_PUBLIC_ROW_THUMB_CACHE` if it does not help.
 
+## Round 8: cold start
+
+Status: **code written and checked on the web bundle only; nothing below is measured on a device yet.** The "expected"
+effects are reasoning, to be replaced by a device pass (`STEPS=cold,ttc tools/perf/measure.sh` on this build against r7).
+
+**What `TotalTime` ends on.** expo-splash-screen's `SplashScreenManager.registerOnActivity` installs a pre-draw listener
+that refuses the activity's first draw until the splash is hidden (the React `CONTENT_APPEARED` marker, or expo-router
+hiding it once the first route has rendered). So `TotalTime` is not "the splash": it includes native start-up, evaluating
+every module the entry needs, and the first render of the root layout, the tabs and Home. JS work before the first render
+moves `TotalTime`; JS work after it (queries, the library index, background sync) moves only time to content.
+
+What the start path was doing, from reading the code:
+
+| Place | Finding |
+|---|---|
+| Native (`MainApplication`, config plugins, `expo-audio` patch) | Nothing synchronous added by this repo: the plugins only edit the manifest (Auto service, art provider, icon aliases), `AutoArtProvider.onCreate` returns `true`, the playback service and `AutoLibrary` start on first play or first publish (5 s after start). The remaining native start-up is stock React Native / Expo (SoLoader, Hermes, about 25 Expo modules, Reanimated's UI runtime), which under ARM translation is most of the 2 s and is not something this repo can shorten. No change made. |
+| Module evaluation | Expo turns Metro's `inlineRequires` off, so everything behind the `@/core` barrel (engine, downloads, imports, lyrics, admin, mixes, Subsonic and ListenBrainz sync) ran before the first render. |
+| Keystore | `secrets.migrateAll()` and then the settings store read the credentials again: up to eight decrypts on the JS thread before the first screen. |
+| `startCore` (first effect) | Parsed and resolved the whole saved queue, then did it again after the library index loaded. |
+
+What changed, and which metric it should move:
+
+1. **Inline requires** (`metro.config.js`; `BLEDNIFY_INLINE_REQUIRES=0` at bundle time turns it off). A module now runs where it
+   is first used. `index.ts` imports the engine for its side effect so the mini player's saved song is still restored before the
+   first screen. Measured on the web production bundle (same module graph, different platform files), Home rendered:
+   **1827 modules initialised before, 1198 after** (`/player` 1743 vs 1095, `/settings` 1748 vs 1144); same text on screen,
+   same console errors (none new). Expected: lower `TotalTime` and time to content, by the share of start-up spent in module
+   top levels; unknown until measured, and smaller than the module count suggests because the modules Home needs still run.
+2. **Credential reads are remembered** (`core/secret-store.ts` `cache`, on only in `core/secrets.ts`). Expected: a few
+   milliseconds per decrypt saved on `TotalTime`; more on a phone with a hardware Keystore than on the emulator.
+3. **The saved queue is read once**, after the library index (`core/startup.ts`). Expected: the work leaves the first effect,
+   so it helps `TotalTime` slightly and time to content slightly; large queues gain most.
+4. **Marks.** The app logs `[perf] js-start`, `bundle-evaluated`, `root-layout` and `home-content` (milliseconds since
+   `js-start`) to logcat, and `STEPS=ttc tools/perf/measure.sh` reports each as milliseconds after the activity START plus
+   `TotalTime`. `home-content` is Home's welcome card or its first songs; on a phone with only local songs the welcome card
+   can show for a moment first and set the mark early.
+
+Why these are the only changes: background work was already deferred in r6 (1.5 s after the library index), Skia and Wrapped load only
+from their route, covers and the queue were already lazy, and the native side has nothing of ours on the start path.
+A baseline profile would help a phone's start-up, but React Native 0.88 ships none and generating one needs a device run.
+
+**Risks to check on the device.** Inline requires reorder module evaluation: look for a missing mini-player song on launch,
+Reanimated worklets (Home scroll, pressables), the Android Auto headless start (first browse now loads its modules on
+demand), and `[perf]` lines present in logcat. If anything is off, rebuild with `BLEDNIFY_INLINE_REQUIRES=0` to compare.
+
+### Memory: where the 70 MB could be (code reading only)
+
+Nothing below was measured; the r7 soak only showed it is not decoded cover pixels (native heap +37 MB, anonymous +33 MB,
+Java heap flat). Holders, with what bounds them:
+
+| Holder | What the code shows | Bounded? |
+|---|---|---|
+| Hermes heap (JS objects, query cache, library index) | `queryClient` keeps results 30 min after the last use (`core/query-client.ts` `gcTime`), `libIndex` holds every like and download. A 221-song library is far too small for 70 MB. The heap lives in anonymous memory and grows in steps with garbage. | By Hermes' own growth policy; not configurable from the app (it needs the generated `MainApplication`). |
+| React Native image cache | Glide's memory cache and bitmap pool; sized covers did not change the slope (r7). | By Glide. |
+| MMKV | `blednify` (settings, queue JSON) and `blednify-lyrics` (pruned every 50 writes, `core/lyrics.ts` `pruneCache`) are memory-mapped files, counted in PSS as file-backed pages. | Small; lyrics are pruned. |
+| expo-audio / ExoPlayer | One long-lived playlist (`engine.ts` header); Media3 buffers up to about 50 s or 13 MB per player in 64 KB segments, and 250 ms status events cross the bridge as garbage. | By ExoPlayer's load control. |
+| SQLite | `core/db.ts` sets only WAL, foreign keys and `synchronous`; SQLite's default page cache is about 2 MB per connection and memory mapping is off, so there is no missing cap to add. | Yes, by default. |
+| Skia | Loads only when Wrapped opens (`RNSkiaModule` is not eager; the effect cache in `stats/fx/effects.ts` is per effect). Not on the soak path. | n/a |
+| Small module-level maps | `lock-art.ts` keeps at most 60 files; `subsonic.ts` `coverBySong` and `auto.ts` `listCache` are unbounded but hold strings or lists for a few hundred items. | No, and too small to matter. |
+
+No unbounded structure big enough to explain 70 MB turned up, so no cap was added. The next device soak saves
+`meminfo-a-start.txt` / `meminfo-a-end.txt` (every mapping) and `showmap-*.txt` on a rooted device or the emulator; whichever mapping
+grew (a `libhermes` or `[anon:...]` region for the JS heap, `libc_malloc` for native allocations) names the holder.
