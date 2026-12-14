@@ -9,7 +9,7 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported, usePlayer } from '@/core';
 import { kv } from '@/core/settings';
 
-import { useChromeStyle } from '../chrome';
+import { CHROME_GAP, useChromeStyle } from '../chrome';
 import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -73,6 +73,11 @@ export function useLibraryInset(): number {
 
 const MOVE_MS = 240;
 const FADE_W = space.xl;
+/** How far above the chips the artwork starts to fade. */
+const SCRIM_RISE = space.xxl + space.lg;
+/** How far the backing runs below the rail: into the opaque pill under it (floating), or only to the pill's edge, which would show a seam through glass. */
+const SCRIM_DROP_OPAQUE = CHROME_GAP + space.xl;
+const SCRIM_DROP_GLASS = CHROME_GAP;
 
 /**
  * The Library's section chips, at thumb height just above the mini player and the navigation. Classic has it
@@ -119,6 +124,11 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const more = content - viewport > 1;
   const fadeLeft = more && offset > 4;
   const fadeRight = more && offset < content - viewport - 4;
+  // The backing the chips float on. Under the opaque floating pills it matches their own scrim; under glass it is a touch lighter so the blur still has something to show.
+  const strength = chrome === 'floating' ? 0.94 : 0.88;
+  const drop = chrome === 'floating' ? SCRIM_DROP_OPAQUE : SCRIM_DROP_GLASS;
+  // Fully backed from the top edge of the chips down; the artwork fades in over the rise above them.
+  const solidAt = (SCRIM_RISE + space.sm) / (SCRIM_RISE + LIBRARY_RAIL_HEIGHT + drop);
   const solid = withAlpha(colors.bg, 1);
   const clear = withAlpha(colors.bg, 0);
 
@@ -156,7 +166,12 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
   return (
     <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
-      <LinearGradient pointerEvents="none" colors={[clear, withAlpha(colors.bg, 0.94)]} locations={[0, 0.3]} style={styles.backdrop} />
+      <LinearGradient
+        pointerEvents="none"
+        colors={[clear, withAlpha(colors.bg, 0.8 * strength), withAlpha(colors.bg, strength)]}
+        locations={[0, solidAt * 0.6, solidAt]}
+        style={[styles.backdrop, { bottom: -drop }]}
+      />
       {row}
     </Animated.View>
   );
@@ -166,8 +181,8 @@ export { LIBRARY_RAIL_HEIGHT };
 
 const useStyles = makeStyles(() => ({
   floating: { position: 'absolute', left: 0, right: 0, height: LIBRARY_RAIL_HEIGHT },
-  // Reaches above the rail so rows fade out behind it instead of being cut off.
-  backdrop: { position: 'absolute', left: 0, right: 0, bottom: 0, top: -space.lg },
+  // Reaches above the rail so rows fade out behind it instead of being cut off; its bottom is set where it is used.
+  backdrop: { position: 'absolute', left: 0, right: 0, top: -SCRIM_RISE },
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
