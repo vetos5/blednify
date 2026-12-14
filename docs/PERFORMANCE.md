@@ -140,6 +140,15 @@ What the code does with covers, read from the installed expo-image 58.0.18 and t
   asynchronously and fade its cover in again every time it is recycled while scrolling, which is a visible change and a
   possible jank cost, and it would not lower the cache's cap. That needs a phone to judge.
 
+### Round 7 soak: the growth is not the cover bytes
+
+The r7 device pass ran the same 30-minute soak on the r6b build (originals) and the r7 build (sized covers), same flow,
+same emulator: PSS 289/333/358/364 MB vs 291/334/359/366 MB at minutes 1/10/20/30, native heap +37.2 MB on both,
+anonymous memory +32.4 vs +33.1 MB. Sized covers changed neither the slope nor the plateau, so the growth is not decoded
+cover pixels; the Hermes heap and native allocations outside Glide remain the suspects. What sized covers do save is
+download size and decode work per cover (not measured against r6b). Jank was unchanged (0.7 to 1.4 % janky frames on
+Songs and the Albums grid, three runs each).
+
 ### Sized covers are the default on native (round 7b)
 
 Native now asks the Blednify server's resize buckets (`?size=64|128|256|512|1024`, the smallest bucket at or above
