@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor } = await import('../src/ui/chrome-geometry');
+const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -86,6 +86,12 @@ describe('chromeInset', () => {
 describe('library section rail', () => {
   test('it is a 34 px chip with 8 px above and below', () => {
     expect(LIBRARY_RAIL_HEIGHT).toBe(34 + 16);
+  });
+  test('Glass and Expressive hold the chips in a pill track at the rail bottom, so it clears the pill below by a CHROME_GAP', () => {
+    expect(LIBRARY_TRACK_HEIGHT).toBe(34 + LIBRARY_TRACK_PAD * 2);
+    expect(LIBRARY_TRACK_HEIGHT).toBeLessThanOrEqual(LIBRARY_RAIL_HEIGHT - 8);
+    // The rail's bottom edge is a CHROME_GAP above the topmost pill, which is the gap between pills.
+    expect(libraryRailBottom('glass', 0, true)).toBe(chromeInset('glass', 'tabs', 0, true));
   });
   test('classic has it in flow, at the page bottom', () => {
     for (const inset of [0, GESTURE_BAR]) {
