@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, space, useColors } from '../theme';
+import { noWidow } from '../text';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -31,7 +32,7 @@ export function EmptyState({
       </Text>
       {message ? (
         <Text variant="caption" style={[styles.center, styles.message]}>
-          {message}
+          {noWidow(message)}
         </Text>
       ) : null}
       {children ? <View style={[styles.actions, stacked && styles.stacked]}>{children}</View> : null}
