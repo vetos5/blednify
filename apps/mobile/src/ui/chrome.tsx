@@ -139,7 +139,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
         // hidden around them rather than under them: a band between and below the pills, drawn behind them.
         <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
-      {chrome === 'classic' ? null : <View style={[styles.band, { top: DOCK_FADE }]} />}
+      {chrome === 'classic' ? null : <View style={[styles.band, styles.touchStop, { top: DOCK_FADE }]} />}
       {children}
     </View>
   );
@@ -265,6 +265,9 @@ const useStyles = makeStyles((colors) => ({
   // Starts at the first pill's top edge (the dock's top padding is DOCK_FADE) and runs to the screen's bottom.
   band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bandSolid: { flex: 1, backgroundColor: colors.bg },
+  // Gesture handler (the rows' pressables) lets a touch through a view with no background, so the touch stop has a
+  // background nobody can see: core RN alone would stop at any view.
+  touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
   bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },
   scrim: { flex: 1, backgroundColor: withAlpha(colors.bg, SCRIM) },
   solid: {
