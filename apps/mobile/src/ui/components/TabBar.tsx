@@ -80,6 +80,16 @@ const tabsStore = create<{ names: readonly string[]; keys: readonly string[]; po
   jumpTo: () => {},
 }));
 
+/**
+ * The pager's live position and where the tab `name` sits in it (-1 before the pager has published, or with no such
+ * tab), for page content that has to track a swipe as it happens.
+ */
+export function useTabPosition(name: string): { position: Position; index: number } {
+  const position = useStore(tabsStore, (s) => s.position);
+  const index = useStore(tabsStore, (s) => s.names.indexOf(name));
+  return { position, index };
+}
+
 export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps) {
   const { routes } = state;
   const { index } = state;

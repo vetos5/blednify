@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Keyboard, ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { Animated as RNAnimated, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create, useStore } from 'zustand';
@@ -15,6 +15,7 @@ import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type Libra
 import { useGutter, useIsWide } from '../layout';
 import { makeStyles, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
+import { useTabPosition } from './TabBar';
 
 /** The last Library section, kept across launches (`library.section`). */
 const remembered = create<{ section: string | undefined }>(() => ({ section: kv.getString(LIBRARY_SECTION_KEY) }));
@@ -128,6 +129,21 @@ export function LibrarySectionRail({
     return { bottom: base, height: top - base };
   });
 
+  // Glass and Expressive: the band is the dock's, not the page's. It stays put while the page slides and fades in
+  // with the swipe that brings the Library in, so a tab switch never drags a hard-edged dark block across the screen.
+  // Native only: the pager position is native-driven there; web's band is a light blur that slides with the page.
+  const tab = useTabPosition('library');
+  const { width } = useWindowDimensions();
+  const pinned = useMemo(() => {
+    const i = tab.index;
+    if (!pilled || i < 0 || Platform.OS === 'web') return null;
+    const range = [i - 1, i, i + 1];
+    return {
+      opacity: tab.position.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
+      transform: [{ translateX: tab.position.interpolate({ inputRange: range, outputRange: [-width, 0, width] }) }],
+    };
+  }, [pilled, tab.index, tab.position, width]);
+
   const scroller = useRef<ScrollViewInstance>(null);
   const spans = useRef(new Map<string, { x: number; w: number }>());
   // The track's indicator slides to the selected chip; the first placement (and a fresh row) jumps.
@@ -221,17 +237,19 @@ export function LibrarySectionRail({
   if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
   return (
     <>
-      <Animated.View pointerEvents="none" style={[styles.backing, keyboard && styles.hidden, backing]}>
-        {pilled ? (
-          // The same band as around the navigation pills; the track itself blurs the list, not this.
-          <GlassBand fade={PILL_FADE} style={styles.fill} />
-        ) : (
-          <>
-            <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
-            <View style={styles.solid} />
-          </>
-        )}
-      </Animated.View>
+      <RNAnimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pinned]}>
+        <Animated.View style={[styles.backing, keyboard && styles.hidden, backing]}>
+          {pilled ? (
+            // The same band as around the navigation pills; the track itself blurs the list, not this.
+            <GlassBand fade={PILL_FADE} style={styles.fill} />
+          ) : (
+            <>
+              <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
+              <View style={styles.solid} />
+            </>
+          )}
+        </Animated.View>
+      </RNAnimated.View>
       <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
         {body}
       </Animated.View>
