@@ -2,6 +2,8 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
+## Unreleased / v0.2.2
+
 ## v0.2.1 (2026-12-14)
 
 ### New
