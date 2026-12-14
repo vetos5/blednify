@@ -27,6 +27,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   `EXPO_PUBLIC_NATIVE_SIZED_COVERS=0` to turn it off.
 
 ### Fixed
+- **Tidier Library chips and Settings text.** The Library's section chips sit on a soft backdrop, so a bright cover scrolling
+  under them no longer shows between the chips (all navigation styles, light and dark), and short last lines in
+  Settings descriptions no longer end on a lone word.
 - **Android Auto no longer opens empty folders when the app starts late.** "New on server", Albums, Artists and
   recent searches show what they held last time straight away and refresh once the app has loaded.
 - **Android Auto picks up changes while a folder is open.** A song you like, or a list that refreshed, now shows in
