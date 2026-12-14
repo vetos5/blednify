@@ -2,7 +2,7 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
-## Unreleased / v0.2.1
+## v0.2.1 (2026-12-14)
 
 ### New
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
@@ -19,7 +19,11 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Settings controls look like controls.** The server type is a "Blednify | Navidrome / Subsonic" switch at the top
   of the Server card (it was a small accent-coloured sentence), and the ListenBrainz token link is a button that
   opens listenbrainz.org.
-
+- **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top
+  of the Library to just above the mini player and the navigation, and the Library now opens on the section you were
+  last in.
+- **Appearance → Navigation** shows what each style does under its preview, and Expressive's preview now shows its
+  active tab with the name inside the pill, so it no longer looks like Glass.
 - **Smaller cover downloads on the phone.** Each cover is fetched from your Blednify server at the size it is shown
   (a small copy for list rows, a large one for the player) instead of the full-size original, as the web app always
   did, so browsing uses less data.
@@ -33,6 +37,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   In these two styles the Library's section chips are now one glass pill made like the navigation pill: see-through,
   with the songs and covers behind it blurred, and a sliding highlight on the selected section. Floating and Classic
   look as before.
+- **Taps no longer reach rows hidden behind the bottom bar.** In Floating, Glass and Expressive, a tap on the gaps
+  around the navigation pill, the mini player or the Library chips used to open the song scrolled out of sight under them.
 - **Tidier Library chips and Settings text.** The Library's section chips sit on a soft backdrop, so a bright cover scrolling
   under them no longer shows between the chips (all navigation styles, light and dark), and short last lines in
   Settings descriptions no longer end on a lone word.
@@ -42,11 +48,6 @@ User-facing changes per release. The newest is first; versions follow the app's 
   the car without leaving and reopening the folder.
 - **Save in Settings keeps the token you just typed.** Pressing Save straight after typing the access token could
   store the token from before (an empty one on a fresh install, ending in "Server needs a token").
-
-### Changed
-- **Library sections within thumb reach.** The section chips (Playlists, Recents, Albums, Liked…) moved from the top of the Library to just above the mini player and the navigation, and the Library now opens on the section you were last in.
-- **Appearance → Navigation** shows what each style does under its preview, and Expressive's preview now shows its
-  active tab with the name inside the pill, so it no longer looks like Glass.
 
 ## v0.2.0 (2026-12-12)
 
