@@ -182,6 +182,16 @@ mem_kb() {
     END { print (pss == "" ? 0 : pss), (rss == "" ? 0 : rss) }'
 }
 
+# Where the native and anonymous memory sits, by mapping: `dumpsys meminfo -a` lists every mapping (libhermes, the
+# malloc heap, ashmem, .so and .oat files), and `showmap` (root only, so emulators and rooted phones) gives the
+# per-mapping Rss/Pss. Comparing the start and end files shows which mapping grew. Best effort: a missing tool is skipped.
+mem_detail() {
+  dev dumpsys meminfo -a "$PKG" > "$OUT/meminfo-a-$1.txt" 2>&1 || true
+  pid=$(dev pidof "$PKG" | awk '{ print $1 }')
+  if [ -n "$pid" ]; then dev "showmap -a $pid 2>/dev/null || su 0 showmap -a $pid 2>/dev/null" > "$OUT/showmap-$1.txt" || true; fi
+  [ -s "$OUT/showmap-$1.txt" ] || rm -f "$OUT/showmap-$1.txt"
+}
+
 if has_step mem; then
   say ""
   say "== Memory while playing ($PLAY_MIN min) =="
@@ -195,6 +205,7 @@ if has_step mem; then
   fi
   # The categories (Java heap, native heap, ...) at the start and the end say where a growth is.
   dev dumpsys meminfo "$PKG" > "$OUT/meminfo-start.txt"
+  mem_detail start
   echo "minute,pss_kb,rss_kb" > "$OUT/meminfo.csv"
   for m in $(seq 1 "$PLAY_MIN"); do
     sleep 60
@@ -203,6 +214,7 @@ if has_step mem; then
     echo "  minute $m: PSS $((pss / 1024)) MB, RSS $((rss / 1024)) MB"
   done
   dev dumpsys meminfo "$PKG" > "$OUT/meminfo-after-playback.txt"
+  mem_detail end
   if playing; then say "still playing after $PLAY_MIN min: yes"; else say "still playing after $PLAY_MIN min: NO (playback stopped; check logcat)"; fi
   LAST=$(tail -1 "$OUT/meminfo.csv")
   PSS=${LAST#*,}
@@ -210,7 +222,7 @@ if has_step mem; then
   PSS=${PSS%,*}
   MAXPSS=$(tail -n +2 "$OUT/meminfo.csv" | cut -d, -f2 | sort -n | tail -1)
   say "after $PLAY_MIN min of playback: PSS $((PSS / 1024)) MB, RSS $((RSS / 1024)) MB (peak PSS $((MAXPSS / 1024)) MB)"
-  say "details: $OUT/meminfo-start.txt, $OUT/meminfo-after-playback.txt"
+  say "details: $OUT/meminfo-start.txt, $OUT/meminfo-after-playback.txt, meminfo-a-*.txt (every mapping), showmap-*.txt (when root)"
 fi
 
 say ""
