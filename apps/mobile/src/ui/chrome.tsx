@@ -40,11 +40,11 @@ const DOCK_FADE = space.xxl;
 const SCRIM = 0.9;
 /**
  * Glass and Expressive hide the page in the gaps around the pills behind a band that runs to the screen's bottom. Its
- * top edge fades over the full `DOCK_FADE`, like Floating's. Over the Library the chip track sits a `CHROME_GAP` above
- * the first pill, in the page the band is drawn over, so there the fade is only that tall (`railAbove`) and the rail's
- * own backing takes over from there.
+ * top edge starts at the top pill's top edge and fades in behind that pill, less than half its height, so nothing dark
+ * shows above the pills and the band is solid by the time the pill's round ends leave a gap. Every pill (and the
+ * Library's chip track) is taller than twice this.
  */
-const RAIL_FADE = CHROME_GAP;
+export const PILL_FADE = space.lg;
 /** Opacity steps of a smooth (eased) fade, so the band's top edge doesn't read as a line. */
 const EASE = [0, 0.04, 0.16, 0.5, 0.84, 0.96, 1] as const;
 const EASE_AT = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1] as const;
@@ -114,7 +114,8 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
 
 /**
  * Pins floating chrome to the bottom of a `ChromeHost`. Touches between and around the pills fall through.
- * `railAbove`: the Library's chip rail is just above the pills (see `RAIL_FADE`), so the glass band fades over a short stretch.
+ * `railAbove`: the Library's chip track is just above the pills, and its own band ends solid at the top pill's edge,
+ * so the dock's band starts solid there too (a fade would leave a seam beside the pills).
  */
 export function ChromeDock({ children, railAbove }: { children: ReactNode; railAbove?: boolean }) {
   const styles = useStyles();
@@ -122,7 +123,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
   const chrome = useChromeStyle();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
-  const fade = railAbove ? RAIL_FADE : DOCK_FADE;
+  const fade = railAbove ? 0 : PILL_FADE;
   return (
     <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
       {chrome === 'floating' ? (
@@ -134,7 +135,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
       ) : blursBehind(chrome) ? (
         // Glass pills blur the page itself (Android: the blur target, web: what is behind them), so the page has to be
         // hidden around them rather than under them: a band between and below the pills, drawn behind them.
-        <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE - fade }]} />
+        <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
       {children}
     </View>
@@ -258,7 +259,7 @@ const useStyles = makeStyles((colors) => ({
     gap: CHROME_GAP,
   },
   fade: { height: DOCK_FADE },
-  // Starts its fade above the first pill (the dock's top padding is DOCK_FADE; `top` is set from the fade) and runs to the screen's bottom.
+  // Starts at the first pill's top edge (the dock's top padding is DOCK_FADE) and runs to the screen's bottom.
   band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bandSolid: { flex: 1, backgroundColor: colors.bg },
   bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },

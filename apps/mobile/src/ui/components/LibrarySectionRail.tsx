@@ -9,7 +9,7 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported, usePlayer } from '@/core';
 import { kv } from '@/core/settings';
 
-import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, useChromeStyle, usePillGeometry } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeStyle, usePillGeometry } from '../chrome';
 import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -119,11 +119,13 @@ export function LibrarySectionRail({
   // down. Under the opaque floating pills it runs to the screen's bottom; under glass it stops at the pill's edge, so the
   // pills still blur the page and no seam shows through them. It is its own layer sized from the screen's bottom (not a
   // child overflowing the rail), so it never leaves a strip of artwork between the chips and the pill.
+  // Glass and Expressive have no fade above the track: their band starts at the track's top edge and fades in behind it.
   const toScreenBottom = chrome === 'floating';
   const backing = useAnimatedStyle(() => {
     const railBottom = bottom.get();
     const base = toScreenBottom ? 0 : railBottom - CHROME_GAP;
-    return { bottom: base, height: railBottom + CHIPS_TOP + SCRIM_RISE - base };
+    const top = pilled ? railBottom + LIBRARY_TRACK_HEIGHT : railBottom + CHIPS_TOP + SCRIM_RISE;
+    return { bottom: base, height: top - base };
   });
 
   const scroller = useRef<ScrollViewInstance>(null);
@@ -222,7 +224,7 @@ export function LibrarySectionRail({
       <Animated.View pointerEvents="none" style={[styles.backing, keyboard && styles.hidden, backing]}>
         {pilled ? (
           // The same band as around the navigation pills; the track itself blurs the list, not this.
-          <GlassBand fade={SCRIM_RISE} style={styles.fill} />
+          <GlassBand fade={PILL_FADE} style={styles.fill} />
         ) : (
           <>
             <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
