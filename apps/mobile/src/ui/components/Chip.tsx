@@ -7,11 +7,15 @@ import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
-export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName }) {
+/**
+ * `inTrack` is a chip inside a pill track (the Library rail in Glass and Expressive): no fill or edge of its own,
+ * and the selection is the track's sliding indicator behind it, so only the label changes.
+ */
+export function Chip({ label, selected, onPress, icon, inTrack }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; inTrack?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const glass = useGlassSurface();
-  const fg = selected ? colors.onAccent : colors.text;
+  const fg = inTrack ? (selected ? colors.text : colors.textSecondary) : selected ? colors.onAccent : colors.text;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -21,7 +25,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
         haptics.select();
         onPress();
       }}
-      style={[styles.chip, glass, selected && styles.selected]}>
+      style={inTrack ? [styles.chip, styles.inTrack] : [styles.chip, glass, selected && styles.selected]}>
       {icon ? <Icon name={icon} size={14} color={fg} /> : null}
       <Text variant="caption" color={fg} style={styles.label}>
         {label}
@@ -42,6 +46,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  inTrack: { backgroundColor: 'transparent', borderColor: 'transparent' },
   selected: { backgroundColor: colors.accent, borderColor: colors.accent },
   label: { fontWeight: '600' },
 }));

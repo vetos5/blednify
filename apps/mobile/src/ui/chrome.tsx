@@ -8,7 +8,7 @@ import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, type PillGeometry } from './chrome-geometry';
-import { makeStyles, space, useColors, withAlpha } from './theme';
+import { blend, makeStyles, space, useColors, withAlpha, type Palette } from './theme';
 
 export { CHROME_GAP, type PillGeometry };
 
@@ -38,6 +38,21 @@ function blursBehind(style: NavStyle): boolean {
 /** Height over which rows fade out above the floating pills, and how far they fade. */
 const DOCK_FADE = space.xxl;
 const SCRIM = 0.9;
+/**
+ * Glass and Expressive hide the page in the gaps around the pills behind a band that runs to the screen's bottom. Its
+ * top edge fades over the full `DOCK_FADE`, like Floating's. Over the Library the chip track sits a `CHROME_GAP` above
+ * the first pill, in the page the band is drawn over, so there the fade is only that tall (`railAbove`) and the rail's
+ * own backing takes over from there.
+ */
+const RAIL_FADE = CHROME_GAP;
+/** Opacity steps of a smooth (eased) fade, so the band's top edge doesn't read as a line. */
+const EASE = [0, 0.04, 0.16, 0.5, 0.84, 0.96, 1] as const;
+const EASE_AT = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1] as const;
+
+/** A gradient from clear to opaque `hex` with an eased (smoothstep-like) ramp, which doesn't band like a straight one. */
+export function easedFade(hex: string): { colors: [string, string, ...string[]]; locations: [number, number, ...number[]] } {
+  return { colors: EASE.map((a) => withAlpha(hex, a)) as [string, string, ...string[]], locations: [...EASE_AT] as [number, number, ...number[]] };
+}
 
 /**
  * Extra bottom padding a scrolling screen needs so its last rows clear the floating chrome; 0 with the
@@ -49,6 +64,16 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const insets = useSafeAreaInsets();
   const hasTrack = usePlayer((s) => s.current !== null);
   return chromeInset(chrome, kind, insets.bottom, hasTrack);
+}
+
+/**
+ * The band behind the glass pills on web: the page behind it blurred (so rows never read as rows) under a tint of the
+ * page color, with its top edge masked into a fade. A sibling of the pills, never their parent: a backdrop-filter
+ * element is the backdrop of everything inside it, so a pill in it could not see the page any more.
+ */
+const WEB_BAND = { backdropFilter: 'blur(16px)' } as ViewStyle;
+function webBandMask(fade: number): ViewStyle {
+  return { maskImage: `linear-gradient(to bottom, ${EASE.map((a, i) => `rgba(0,0,0,${a}) ${Math.round(EASE_AT[i] * fade)}px`).join(', ')})` } as ViewStyle;
 }
 
 /** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
@@ -87,13 +112,17 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
   );
 }
 
-/** Pins floating chrome to the bottom of a `ChromeHost`. Touches between and around the pills fall through. */
-export function ChromeDock({ children }: { children: ReactNode }) {
+/**
+ * Pins floating chrome to the bottom of a `ChromeHost`. Touches between and around the pills fall through.
+ * `railAbove`: the Library's chip rail is just above the pills (see `RAIL_FADE`), so the glass band fades over a short stretch.
+ */
+export function ChromeDock({ children, railAbove }: { children: ReactNode; railAbove?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeStyle();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
+  const fade = railAbove ? RAIL_FADE : DOCK_FADE;
   return (
     <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
       {chrome === 'floating' ? (
@@ -102,14 +131,31 @@ export function ChromeDock({ children }: { children: ReactNode }) {
           <LinearGradient colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, SCRIM)]} style={styles.fade} />
           <View style={styles.scrim} />
         </View>
+      ) : blursBehind(chrome) ? (
+        // Glass pills blur the page itself (Android: the blur target, web: what is behind them), so the page has to be
+        // hidden around them rather than under them: a band between and below the pills, drawn behind them.
+        <View pointerEvents="none" style={[styles.band, { top: DOCK_FADE - fade }]}>
+          {NATIVE_BLUR ? (
+            <>
+              <LinearGradient {...easedFade(colors.bg)} style={{ height: fade }} />
+              <View style={styles.bandSolid} />
+            </>
+          ) : (
+            <View style={[StyleSheet.absoluteFill, WEB_BAND, webBandMask(fade), styles.bandWeb]} />
+          )}
+        </View>
       ) : null}
       {children}
     </View>
   );
 }
 
-/** The material of a floating pill: a tonal surface, or glass that blurs the content behind it. */
-export function ChromeSurface({ radius, style, children }: { radius: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+/**
+ * The material of a floating pill: a tonal surface, or glass that blurs the content behind it. `frosted` is the same
+ * glass without the blur, for a surface that lives inside the blurred content itself (a view can't blur its own
+ * target on Android): an opaque frosted fill with the same edge, sheen and shadow.
+ */
+export function ChromeSurface({ radius, style, frosted, children }: { radius: number; style?: StyleProp<ViewStyle>; frosted?: boolean; children: ReactNode }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeStyle();
@@ -122,21 +168,27 @@ export function ChromeSurface({ radius, style, children }: { radius: number; sty
   return (
     <View style={[styles.glass, round, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, round]}>
-        {NATIVE_BLUR ? (
-          <BlurView
-            blurTarget={target ?? undefined}
-            blurMethod="dimezisBlurViewSdk31Plus"
-            // Android derives both the blur radius (intensity / reduction) and the opacity of its own
-            // tint from intensity, and the radius is applied to a downscaled copy, so a small one goes a long way.
-            intensity={16}
-            blurReductionFactor={2}
-            tint={colors.isLight ? 'light' : 'dark'}
-            style={[StyleSheet.absoluteFill, round]}
-          />
+        {frosted ? (
+          <View style={[StyleSheet.absoluteFill, styles.glassFrost]} />
         ) : (
-          <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
+          <>
+            {NATIVE_BLUR ? (
+              <BlurView
+                blurTarget={target ?? undefined}
+                blurMethod="dimezisBlurViewSdk31Plus"
+                // Android derives both the blur radius (intensity / reduction) and the opacity of its own
+                // tint from intensity, and the radius is applied to a downscaled copy, so a small one goes a long way.
+                intensity={16}
+                blurReductionFactor={2}
+                tint={colors.isLight ? 'light' : 'dark'}
+                style={[StyleSheet.absoluteFill, round]}
+              />
+            ) : (
+              <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
+          </>
         )}
-        <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
         {/* Light catching the top edge. */}
         <LinearGradient
           colors={[colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0)']}
@@ -147,6 +199,11 @@ export function ChromeSurface({ radius, style, children }: { radius: number; sty
       {children}
     </View>
   );
+}
+
+/** The fill of a frosted surface (`ChromeSurface frosted`): the page color with a tonal lift, opaque so edge fades can match it. */
+export function frostedFill(colors: Palette): string {
+  return blend(colors.bg, colors.surface2, 0.7);
 }
 
 /**
@@ -178,6 +235,10 @@ const useStyles = makeStyles((colors) => ({
     gap: CHROME_GAP,
   },
   fade: { height: DOCK_FADE },
+  // Starts its fade above the first pill (the dock's top padding is DOCK_FADE; `top` is set from the fade) and runs to the screen's bottom.
+  band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  bandSolid: { flex: 1, backgroundColor: colors.bg },
+  bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },
   scrim: { flex: 1, backgroundColor: withAlpha(colors.bg, SCRIM) },
   solid: {
     backgroundColor: colors.surface2,
@@ -189,6 +250,7 @@ const useStyles = makeStyles((colors) => ({
     boxShadow: colors.isLight ? '0 8px 28px rgba(0,0,0,0.16)' : '0 10px 32px rgba(0,0,0,0.5)',
   },
   clip: { overflow: 'hidden' },
+  glassFrost: { backgroundColor: frostedFill(colors) },
   glassEdge: { borderWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
   // Keeps text readable over any artwork. Without a working blur the tint has to do it alone.
   glassTint: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.34 : 0.45) },

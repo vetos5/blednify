@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { ACCENT_SWATCHES, BACKGROUND_SWATCHES, SWATCH_NAMES, THEME_PRESETS, contrastRatio, paletteFor, resolvePreset, themeWarnings, trackRowHeight, TRACK_ROW_HEIGHT } =
+const { ACCENT_SWATCHES, blend, BACKGROUND_SWATCHES, SWATCH_NAMES, THEME_PRESETS, contrastRatio, paletteFor, resolvePreset, themeWarnings, trackRowHeight, TRACK_ROW_HEIGHT } =
   await import('../src/ui/theme');
 
 function lum(hex: string): number {
@@ -44,6 +44,17 @@ describe('palette contrast', () => {
       for (const ground of ['bg', 'surface', 'surface2'] as const)
         expect({ name, ground, ok: contrast(p.accentText, p[ground]) >= 4.5 }).toEqual({ name, ground, ok: true });
     }
+  });
+});
+
+describe('blend', () => {
+  test('moves a toward b by t, as an opaque hex', () => {
+    expect(blend('#000000', '#FFFFFF', 0)).toBe('#000000');
+    expect(blend('#000000', '#FFFFFF', 1)).toBe('#FFFFFF');
+    expect(blend('#000000', '#FFFFFF', 0.5)).toBe('#808080');
+  });
+  test('leaves a non-hex color alone', () => {
+    expect(blend('rgba(0,0,0,0.5)', '#FFFFFF', 0.5)).toBe('rgba(0,0,0,0.5)');
   });
 });
 

@@ -79,6 +79,10 @@ export function chromeInset(style: NavStyle, kind: 'tabs' | 'detail', safeBottom
 const CHIP_HEIGHT = 34;
 /** The Library's section rail: a row of chips with `space.sm` above and below. */
 export const LIBRARY_RAIL_HEIGHT = CHIP_HEIGHT + space.sm * 2;
+/** Inset of the chips inside Glass and Expressive's pill track, like the navigation pill's inset around its indicator. */
+export const LIBRARY_TRACK_PAD = space.xs;
+/** Glass and Expressive hold the chips in one pill track; it sits at the bottom of the rail, a `CHROME_GAP` above the pill below. */
+export const LIBRARY_TRACK_HEIGHT = CHIP_HEIGHT + LIBRARY_TRACK_PAD * 2;
 
 /**
  * Distance from the screen bottom to the Library's section rail. The floating styles lay it over the page

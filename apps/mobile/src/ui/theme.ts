@@ -167,6 +167,13 @@ export function withAlpha(hex: string, alpha: number): string {
   return rgb ? rgba(rgb, alpha) : hex;
 }
 
+/** `a` shifted toward `b` by `t` (0..1), as a hex color: an opaque stand-in for `b` laid at `t` over `a`. */
+export function blend(a: string, b: string, t: number): string {
+  const x = parseHex(a);
+  const y = parseHex(b);
+  return x && y ? toHex(mix(x, y, t)) : a;
+}
+
 const toHex = (c: RGB) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as RGB;
 const rgba = (c: RGB, a: number) => `rgba(${c.map(Math.round).join(',')},${a})`;

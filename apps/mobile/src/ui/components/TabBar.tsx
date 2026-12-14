@@ -96,8 +96,10 @@ function indicatorSize(g: PillGeometry): number {
 
 /** Mini player and navigation as pills floating over the tab screens. */
 export function FloatingTabs() {
+  // The Library's chip rail floats just above the pills (and a swipe away it is gone: the dock then fades like everywhere else).
+  const railAbove = useStore(tabsStore, (s) => s.names[s.index] === 'library');
   return (
-    <ChromeDock>
+    <ChromeDock railAbove={railAbove}>
       <MiniPlayer />
       <FloatingTabBar />
     </ChromeDock>

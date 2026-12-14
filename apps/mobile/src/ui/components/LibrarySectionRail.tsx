@@ -9,8 +9,8 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported, usePlayer } from '@/core';
 import { kv } from '@/core/settings';
 
-import { CHROME_GAP, useChromeStyle } from '../chrome';
-import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT } from '../chrome-geometry';
+import { CHROME_GAP, ChromeSurface, easedFade, frostedFill, useChromeStyle, usePillGeometry } from '../chrome';
+import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
 import { makeStyles, space, useColors, withAlpha } from '../theme';
@@ -78,10 +78,16 @@ const SCRIM_RISE = space.xxl + space.lg;
 /** The chips' top edge, from the rail's bottom: the backing is solid from here down. */
 const CHIPS_TOP = LIBRARY_RAIL_HEIGHT - space.sm;
 
+const INDICATOR_MS = 220;
+
 /**
  * The Library's section chips, at thumb height just above the mini player and the navigation. Classic has it
  * in the page's flow; the floating styles lay it over the page at the chrome's inset, on a fade of the
  * background. It lives in the page, so it slides away with it when you swipe to Search.
+ *
+ * Glass and Expressive hold the chips in one pill track made of the pills' own material (frosted, not blurred:
+ * the rail is part of the content Android blurs, and a view can't blur its own target), with the selected chip
+ * marked by a sliding indicator like the navigation pill's.
  */
 export function LibrarySectionRail({ section, onSelect }: { section: LibrarySection; onSelect: (s: LibrarySection) => void }) {
   const styles = useStyles();
@@ -92,6 +98,8 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const hasTrack = usePlayer((s) => s.current !== null);
   const keyboard = useKeyboardOpen();
   const floating = chrome !== 'classic';
+  const pilled = chrome === 'glass' || chrome === 'expressive';
+  const g = usePillGeometry();
   const bottomTarget = libraryRailBottom(chrome, insets.bottom, hasTrack);
   // The mini player coming or going slides the rail instead of jumping it.
   const bottom = useSharedValue(bottomTarget);
@@ -112,6 +120,20 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
 
   const scroller = useRef<ScrollViewInstance>(null);
   const spans = useRef(new Map<string, { x: number; w: number }>());
+  // The track's indicator slides to the selected chip; the first placement (and a fresh row) jumps.
+  const indicatorX = useSharedValue(0);
+  const indicatorW = useSharedValue(0);
+  const placed = useRef(false);
+  const [measured, setMeasured] = useState(0);
+  useEffect(() => {
+    const span = spans.current.get(section);
+    if (!pilled || !span) return;
+    const move = (v: number) => (placed.current ? withTiming(v, { duration: INDICATOR_MS, easing: Easing.out(Easing.cubic) }) : v);
+    indicatorX.set(move(span.x));
+    indicatorW.set(move(span.w));
+    placed.current = true;
+  }, [pilled, section, measured, indicatorX, indicatorW]);
+  const indicator = useAnimatedStyle(() => ({ width: indicatorW.get(), transform: [{ translateX: indicatorX.get() }] }));
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -133,11 +155,13 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   const more = content - viewport > 1;
   const fadeLeft = more && offset > 4;
   const fadeRight = more && offset < content - viewport - 4;
-  const solid = withAlpha(colors.bg, 1);
-  const clear = withAlpha(colors.bg, 0);
+  // The edge fades have to match what the chips scroll over: the page color, or the track's frosted fill.
+  const base = pilled ? frostedFill(colors) : colors.bg;
+  const edgeSolid = withAlpha(base, 1);
+  const edgeClear = withAlpha(base, 0);
 
   const row = (
-    <View style={styles.row}>
+    <View style={pilled ? styles.trackClip : styles.row}>
       <ScrollView
         ref={scroller}
         horizontal
@@ -154,16 +178,32 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
           setContent(w);
           centre(section, false);
         }}
-        contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
+        contentContainerStyle={pilled ? [styles.trackChips, { paddingHorizontal: g.navPad }] : [styles.chips, { paddingHorizontal: gutter }]}>
+        {pilled ? <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} /> : null}
         {sectionsFor(fileStorageSupported).map((s) => (
-          <View key={s.key} onLayout={(e) => spans.current.set(s.key, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}>
-            <Chip label={s.label} selected={section === s.key} onPress={() => onSelect(s.key)} />
+          <View
+            key={s.key}
+            onLayout={(e) => {
+              spans.current.set(s.key, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width });
+              if (pilled) setMeasured((n) => n + 1);
+            }}>
+            <Chip label={s.label} selected={section === s.key} onPress={() => onSelect(s.key)} inTrack={pilled} />
           </View>
         ))}
       </ScrollView>
-      {fadeLeft ? <LinearGradient pointerEvents="none" colors={[solid, clear]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edge, styles.edgeLeft]} /> : null}
-      {fadeRight ? <LinearGradient pointerEvents="none" colors={[clear, solid]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edge, styles.edgeRight]} /> : null}
+      {fadeLeft ? <LinearGradient pointerEvents="none" colors={[edgeSolid, edgeClear]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edge, styles.edgeLeft]} /> : null}
+      {fadeRight ? <LinearGradient pointerEvents="none" colors={[edgeClear, edgeSolid]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edge, styles.edgeRight]} /> : null}
     </View>
+  );
+
+  const body = pilled ? (
+    <View pointerEvents="box-none" style={[styles.trackRow, { paddingHorizontal: g.margin }]}>
+      <ChromeSurface frosted radius={LIBRARY_TRACK_HEIGHT / 2} style={styles.track}>
+        {row}
+      </ChromeSurface>
+    </View>
+  ) : (
+    row
   );
 
   // With the keyboard up the page is the filter box's. The row stays mounted (collapsed, or see-through) so its scroll position survives.
@@ -171,11 +211,11 @@ export function LibrarySectionRail({ section, onSelect }: { section: LibrarySect
   return (
     <>
       <Animated.View pointerEvents="none" style={[styles.backing, keyboard && styles.hidden, backing]}>
-        <LinearGradient colors={[clear, withAlpha(colors.bg, 0.85), solid]} locations={[0, 0.6, 1]} style={styles.rise} />
+        <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
         <View style={styles.solid} />
       </Animated.View>
       <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
-        {row}
+        {body}
       </Animated.View>
     </>
   );
@@ -193,6 +233,12 @@ const useStyles = makeStyles((c) => ({
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
   chips: { gap: space.sm, alignItems: 'center', height: LIBRARY_RAIL_HEIGHT },
+  // The track sits at the rail's bottom, so the pill below is a `CHROME_GAP` away, as between the pills themselves.
+  trackRow: { height: LIBRARY_RAIL_HEIGHT, justifyContent: 'flex-end' },
+  track: { height: LIBRARY_TRACK_HEIGHT },
+  trackClip: { flex: 1, overflow: 'hidden', borderRadius: LIBRARY_TRACK_HEIGHT / 2 },
+  trackChips: { gap: space.xs, alignItems: 'center', height: LIBRARY_TRACK_HEIGHT },
+  indicator: { position: 'absolute', top: LIBRARY_TRACK_PAD, left: 0, height: LIBRARY_TRACK_HEIGHT - LIBRARY_TRACK_PAD * 2, borderRadius: 999, backgroundColor: c.track },
   edge: { position: 'absolute', top: 0, bottom: 0, width: FADE_W },
   edgeLeft: { left: 0 },
   edgeRight: { right: 0 },
