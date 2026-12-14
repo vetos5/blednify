@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -393,7 +393,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface2,
   },
   fieldWide: { maxWidth: 560, marginBottom: space.lg },
-  input: { flex: 1, height: '100%', color: colors.text, fontSize: 16, fontWeight: '500', outlineStyle: 'none' } as object,
+  // The browser's focus ring is web-only; Android can't parse `outlineStyle: none` and logs an error for every render.
+  input: { flex: 1, height: '100%', color: colors.text, fontSize: 16, fontWeight: '500', ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null) } as object,
   section: { paddingTop: space.lg, paddingBottom: space.sm },
   recentSection: { paddingBottom: space.md },
   recentHeader: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs },
