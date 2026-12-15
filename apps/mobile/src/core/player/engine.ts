@@ -61,7 +61,7 @@ import { watchNetKind } from '../net-kind';
 import { gainForQueue } from '../normalize-pure';
 import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
-import { predictServed, seekBlockedOnConverted, streamStartMs, uriKbps, withTimeOffset } from '../stream-quality-pure';
+import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
 import { subsonicFlavor } from '../subsonic-flavor';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
@@ -615,7 +615,7 @@ function createNative(): AudioPlaylist {
   const p = createAudioPlaylist({ updateInterval: UPDATE_INTERVAL_MS, loop: 'none' });
   natSub = p.addListener('playlistStatusUpdate', onStatus);
   natSkipSub = addRemoteSkipListener(p, (direction) => (direction === 'next' ? player.next() : player.previous()));
-  natSeekSub = addRemoteSeekListener(p, (ms) => seekFromOutside(ms));
+  natSeekSub = addRemoteSeekListener(p, (ms) => seekFromOutside(ms, true));
   nat = p;
   natUids = [];
   natUris = [];
@@ -1767,12 +1767,14 @@ function seekTo(ms: number): boolean {
 
 /**
  * A seek that came from outside the app (lock screen, notification, Android Auto, a media key, the browser's media
- * session): `ms` counts from where the loaded stream starts, which after a reload at an offset is not the song's start.
- * It takes the same path as a seek in the app, so a stream that can't be sought is reloaded at the place or the seek ignored.
+ * session). Native shows the session the song's own clock (`inSong`, see `setSeekRelay`), so its `ms` is a place in the
+ * song; the browser's media session still counts from where the loaded stream starts, which after a reload at an offset
+ * is not the song's start. It takes the same path as a seek in the app, so a stream that can't be sought is reloaded at
+ * the place or the seek ignored.
  */
-function seekFromOutside(ms: number) {
+function seekFromOutside(ms: number, inSong = false) {
   if (index < 0 || !Number.isFinite(ms)) return;
-  seekTo(Math.max(0, ms) + streamOffsetMs);
+  seekTo(Math.max(0, ms) + (inSong ? 0 : streamOffsetMs));
 }
 
 function next() {
@@ -2007,22 +2009,25 @@ let sentSeekRelay = '';
 /**
  * Names the songs in the window that ExoPlayer can't seek (converted Navidrome / Jellyfin streams, `seekBlockedOnConverted`)
  * so a seek from the lock screen, notification, Android Auto or a media key on one comes back as `remoteSeek` and takes
- * the in-app path (`seekFromOutside`) instead of restarting the song. Android only (the patch's).
+ * the in-app path (`seekFromOutside`) instead of restarting the song. For those JS can reload at a place it also hands
+ * over the song's length and where its stream starts, so the session shows the song's clock and a seek bar (`seekRelayItem`).
+ * Android only (the patch's).
  */
 function pushSeekRelay() {
   if (!nat || Platform.OS !== 'android') return;
   const server = settingsStore.getState().serverKind ?? 'blednify';
-  const uris: string[] = [];
+  const flavor = subsonicFlavor();
+  const items: SeekRelayItem[] = [];
   for (let k = 0; k < natUids.length; k++) {
     const e = entries.find((x) => x.uid === natUids[k]);
-    const uri = natUris[k]!.split('\n')[0]!;
-    if (e && seekBlockedOnConverted(uri, e.track, server)) uris.push(uri);
+    const item = e ? seekRelayItem(natUris[k]!.split('\n')[0]!, e.track, server, flavor) : null;
+    if (item) items.push(item);
   }
-  const key = JSON.stringify(uris);
+  const key = JSON.stringify(items);
   if (key === sentSeekRelay) return;
   sentSeekRelay = key;
   try {
-    setSeekRelay(nat, uris);
+    setSeekRelay(nat, items);
   } catch {
     // Released natively, or an older native build without it: ExoPlayer's own seek is the fallback.
   }

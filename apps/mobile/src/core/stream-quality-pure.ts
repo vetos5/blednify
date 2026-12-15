@@ -151,6 +151,22 @@ export function streamStartMs(positionMs: number, uri: string, t: SourceInfo, se
   return Math.floor(positionMs / 1000) * 1000;
 }
 
+/**
+ * What native is told about one song of the window whose stream ExoPlayer can't seek (`seekBlockedOnConverted`): its seeks
+ * from outside the app come to JS. `durationMs` is the song's length and `offsetMs` where in the song the loaded stream
+ * starts (`timeOffset`), both 0 when JS can't reload the stream at a place (`canSeekByOffset`) or doesn't know the length:
+ * the session then offers no seek bar. A converted stream has no length header, so without them the lock screen,
+ * notification and car show no duration, no position and no seek control.
+ */
+export type SeekRelayItem = { uri: string; durationMs: number; offsetMs: number };
+
+/** The relay entry of song `t` loaded from `uri`; null when ExoPlayer seeks that stream itself. */
+export function seekRelayItem(uri: string, t: SourceInfo, server: ServerType, flavor: string | null | undefined): SeekRelayItem | null {
+  if (!seekBlockedOnConverted(uri, t, server)) return null;
+  const scrub = canSeekByOffset(server, flavor, uri) && t.durationMs > 0;
+  return { uri, durationMs: scrub ? Math.round(t.durationMs) : 0, offsetMs: scrub ? uriOffsetMs(uri) : 0 };
+}
+
 /** Shown when a seek is ignored (`seekBlockedOnConverted`). */
 export const SEEK_BLOCKED_MESSAGE = 'Skipping ahead needs Original quality on this server';
 

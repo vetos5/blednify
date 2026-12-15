@@ -130,12 +130,15 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - Seeks from outside the app (lock screen, notification, Android Auto, media keys, the browser's media session) take the
   in-app path. A converted Navidrome/Jellyfin stream is one ExoPlayer can't seek (it would restart the song), so on
   Android the engine names those songs to the patched expo-audio (`setSeekRelay`, by URI, re-sent when the window is
-  edited); `PlaylistSessionPlayer.seekTo` on such a song emits `remoteSeek` instead of seeking, and `seekFromOutside`
-  turns it into `seekTo(streamOffsetMs + ms)`: a reload at `timeOffset` on Navidrome, ignored on a server that can't
-  start a stream part-way. JS's own native seeks don't go through the session player and are unaffected. After a reload
-  at an offset the lock screen's clock is the stream's (it starts at 0 and is as long as what was left of the song), a
-  known wart of this approach; the in-app bar always shows the song's. The web's media-session `seekto` goes through
-  `player.seekFromOutside` too.
+  edited; `seekRelayItem` in stream-quality-pure.ts); `PlaylistSessionPlayer.seekTo` on such a song emits `remoteSeek`
+  instead of seeking, and `seekFromOutside(ms, true)` turns it into `seekTo(ms)`: a reload at `timeOffset` on Navidrome,
+  ignored on a server that can't start a stream part-way. JS's own native seeks don't go through the session player and
+  are unaffected. A converted stream has no length header, so ExoPlayer calls it live: no duration, position -1, no seek
+  command, no scrubber. For the songs JS can reload at a place (Navidrome, length known) `setSeekRelay` also carries the
+  song's length and where the loaded stream starts (`offsetMs`, from `timeOffset`); the session player then reports it as
+  an ordinary seekable song (not live, `COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM`) with the song's clock (offset + the stream's
+  position, length from JS) and `remoteSeek`'s position is a place in the song. The web's media-session `seekto` goes
+  through `player.seekFromOutside` too, in the stream's clock (the browser's own position state).
 
 ### Web app (iPhone via Safari → Add to Home Screen)
 - Same code base, `expo export -p web`, hosted by the server (`WEB_DIR`). Streams only:

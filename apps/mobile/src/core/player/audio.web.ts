@@ -13,6 +13,7 @@
  * Lock screen / Control Center: the Media Session API (metadata, play/pause/next/previous/seek, position).
  */
 import type { AudioMetadata, AudioPlaylist, AudioPlaylistStatus } from 'expo-audio';
+import type { SeekRelayItem } from '../stream-quality-pure';
 
 import { isCrossOrigin } from '../auth';
 // The engine owns repeat-all and the full queue; read it only when a media button is pressed.
@@ -515,7 +516,7 @@ export function addRemoteSkipListener(_p: AudioPlaylist, _fn: (direction: 'next'
 }
 
 /** The web player has no native session to relay from: Media Session seeks are handled in `seekto` above. */
-export function setSeekRelay(_p: AudioPlaylist, _uris: string[]): void {}
+export function setSeekRelay(_p: AudioPlaylist, _items: SeekRelayItem[]): void {}
 
 export function addRemoteSeekListener(_p: AudioPlaylist, _fn: (positionMs: number) => void): { remove(): void } {
   return { remove: () => undefined };

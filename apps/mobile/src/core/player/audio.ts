@@ -3,6 +3,7 @@
  * Web: `audio.web.ts`, a single-<audio>-element playlist (see there for why not expo-audio's web playlist).
  */
 import type { AudioMetadata, AudioPlaylist } from 'expo-audio';
+import type { SeekRelayItem } from '../stream-quality-pure';
 
 export {
   createAudioPlaylist,
@@ -27,7 +28,7 @@ const OP_CODE = { clear: 0, add: 1, insert: 2, remove: 3, skipTo: 4 } as const;
 type PatchedPlaylist = {
   editWindow(ops: number[], sources: EditSource[], metadata: AudioMetadata | null): void;
   setItemGains(gains: Record<string, number>, fade: number): void;
-  setSeekRelay(uris: string[]): void;
+  setSeekRelay(uris: string[], durationsMs: number[], offsetsMs: number[]): void;
   addListener(event: 'remoteSkip', fn: (e: { direction: string }) => void): { remove(): void };
   addListener(event: 'remoteSeek', fn: (e: { positionMs: number }) => void): { remove(): void };
 };
@@ -71,13 +72,18 @@ export function addRemoteSkipListener(p: AudioPlaylist, fn: (direction: 'next' |
  * Tells native which songs in its window can't be sought by ExoPlayer (a converted Navidrome / Jellyfin stream, by URI;
  * patched expo-audio, AudioPlaylist.setSeekRelay). A seek from the lock screen, notification, Android Auto or a media
  * key on one of them is not applied by ExoPlayer, which would restart the song: it comes to JS as a `remoteSeek` event
- * instead (`addRemoteSeekListener`). Android only.
+ * instead (`addRemoteSeekListener`). For the songs JS can reload at a place (`durationMs` > 0) native also shows the
+ * song's length, its own clock (`offsetMs` + the stream's position) and a seek bar to the session. Android only.
  */
-export function setSeekRelay(p: AudioPlaylist, uris: string[]): void {
-  (p as unknown as PatchedPlaylist).setSeekRelay(uris);
+export function setSeekRelay(p: AudioPlaylist, items: SeekRelayItem[]): void {
+  (p as unknown as PatchedPlaylist).setSeekRelay(
+    items.map((i) => i.uri),
+    items.map((i) => i.durationMs),
+    items.map((i) => i.offsetMs),
+  );
 }
 
-/** Seeks from outside the app on a song `setSeekRelay` named; `positionMs` counts from where the loaded stream starts. */
+/** Seeks from outside the app on a song `setSeekRelay` named; `positionMs` is a place in the song (the session's clock, see `setSeekRelay`). */
 export function addRemoteSeekListener(p: AudioPlaylist, fn: (positionMs: number) => void): { remove(): void } {
   return (p as unknown as PatchedPlaylist).addListener('remoteSeek', (e) => {
     if (typeof e?.positionMs === 'number' && Number.isFinite(e.positionMs)) fn(e.positionMs);

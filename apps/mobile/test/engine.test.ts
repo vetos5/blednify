@@ -196,9 +196,10 @@ const nat = () => playlists[playlists.length - 1];
 /** What the engine told native about per-song gains (setItemGains), in order. */
 const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
 /** What the engine told native about the songs whose seeks it must hand back to JS (setSeekRelay), in order. */
-const seekRelayCalls: string[][] = [];
+const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] = [];
 register('../src/core/player/audio', () => ({
-  setSeekRelay: (_p: FakePlaylist, uris: string[]) => void seekRelayCalls.push([...uris]),
+  setSeekRelay: (_p: FakePlaylist, items: { uri: string; durationMs: number; offsetMs: number }[]) =>
+    void seekRelayCalls.push(items.map((i) => ({ ...i }))),
   addRemoteSeekListener: (p: FakePlaylist, fn: (ms: number) => void) => {
     p.seekSubs.add(fn);
     return { remove: () => p.seekSubs.delete(fn) };
@@ -1209,18 +1210,48 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     }
   });
 
-  test('a seek from the lock screen, notification or car takes the same path (relative to where the stream starts)', async () => {
+  test('a seek from the lock screen, notification or car takes the same path (a place in the song)', async () => {
     onNavidrome('navidrome');
     const E = await fresh();
     await startPlaying(E, [flac(0), flac(1)]);
     // Native is told which songs ExoPlayer can't seek.
-    expect(seekRelayCalls.at(-1)!.map(idOf)).toEqual(['t0', 't1']);
+    expect(seekRelayCalls.at(-1)!.map((i) => idOf(i.uri))).toEqual(['t0', 't1']);
     for (const fn of [...nat().seekSubs]) fn(40_000);
     expect(uris()[0]).toContain('timeOffset=40');
-    // After that the stream starts at 40 s; 10 s into it is 50 s into the song.
-    for (const fn of [...nat().seekSubs]) fn(10_000);
+    // Native shows the song's clock (offset + the stream's position), so the next seek is a place in the song too.
+    for (const fn of [...nat().seekSubs]) fn(50_000);
     expect(uris()[0]).toContain('timeOffset=50');
+    expect(uris()[0]!.match(/timeOffset=/g)).toHaveLength(1);
     expect(seeks()).toEqual([]);
+  });
+
+  test('native is told each song\'s length and where its stream starts, so the session shows the song\'s clock and a seek bar', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    // t0 is playing, t1 is chained: both known by length, both start at their own start.
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs, i.offsetMs])).toEqual([
+      ['t0', 200_000, 0],
+      ['t1', 200_000, 0],
+    ]);
+    for (const fn of [...nat().seekSubs]) fn(70_000);
+    // The reload at 70 s: the same song, its stream now starts at 70 s; the song after it is unchanged.
+    const last = seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs, i.offsetMs]);
+    expect(last).toEqual([
+      ['t0', 200_000, 70_000],
+      ['t1', 200_000, 0],
+    ]);
+  });
+
+  test('a song of unknown length, or on a server that can\'t start anywhere, is relayed without a length: no seek bar', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [{ ...flac(0), durationMs: 0 }]);
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs, i.offsetMs])).toEqual([['t0', 0, 0]]);
+    onNavidrome('gonic');
+    const F = await fresh();
+    await startPlaying(F, [flac(0)]);
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs, i.offsetMs])).toEqual([['t0', 0, 0]]);
   });
 
   test('on a server that can\'t start anywhere, a seek from outside is ignored instead of restarting the song', async () => {
@@ -1231,7 +1262,7 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     for (const fn of [...nat().seekSubs]) fn(100_000);
     expect(seeks()).toEqual([]);
     expect(uris()[0]).not.toContain('timeOffset');
-    expect(seekRelayCalls.at(-1)!.map(idOf)).toEqual(['t0']); // still handed to JS, which ignores it
+    expect(seekRelayCalls.at(-1)!.map((i) => idOf(i.uri))).toEqual(['t0']); // still handed to JS, which ignores it
   });
 
   test('songs ExoPlayer can seek are not relayed', async () => {

@@ -18,6 +18,7 @@ import {
   pickStreamQuality,
   predictServed,
   seekBlockedOnConverted,
+  seekRelayItem,
   servedFromAnswer,
   servedSampleRate,
   streamStartMs,
@@ -250,5 +251,20 @@ describe('starting a converted Navidrome stream at the place (timeOffset)', () =
     expect(streamStartMs(120_000, nd, mp3(128), 'subsonic', 'navidrome')).toBe(0); // below the cap: served as it is, seeks natively
     expect(streamStartMs(120_000, subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', 'navidrome')).toBe(0); // Original
     expect(streamStartMs(120_000, 'https://j/Audio/x/universal?maxStreamingBitrate=160000&audioCodec=aac', flac, 'jellyfin', 'navidrome')).toBe(0);
+  });
+
+  test('what native is told about a song: its length and where the stream starts only when JS can reload it at a place', () => {
+    const at = withTimeOffset(nd, 125);
+    expect(seekRelayItem(nd, flac, 'subsonic', 'navidrome')).toEqual({ uri: nd, durationMs: 240_000, offsetMs: 0 });
+    expect(seekRelayItem(at, flac, 'subsonic', 'navidrome')).toEqual({ uri: at, durationMs: 240_000, offsetMs: 125_000 });
+    // Converted but not startable (another Subsonic server, no length): relayed so the seek isn't applied, no seek bar.
+    expect(seekRelayItem(nd, flac, 'subsonic', 'gonic')).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
+    expect(seekRelayItem(at, flac, 'subsonic', null)).toEqual({ uri: at, durationMs: 0, offsetMs: 0 });
+    expect(seekRelayItem(nd, { ...flac, durationMs: 0 }, 'subsonic', 'navidrome')).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
+    // ExoPlayer seeks these itself: not relayed.
+    expect(seekRelayItem(subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', 'navidrome')).toBeNull();
+    expect(seekRelayItem(nd, mp3(128), 'subsonic', 'navidrome')).toBeNull();
+    expect(seekRelayItem('file:///music/x.flac', flac, 'subsonic', 'navidrome')).toBeNull();
+    expect(seekRelayItem('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify', null)).toBeNull();
   });
 });
