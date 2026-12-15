@@ -98,7 +98,9 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   that is playing is never restarted. Downloads are made at "Download quality" and record what they are (`downloads.quality`,
   `DownloadEntry.served`), so the About-the-file card and `audioQuality(track, served)` show the copy on the phone.
 - Volume normalisation (Settings → Playback; `normalize-pure.ts`): Off / Song / Album / Auto (default). Linear
-  gain `10^(dB/20)`, limited by the peak and capped at 1.0 (player volume can't amplify); no tags = 1.0. The engine's
+  gain `10^((dB + pre-amp)/20)`, limited by the peak and capped at 1.0 (player volume can't amplify); no tags = 1.0.
+  The pre-amp is the Loudness setting (Quiet 0 / Standard +2 default / Loud +4 dB): loud masters are cut less, and the
+  cap and the peak limit still apply after it, so it can't clip. The engine's
   output volume is `sleepGain × normGain` (`outputGain`), set whenever the current song changes; copies saved before
   the server sent tags are filled in by the prune/refresh pass and, for the current and next songs, looked up once.
   On Android the engine also tells the patched expo-audio the gain of every song in the native window
@@ -135,7 +137,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - Uploads run one at a time over `XMLHttpRequest` (progress), sending only the admin token.
 
 ### Settings (MMKV, synchronous)
-- `useSettings()`: `serverUrl`, `accessToken`, `downloadOnWifiOnly`, `adminMode`, `adminToken`, `lyricsOnline`, `streamQualityWifi` / `streamQualityMobile` / `streamQualityWeb`, `downloadQuality`, `normalization` and their setters (`saveConnection(url, token)` saves server + access token together)
+- `useSettings()`: `serverUrl`, `accessToken`, `downloadOnWifiOnly`, `adminMode`, `adminToken`, `lyricsOnline`, `streamQualityWifi` / `streamQualityMobile` / `streamQualityWeb`, `downloadQuality`, `normalization`, `loudness` and their setters (`saveConnection(url, token)` saves server + access token together)
 - `testServer(url: string): Promise<{ ok: boolean; trackCount?: number; error?: string }>`
 - Default `serverUrl` = `process.env.EXPO_PUBLIC_API_URL ?? ''`. Empty url ⇒ app works fully offline with local library; remote hooks return empty, `online: false`.
 

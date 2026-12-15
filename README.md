@@ -41,7 +41,7 @@
   skipped ahead in (the app says so), so mobile data defaults to Original there and on Jellyfin; the Android app plays
   converted Jellyfin songs as HLS, which can be skipped. Original and downloads can always be skipped.
 - **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
-  at the same level.
+  at the same level, with a Loudness setting (Quiet, Standard, Loud) for how loud.
 - **Navidrome and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.
 - **Family**: several listen tokens on one server (`LISTEN_TOKENS`), one per person, each with their own backup of
   playlists and likes.

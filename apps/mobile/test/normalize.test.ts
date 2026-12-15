@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { albumInOrder, dbToLinear, gainForQueue, normGain, parseNormMode, type QueueSong } from '../src/core/normalize-pure';
+import { albumInOrder, dbToLinear, gainForQueue, LOUDNESS_DB, normGain, parseLoudness, parseNormMode, type QueueSong } from '../src/core/normalize-pure';
 
 describe('normGain', () => {
   test('is 10^(dB/20), so -6.02 dB halves the amplitude', () => {
@@ -34,6 +34,45 @@ describe('normGain', () => {
     expect(normGain(t, 'album')).toBeCloseTo(0.25, 3);
     expect(normGain({ rgAlbumGain: -12.0412 }, 'track')).toBeCloseTo(0.25, 3);
     expect(normGain({ rgTrackGain: -6.0206 }, 'album')).toBeCloseTo(0.5, 3);
+  });
+});
+
+describe('loudness pre-amp', () => {
+  test('adds its dB to the tag before the cap: loud masters are cut less', () => {
+    expect(normGain({ rgTrackGain: -8 }, 'track', 2)).toBeCloseTo(dbToLinear(-6), 6);
+    expect(normGain({ rgTrackGain: -8 }, 'track', 4)).toBeCloseTo(dbToLinear(-4), 6);
+    expect(normGain({ rgTrackGain: -8 }, 'track', 0)).toBeCloseTo(dbToLinear(-8), 6);
+  });
+
+  test('is still capped at 1.0, so a quiet song and a song at 0 dB stay put', () => {
+    expect(normGain({ rgTrackGain: 0 }, 'track', 4)).toBe(1);
+    expect(normGain({ rgTrackGain: -1 }, 'track', 4)).toBe(1);
+    expect(normGain({ rgTrackGain: 3 }, 'track', 4)).toBe(1);
+  });
+
+  test('never clips: the peak limit applies after the pre-amp', () => {
+    // -3 dB + 4 dB would be capped at 1, but the file peaks at 2.0: at most 0.5
+    expect(normGain({ rgTrackGain: -3, rgTrackPeak: 2 }, 'track', 4)).toBe(0.5);
+    // -6 dB + 4 dB = -2 dB = 0.794; peak 1.5 allows 0.667
+    expect(normGain({ rgTrackGain: -6, rgTrackPeak: 1.5 }, 'track', 4)).toBeCloseTo(1 / 1.5, 6);
+    for (const db of [-12, -6, -3, 0, 2]) for (const peak of [0.3, 0.9, 1, 1.4, 3]) for (const pre of [0, 2, 4]) {
+      expect(normGain({ rgTrackGain: db, rgTrackPeak: peak }, 'track', pre) * Math.max(peak, 1e-9)).toBeLessThanOrEqual(1 + 1e-9);
+    }
+  });
+
+  test('a song without tags stays at 1.0 and a missing pre-amp is 0 dB', () => {
+    expect(normGain({}, 'track', 4)).toBe(1);
+    expect(normGain({ rgTrackGain: -6.0206 }, 'track')).toBeCloseTo(0.5, 3);
+    expect(normGain({ rgTrackGain: -6.0206 }, 'track', Number.NaN)).toBeCloseTo(0.5, 3);
+  });
+
+  test('gainForQueue passes it on; the settings are Quiet 0, Standard +2, Loud +4', () => {
+    const song = { albumId: 'a', trackNumber: 1, discNumber: null, rgTrackGain: -8 };
+    expect(gainForQueue('track', () => song, 1, 0, (x) => x, LOUDNESS_DB.loud)).toBeCloseTo(dbToLinear(-4), 6);
+    expect(LOUDNESS_DB).toEqual({ quiet: 0, standard: 2, loud: 4 });
+    expect(parseLoudness('loud', 'standard')).toBe('loud');
+    expect(parseLoudness('nope', 'standard')).toBe('standard');
+    expect(parseLoudness(null, 'standard')).toBe('standard');
   });
 });
 

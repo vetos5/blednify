@@ -28,11 +28,15 @@ const kvStub = {
   set: (k: string, v: unknown) => void disk.set(k, String(v)),
   remove: (k: string) => void disk.delete(k),
 };
+type SettingsListener = (s: Record<string, unknown>, prev: Record<string, unknown>) => void;
+/** The engine's `settingsStore.subscribe` callbacks (cleared per test); a test fires them to simulate a settings change. */
+const settingsListeners: SettingsListener[] = [];
 const settingsState = {
   serverUrl: BASE,
   accessToken: '',
   autoplay: false,
   normalization: 'auto',
+  loudness: 'quiet', // the loudness tests raise it
   serverKind: 'blednify',
   streamQualityWifi: 'original',
   streamQualityMobile: null as string | null,
@@ -49,7 +53,7 @@ register('../src/core/settings', () => ({
   getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => BASE,
   normalizeServerUrl: (u: string) => u,
-  settingsStore: { getState: () => settingsState, subscribe: () => () => {} },
+  settingsStore: { getState: () => settingsState, subscribe: (l: SettingsListener) => (settingsListeners.push(l), () => {}) },
   kv: kvStub,
 }));
 /** Downloads the fake library knows (key → entry); a test adds one to make a remote song play offline. */
@@ -273,6 +277,8 @@ beforeEach(() => {
   settingsState.streamQualityWifi = 'original';
   settingsState.streamQualityMobile = null;
   jellyfinLogin = null;
+  settingsState.loudness = 'quiet';
+  settingsListeners.length = 0;
   settingsState.normalization = 'off'; // the normalisation tests turn it on (it would look up songs saved without tags)
   playerStore.setState({ queue: [], index: -1, autoFrom: 0, current: null, isPlaying: false, isBuffering: false, retrying: false, repeat: 'off', shuffle: false, error: null, errorId: 0 });
   progressStore.setState({ positionMs: 0, durationMs: 0 });
@@ -571,6 +577,18 @@ describe('volume normalisation', () => {
     expect(nat().volume).toBeCloseTo(0.5, 2);
     nat().advance();
     expect(nat().volume).toBeCloseTo(0.25, 2);
+  });
+
+  test('the Loudness setting raises the gain of tagged songs (still capped) and is re-applied when it changes', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -8), tagged(1, -1)]);
+    expect(nat().volume).toBeCloseTo(10 ** (-8 / 20), 3);
+    settingsState.loudness = 'loud';
+    settingsListeners.forEach((l) => l({ ...settingsState }, { ...settingsState, loudness: 'quiet' }));
+    expect(nat().volume).toBeCloseTo(10 ** (-4 / 20), 3);
+    expect(lastGains().gains.t1).toBe(1); // -1 + 4 dB is capped at 1
+    expect(lastGains().gains.t0).toBeCloseTo(10 ** (-4 / 20), 3);
   });
 
   test('a window edit carries the gains of the songs it adds', async () => {

@@ -16,6 +16,26 @@ export const NORM_OPTIONS: readonly { value: NormMode; label: string }[] = [
   { value: 'auto', label: 'Auto' },
 ];
 
+/**
+ * Loudness: a pre-amp added to every song's ReplayGain before the cap and the peak limit. ReplayGain's reference level
+ * is conservative (about -18 LUFS), so a fully normalised library can sound quiet next to other apps; "Standard"
+ * brings it up a little. The gain is still capped at 1.0 and by the song's peak, so a louder setting never clips: it
+ * cuts loud masters less, and songs that are quiet to begin with stay where they are.
+ */
+export type Loudness = 'quiet' | 'standard' | 'loud';
+
+export const LOUDNESS_DB: Readonly<Record<Loudness, number>> = { quiet: 0, standard: 2, loud: 4 };
+
+export const LOUDNESS_OPTIONS: readonly { value: Loudness; label: string }[] = [
+  { value: 'quiet', label: 'Quiet' },
+  { value: 'standard', label: 'Standard' },
+  { value: 'loud', label: 'Loud' },
+];
+
+export function parseLoudness(v: unknown, fallback: Loudness): Loudness {
+  return v === 'quiet' || v === 'standard' || v === 'loud' ? v : fallback;
+}
+
 export function parseNormMode(v: unknown, fallback: NormMode): NormMode {
   return v === 'off' || v === 'track' || v === 'album' || v === 'auto' ? v : fallback;
 }
@@ -38,9 +58,10 @@ export type NormTarget = 'track' | 'album';
 
 /**
  * Linear gain (0 < g ≤ 1) for a song. `target` picks the tags; when those are missing the other kind is used (a
- * track with only album tags still gets normalised), and a song with neither plays at 1.0.
+ * track with only album tags still gets normalised), and a song with neither plays at 1.0. `preampDb` (Loudness) is
+ * added to the tag's gain; the cap at 1.0 and the peak limit apply after it, so it can't cause clipping.
  */
-export function normGain(t: Gains, target: NormTarget): number {
+export function normGain(t: Gains, target: NormTarget, preampDb = 0): number {
   const pairs: [number | null | undefined, number | null | undefined][] =
     target === 'track'
       ? [
@@ -54,7 +75,7 @@ export function normGain(t: Gains, target: NormTarget): number {
   const found = pairs.find(([gain]) => finite(gain));
   if (!found) return 1;
   const [gainDb, peak] = found;
-  let g = dbToLinear(gainDb as number);
+  let g = dbToLinear((gainDb as number) + (finite(preampDb) ? preampDb : 0));
   if (finite(peak) && peak > 0) g = Math.min(g, 1 / peak);
   return Math.min(1, g);
 }
@@ -92,9 +113,10 @@ export function gainForQueue<S extends QueueSong & Gains>(
   length: number,
   index: number,
   gainsOf: (song: S) => Gains = (s) => s,
+  preampDb = 0,
 ): number {
   const song = songAt(index);
   if (!song || mode === 'off') return 1;
   const target: NormTarget = mode === 'auto' ? (albumInOrder(songAt, length, index) ? 'album' : 'track') : mode;
-  return normGain(gainsOf(song), target);
+  return normGain(gainsOf(song), target, preampDb);
 }

@@ -19,7 +19,7 @@ import {
   type UserTheme,
 } from './theme-pref';
 import { queryClient } from './query-client';
-import { parseNormMode, type NormMode } from './normalize-pure';
+import { parseLoudness, parseNormMode, type Loudness, type NormMode } from './normalize-pure';
 import { parseQuality, type StreamQuality } from './stream-quality-pure';
 import { SECRET_KEYS, secrets } from './secrets';
 
@@ -43,6 +43,7 @@ const K_Q_MOBILE = 'settings.streamQuality.mobile';
 const K_Q_WEB = 'settings.streamQuality.web';
 const K_Q_DOWNLOAD = 'settings.downloadQuality';
 const K_NORM = 'settings.normalization';
+const K_LOUDNESS = 'settings.loudness';
 const K_SUBSONIC = SECRET_KEYS.subsonic;
 const K_JELLYFIN = SECRET_KEYS.jellyfin;
 const K_JELLYFIN_DEVICE = 'jellyfin.deviceId';
@@ -106,6 +107,8 @@ type SettingsValues = {
   downloadQuality: StreamQuality;
   /** Volume normalisation (ReplayGain): core/normalize-pure.ts. */
   normalization: NormMode;
+  /** A pre-amp for normalised songs (capped, never clips): core/normalize-pure.ts. */
+  loudness: Loudness;
   serverKind: ServerKind;
   /** Set when `serverKind` is 'subsonic'. */
   subsonic: SubsonicAuth | null;
@@ -133,6 +136,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   streamQualityWeb: parseQuality(kv.getString(K_Q_WEB), 'original'),
   downloadQuality: parseQuality(kv.getString(K_Q_DOWNLOAD), 'original'),
   normalization: parseNormMode(kv.getString(K_NORM), 'auto'),
+  loudness: parseLoudness(kv.getString(K_LOUDNESS), 'standard'),
   serverKind: readKind(),
   subsonic: readKind() === 'subsonic' ? readSubsonic() : null,
   jellyfin: readKind() === 'jellyfin' ? readJellyfin() : null,
@@ -250,6 +254,11 @@ function setNormalization(v: NormMode) {
   settingsStore.setState({ normalization: v });
 }
 
+function setLoudness(v: Loudness) {
+  kv.set(K_LOUDNESS, v);
+  settingsStore.setState({ loudness: v });
+}
+
 export function useSettings(): SettingsValues & {
   setServerUrl(url: string): void;
   setDownloadOnWifiOnly(v: boolean): void;
@@ -261,11 +270,12 @@ export function useSettings(): SettingsValues & {
   setReportPlays(v: boolean): void;
   setQuality(field: keyof typeof QUALITY_KEYS, v: StreamQuality): void;
   setNormalization(v: NormMode): void;
+  setLoudness(v: Loudness): void;
 } {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality, setNormalization };
+  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality, setNormalization, setLoudness };
 }
 
 // ---------------------------------------------------------------------------------------------

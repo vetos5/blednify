@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { ChoiceRow, Section, ToggleRow } from './parts';
 
@@ -57,6 +57,15 @@ export function PlaybackSection() {
         value={settings.normalization}
         onChange={settings.setNormalization}
       />
+      {settings.normalization !== 'off' ? (
+        <ChoiceRow
+          title="Loudness"
+          caption="How loud normalised songs play. Quiet follows the tags exactly; Standard (+2 dB) and Loud (+4 dB) cut loud songs less, so normalised playback doesn't sound quiet next to other apps. Nothing is amplified past the file's own level and nothing clips."
+          options={LOUDNESS_OPTIONS}
+          value={settings.loudness}
+          onChange={settings.setLoudness}
+        />
+      ) : null}
       <ToggleRow
         title="Autoplay similar songs"
         caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."

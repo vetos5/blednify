@@ -57,7 +57,7 @@ import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
-import { gainForQueue, type Gains } from '../normalize-pure';
+import { gainForQueue, LOUDNESS_DB, type Gains } from '../normalize-pure';
 import { onNetKindChange } from '../stream-quality';
 import { seekBlockedOnConverted } from '../stream-quality-pure';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
@@ -1891,7 +1891,7 @@ function pushItemGains(force = false) {
     for (let k = 0; k < natUids.length; k++) {
       const i = entries.findIndex((e) => e.uid === natUids[k]);
       if (i < 0) continue;
-      gains[natUris[k]!.split('\n')[0]!] = gainForQueue(mode, (j) => entries[j]?.track, entries.length, i, gainsOf);
+      gains[natUris[k]!.split('\n')[0]!] = gainForQueue(mode, (j) => entries[j]?.track, entries.length, i, gainsOf, preampDb());
     }
   }
   const key = JSON.stringify([gains, sleepGain]);
@@ -1935,8 +1935,11 @@ const rgAsked = new Set<string>();
 
 const gainsOf = (t: AppTrack): Gains => (t.rgTrackGain !== undefined ? t : (rgLookup.get(t.key) ?? t));
 
+/** The Loudness setting's pre-amp in dB (0 when unset). */
+const preampDb = () => LOUDNESS_DB[settingsStore.getState().loudness] ?? 0;
+
 function refreshNorm() {
-  normGain = gainForQueue(settingsStore.getState().normalization, (i) => entries[i]?.track, entries.length, index, gainsOf);
+  normGain = gainForQueue(settingsStore.getState().normalization, (i) => entries[i]?.track, entries.length, index, gainsOf, preampDb());
   pushGain();
   fetchMissingGains();
 }
@@ -1967,7 +1970,7 @@ function fetchMissingGains() {
 }
 
 settingsStore.subscribe((s, prev) => {
-  if (s.normalization !== prev.normalization) refreshNorm();
+  if (s.normalization !== prev.normalization || s.loudness !== prev.loudness) refreshNorm();
 });
 
 function tickSleep() {

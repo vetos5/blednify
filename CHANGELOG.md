@@ -16,6 +16,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   the ReplayGain tags of your files (and Navidrome's) so songs play at a similar level. It only turns loud songs down,
   never up, never past the file's peak, and works together with the sleep timer's fade. The server now reads those tags
   during a scan (the first scan after updating re-reads every file's tags once; nothing is removed or re-numbered).
+- **Loudness.** Settings → Playback → Loudness (Quiet / Standard / Loud, default Standard) sets how loud normalised songs
+  play: ReplayGain's reference level is conservative, so a fully normalised library can sound quiet; Standard (+2 dB)
+  and Loud (+4 dB) cut loud songs less. Songs are still never amplified past their own level and never clip. Choose
+  Quiet for the tags exactly as they are.
 - **Several listeners on one server.** `LISTEN_TOKENS="alice:token1,bob:token2"` gives each person their own token for the
   same library (each keeps their own playlists and likes backup); `LISTEN_TOKEN` keeps working. The admin token stays a
   single one, and the server refuses to start with empty or duplicate tokens or a token equal to the admin token.
