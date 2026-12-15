@@ -120,6 +120,18 @@ export const MIGRATIONS: readonly string[] = [
   // What a download was made at when it isn't the original file (JSON { format, kbps }, see stream-quality-pure):
   // the quality badge shows the copy on the phone, not the server's file. NULL = the original.
   `ALTER TABLE downloads ADD COLUMN quality TEXT;`,
+  // A server song's saved JSON held its stream and cover URLs, which carry the Navidrome / Jellyfin login. They are
+  // rebuilt from the id on every read, so the copies go: streamUri empty, artworkUri only "has a cover" (see
+  // core/url-secrets.ts). On-device songs ('local') keep their real file URIs. json_valid guards a row that isn't JSON
+  // (SQLite doesn't promise to test it before json_extract, hence the CASE).
+  ['likes', 'recents', 'playlist_tracks', 'downloads']
+    .map(
+      (table) => `UPDATE ${table}
+        SET track = json_set(track, '$.streamUri', '', '$.artworkUri',
+          CASE WHEN json_extract(track, '$.artworkUri') IS NULL THEN NULL ELSE 'art' END)
+        WHERE CASE WHEN json_valid(track) THEN json_extract(track, '$.origin') = 'remote' ELSE 0 END;`,
+    )
+    .join('\n'),
 ];
 
 /** JS steps that run right after the SQL migration with the same index, in its transaction. */

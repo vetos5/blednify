@@ -2,6 +2,7 @@
 // native modules or the network, so it is unit-tested (test/auto-tree.test.ts).
 import { sizedArtworkUrl, trackArtworkUrl, type ApiServerPlaylist } from './api';
 import { dedupeByKey, resolveTrack } from './tracks';
+import { stripUrlSecrets } from './url-secrets';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 
 /** Tracks per list in the car. Driving UIs cap long lists anyway; this keeps the snapshot small. */
@@ -58,7 +59,12 @@ export function splitPlayId(value: string): { list: string; key: string } | null
   return at > 0 ? { list: value.slice(0, at), key: value.slice(at + 1) } : null;
 }
 
-export const art = (uri: string | null | undefined): string | undefined => (uri ? sizedArtworkUrl(uri, ART_PX) : undefined);
+/**
+ * A node's cover. A Navidrome or Jellyfin cover URL carries the server login; that never goes into the tree (the car's
+ * copy on disk would hold it): `treePayloadJson` sends the login on its own, sealed by native, which appends it when
+ * it fetches the cover.
+ */
+export const art = (uri: string | null | undefined): string | undefined => (uri ? stripUrlSecrets(sizedArtworkUrl(uri, ART_PX)) : undefined);
 
 export const coverOf = (tracks: readonly AppTrack[]) => art(tracks.map((t) => resolveTrack(t)).find((t) => t.artworkUri)?.artworkUri);
 
@@ -120,11 +126,13 @@ export function sortAlbumTracks(tracks: readonly AppTrack[]): AppTrack[] {
 }
 
 /**
- * Everything a published tree needs besides the nodes: the header for server covers. Subsonic and Jellyfin covers carry
- * their auth in the URL (`urlAuth`); a Blednify server takes the listen token as a header.
+ * Everything a published tree needs besides the nodes: the login for server covers. A Blednify server takes the listen
+ * token as a header (`Bearer …`); Subsonic and Jellyfin take theirs in the URL, so for them `urlSecret` (what
+ * `urlSecretsOf` took out of a cover URL: `u=…&t=…&s=…` or `ApiKey=…&api_key=…`) goes as `?<urlSecret>`, which native appends
+ * to the cover URLs it fetches. Native seals it before it writes the snapshot.
  */
-export function treePayloadJson(tree: AutoNode[], base: string, token: string, urlAuth: boolean): string {
-  const auth = base && token && !urlAuth ? `Bearer ${token}` : undefined;
+export function treePayloadJson(tree: AutoNode[], base: string, token: string, urlAuth: boolean, urlSecret = ''): string {
+  const auth = !base ? undefined : urlAuth ? (urlSecret ? `?${urlSecret}` : undefined) : token ? `Bearer ${token}` : undefined;
   return JSON.stringify({ tree, auth, authBase: auth ? base : undefined });
 }
 

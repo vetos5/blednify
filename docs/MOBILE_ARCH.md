@@ -173,10 +173,13 @@ rest: no backup, share, stats upload or admin).
   (`SecureStore.getItem`), so the JS of an Android Auto headless start has them before any screen. Native code can't
   call expo-secure-store, and the car's cover requests may arrive while no JS runs, so the Android Auto snapshot
   (`files/blednify-auto-library.json`, written by `AutoLibrary` in the expo-audio patch) keeps its own copy of the
-  server token for `AutoArtProvider`: sealed with an AES-GCM key in the Android Keystore (`AutoSecret`, alias
+  server login for `AutoArtProvider`: sealed with an AES-GCM key in the Android Keystore (`AutoSecret`, alias
   `blednify.auto.art`) as `authEnc`, never in plain text. A v0.2.0 file with a plain `auth` is rewritten sealed
-  when the library first loads. If the Keystore can't seal, the file carries no token and server covers wait for
-  JS to publish again. Android backup is off
+  when the library first loads. If the Keystore can't seal, the file carries no login and server covers wait for
+  JS to publish again. The login is a `Bearer` token for a Blednify server and, for Navidrome and Jellyfin (which take it in the
+  URL), a query string (`?u=…&t=…&s=…` or `?ApiKey=…&api_key=…`): the cover URLs in the tree carry none (`auto-tree.ts`
+  `art` strips it) and `AutoArtProvider` appends it when it fetches, so the file works headless as before; `AutoLibrary`
+  also strips such parameters from any `art` it writes, which cleans the saved folders of an older file. Android backup is off
   (`allowBackup: false`). The library backup key stays in MMKV on purpose (it is the user's shown recovery key).
 - A server rescan shows up without a pull to refresh (`core/library-watch.ts`, started from `startCore`): the health query
   (every minute while open, and on return to the foreground) carries the song count; when it differs from the last one
@@ -189,14 +192,21 @@ rest: no backup, share, stats upload or admin).
   16 folders, 100 items each) and serves it when JS isn't listening yet (at once, JS refreshes behind it and
   `notifyChildrenChanged` updates the car if the list differs) and on the timeout. Answers JS marks `transient`
   (server unreachable, the "Couldn't reach your server" stand-in) and empty answers never replace a saved list that
-  had items. The copy holds titles and cover URLs only; the server token stays sealed as `authEnc`.
+  had items. The copy holds titles and cover URLs only, with no login in them; the login stays sealed as `authEnc`.
   The push only reaches browsers that subscribed: media3 1.9.1 keeps the subscriptions of `MediaLibrarySession`, filled by
   `Callback.onSubscribe`, which runs for androidx `MediaBrowserCompat` clients (Android Auto) but never for platform
   `android.media.browse.MediaBrowser` ones. `AudioMediaSessionCallback.onSubscribe` accepts every id for an allowed
   browser (the default rejects ids `onGetItem` can't resolve as browsable), and `BlednifyAuto` logs (debug)
   `onSubscribe <package> to <id>` and `push folder <id> (<n> items) to <k> subscribed browsers`.
-- They travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they don't show up
-  in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings.
+- A Blednify server's tokens travel only as `Authorization: Bearer` headers (`authHeadersFor`), never in a URL, so they
+  don't show up in server logs, ExoPlayer errors or the lock-screen session. Nothing logs headers or settings. A Navidrome
+  or Jellyfin login has to ride in the stream and cover URLs (their protocols), so those URLs exist only in memory: a
+  server song is saved without any (`toStorable` stores `streamUri: ''` and `artworkUri: 'art'` as "has a cover";
+  `fromStorable`/`resolveTrack` rebuild both from the id with the current login), the same for the search history
+  (`stripUrlSecrets`; covers are signed again when read), Android Auto's snapshot (above) and the download queue.
+  SQLite migration 7 and the first read of the search history and download queue scrub what an older version saved
+  (`test/persisted-secrets.test.ts` asserts that no login reaches persisted data). Error text is redacted
+  (`core/redact.ts`).
 - Web: no Keystore, tokens stay in MMKV (localStorage), so a script injected into the page could read the listen token; the page loads only
   its own bundles (no third-party script). Media elements use the HttpOnly `blednify_listen` cookie
   (`SameSite=Strict`, `Path=/api`). The service worker never touches `/api/`, so no authenticated response or

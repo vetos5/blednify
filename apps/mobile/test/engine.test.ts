@@ -71,7 +71,9 @@ register('../src/core/listenbrainz-sync', () => ({ lbNowPlaying: () => {}, lbPla
 register('../src/core/remote-sync', () => ({ reportNowPlaying: () => {}, reportPlayed: () => {}, reportProgress: () => {} }));
 register('../src/core/player/lock-art', () => ({ lockArtwork: (uri: string | null) => uri ?? undefined, prefetchLockArtwork: () => {} }));
 
-// react-native comes from test/rn-stub.ts (preloaded): bun fixes a mocked module's exports at its first mock.
+// react-native comes from test/rn-stub.ts (preloaded): bun fixes a mocked module's exports at its first mock. Registered
+// again here so a test that sets `Platform.OS` reaches every module (another test file's own stub may be installed last).
+register('react-native', () => reactNativeStub);
 
 type NetState = { isConnected?: boolean | null; isInternetReachable?: boolean | null; type?: string | null };
 const net = { state: { isConnected: true, isInternetReachable: true, type: 'WIFI' } as NetState, listeners: new Set<(s: NetState) => void>() };

@@ -85,14 +85,16 @@ ListenBrainz scrobbling is off until you paste your own token in Settings; then 
 Credentials (your server token, a Navidrome or Jellyfin login token, your ListenBrainz token) are kept on the phone only.
 Two trade-offs to know: the app allows plain `http://` so a server on your home network works, and the app warns
 in Settings when you point it at a public address over http. And the Subsonic and Jellyfin protocols put their login token in
-every stream and cover URL, so use https for a Navidrome or Jellyfin server that is reachable from the internet.
+every stream and cover URL, so use https for a Navidrome or Jellyfin server that is reachable from the internet. Those
+URLs are built when needed and live only in memory: your liked songs, playlists, downloads, recent searches and Android
+Auto's saved library keep no login in them (an older version's saved copies are cleaned on update).
 On Android those credentials are kept in the Android Keystore (the server token, admin token, Navidrome or Jellyfin login token
 and ListenBrainz token). On update from a version that kept them as plain text, they are moved there at the first start
 and the app then compacts its settings file once, overwriting the free space in it, so the old plain copies are gone
 from the file, not only marked deleted (flash wear-levelling is beyond an app's reach; Android encrypts the storage
-at rest). Android Auto keeps one more copy of the server token so the car can load covers while the app is not
-running; that copy is sealed with its own Keystore key, not stored as plain text (v0.2.0 stored it as plain text and
-rewrites it sealed on the first start of this version). If the Keystore ever
+at rest). Android Auto keeps one more copy of the server login (a Blednify token, or a Navidrome or Jellyfin login) so the
+car can load covers while the app is not running; that copy is sealed with its own Keystore key, not stored as plain text
+(v0.2.0 stored it as plain text and rewrites it sealed on the first start of this version). If the Keystore ever
 refuses a write the app keeps that value in its private storage instead of signing you out, and Android backups
 are off, so nothing leaves the phone. The web app has no Keystore and keeps them in the browser's local storage.
 The library backup key is not secret-stored: it is your recovery key and is shown in Settings.

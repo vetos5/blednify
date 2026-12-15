@@ -27,6 +27,7 @@ import { refreshQueueTracks } from './player/engine';
 import { invalidate, libKeys } from './query-client';
 import { getServerBase, kv, settingsStore } from './settings';
 import { parseTrack, serializeTrack } from './tracks';
+import { containsUrlSecret } from './url-secrets';
 import type { AppTrack, DownloadStatus } from './types';
 import { errorMessage, extForMime } from './util';
 
@@ -529,6 +530,8 @@ export async function resumeDownloads(): Promise<void> {
       const { retry, failed } = parseSavedQueue(raw, parseTrack);
       downloadTracks(retry);
       restoreFailed(failed);
+      // Saved by an older version with the server login in the songs' URLs: written again without it.
+      if (containsUrlSecret(raw)) flushQueue();
     } catch {
       kv.remove(QUEUE_KEY);
     }

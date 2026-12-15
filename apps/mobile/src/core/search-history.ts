@@ -16,8 +16,10 @@ import { create, useStore } from 'zustand';
 
 import { absUri, relUri } from './paths';
 import { jellyfinCoverIdOf, jellyfinCoverUrl } from './jellyfin-pure';
-import { getJellyfin, kv } from './settings';
+import { getJellyfin, getSubsonic, kv } from './settings';
+import { isSubsonicCoverUrl, subsonicCoverUrl } from './subsonic';
 import { fromStorable, resolveTrack, toStorable, useResolveCtx, type ResolveCtx } from './tracks';
+import { containsUrlSecret, stripUrlSecrets } from './url-secrets';
 import type { AlbumView, AppTrack, ArtistView } from './types';
 
 export type SearchHistoryTrack = {
@@ -52,20 +54,26 @@ export type SearchHistoryEntry =
 
 const KV_KEY = 'searchHistory.v1';
 
-/** Local artwork lives in the app container, whose absolute path can move between installs (iOS). */
-const artToStore = (origin: string, uri: string | null) => (origin === 'local' && uri ? relUri(uri) : uri);
+/**
+ * Local artwork lives in the app container, whose absolute path can move between installs (iOS). A server cover URL
+ * may carry the server login (Navidrome, Jellyfin): that is never saved, `rebase` signs it again when it is read.
+ */
+const artToStore = (origin: string, uri: string | null) => (origin === 'local' && uri ? relUri(uri) : uri ? stripUrlSecrets(uri) : uri);
 const artFromStore = (origin: string, uri: string | null) =>
   origin === 'local' && uri && !uri.includes('://') ? absUri(uri) : uri;
 
 /**
  * Remote artwork URLs embed the server base (Blednify /api/, Subsonic /rest/); re-point them at the current server. A
- * Jellyfin cover also embeds the access token of the sign-in that made it: it is signed again with the current one.
+ * Jellyfin or Navidrome cover also needs the login of the current sign-in (saved URLs carry none): it is signed here.
  */
 function rebase(uri: string | null, base: string): string | null {
   if (!uri || !base) return uri;
   const jellyfin = getJellyfin();
   const id = jellyfin ? jellyfinCoverIdOf(uri) : null;
   if (jellyfin && id) return jellyfinCoverUrl(base, jellyfin, id);
+  const subsonic = getSubsonic();
+  const coverId = subsonic && isSubsonicCoverUrl(uri) ? /[?&]id=([^&]+)/.exec(uri)?.[1] : undefined;
+  if (subsonic && coverId) return subsonicCoverUrl(base, subsonic, decodeURIComponent(coverId));
   const api = uri.indexOf('/api/');
   const i = api > 0 ? api : uri.indexOf('/rest/');
   return i > 0 ? base + uri.slice(i) : uri;
@@ -91,7 +99,9 @@ function load(): SearchHistoryEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((e: SearchHistoryEntry): SearchHistoryEntry[] => {
+    // Saved by an older version with a login in the cover URLs: written back without it (see `artToStore`).
+    const stale = containsUrlSecret(raw);
+    const entries = parsed.flatMap((e: SearchHistoryEntry): SearchHistoryEntry[] => {
       if (!e || typeof e !== 'object' || !('kind' in e)) return [];
       if (e.kind === 'track' && e.track) {
         return [{ ...e, track: fromStorable(e.track) }];
@@ -104,6 +114,8 @@ function load(): SearchHistoryEntry[] {
       }
       return e.kind === 'query' ? [e] : [];
     });
+    if (stale) save(entries);
+    return entries;
   } catch {
     return [];
   }

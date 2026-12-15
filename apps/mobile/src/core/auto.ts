@@ -29,6 +29,7 @@ import { Platform } from 'react-native';
 import {
   apiGet,
   queryString,
+  trackArtworkUrl,
   type ApiAlbum,
   type ApiArtist,
   type ApiPage,
@@ -81,6 +82,7 @@ import { getServerBase, isBlednifyServer, remoteUserOf, settingsStore } from './
 import { startCore, whenCoreReady } from './startup';
 import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApiArtist, fromApiTrack, resolveTrack } from './tracks';
 import type { AlbumView, AppTrack, ArtistView } from './types';
+import { urlSecretsOf } from './url-secrets';
 import { errorMessage } from './util';
 
 type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' | 'like'; value: string };
@@ -223,7 +225,10 @@ async function buildTree(): Promise<AutoNode[]> {
 }
 
 function treePayload(tree: AutoNode[]): string {
-  return treePayloadJson(tree, getServerBase(), settingsStore.getState().accessToken, !isBlednifyServer());
+  const base = getServerBase();
+  // What the server's own cover URL carries as a login (none on a Blednify server): derived from the real builder so it can't drift.
+  const urlSecret = base && !isBlednifyServer() ? urlSecretsOf(trackArtworkUrl(base, 'x')) : '';
+  return treePayloadJson(tree, base, settingsStore.getState().accessToken, !isBlednifyServer(), urlSecret);
 }
 
 let publishTimer: ReturnType<typeof setTimeout> | null = null;

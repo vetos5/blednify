@@ -210,9 +210,20 @@ describe('tree payload', () => {
   test('a Blednify server hands native the listen token as a cover header for that host', () => {
     expect(JSON.parse(T.treePayloadJson(tree, BASE, 'secret', false))).toEqual({ tree, auth: 'Bearer secret', authBase: BASE });
   });
-  test('no header without a token, without a server, or on Subsonic (its auth is in the URL)', () => {
+  test('no header without a token, without a server, or on Subsonic/Jellyfin without a URL login', () => {
     for (const [base, token, sub] of [[BASE, '', false], ['', 'secret', false], [BASE, 'secret', true]] as const)
       expect(JSON.parse(T.treePayloadJson(tree, base, token, sub))).toEqual({ tree });
+  });
+  test('a Navidrome / Jellyfin login travels once, as a query for native to append, never inside the cover URLs', () => {
+    const json = T.treePayloadJson(tree, BASE, '', true, 'u=demo&t=hash&s=salt');
+    expect(JSON.parse(json)).toEqual({ tree, auth: '?u=demo&t=hash&s=salt', authBase: BASE });
+    expect(T.treePayloadJson(tree, '', '', true, 'u=demo')).not.toContain('demo');
+  });
+  test('covers published to the car carry no login (Navidrome and Jellyfin)', () => {
+    expect(T.art(`${BASE}/rest/getCoverArt.view?id=al-1&u=demo&t=hash&s=salt&v=1.16.1&c=Blednify`)).not.toMatch(/[?&](u|t|s)=/);
+    expect(T.art(`${BASE}/Items/${'a'.repeat(32)}/Images/Primary?ApiKey=tok&api_key=tok`)).not.toMatch(/ApiKey|api_key|tok/);
+    expect(T.art(`${BASE}/Items/${'a'.repeat(32)}/Images/Primary?ApiKey=tok&api_key=tok`)).toContain('maxWidth=256');
+    expect(T.art('file:///docs/art/x.jpg')).toBe('file:///docs/art/x.jpg');
   });
 });
 

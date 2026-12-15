@@ -29,6 +29,12 @@ User-facing changes per release. The newest is first; versions follow the app's 
   data stays on Original there). On Android, converted Jellyfin songs stream as HLS and can be skipped. Backups, sharing
   links and Admin mode still need a Blednify server.
 
+### Fixed
+- **No Navidrome or Jellyfin login in saved data.** Their protocols carry the login in every stream and cover URL, and
+  the app used to save those URLs with your liked songs, playlists, downloads, recent searches and Android Auto's
+  library. They are now built when needed and never saved; this update cleans what an older version saved (your
+  likes, playlists and downloads are untouched). Android Auto's covers still load with the app closed.
+
 ## v0.2.1 (2026-12-14)
 
 ### New

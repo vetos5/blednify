@@ -955,10 +955,10 @@ index c6121d74cdb0d06e567d2903d858df5df46a1179..31a1e171b51e4d36fe070895bc2a78fa
          onBindingFailed("Failed to start the expo-audio playback service.")
 diff --git a/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95e3cd84ae
+index 0000000000000000000000000000000000000000..9ee3af95849131a4d18e61d8d0ad93cde78bd708
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoArtProvider.kt
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,122 @@
 +package expo.modules.audio.service
 +
 +import android.content.ContentProvider
@@ -1029,14 +1029,18 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +    val tmp = File(file.parentFile, "${file.name}.part")
 +    var conn: HttpURLConnection? = null
 +    try {
-+      conn = (URL(source).openConnection() as HttpURLConnection).apply {
++      // The login goes only to the configured server. A Blednify server takes it as a header; Navidrome and Jellyfin take
++      // it in the URL: JS sends it as a query string ("?u=…&t=…") and the cover URLs it publishes (and the snapshot file
++      // keeps) carry none, so it is appended here.
++      val auth = AutoLibrary.artAuth
++      val base = AutoLibrary.artAuthBase
++      val scoped = if (auth != null && base != null && (source == base || source.startsWith("$base/"))) auth else null
++      val target = if (scoped != null && scoped.startsWith("?")) source + (if (source.contains('?')) "&" else "?") + scoped.substring(1) else source
++      conn = (URL(target).openConnection() as HttpURLConnection).apply {
 +        connectTimeout = TIMEOUT_MS
 +        readTimeout = TIMEOUT_MS
 +        instanceFollowRedirects = true
-+        // The access token goes only to the configured server.
-+        val auth = AutoLibrary.artAuth
-+        val base = AutoLibrary.artAuthBase
-+        if (auth != null && base != null && (source == base || source.startsWith("$base/"))) setRequestProperty("Authorization", auth)
++        if (scoped != null && !scoped.startsWith("?")) setRequestProperty("Authorization", scoped)
 +      }
 +      if (conn.responseCode !in 200..299) throw FileNotFoundException("HTTP ${conn.responseCode}")
 +      conn.inputStream.use { input ->
@@ -1079,10 +1083,10 @@ index 0000000000000000000000000000000000000000..cf706e7169ee2e0b62e0206227c8ac95
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..542d40656212099f7d59b5ab0a9f94152f7755cd
+index 0000000000000000000000000000000000000000..ccda2c707e2966a9adbfb8de768379d60aa98c72
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,620 @@
+@@ -0,0 +1,631 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1296,9 +1300,20 @@ index 0000000000000000000000000000000000000000..542d40656212099f7d59b5ab0a9f9415
 +      val lazy = JSONObject()
 +      for ((parent, folder) in savedLazy) lazy.put(parent, JSONObject().put("at", folder.at).put("items", folder.items))
 +      base.put("lazy", lazy)
-+      File(context.filesDir, FILE_NAME).writeText(base.toString())
++      File(context.filesDir, FILE_NAME).writeText(scrubArtSecrets(base.toString()))
 +    }
 +  }
++
++  private val artValue = Regex("\"art\":\"([^\"]*)\"")
++  private val urlSecret = Regex("(?<=[?&])(?:u|t|s|ApiKey|api_key)=[^&]*&?")
++
++  /**
++   * The file never keeps a Navidrome or Jellyfin login: cover URLs lose `u`/`t`/`s`/`ApiKey`/`api_key` on their way to disk
++   * (the login itself is `authEnc`, sealed; AutoArtProvider appends it when it fetches). This also cleans up the saved
++   * lazy folders of a file written before JS stopped putting the login in the URLs.
++   */
++  private fun scrubArtSecrets(text: String): String =
++    artValue.replace(text) { m -> "\"art\":\"" + urlSecret.replace(m.groupValues[1], "").trimEnd('?', '&') + "\"" }
 +
 +  /**
 +   * The snapshot as it is written to disk: `auth` (the server token, needed so the car can load covers while no JS

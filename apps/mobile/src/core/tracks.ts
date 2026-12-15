@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { trackArtworkUrl, trackStreamUrl, type ApiAlbum, type ApiArtist, type ApiTrack } from './api';
 import { libIndex, type DownloadEntry } from './lib-index';
 import { absUri, relUri } from './paths';
+import { REMOTE_ART_FLAG } from './url-secrets';
 import { getServerBase, useServerBase } from './settings';
 import type { AlbumView, AppTrack, ArtistView } from './types';
 
@@ -109,8 +110,15 @@ export function fromApiArtist(a: ApiArtist, base: string): ArtistView {
   };
 }
 
-/** Snapshot for persistence: URIs inside the document dir become relative (container path can move). */
+/**
+ * Snapshot for persistence: URIs inside the document dir become relative (container path can move). A server song
+ * keeps no URL at all (they carry the server login and are rebuilt from the id on every read, `fromStorable`): its
+ * `artworkUri` only says whether it has a cover.
+ */
 export function toStorable(t: AppTrack): AppTrack {
+  if (t.origin === 'remote') {
+    return { ...t, artworkUri: t.artworkUri ? REMOTE_ART_FLAG : null, streamUri: '', localUri: t.localUri && relUri(t.localUri) };
+  }
   return {
     ...t,
     artworkUri: t.artworkUri && relUri(t.artworkUri),
@@ -121,8 +129,15 @@ export function toStorable(t: AppTrack): AppTrack {
 
 const absolutize = (u: string) => (u && !u.includes('://') ? absUri(u) : u);
 
-export function fromStorable(t: AppTrack): AppTrack {
-  if (t.origin !== 'local') return t;
+export function fromStorable(t: AppTrack, base = getServerBase()): AppTrack {
+  if (t.origin !== 'local') {
+    // Saved by an older version it may still hold URLs with a login: the stream and cover are rebuilt either way.
+    return {
+      ...t,
+      artworkUri: t.artworkUri && base ? trackArtworkUrl(base, t.id, t.albumId) : null,
+      streamUri: base ? trackStreamUrl(base, t.id, undefined, t) : '',
+    };
+  }
   return {
     ...t,
     artworkUri: t.artworkUri && absolutize(t.artworkUri),
