@@ -4,7 +4,7 @@ import { coalesce } from './coalesce';
 import { applyServerLikes, fetchRemoteLikeTimes } from './library';
 import { libIndex } from './lib-index';
 import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
-import { list, mapSong, subsonicClient, SubsonicError, type SubsonicFetch } from './subsonic';
+import { isSubsonicId, list, mapSong, subsonicClient, SubsonicError, subsonicIds, type SubsonicFetch } from './subsonic';
 import { mergeStars } from './star-merge';
 import { drainScrobbles, parseScrobbleQueue, parseStarBase, serializeScrobbleQueue, settleStars, type Scrobble, type StarBase } from './subsonic-queue';
 import { fromApiTrack } from './tracks';
@@ -51,7 +51,7 @@ const refused = (e: unknown) => e instanceof SubsonicError && e.code !== null;
 const readQueue = (): Scrobble[] => parseScrobbleQueue(kv.getString(K_SCROBBLES));
 const writeQueue = (q: Scrobble[]) => kv.set(K_SCROBBLES, serializeScrobbleQueue(q));
 
-const reporting = (t: AppTrack) => t.origin === 'remote' && settingsStore.getState().reportPlays;
+const reporting = (t: AppTrack) => t.origin === 'remote' && isSubsonicId(t.id) && settingsStore.getState().reportPlays;
 
 /** `track` started playing. */
 export function reportNowPlaying(track: AppTrack): void {
@@ -110,7 +110,8 @@ async function syncStarsOnce(): Promise<void> {
   const startedAt = Date.now();
   const starred = list((await c.call('getStarred2')).starred2?.song).filter((s) => !s.isDir);
   const byId = new Map(starred.map((s) => [s.id, s]));
-  const local = await fetchRemoteLikeTimes();
+  // Likes of songs from another server (their ids aren't Subsonic's shape) are not this server's to hear about.
+  const local = new Map([...(await fetchRemoteLikeTimes())].filter(([id]) => subsonicIds([id]).length));
   const base = readBase(c.server);
   const plan = mergeStars(new Set(byId.keys()), local, base);
 

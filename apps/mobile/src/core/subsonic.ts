@@ -14,6 +14,7 @@
  */
 import type { ApiAlbum, ApiArtist, ApiHealth, ApiPage, ApiSearch, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
 import type { Lyrics } from './lyrics';
+import { isJellyfinId } from './jellyfin-pure';
 import { md5 } from './md5';
 import type { SubsonicAuth } from './settings';
 
@@ -46,6 +47,14 @@ export const subsonicStreamUrl = (base: string, auth: SubsonicAuth, id: string, 
 
 export const subsonicCoverUrl = (base: string, auth: SubsonicAuth, id: string) =>
   `${base}/rest/getCoverArt.view?id=${encodeURIComponent(coverBySong.get(id) ?? id)}&${authQuery(auth)}`;
+
+/**
+ * Whether `id` can be a song of a Subsonic server. After a switch the app still holds songs of the server it had before:
+ * Jellyfin's ids are 32 hex digits and Blednify's 16, shapes Navidrome (22 characters) and the others never produce, so
+ * those are dropped before they cost a request, a star or a play report on a server that doesn't have them.
+ */
+export const isSubsonicId = (id: string): boolean => !isJellyfinId(id) && !/^[0-9a-f]{16}$/i.test(id);
+export const subsonicIds = (ids: readonly string[]): string[] => ids.filter(isSubsonicId);
 
 export const isSubsonicCoverUrl = (uri: string) => /\/rest\/getCoverArt(\.view)?\?/.test(uri);
 
@@ -398,7 +407,7 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
   }
 
   if (p === '/api/tracks/lookup') {
-    const ids = (qp.get('ids') ?? '').split(',').filter(Boolean);
+    const ids = subsonicIds((qp.get('ids') ?? '').split(',').filter(Boolean));
     const found = await mapLimit(ids, ALBUM_FANOUT, async (id) => {
       try {
         const r = await call('getSong', { id });
@@ -435,7 +444,9 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
   }
 
   if ((m = /^\/api\/tracks\/([^/]+)$/.exec(p))) {
-    const r = await call('getSong', { id: decodeURIComponent(m[1]!) });
+    const id = decodeURIComponent(m[1]!);
+    if (!isSubsonicId(id)) throw new SubsonicError('Not found', 404); // a song of the server used before
+    const r = await call('getSong', { id });
     if (!r.song) throw new SubsonicError('Not found', 404);
     return mapSong(r.song) as T;
   }

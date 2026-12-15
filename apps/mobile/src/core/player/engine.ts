@@ -44,6 +44,7 @@ import {
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
 
+import { ApiError } from '../api-error';
 import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type ApiTrack } from '../api';
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
@@ -1578,6 +1579,20 @@ export function removeKeysFromQueue(keys: ReadonlySet<string>) {
   syncWindow();
 }
 
+/**
+ * The saved server is another kind now: the queue's server songs belong to the one before (their ids mean nothing
+ * here), so they leave it; downloads and on-device songs stay. The song playing counts: its stream was the old server's.
+ */
+export function dropServerSongs() {
+  restoreQueue();
+  const keys = new Set(entries.filter((e) => e.track.origin === 'remote' && !playsOffline(e.track)).map((e) => e.track.key));
+  if (keys.size) removeKeysFromQueue(keys);
+}
+
+settingsStore.subscribe((s, prev) => {
+  if (s.serverKind !== prev.serverKind) dropServerSongs();
+});
+
 /** Replaces the info (title, artist, …) of queued tracks with newer copies; playback is untouched. */
 export function updateQueueTracks(fresh: ReadonlyMap<string, AppTrack>) {
   restoreQueue();
@@ -1907,7 +1922,13 @@ function fetchMissingGains() {
         rgLookup.set(t.key, { rgTrackGain: a.rgTrackGain ?? null, rgTrackPeak: a.rgTrackPeak ?? null, rgAlbumGain: a.rgAlbumGain ?? null, rgAlbumPeak: a.rgAlbumPeak ?? null });
         refreshNorm();
       })
-      .catch(() => rgAsked.delete(t.key)); // asked again at the next song change
+      .catch((e) => {
+        // A server that answers "no such song" (404, a song of another server) will answer it again: not asked again. A
+        // network error, a 5xx, a timeout or a rate limit is asked again at the next song change.
+        const status = e instanceof ApiError ? e.status : null;
+        const final = status !== null && status >= 400 && status < 500 && status !== 408 && status !== 429;
+        if (!final) rgAsked.delete(t.key);
+      });
   }
 }
 

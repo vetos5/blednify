@@ -52,8 +52,10 @@ register('../src/core/settings', () => ({
   settingsStore: { getState: () => settingsState, subscribe: () => () => {} },
   kv: kvStub,
 }));
+/** Downloads the fake library knows (key → entry); a test adds one to make a remote song play offline. */
+const libDownloads = new Map<string, { file: string; art: string | null }>();
 register('../src/core/lib-index', () => {
-  const state = { ready: true, liked: new Set(), downloads: new Map() };
+  const state = { ready: true, liked: new Set(), downloads: libDownloads };
   return { libIndex: { getState: () => state, setState: () => {}, subscribe: () => () => {} } };
 });
 register('../src/core/paths', () => ({
@@ -557,6 +559,83 @@ describe('volume normalisation', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(asked.filter((u) => u.includes('/api/tracks/t0'))).toHaveLength(1);
     expect(nat().volume).toBeCloseTo(0.5, 2);
+  });
+});
+
+describe('looking up tags a saved song lacks', () => {
+  const lookups = (asked: string[], id: string) => asked.filter((u) => u.includes(`/api/tracks/${id}`) && !u.includes('/stream'));
+
+  test('a song the server says it does not have (404) is asked about once, not at every song change', async () => {
+    settingsState.normalization = 'track';
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+    }) as typeof fetch;
+    const E = await fresh();
+    await startPlaying(E, remotes(4));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(lookups(asked, 't1')).toHaveLength(1);
+    nat().advance(); // t1 is the current song now: the window moves, the lookups run again
+    await new Promise((r) => setTimeout(r, 20));
+    nat().advance();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(lookups(asked, 't1')).toHaveLength(1);
+    expect(lookups(asked, 't2')).toHaveLength(1);
+  });
+
+  test('a server error or a dropped connection is asked again at the next song change', async () => {
+    settingsState.normalization = 'track';
+    const asked: string[] = [];
+    let mode: 'boom' | 'down' = 'boom';
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      asked.push(String(url));
+      if (mode === 'down') throw new TypeError('Network request failed');
+      return new Response('', { status: 503 });
+    }) as typeof fetch;
+    const E = await fresh();
+    await startPlaying(E, remotes(4));
+    await new Promise((r) => setTimeout(r, 20));
+    const before = lookups(asked, 't1').length;
+    expect(before).toBe(1);
+    mode = 'down';
+    nat().advance();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(lookups(asked, 't1').length).toBeGreaterThan(before);
+  });
+});
+
+describe('a change of server kind', () => {
+  test('the queue loses the old server\'s songs and keeps downloads and on-device ones', async () => {
+    const E = await fresh();
+    const downloaded = { ...remote(2), localUri: `file:///docs/music/t2.mp3` };
+    libDownloads.set('r:t2', { file: 'music/t2.mp3', art: null });
+    try {
+      await startPlaying(E, [remote(0), remote(1), downloaded, local(3), remote(4)], 2);
+      expect(current()).toBe('t2');
+      E.dropServerSongs();
+      expect(keys()).toEqual(['t2', 't3']);
+      expect(current()).toBe('t2'); // a downloaded song plays on
+    } finally {
+      libDownloads.delete('r:t2');
+    }
+  });
+
+  test('the song playing counts: when it is the old server\'s, the next song that survives plays', async () => {
+    const E = await fresh();
+    await startPlaying(E, [remote(0), remote(1), local(2), remote(3)], 1);
+    E.dropServerSongs();
+    expect(keys()).toEqual(['t2']);
+    expect(current()).toBe('t2');
+    expect(S().isPlaying).toBe(true);
+  });
+
+  test('a queue of nothing but the old server\'s songs ends up empty and stopped', async () => {
+    const E = await fresh();
+    await startPlaying(E, remotes(3));
+    E.dropServerSongs();
+    expect(keys()).toEqual([]);
+    expect(S().isPlaying).toBe(false);
   });
 });
 

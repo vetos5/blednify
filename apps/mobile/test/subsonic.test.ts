@@ -11,7 +11,9 @@ import {
   splitPath,
   subsonicAuthWithSalt,
   subsonicCoverUrl,
+  isSubsonicId,
   subsonicGet,
+  subsonicIds,
   subsonicStreamUrl,
 } from '../src/core/subsonic';
 
@@ -157,6 +159,26 @@ describe('subsonicGet', () => {
     const r = await subsonicGet<{ trackCount: number; tracks: unknown[]; albums: unknown[] }>(base, auth, '/api/artists/ar1');
     expect(r.trackCount).toBe(2);
     expect(r.albums).toHaveLength(2);
+  });
+
+  test('songs of the server used before (Jellyfin or Blednify ids) are not looked up or fetched here', async () => {
+    const jf = 'a'.repeat(32);
+    const bl = 'ae13c7c3278e56b3';
+    const nav = 'Xz0qEr7kLm2pQw9sNt4vYb'; // Navidrome: 22 characters
+    const calls = serve({ getSong: (q) => ({ song: song(String(q.get('id'))) }) });
+    const r = await subsonicGet<{ items: { id: string }[] }>(base, auth, `/api/tracks/lookup?ids=${[jf, nav, bl, 'tr-12', '4711'].join(',')}`);
+    expect(r.items.map((t) => t.id)).toEqual([nav, 'tr-12', '4711']);
+    expect(calls).toHaveLength(3); // the two foreign ids cost no request
+    const e = await subsonicGet(base, auth, `/api/tracks/${jf}`).catch((x: { status: number }) => x);
+    expect((e as { status: number }).status).toBe(404);
+    expect(calls).toHaveLength(3);
+    expect(await subsonicGet(base, auth, `/api/tracks/${nav}`)).toMatchObject({ id: nav });
+  });
+
+  test('the id shapes of the other servers', () => {
+    expect(['a'.repeat(32), 'ae13c7c3278e56b3', 'AE13C7C3278E56B3'].some(isSubsonicId)).toBe(false);
+    expect(['Xz0qEr7kLm2pQw9sNt4vYb', 'tr-12', '4711', 'al-9', '550e8400-e29b-41d4-a716-446655440000'].every(isSubsonicId)).toBe(true);
+    expect(subsonicIds(['4711', 'a'.repeat(32)])).toEqual(['4711']);
   });
 
   test('never reports songs as gone', async () => {

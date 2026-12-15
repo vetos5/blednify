@@ -37,6 +37,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Leaving a Jellyfin account ends its sign-in.** Signing in again, switching account or server type, or removing the
   server now logs the old token out on the Jellyfin server (best effort, 3 s), so it doesn't linger in the server's
   Devices list. Only changing the address keeps the sign-in.
+- **Switching server type no longer leaves the old server's songs behind.** The play queue drops the songs of the server
+  you left (downloads and imported songs stay), Navidrome is no longer asked about Jellyfin or Blednify song ids
+  (no more stray stars, play reports or lookups), and a song a server doesn't know is looked up for its volume
+  normalisation tags once, not at every song change.
 
 ## v0.2.1 (2026-12-14)
 
