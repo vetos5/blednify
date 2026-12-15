@@ -167,6 +167,20 @@ export function seekRelayItem(uri: string, t: SourceInfo, server: ServerType, fl
   return { uri, durationMs: scrub ? Math.round(t.durationMs) : 0, offsetMs: scrub ? uriOffsetMs(uri) : 0 };
 }
 
+/**
+ * The sentence the streaming-quality rows add on a server that converts as the song plays: where skipping ahead in a
+ * converted song still doesn't work (`seekBlockedOnConverted` with no way round it). Navidrome is started at the second
+ * (`canSeekByOffset`) and Jellyfin's HLS streams on Android seek, so they get none. `flavor` is the saved Subsonic
+ * server's ping `type`: null when it didn't say, undefined when no Subsonic login is saved (nothing is known about it).
+ */
+export function skipAheadNote(kind: ServerType, android: boolean, flavor: string | null | undefined): string {
+  if (kind === 'jellyfin') return android ? '' : " Jellyfin converts as the song plays here, so you can't skip ahead in a converted song.";
+  if (kind === 'subsonic' && flavor !== undefined && flavor !== 'navidrome') {
+    return " This server converts as the song plays and can't start a song part-way, so you can't skip ahead in a converted song.";
+  }
+  return '';
+}
+
 /** Shown when a seek is ignored (`seekBlockedOnConverted`). */
 export const SEEK_BLOCKED_MESSAGE = 'Skipping ahead needs Original quality on this server';
 

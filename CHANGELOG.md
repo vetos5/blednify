@@ -38,7 +38,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Skipping ahead in a converted Navidrome song.** At a lower streaming quality Navidrome converts as the song plays, which
   used to make the app refuse the seek. It now asks Navidrome to start the stream at the second you chose (`timeOffset`):
   the bar keeps the song's own position and length, the next song still follows without a gap. Another Subsonic server that
-  hasn't said it is Navidrome, and Jellyfin outside the Android app, keep the "Skipping ahead needs Original quality" message.
+  hasn't said it is Navidrome, and Jellyfin outside the Android app, keep the "Skipping ahead needs Original quality" message,
+  and the note under Settings → Streaming quality, which said you can't skip ahead on Navidrome, now says so only for them.
 - **Seeks from the lock screen, notification and car on a converted song.** A converted Navidrome song now shows the
   song's own length, a clock and a seek bar there (it used to show none), and a seek takes the same path as the in-app bar:
   the song is reloaded at that second, with no restart and no gap before the next song. A stream that can't be skipped

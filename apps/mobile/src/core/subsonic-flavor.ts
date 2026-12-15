@@ -27,6 +27,9 @@ export function subsonicFlavor(): string | null {
   return auth && saved && saved.base === getServerBase() && saved.user === auth.user ? saved.type.toLowerCase() : null;
 }
 
+/** `subsonicFlavor()` when a Subsonic login is saved, undefined when there is none (the settings screen's view). */
+export const savedSubsonicFlavor = (): string | null | undefined => (getSubsonic() ? subsonicFlavor() : undefined);
+
 let asking: Promise<void> | null = null;
 
 /** Learns the type of the saved Subsonic server (one ping) unless it is known; never throws. */

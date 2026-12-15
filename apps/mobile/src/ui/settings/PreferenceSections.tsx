@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, savedSubsonicFlavor, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
@@ -18,22 +18,15 @@ const normalizationOwnServerOnly = Platform.OS === 'web' && typeof navigator !==
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
-/**
- * Navidrome (and Jellyfin outside the Android app, which plays converted songs as HLS) converts as the song plays into a
- * stream nobody can seek in: the cost of lowering the quality there.
- */
-const convertNote = (kind: string): string =>
-  kind === 'subsonic' || (kind === 'jellyfin' && Platform.OS !== 'android')
-    ? ` The ${kind === 'subsonic' ? 'Navidrome' : 'Jellyfin'} server converts as the song plays, so you can't skip ahead in a converted song.`
-    : '';
-
 /** Streaming quality, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
   // The tab selected in the Server section above, saved or not: the note follows it at once.
   const draftKind = useStore(draftKindStore, (s) => s.kind);
-  const note = convertNote(draftKind ?? settings.serverKind);
+  const kind = draftKind ?? settings.serverKind;
+  // What the saved Subsonic server said it is only describes it while the Navidrome tab shows that server.
+  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? savedSubsonicFlavor() : undefined);
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (

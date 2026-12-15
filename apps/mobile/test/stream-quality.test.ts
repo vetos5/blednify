@@ -20,6 +20,7 @@ import {
   seekBlockedOnConverted,
   seekRelayItem,
   servedFromAnswer,
+  skipAheadNote,
   servedSampleRate,
   streamStartMs,
   uriKbps,
@@ -266,5 +267,25 @@ describe('starting a converted Navidrome stream at the place (timeOffset)', () =
     expect(seekRelayItem(nd, mp3(128), 'subsonic', 'navidrome')).toBeNull();
     expect(seekRelayItem('file:///music/x.flac', flac, 'subsonic', 'navidrome')).toBeNull();
     expect(seekRelayItem('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify', null)).toBeNull();
+  });
+});
+
+describe('the note under the streaming-quality rows', () => {
+  test('Navidrome starts a converted song at the second, so it says nothing; a server that did not say it is Navidrome keeps the warning', () => {
+    expect(skipAheadNote('subsonic', true, 'navidrome')).toBe('');
+    expect(skipAheadNote('subsonic', false, 'navidrome')).toBe('');
+    expect(skipAheadNote('subsonic', true, undefined)).toBe(''); // no Subsonic login saved: nothing known about the server
+    expect(skipAheadNote('subsonic', true, 'gonic')).toContain("can't skip ahead in a converted song");
+    expect(skipAheadNote('subsonic', true, null)).toContain("can't skip ahead in a converted song"); // ping gave no type: the guard stays
+  });
+
+  test('Jellyfin: HLS on Android seeks, elsewhere the converted stream can\'t be skipped; Blednify seeks natively', () => {
+    expect(skipAheadNote('jellyfin', true, undefined)).toBe('');
+    expect(skipAheadNote('jellyfin', false, undefined)).toContain("can't skip ahead in a converted song");
+    expect(skipAheadNote('blednify', false, undefined)).toBe('');
+  });
+
+  test('says "song", never "track"', () => {
+    for (const note of [skipAheadNote('jellyfin', false, undefined), skipAheadNote('subsonic', true, 'gonic')]) expect(note).not.toContain('track');
   });
 });
