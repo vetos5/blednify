@@ -44,9 +44,11 @@ const settingsState = {
 };
 /** Set by a test that plays from a Jellyfin server (stream URLs then carry the quality like the real app's). */
 let jellyfinLogin: { user: string; token: string; userId: string; deviceId: string } | null = null;
+/** Set by a test that plays from a Navidrome / Subsonic server. */
+let subsonicLogin: { user: string; t: string; s: string } | null = null;
 register('../src/core/settings', () => ({
   getServerBase: () => BASE,
-  getSubsonic: () => null,
+  getSubsonic: () => subsonicLogin,
   getJellyfin: () => jellyfinLogin,
   isBlednifyServer: () => !jellyfinLogin,
   remoteUserOf: () => '',
@@ -192,6 +194,7 @@ const nat = () => playlists[playlists.length - 1];
 
 /** What the engine told native about per-song gains (setItemGains), in order. */
 const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
+
 register('../src/core/player/audio', () => ({
   setItemGains: (_p: FakePlaylist, gains: Record<string, number>, fade: number) => void itemGainCalls.push({ gains: { ...gains }, fade }),
   createAudioPlaylist: () => {
@@ -269,6 +272,7 @@ beforeEach(() => {
   playlists.length = 0;
   batches.length = 0;
   itemGainCalls.length = 0;
+  subsonicLogin = null;
   appStateListeners.length = 0;
   net.listeners.clear();
   net.state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
@@ -1096,5 +1100,104 @@ describe('seeking a converted Navidrome / Jellyfin stream', () => {
     await startPlaying(E, [flac(0), flac(1)]);
     settingsState.streamQualityWifi = 'normal'; // applies from the next song
     expect(E.player.seekTo(120_000)).toBe(true);
+  });
+});
+
+// --- Seeking a converted Navidrome stream: reload at timeOffset ---------------------------------------------------
+
+describe('seeking a converted Navidrome stream by reloading it at the place', () => {
+  const login = { user: 'demo', t: 'tok', s: 'salt' };
+  const flac = (n: number): AppTrack => ({ ...remote(n), lossless: true, mimeType: 'audio/flac', bitrate: 900 });
+  const seeks = () => nat().calls.filter((c) => c.startsWith('seekTo:'));
+  const uris = () => nat().slots.map((s) => s.uri);
+
+  function onNavidrome(type: string | null, quality: 'original' | 'normal' = 'normal') {
+    subsonicLogin = login;
+    settingsState.serverKind = 'subsonic';
+    settingsState.streamQualityWifi = quality;
+    settingsState.streamQualityMobile = quality;
+    if (type) disk.set('subsonic.flavor', JSON.stringify({ base: BASE, user: 'demo', type }));
+  }
+
+  test('a seek reloads the song at that second: the stream starts there, the position and length stay the song\'s', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(uris()[0]).toContain('maxBitRate=160');
+    expect(uris()[0]).not.toContain('timeOffset');
+    nat().emit({ currentTime: 30 });
+    expect(E.player.seekTo(120_400)).toBe(true);
+    expect(seeks()).toEqual([]); // no native seek: ExoPlayer would restart an unseekable stream
+    expect(uris()[0]).toContain('timeOffset=120');
+    expect(uris()).toHaveLength(2); // the next song is still chained
+    expect(progressStore.getState()).toMatchObject({ positionMs: 120_000, durationMs: 200_000 });
+    // The reloaded stream is 80 s long and native counts from its start.
+    nat().currentIndex = 0;
+    nat().duration = 80;
+    nat().emit({ currentTime: 5 });
+    expect(progressStore.getState()).toMatchObject({ positionMs: 125_000, durationMs: 200_000 });
+    expect(E.player.seekTo(60_000)).toBe(true); // a second seek replaces the offset, it doesn't stack
+    expect(uris()[0]!.match(/timeOffset=/g)).toHaveLength(1);
+    expect(uris()[0]).toContain('timeOffset=60');
+  });
+
+  test('gapless into the next song still works, and the next song starts at its own start', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    E.player.seekTo(150_000);
+    nat().emit({ currentTime: 2 });
+    expect(current()).toBe('t0');
+    nat().advance(); // native moves on by itself
+    expect(current()).toBe('t1');
+    expect(progressStore.getState().positionMs).toBe(0);
+    nat().emit({ currentTime: 3 });
+    expect(progressStore.getState().positionMs).toBe(3_000); // no leftover offset
+    expect(uris().some((u) => u.includes('timeOffset') && idOf(u) === 't1')).toBe(false);
+  });
+
+  test('back to the start (Previous, a restart) loads the song from its start again', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    E.player.seekTo(120_000);
+    expect(E.player.seekTo(0)).toBe(true);
+    expect(uris()[0]).not.toContain('timeOffset');
+    expect(progressStore.getState().positionMs).toBe(0);
+  });
+
+  test('a paused song stays paused after the seek', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    E.player.pause();
+    nat().calls.length = 0;
+    expect(E.player.seekTo(90_000)).toBe(true);
+    await flush();
+    expect(uris()[0]).toContain('timeOffset=90');
+    expect(nat().calls).not.toContain('play');
+    expect(S().isPlaying).toBe(false);
+  });
+
+  test('a song the server leaves as it is, or an Original stream, seeks natively', async () => {
+    onNavidrome('navidrome', 'original');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    expect(E.player.seekTo(120_000)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:120']);
+    expect(uris()[0]).not.toContain('timeOffset');
+  });
+
+  test('a server that did not say it is Navidrome keeps the guard: the seek is ignored', async () => {
+    for (const type of [null, 'gonic']) {
+      onNavidrome(type);
+      const E = await fresh();
+      await startPlaying(E, [flac(0)]);
+      nat().emit({ currentTime: 30 });
+      expect(E.player.seekTo(120_000)).toBe(false);
+      expect(seeks()).toEqual([]);
+      expect(uris()[0]).not.toContain('timeOffset');
+      expect(progressStore.getState().positionMs).toBe(30_000);
+    }
   });
 });

@@ -35,6 +35,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   links and Admin mode still need a Blednify server.
 
 ### Fixed
+- **Skipping ahead in a converted Navidrome song.** At a lower streaming quality Navidrome converts as the song plays, which
+  used to make the app refuse the seek. It now asks Navidrome to start the stream at the second you chose (`timeOffset`):
+  the bar keeps the song's own position and length, the next song still follows without a gap. Another Subsonic server that
+  hasn't said it is Navidrome, and Jellyfin outside the Android app, keep the "Skipping ahead needs Original quality" message.
 - **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
   covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
   until the new library loads.

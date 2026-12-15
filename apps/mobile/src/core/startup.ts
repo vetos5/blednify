@@ -17,6 +17,7 @@ import { fileStorageSupported } from './platform';
 import { startPruning } from './prune';
 import { resetServerQueries } from './query-client';
 import { settingsStore } from './settings';
+import { ensureSubsonicFlavor } from './subsonic-flavor';
 import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
 
@@ -59,6 +60,7 @@ export function startCore(): Promise<void> {
         startLibrarySync();
         startRemoteSync();
         startListenBrainz();
+        void ensureSubsonicFlavor();
         void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
       });
       if (fileStorageSupported) void resumeDownloads().catch((e) => console.warn('[core] downloads resume failed', errorMessage(e)));
@@ -75,6 +77,7 @@ export function startCore(): Promise<void> {
     }
     // Another kind of server, or another login, at any address: lists and covers built for the old one are stale.
     if (s.serverKind !== prev.serverKind || s.subsonic !== prev.subsonic || s.jellyfin !== prev.jellyfin) resetServerQueries();
+    if (s.subsonic && (s.subsonic !== prev.subsonic || s.serverUrl !== prev.serverUrl)) void ensureSubsonicFlavor();
   });
   return ready;
 }

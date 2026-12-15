@@ -59,7 +59,8 @@ import { watchNetKind } from '../net-kind';
 import { gainForQueue } from '../normalize-pure';
 import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
-import { predictServed, seekBlockedOnConverted, uriKbps } from '../stream-quality-pure';
+import { predictServed, seekBlockedOnConverted, streamStartMs, uriKbps, withTimeOffset } from '../stream-quality-pure';
+import { subsonicFlavor } from '../subsonic-flavor';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -167,6 +168,13 @@ let pendingSeekMs: number | null = null;
 /** Target of the latest seek; progress holds there until native reports arriving (or the guard expires). */
 let seekGuard: { ms: number; until: number } | null = null;
 let curLoaded = false;
+/**
+ * Where the current song's stream starts in the song (ms): 0 for a stream that begins at the start, the second the
+ * song was seeked to when a converted Navidrome stream was (re)loaded at that `timeOffset`. Native's clock counts from
+ * the stream's start, so the song's position is this plus native's (`absMs`); `progressStore`, the saved position, scrobbles
+ * and `pendingSeekMs` always speak in song time.
+ */
+let streamOffsetMs = 0;
 /** The deferred seek to the place a reload or retry was heading for (`pendingSeekMs`) is under way on a loaded song. */
 let seekInFlight = false;
 /** Native has reported playing (loaded) since the last load or play; until then the watchdog runs. */
@@ -464,6 +472,7 @@ function resetTrackCounters() {
   curLoaded = false;
   started = false;
   seekGuard = null;
+  streamOffsetMs = 0;
   if (pendingSeekMs !== null) {
     pendingSeekMs = null;
     if (wantPlay && natReady) startNative();
@@ -493,7 +502,7 @@ function livePositionMs(): number {
   try {
     if (nat.currentIndex !== natCur) return published;
     const t = nat.currentTime;
-    return Number.isFinite(t) && t >= 0 ? t * 1000 : published;
+    return Number.isFinite(t) && t >= 0 ? t * 1000 + streamOffsetMs : published;
   } catch {
     return published;
   }
@@ -749,11 +758,19 @@ function load(idx: number, play: boolean, positionMs = 0) {
   resetTrackCounters();
   wantPlay = play;
   lastCommandAt = Date.now();
+
+  let src = sourceOf(cur.track);
+  // A converted Navidrome stream can't be sought: start it at the place instead (see `streamOffsetMs`).
+  const from = src ? streamStartMs(positionMs, src.uri, cur.track, settingsStore.getState().serverKind ?? 'blednify', subsonicFlavor()) : 0;
+  if (src && from > 0) {
+    src = { ...src, uri: withTimeOffset(src.uri, from / 1000) };
+    streamOffsetMs = from;
+    positionMs = from;
+  }
   setProgress(positionMs, cur.track.durationMs);
 
   kv.set(POSITION_KEY, Math.round(positionMs));
 
-  const src = sourceOf(cur.track);
   if (!src) {
     nat?.pause();
     publishIndex({ isPlaying: false, isBuffering: false });
@@ -794,7 +811,8 @@ function load(idx: number, play: boolean, positionMs = 0) {
   awaitingClear = true;
   editNative(edits);
 
-  pendingSeekMs = positionMs > 0 ? positionMs : null;
+  // A stream started at the place has nothing left to seek to.
+  pendingSeekMs = positionMs > 0 && streamOffsetMs === 0 ? positionMs : null;
   if (pendingSeekMs !== null) guardSeek(pendingSeekMs);
   seekNativeEarly();
   if (pendingSeekMs !== null && Platform.OS === 'web') {
@@ -818,7 +836,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
  */
 function seekNativeEarly() {
   if (pendingSeekMs === null || !nat || Platform.OS === 'web') return;
-  void nat.seekTo(pendingSeekMs / 1000).catch(() => undefined);
+  void nat.seekTo(Math.max(0, pendingSeekMs - streamOffsetMs) / 1000).catch(() => undefined);
 }
 
 function stopAll() {
@@ -962,13 +980,13 @@ function handleStatus(s: NativeStatus) {
     const ms = pendingSeekMs;
     pendingSeekMs = null;
     // Usually native is there already (the place was handed to it before the load, see `seekNativeEarly`).
-    if (Math.abs(s.currentTime * 1000 - ms) < SEEK_TOLERANCE_MS) {
+    if (Math.abs(s.currentTime * 1000 + streamOffsetMs - ms) < SEEK_TOLERANCE_MS) {
       if (wantPlay) startNative();
       return;
     }
     seekInFlight = true;
     void nat
-      ?.seekTo(ms / 1000)
+      ?.seekTo(Math.max(0, ms - streamOffsetMs) / 1000)
       .catch(() => undefined)
       .finally(() => {
         seekInFlight = false;
@@ -998,11 +1016,12 @@ function handleStatus(s: NativeStatus) {
   if (s.isLoaded && !s.isBuffering && pendingSeekMs === null && Date.now() - lastCommandAt > 1_000)
     wantPlay = s.playing;
 
-  const positionMs = Math.max(0, s.currentTime * 1000);
+  const positionMs = Math.max(0, s.currentTime * 1000) + streamOffsetMs;
   if (seekGuard && (Math.abs(positionMs - seekGuard.ms) < SEEK_TOLERANCE_MS || Date.now() > seekGuard.until))
     seekGuard = null;
+  // A stream started part-way is as long as what is left of the song: the song's own length is the duration.
   if (statusSetsPosition({ isLoaded: s.isLoaded, seekGuarded: seekGuard !== null }))
-    setProgress(positionMs, s.duration > 0 ? s.duration * 1000 : (cur?.durationMs ?? 0));
+    setProgress(positionMs, streamOffsetMs === 0 && s.duration > 0 ? s.duration * 1000 : (cur?.durationMs ?? 0));
 
   const statusAt = Date.now();
   if (s.playing) {
@@ -1671,6 +1690,22 @@ function seekBlocked(): boolean {
   return seekBlockedOnConverted(currentUri(cur), cur, settingsStore.getState().serverKind ?? 'blednify');
 }
 
+/** The converted stream `uri` of song `t` can be started at a place (so a seek is a reload, `reloadAt`). */
+function canStartAt(uri: string, t: AppTrack): boolean {
+  return streamStartMs(2_000, uri, t, settingsStore.getState().serverKind ?? 'blednify', subsonicFlavor()) > 0;
+}
+
+/**
+ * Seeks a stream that can't be sought by loading it again at `ms` (`load` asks the server to start there). Same song,
+ * same play state; the window behind and ahead is rebuilt around it, so the next song is still gapless. What has been
+ * heard of the song so far (recent, scrobble, play count) carries over: a seek is not a new listen.
+ */
+function reloadAt(ms: number) {
+  const kept = { listenedMs, recorded, heardMs, counted, announced };
+  load(index, isActive(), ms);
+  ({ listenedMs, recorded, heardMs, counted, announced } = kept);
+}
+
 /** The stream (or file) the current song was loaded with. */
 function currentUri(cur: AppTrack): string | undefined {
   const slotKey = natReady ? natUris[advancingTo?.ci ?? natCur] : undefined;
@@ -1688,11 +1723,28 @@ export function startedKbps(key: string): number | null | undefined {
   return uri ? uriKbps(uri) : undefined;
 }
 
-/** Seeks the current song; false when the seek was ignored because that song's stream can't be sought (the caller says why). */
+/**
+ * Seeks the current song; false when the seek was ignored because that song's stream can't be sought (the caller says why).
+ * A converted Navidrome stream is started again at the place (`timeOffset`, see `reloadAt`); a converted stream of a
+ * server that can't do that (Jellyfin's progressive one, another Subsonic server) ignores the seek, which would
+ * otherwise restart the song.
+ */
 function seekTo(ms: number): boolean {
-  // Back to the very start (Previous, a restart) is a fresh request, not a seek into the stream.
-  if (ms > 1_000 && seekBlocked()) return false;
   const dur = progressStore.getState().durationMs;
+  // Back to the very start (Previous, a restart) is a fresh request, not a seek into the stream; on a stream that
+  // starts part-way it is a reload, since native's 0 is where that stream starts.
+  if (ms <= 1_000 && streamOffsetMs > 0) {
+    reloadAt(0);
+    return true;
+  }
+  if (ms > 1_000 && seekBlocked()) {
+    const cur = entries[index]?.track;
+    const uri = cur ? currentUri(cur) : undefined;
+    if (!cur || !uri || !canStartAt(uri, cur)) return false;
+    // Not into the last second: the server would answer an empty stream and the song would end at once.
+    reloadAt(Math.max(0, dur > 1_500 ? Math.min(ms, dur - 1_500) : ms));
+    return true;
+  }
   const target = Math.max(0, dur > 0 ? Math.min(ms, dur) : ms);
   setProgress(target, dur);
   guardSeek(target);

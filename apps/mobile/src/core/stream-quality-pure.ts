@@ -118,6 +118,38 @@ export const servedSampleRate = (rate: number, server: ServerType): number | nul
 
 const HLS_URL = /\/main\.m3u8(\?|$)/;
 
+const SUBSONIC_STREAM = /\/rest\/stream(\.view)?\?/;
+
+/**
+ * Whether a converted stream of this server can be sought by asking it to start at an offset: Navidrome honours
+ * `timeOffset` on `stream.view` for audio (probed on 0.65.0: converted output starts at the offset, docs/MOBILE_ARCH.md),
+ * other Subsonic servers may ignore it and play from the start, so only a server that said "navidrome" (ping `type`)
+ * counts. `uri` must be a Subsonic stream URL.
+ */
+export const canSeekByOffset = (server: ServerType, flavor: string | null | undefined, uri: string): boolean =>
+  server === 'subsonic' && (flavor ?? '').toLowerCase() === 'navidrome' && SUBSONIC_STREAM.test(uri);
+
+/** `uri` (a Subsonic stream URL) asking the server to start `seconds` into the song; 0 = from the start. */
+export function withTimeOffset(uri: string, seconds: number): string {
+  const bare = uri.replace(/([?&])timeOffset=[^&]*&?/, '$1').replace(/[?&]$/, '');
+  return seconds > 0 ? `${bare}${bare.includes('?') ? '&' : '?'}timeOffset=${Math.floor(seconds)}` : bare;
+}
+
+/** Where in the song a stream URL starts (`timeOffset`, seconds → ms); 0 = the start. */
+export function uriOffsetMs(uri: string): number {
+  const m = /[?&]timeOffset=(\d+)/.exec(uri);
+  return m ? Number(m[1]) * 1000 : 0;
+}
+
+/**
+ * Where a (re)load heading for `positionMs` should start the converted stream: at that second (`timeOffset`) when the
+ * stream can't be sought and the server can start anywhere; 0 otherwise (a seek on the loaded song does the job).
+ */
+export function streamStartMs(positionMs: number, uri: string, t: SourceInfo, server: ServerType, flavor: string | null | undefined): number {
+  if (positionMs <= 1_000 || !canSeekByOffset(server, flavor, uri) || !seekBlockedOnConverted(uri, t, server)) return 0;
+  return Math.floor(positionMs / 1000) * 1000;
+}
+
 /** Shown when a seek is ignored (`seekBlockedOnConverted`). */
 export const SEEK_BLOCKED_MESSAGE = 'Skipping ahead needs Original quality on this server';
 

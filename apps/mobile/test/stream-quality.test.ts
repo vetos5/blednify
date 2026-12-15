@@ -4,6 +4,7 @@ import { audioQuality } from '../src/core/quality';
 import { subsonicStreamUrl } from '../src/core/subsonic';
 import {
   askedKbpsOf,
+  canSeekByOffset,
   canSeekServed,
   decodeServed,
   downloadKbps,
@@ -18,7 +19,10 @@ import {
   seekBlockedOnConverted,
   servedFromAnswer,
   servedSampleRate,
+  streamStartMs,
   uriKbps,
+  uriOffsetMs,
+  withTimeOffset,
 } from '../src/core/stream-quality-pure';
 
 const flac = { bitrate: 900, lossless: true, sizeBytes: 30_000_000, durationMs: 240_000, mimeType: 'audio/flac' };
@@ -195,5 +199,39 @@ describe('seeking and the defaults per server kind', () => {
     expect(seekBlockedOnConverted('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify')).toBe(false);
     expect(seekBlockedOnConverted('file:///music/x.flac', flac, 'jellyfin')).toBe(false); // a download
     expect(seekBlockedOnConverted(undefined, flac, 'jellyfin')).toBe(false);
+  });
+});
+
+describe('starting a converted Navidrome stream at the place (timeOffset)', () => {
+  const nd = subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', 160);
+
+  test('timeOffset is added once, replaced on the next seek and dropped at 0', () => {
+    const at = withTimeOffset(nd, 125.9);
+    expect(at.endsWith('&maxBitRate=160&timeOffset=125')).toBe(true);
+    expect(uriOffsetMs(at)).toBe(125_000);
+    expect(withTimeOffset(at, 40)).toBe(withTimeOffset(nd, 40));
+    expect(withTimeOffset(at, 0)).toBe(nd);
+    expect(uriOffsetMs(nd)).toBe(0);
+    // in the middle of the query too
+    expect(withTimeOffset('https://n/rest/stream.view?id=x&timeOffset=9&maxBitRate=96', 5)).toBe('https://n/rest/stream.view?id=x&maxBitRate=96&timeOffset=5');
+  });
+
+  test('only a server that said it is Navidrome, on a Subsonic stream URL, can start anywhere', () => {
+    expect(canSeekByOffset('subsonic', 'navidrome', nd)).toBe(true);
+    expect(canSeekByOffset('subsonic', 'Navidrome', nd)).toBe(true);
+    expect(canSeekByOffset('subsonic', 'gonic', nd)).toBe(false);
+    expect(canSeekByOffset('subsonic', null, nd)).toBe(false);
+    expect(canSeekByOffset('subsonic', undefined, nd)).toBe(false);
+    expect(canSeekByOffset('jellyfin', 'navidrome', nd)).toBe(false);
+    expect(canSeekByOffset('subsonic', 'navidrome', 'https://j/Audio/x/universal?maxStreamingBitrate=96000')).toBe(false);
+  });
+
+  test('a (re)load heading for a place starts the stream there only when it is converted, past the first second, and the server can', () => {
+    expect(streamStartMs(120_400, nd, flac, 'subsonic', 'navidrome')).toBe(120_000);
+    expect(streamStartMs(1_000, nd, flac, 'subsonic', 'navidrome')).toBe(0); // a restart is a fresh request
+    expect(streamStartMs(120_000, nd, flac, 'subsonic', null)).toBe(0); // unknown server: the guard stays
+    expect(streamStartMs(120_000, nd, mp3(128), 'subsonic', 'navidrome')).toBe(0); // below the cap: served as it is, seeks natively
+    expect(streamStartMs(120_000, subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', 'navidrome')).toBe(0); // Original
+    expect(streamStartMs(120_000, 'https://j/Audio/x/universal?maxStreamingBitrate=160000&audioCodec=aac', flac, 'jellyfin', 'navidrome')).toBe(0);
   });
 });
