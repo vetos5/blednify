@@ -17,6 +17,7 @@ import { fileStorageSupported } from './platform';
 import { startPruning } from './prune';
 import { resetServerQueries } from './query-client';
 import { settingsStore } from './settings';
+import { startIdShapes } from './id-shapes';
 import { ensureSubsonicFlavor } from './subsonic-flavor';
 import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
@@ -46,6 +47,7 @@ export function startCore(): Promise<void> {
   // against the downloads once instead of twice; every player entry point reads it first if it is asked sooner.
   // What a Jellyfin server lists this install as (Dashboard → Devices).
   setJellyfinClientInfo({ device: Platform.OS === 'web' ? 'Web browser' : 'Android phone', version: Constants.expoConfig?.version ?? '0' });
+  startIdShapes(resetServerQueries);
   void configureAudio();
   void syncWebSession();
   registerOfflineShell();

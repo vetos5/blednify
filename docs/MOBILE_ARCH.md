@@ -228,6 +228,9 @@ rest: no backup, share, stats upload or admin).
   Saving another kind of server (Blednify / Navidrome / Jellyfin) makes JS call `clearAutoFolders` (`AutoLibrary.clearLazy`),
   which forgets those saved lists and rewrites the file with the published tree kept, so the car is never shown the old
   server's albums and artists.
+- The id-shape test (`isSubsonicId`, `coverIdFits`) is a guess, so a Subsonic server's own answers overrule it: when more
+  than half of a page of its songs (3 or more) have a Jellyfin or Blednify shape, `id-shapes.ts` turns the test off for that
+  address + login (kv `subsonic.idShapesOff`, kept across launches, server queries rebuilt once). It never turns itself on again.
 - After a switch the old server's rows are hidden, not deleted: `onSavedServer` (library.ts) drops the server songs of
   `fetchRecents`, `fetchLikes` and the car's playlist lists whose id `rowFitsServer` (cover-ids.ts) says the saved server
   could not have made, unless they play from the phone (a file or a finished download). The rows stay in SQLite, so

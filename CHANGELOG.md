@@ -42,6 +42,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Seeks from the lock screen, notification and car on a converted song.** They take the same path as the in-app bar:
   a converted Navidrome song is reloaded at that second, and a stream that can't be skipped ignores the seek instead of
   restarting the song.
+- **Subsonic servers with hex ids.** A Subsonic server whose ids happen to be 32 (or 16) hex digits, like Jellyfin's or
+  Blednify's, no longer loses its stars, covers and lookups to the check that tells servers' ids apart: the server's own
+  song lists overrule that check for it.
 - **The old server's songs after a switch.** After switching between Blednify, Navidrome and Jellyfin, Home, Library →
   Recents and Liked and the car's "Jump back in", "Recently played" and playlists no longer list the previous server's
   songs (they could not play, and the car answered "browse failed"). They are hidden, not deleted: switching back shows

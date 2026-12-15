@@ -57,7 +57,28 @@ export const subsonicCoverUrl = (base: string, auth: SubsonicAuth, id: string) =
  * Jellyfin's ids are 32 hex digits and Blednify's 16, shapes Navidrome (22 characters) and the others never produce, so
  * those are dropped before they cost a request, a star or a play report on a server that doesn't have them.
  */
-export const isSubsonicId = (id: string): boolean => !isJellyfinId(id) && !/^[0-9a-f]{16}$/i.test(id);
+const wrongShape = (id: string): boolean => isJellyfinId(id) || /^[0-9a-f]{16}$/i.test(id);
+/**
+ * That shape test is a guess about other servers' ids: a Subsonic server that really uses 32 (or 16) hex digits would lose
+ * its stars, lookups and covers to it. So the server's own answers overrule it: when most of a page of songs it sent have
+ * the "wrong" shape, the server's ids are that shape and the test is off for it (core/id-shapes.ts keeps the verdict per
+ * server, wired at startup; without it the test is always on).
+ */
+let shapeTrusted: () => boolean = () => true;
+let shapeLearn: ((ids: readonly string[]) => void) | null = null;
+export function wireIdShapes(w: { trusted(): boolean; learn(ids: readonly string[]): void }): void {
+  shapeTrusted = w.trusted;
+  shapeLearn = w.learn;
+}
+/** More than half of a page of the server's own song ids have the shape the test calls foreign (three songs or more). */
+export const mostlyForeignShaped = (ids: readonly string[]): boolean => ids.length >= 3 && ids.filter(wrongShape).length * 2 > ids.length;
+/** Songs the server sent: lets the shape test learn from them. */
+const seen = <T extends { id: string }>(items: T[]): T[] => {
+  shapeLearn?.(items.map((t) => t.id));
+  return items;
+};
+
+export const isSubsonicId = (id: string): boolean => !wrongShape(id) || !shapeTrusted();
 export const subsonicIds = (ids: readonly string[]): string[] => ids.filter(isSubsonicId);
 
 export const isSubsonicCoverUrl = (uri: string) => /\/rest\/getCoverArt(\.view)?\?/.test(uri);
@@ -402,10 +423,10 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
     const q = qp.get('q')?.trim() ?? '';
     if (!q && qp.get('sort') === 'added') {
       const songs = await newestSongs(call, offset + limit);
-      return openPage(songs.slice(offset, offset + limit).map(mapSong), limit, offset, songs.length < offset + limit ? songs.length : undefined) as T;
+      return openPage(seen(songs.slice(offset, offset + limit).map(mapSong)), limit, offset, songs.length < offset + limit ? songs.length : undefined) as T;
     }
     const r = await call('search3', { query: q, songCount: limit, songOffset: offset, albumCount: 0, artistCount: 0 });
-    const items = list(r.searchResult3?.song).filter((s) => !s.isDir).map(mapSong);
+    const items = seen(list(r.searchResult3?.song).filter((s) => !s.isDir).map(mapSong));
     const known = !q && knownCount?.key === key ? knownCount.count : undefined;
     return openPage(items, limit, offset, items.length < limit ? offset + items.length : known) as T;
   }
@@ -464,7 +485,7 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
 
   if ((m = /^\/api\/albums\/([^/]+)$/.exec(p))) {
     const { album, songs } = await albumSongs(call, decodeURIComponent(m[1]!));
-    return { ...mapAlbum(album), tracks: songs.map(mapSong) } as T;
+    return { ...mapAlbum(album), tracks: seen(songs.map(mapSong)) } as T;
   }
 
   if (p === '/api/artists') {
