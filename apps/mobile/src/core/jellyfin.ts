@@ -105,7 +105,16 @@ export const forgetLibraries = (): void => libraryCache.clear();
 // --- Blednify paths answered from Jellyfin -------------------------------------------------------
 
 const items = (l: JfList | undefined): JfItem[] => l?.Items ?? [];
-const page = <T,>(list: JfList | undefined, mapped: T[], limit: number, offset: number): ApiPage<T> => ({ items: mapped, total: list?.TotalRecordCount ?? offset + mapped.length, limit, offset });
+/**
+ * A page of a list. `total` is the server's own count, never less than what the page already holds: Jellyfin 10.10's
+ * `/Artists` counts one fewer than it returns (a 64-artist page said 63), and a total below the items seen would end the
+ * paging a song early. When it is below what was returned and the page is full, one more page is asked (an empty page ends it).
+ */
+const page = <T,>(list: JfList | undefined, mapped: T[], limit: number, offset: number): ApiPage<T> => {
+  const seen = offset + mapped.length;
+  const said = list?.TotalRecordCount ?? seen;
+  return { items: mapped, total: said >= seen ? said : mapped.length >= limit ? seen + 1 : seen, limit, offset };
+};
 
 /** Every favourite song (paged), for the likes sync. */
 export async function fetchFavourites(call: JellyfinCall, key: string, userId: string): Promise<JfItem[]> {

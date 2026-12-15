@@ -360,6 +360,20 @@ describe('jellyfinGet', () => {
     expect(calls[0]!.headers.get('authorization')).toContain(`Token="${encodeURIComponent(auth.token)}"`);
   });
 
+  test('a total below the items returned (Jellyfin 10.10 counts one artist fewer than it lists) is raised to what the page holds', async () => {
+    const artist = (n: number) => ({ Id: ID(70 + n), Name: `Artist ${n}`, ImageTags: {} });
+    serve({ ...views, 'GET /Artists': () => ({ Items: [artist(1), artist(2), artist(3)], TotalRecordCount: 2 }) });
+    const r = await get<{ items: unknown[]; total: number }>('/api/artists?limit=500');
+    expect([r.items.length, r.total]).toEqual([3, 3]);
+    // A full page the total undercounts is asked again; an exact total (even on a full page) is left alone.
+    const full = await get<{ total: number }>('/api/artists?limit=3');
+    expect(full.total).toBe(4);
+    serve({ ...views, 'GET /Artists': () => ({ Items: [artist(1), artist(2), artist(3)], TotalRecordCount: 9 }) });
+    expect((await get<{ total: number }>('/api/artists?limit=3')).total).toBe(9);
+    serve({ ...views, 'GET /Artists': () => ({ Items: [artist(1), artist(2), artist(3)], TotalRecordCount: 3 }) });
+    expect((await get<{ total: number }>('/api/artists?limit=3')).total).toBe(3);
+  });
+
   test('several music libraries: no single parent', async () => {
     const calls = serve({
       'GET /UserViews': () => ({ Items: [{ Id: LIB, CollectionType: 'music' }, { Id: ID(98), CollectionType: 'music' }] }),
@@ -453,6 +467,11 @@ describe('jellyfinGet', () => {
     expect((await get<{ synced: { timeMs: number }[] }>(`/api/tracks/${ID(1)}/lyrics`)).synced[0]!.timeMs).toBe(1000);
     expect(await get(`/api/tracks/${ID(2)}/lyrics`)).toEqual({ synced: null, plain: null, instrumental: false, source: null });
     expect(await get(`/api/tracks/${ID(3)}/lyrics`).catch((e: JellyfinError) => e.status)).toBe(500);
+  });
+
+  test('a server with no playlists answers an empty list', async () => {
+    serve({ 'GET /Items': () => ({ Items: [], TotalRecordCount: 0 }) });
+    expect(await get('/api/server-playlists')).toEqual({ items: [] });
   });
 
   test('server playlists: audio ones only, then one with its songs', async () => {

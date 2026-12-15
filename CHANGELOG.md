@@ -48,6 +48,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   library database it also rewrites the file so the old bytes are gone from disk. If the app was closed or the phone was
   short of space before that finished, it now tries again on the next launch (until it has finished once) instead of
   leaving them.
+- **Jellyfin 10.10: artist lists.** Jellyfin 10.10 counts one artist fewer than it lists; the app now trusts what the page
+  holds, so the list can't stop one artist short.
 - **Subsonic servers with hex ids.** A Subsonic server whose ids happen to be 32 (or 16) hex digits, like Jellyfin's or
   Blednify's, no longer loses its stars, covers and lookups to the check that tells servers' ids apart: the server's own
   song lists overrule that check for it.
