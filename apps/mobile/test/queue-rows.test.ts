@@ -23,10 +23,15 @@ mock.module('../src/core/paths', () => ({
   relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),
 }));
 mock.module('../src/core/auth', () => ({ authHeadersFor: () => ({}) }));
-// The quality in force depends on the network the test host reports (CI reads as mobile data): pin it to Original.
-mock.module('../src/core/stream-quality', () => ({ currentStreamKbps: () => null, currentDownloadKbps: () => null }));
 
-const { fromRow, toRow } = await import('../src/core/player/queue-rows');
+const { fromRow: fromRowRaw, toRow } = await import('../src/core/player/queue-rows');
+
+// The rebuilt stream URL carries the quality in force (`?kbps=`), which follows the test host's network and settings
+// (CI reads as mobile data). That choice is tested in stream-quality tests; here only the rebuild from the id counts.
+const fromRow: typeof fromRowRaw = (r, base) => {
+  const t = fromRowRaw(r, base);
+  return t ? { ...t, streamUri: t.streamUri.replace(/\?kbps=\d+$/, '') } : t;
+};
 
 const remote = {
   key: 'r:abc123',
