@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { link, readdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
 import { parseFile } from "music-metadata";
+import { replayGainOf } from "./replaygain";
 import type { ArtworkCache } from "./artwork";
 import { albumId, artistId, audioMime, trackId, UNKNOWN_ALBUM, UNKNOWN_ARTIST } from "./ids";
 import { toTrack, type Library, type Track, type TrackRow } from "./library";
@@ -139,7 +140,9 @@ const posInt = (n: number | null | undefined) => (n != null && Number.isInteger(
 
 /** Reads tags + stream info and produces a DB row. Throws if the file is not parseable audio. */
 async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise<TrackRow> {
-  const { common, format, quality } = await parseFile(f.abs, { duration: true });
+  const meta = await parseFile(f.abs, { duration: true });
+  const { common, format, quality } = meta;
+  const rg = replayGainOf(meta);
   if (!format.container || !format.duration || format.duration <= 0) throw new Error("not an audio file");
   // Cheap sanity checks for every file: random bytes can parse as a few frames of a sub-second "track" with an
   // impossible bitrate.
@@ -185,6 +188,10 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise
     sample_rate: format.sampleRate ? Math.round(format.sampleRate) : null,
     bit_depth: format.lossless && format.bitsPerSample ? format.bitsPerSample : null,
     lossless: format.lossless ? 1 : 0,
+    rg_track_gain: rg.trackGain,
+    rg_track_peak: rg.trackPeak,
+    rg_album_gain: rg.albumGain,
+    rg_album_peak: rg.albumPeak,
   };
 }
 

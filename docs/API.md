@@ -31,6 +31,10 @@ type Track = {
   sampleRate: number | null;  // Hz
   bitDepth: number | null;    // lossless files only
   lossless: boolean;
+  rgTrackGain: number | null;  // ReplayGain tags of the file: gain in dB, peak as a linear ratio (1.0 = full scale); null when the file has none
+  rgTrackPeak: number | null;
+  rgAlbumGain: number | null;
+  rgAlbumPeak: number | null;
   edited: boolean;       // the admin changed title/artist/album on the server (PATCH /api/tracks/:id)
 };
 

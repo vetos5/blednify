@@ -63,6 +63,10 @@ describe("scan", () => {
       sampleRate: 8000,
       bitDepth: 16,
       lossless: true,
+      rgTrackGain: null,
+      rgTrackPeak: null,
+      rgAlbumGain: null,
+      rgAlbumPeak: null,
       edited: false,
     });
     const loose = await json<Track>(`/api/tracks/${idOf("loose/Zed - Untagged Song.wav")}`);

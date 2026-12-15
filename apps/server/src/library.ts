@@ -25,6 +25,11 @@ export type Track = {
   /** Bits per sample (lossless files only). */
   bitDepth: number | null;
   lossless: boolean;
+  /** ReplayGain tags of the file (null when absent): gain in dB, peak as a linear ratio (1.0 = full scale). */
+  rgTrackGain: number | null;
+  rgTrackPeak: number | null;
+  rgAlbumGain: number | null;
+  rgAlbumPeak: number | null;
   /** The admin changed title/artist/album on the server (the file's tags are untouched). */
   edited: boolean;
 };
@@ -89,6 +94,10 @@ export type TrackRow = {
   sample_rate: number | null;
   bit_depth: number | null;
   lossless: number;
+  rg_track_gain: number | null;
+  rg_track_peak: number | null;
+  rg_album_gain: number | null;
+  rg_album_peak: number | null;
   /** DB rows only (scanned rows take their tags from title/artist/album/album_artist). */
   edited?: number;
   tag_title?: string;
@@ -139,6 +148,10 @@ export const toTrack = (r: TrackRow): Track => ({
   sampleRate: r.sample_rate ?? null,
   bitDepth: r.bit_depth ?? null,
   lossless: r.lossless === 1,
+  rgTrackGain: r.rg_track_gain ?? null,
+  rgTrackPeak: r.rg_track_peak ?? null,
+  rgAlbumGain: r.rg_album_gain ?? null,
+  rgAlbumPeak: r.rg_album_peak ?? null,
   edited: r.edited === 1,
 });
 const toAlbum = (r: AlbumRow): Album => ({
@@ -349,10 +362,12 @@ export class Library {
     const upsert = this.sql.query(
       `INSERT INTO tracks (id, path, title, artist, artist_id, album, album_id, album_artist, album_artist_id, duration_ms,
          track_no, disc_no, year, genre, mime, size, mtime_ms, bitrate, has_art, added_at,
-         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless)
+         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless,
+         rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
        VALUES ($id, $path, $title, $artist, $artist_id, $album, $album_id, $album_artist, $album_artist_id, $duration_ms,
          $track_no, $disc_no, $year, $genre, $mime, $size, $mtime_ms, $bitrate, $has_art, $added_at,
-         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless)
+         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless,
+         $rg_track_gain, $rg_track_peak, $rg_album_gain, $rg_album_peak)
        ON CONFLICT(id) DO UPDATE SET
          path = excluded.path, title = excluded.title, artist = excluded.artist, artist_id = excluded.artist_id,
          album = excluded.album, album_id = excluded.album_id, album_artist = excluded.album_artist,
@@ -361,7 +376,9 @@ export class Library {
          size = excluded.size, mtime_ms = excluded.mtime_ms, bitrate = excluded.bitrate, has_art = excluded.has_art,
          tag_title = excluded.tag_title, tag_artist = excluded.tag_artist, tag_album = excluded.tag_album,
          tag_album_artist = excluded.tag_album_artist, codec = excluded.codec, sample_rate = excluded.sample_rate,
-         bit_depth = excluded.bit_depth, lossless = excluded.lossless`,
+         bit_depth = excluded.bit_depth, lossless = excluded.lossless,
+         rg_track_gain = excluded.rg_track_gain, rg_track_peak = excluded.rg_track_peak,
+         rg_album_gain = excluded.rg_album_gain, rg_album_peak = excluded.rg_album_peak`,
     );
     const added: string[] = [];
     this.sql.transaction(() => {
@@ -373,7 +390,8 @@ export class Library {
           duration_ms: row.duration_ms, track_no: row.track_no, disc_no: row.disc_no, year: row.year, genre: row.genre,
           mime: row.mime, size: row.size, mtime_ms: row.mtime_ms, bitrate: row.bitrate, has_art: row.has_art,
           added_at: row.added_at, codec: row.codec, sample_rate: row.sample_rate, bit_depth: row.bit_depth,
-          lossless: row.lossless,
+          lossless: row.lossless, rg_track_gain: row.rg_track_gain ?? null, rg_track_peak: row.rg_track_peak ?? null,
+          rg_album_gain: row.rg_album_gain ?? null, rg_album_peak: row.rg_album_peak ?? null,
         });
       }
     })();

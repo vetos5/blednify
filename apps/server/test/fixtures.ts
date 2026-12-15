@@ -17,6 +17,8 @@ export type Tags = {
   genre?: string;
   picture?: Uint8Array; // PNG
   lyrics?: string; // USLT
+  /** ReplayGain as the text a tagger writes (TXXX frames), e.g. "-6.50 dB" and "0.987654". */
+  replayGain?: { trackGain?: string; trackPeak?: string; albumGain?: string; albumPeak?: string };
 };
 
 const u32le = (n: number) => {
@@ -42,6 +44,15 @@ export function id3v24(tags: Tags): Buffer {
   if (tags.disc) frames.push(textFrame("TPOS", String(tags.disc)));
   if (tags.year) frames.push(textFrame("TDRC", String(tags.year)));
   if (tags.genre) frames.push(textFrame("TCON", tags.genre));
+  const rg = tags.replayGain;
+  if (rg) {
+    const txxx = (desc: string, value: string) =>
+      frames.push(id3Frame("TXXX", Buffer.concat([Buffer.from([3]), Buffer.from(`${desc}\0${value}`, "utf8")])));
+    if (rg.trackGain) txxx("REPLAYGAIN_TRACK_GAIN", rg.trackGain);
+    if (rg.trackPeak) txxx("REPLAYGAIN_TRACK_PEAK", rg.trackPeak);
+    if (rg.albumGain) txxx("REPLAYGAIN_ALBUM_GAIN", rg.albumGain);
+    if (rg.albumPeak) txxx("REPLAYGAIN_ALBUM_PEAK", rg.albumPeak);
+  }
   if (tags.lyrics)
     frames.push(id3Frame("USLT", Buffer.concat([Buffer.from([3]), Buffer.from("eng\0", "latin1"), Buffer.from(tags.lyrics, "utf8")])));
   if (tags.picture) {

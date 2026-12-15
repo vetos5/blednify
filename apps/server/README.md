@@ -56,6 +56,14 @@ symlinks are followed. A file that fails to parse is logged and skipped until it
 | `TRANSCODE_JOBS` | `2` | ffmpeg conversions at once (max 8); further requests wait their turn. |
 | `LOG_REQUESTS` | `1` | `0` turns off the one-line-per-request log. Successful `/api/health` calls are never logged. |
 
+## ReplayGain
+
+The scanner reads each file's ReplayGain tags (track and album gain and peak: ID3 `REPLAYGAIN_*` frames, Vorbis/FLAC
+comments, MP4 freeform atoms; Opus `R128_*` gains are converted) and the API returns them on every track
+(`rgTrackGain`, `rgTrackPeak`, `rgAlbumGain`, `rgAlbumPeak`, `null` when absent). The server never changes the audio:
+the app applies the gain (Settings → Playback → Volume normalisation). Upgrading from an older server makes the next
+scan read every file's tags once; songs keep their ids. Tag your files with `rsgain`, `loudgain` or Picard's plugin.
+
 ## Streaming quality (transcoding)
 
 `GET /api/tracks/:id/stream?kbps=96|160|256` converts a lossless file, or a lossy one more than 15% above the

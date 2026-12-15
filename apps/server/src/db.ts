@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export type Db = { sql: Database; fts: boolean };
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const SCHEMA = /* sql */ `
 -- Per-install backup of the app's playlists and likes. id is the sha256 of the install's secret key (the raw
@@ -48,7 +48,12 @@ CREATE TABLE IF NOT EXISTS tracks (
   codec            TEXT,                       -- e.g. "MPEG 1 Layer 3", "AAC", "FLAC"
   sample_rate      INTEGER,                    -- Hz
   bit_depth        INTEGER,                    -- lossless only
-  lossless         INTEGER NOT NULL DEFAULT 0
+  lossless         INTEGER NOT NULL DEFAULT 0,
+  -- ReplayGain tags: gain in dB, peak as a linear ratio; NULL when the file has none
+  rg_track_gain    REAL,
+  rg_track_peak    REAL,
+  rg_album_gain    REAL,
+  rg_album_peak    REAL
 );
 CREATE INDEX IF NOT EXISTS tracks_added ON tracks(added_at DESC, id);
 CREATE INDEX IF NOT EXISTS tracks_title ON tracks(title COLLATE NOCASE, id);
@@ -213,14 +218,29 @@ export function openDb(dataDir: string): Db {
 function migrate(sql: Database): void {
   const version = sql.query<{ user_version: number }, []>("PRAGMA user_version").get()!.user_version;
   const hasTracks = sql.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tracks'").get() != null;
-  if (!hasTracks || version >= 3) return;
+  if (!hasTracks || version >= SCHEMA_VERSION) return;
   if (version < 2) migrateV2(sql);
+  if (version < 3) migrateV3(sql);
+  migrateV4(sql);
+}
+
+function migrateV3(sql: Database): void {
   sql.transaction(() => {
     // v3: stream details; mtime -1 makes the next scan read every file again to fill them in.
     sql.exec("ALTER TABLE tracks ADD COLUMN codec TEXT");
     sql.exec("ALTER TABLE tracks ADD COLUMN sample_rate INTEGER");
     sql.exec("ALTER TABLE tracks ADD COLUMN bit_depth INTEGER");
     sql.exec("ALTER TABLE tracks ADD COLUMN lossless INTEGER NOT NULL DEFAULT 0");
+    sql.exec("UPDATE tracks SET mtime_ms = -1");
+  })();
+}
+
+function migrateV4(sql: Database): void {
+  sql.transaction(() => {
+    // v4: ReplayGain tags. The next scan reads every file's tags once more to fill them in (mtime -1 only makes the
+    // scan treat the file as changed: rows are updated in place, ids and added dates stay).
+    for (const col of ["rg_track_gain", "rg_track_peak", "rg_album_gain", "rg_album_peak"])
+      sql.exec(`ALTER TABLE tracks ADD COLUMN ${col} REAL`);
     sql.exec("UPDATE tracks SET mtime_ms = -1");
   })();
 }
