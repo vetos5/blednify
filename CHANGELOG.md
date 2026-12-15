@@ -79,6 +79,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   tab, Save stays off until the username and password are filled (or the saved login is kept), and switching the server
   type no longer carries the other type's address over (it shows that type's saved address, or an empty field; an
   address you typed stays).
+- **A queued conversion isn't dropped while a request still waits for it.** A request with no hang-up signal now counts as
+  waiting, so other listeners for the same song leaving can't cancel the job it is waiting on (server).
 - **Plainer settings.** The server address hint matches the server type (`:8787`, `:4533` for Navidrome, `:8096` for
   Jellyfin). About the file shows a converted song's real format (no bit depth, the resampled rate) from the quality it
   started with, not the setting as it is now. A browser with no way to set a level (no volume,

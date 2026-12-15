@@ -405,6 +405,30 @@ describe("hardening", () => {
     }
   });
 
+  test("a request with no signal keeps a queued job alive when the other requests for it hang up", async () => {
+    const t = setup({ concurrency: 1 });
+    try {
+      const busy = t.tc.get("busy", t.src, 160);
+      await t.tick();
+      const gone = new AbortController();
+      const hungUp = t.tc.get("z", t.src, 160, null, gone.signal);
+      const stays = t.tc.get("z", t.src, 160); // no signal: waits for the result whatever the others do
+      await t.tick();
+      expect(t.tc.queued).toBe(1);
+      gone.abort();
+      expect(await hungUp).toBeNull();
+      expect(t.tc.queued).toBe(1); // still queued: the signal-less request wants it
+      t.gates[0]!();
+      await busy;
+      await t.tick();
+      t.gates[1]!();
+      expect(await stays).not.toBeNull();
+      expect(t.seen).toHaveLength(2);
+    } finally {
+      t.done();
+    }
+  });
+
   test("a job that already runs is finished when its request hangs up, so the next one is a cache hit", async () => {
     const t = setup();
     try {

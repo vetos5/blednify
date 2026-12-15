@@ -146,9 +146,17 @@ export class Transcoder {
     });
   }
 
-  /** `signal` aborting (the client hung up) stops waiting; the last one to leave a job that hasn't started drops it. */
+  /**
+   * `signal` aborting (the client hung up) stops waiting; the last one to leave a job that hasn't started drops it. A caller
+   * with no signal never leaves, but it still counts: without its ref, the others hanging up would drop a queued job it waits on.
+   */
   private join(job: Job, signal?: AbortSignal): Promise<string | null> {
-    if (!signal) return job.promise;
+    if (!signal) {
+      job.refs++;
+      return job.promise.finally(() => {
+        job.refs--;
+      });
+    }
     job.refs++;
     return new Promise((resolve) => {
       let left = false;
