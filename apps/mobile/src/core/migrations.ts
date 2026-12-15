@@ -134,6 +134,12 @@ export const MIGRATIONS: readonly string[] = [
     .join('\n'),
 ];
 
+/**
+ * `user_version` once the login scrub above has run. A database that was older when the app started gets its freed
+ * pages wiped afterwards (db.ts), because UPDATE leaves the old bytes in the WAL file and in free space until reused.
+ */
+export const CREDENTIAL_SCRUB_VERSION = MIGRATIONS.findIndex((sql) => sql.includes("'$.streamUri', ''")) + 1;
+
 /** JS steps that run right after the SQL migration with the same index, in its transaction. */
 export const MIGRATION_STEPS: Record<number, (db: SQLiteDatabase) => Promise<void>> = {
   3: async (db) => {
@@ -156,14 +162,16 @@ export type MigrationDb = Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync' | '
  * same index and the `user_version` bump commit together or not at all, so a failure leaves the library exactly
  * as it was and the next start retries that step. A database already at (or past) the newest version is untouched.
  * This is the one place that keeps "never lose the user's library" true across updates (test/migrations.test.ts).
+ * Returns the version the database had before (0 for a new one).
  */
 export async function runMigrations<Db extends MigrationDb>(
   db: Db,
   migrations: readonly string[] = MIGRATIONS,
   steps: Record<number, (db: Db) => Promise<void>> = MIGRATION_STEPS as unknown as Record<number, (db: Db) => Promise<void>>,
-): Promise<void> {
+): Promise<number> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  for (let v = row?.user_version ?? 0; v < migrations.length; v++) {
+  const from = row?.user_version ?? 0;
+  for (let v = from; v < migrations.length; v++) {
     const sql = migrations[v]!;
     const next = v + 1;
     await db.withTransactionAsync(async () => {
@@ -172,4 +180,5 @@ export async function runMigrations<Db extends MigrationDb>(
       await db.execAsync(`PRAGMA user_version = ${next}`);
     });
   }
+  return from;
 }

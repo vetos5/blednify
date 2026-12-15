@@ -7,7 +7,7 @@ import { describe, expect, mock, test } from 'bun:test';
 // util.ts (localArtistId, used by a migration step) imports expo-crypto, a native module.
 mock.module('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000000' }));
 
-const { MIGRATIONS, MIGRATION_STEPS, runMigrations } = await import('../src/core/migrations');
+const { CREDENTIAL_SCRUB_VERSION, MIGRATIONS, MIGRATION_STEPS, runMigrations } = await import('../src/core/migrations');
 const { localArtistId } = await import('../src/core/util');
 
 function openDb() {
@@ -48,6 +48,14 @@ describe('the real migrations', () => {
     );
     // Added by a later ALTER TABLE migration.
     expect((db.sql.query('PRAGMA table_info(playlists)').all() as { name: string }[]).map((c) => c.name)).toEqual(expect.arrayContaining(['cover', 'import_id']));
+  });
+
+  test('it reports the version the database had, so db.ts knows when to wipe pages after the login scrub', async () => {
+    const db = openDb();
+    expect(await runMigrations(db)).toBe(0);
+    expect(await runMigrations(db)).toBe(MIGRATIONS.length);
+    expect(CREDENTIAL_SCRUB_VERSION).toBeGreaterThan(0);
+    expect(CREDENTIAL_SCRUB_VERSION).toBeLessThanOrEqual(MIGRATIONS.length);
   });
 
   test('running again changes nothing', async () => {
