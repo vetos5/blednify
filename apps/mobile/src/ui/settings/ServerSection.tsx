@@ -24,7 +24,7 @@ import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, Section, type TestResult } from './parts';
-import { planSave } from './save-plan';
+import { loginIncomplete, planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
@@ -78,6 +78,10 @@ export function ServerSection() {
     normalized !== settings.serverUrl ||
     kind !== settings.serverKind ||
     (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (loginSaved?.user ?? '') || !!password);
+
+  // Nothing to save yet: a Navidrome/Jellyfin address without its login, or another server type with no address (an empty
+  // address means "remove the server", which only makes sense on the type that is saved).
+  const needsLogin = loginIncomplete({ url: normalized, kind, user, password, saved: loginSaved }) || (!normalized && kind !== settings.serverKind);
 
   const runTest = async (): Promise<ServerTest | null> => {
     const target = normalizeServerUrl(urlRef.current);
@@ -157,6 +161,10 @@ export function ServerSection() {
         options={SERVER_KINDS}
         value={kind}
         onChange={(k) => {
+          // The address that is still there is the other server type's own (the saved one, or none yet): it isn't this
+          // type's server, so show this type's saved address, or an empty field. An address typed by hand stays.
+          const left = settings.serverKind === kind ? settings.serverUrl : '';
+          if (normalizeServerUrl(urlRef.current) === left) setUrl(k === settings.serverKind ? settings.serverUrl : '');
           setKind(k);
           setResult(null);
         }}
@@ -262,7 +270,7 @@ export function ServerSection() {
           disabled={!normalized}
           style={styles.flex}
         />
-        <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} disabled={!dirty || testing} style={styles.flex} />
+        <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} disabled={!dirty || testing || needsLogin} style={styles.flex} />
       </View>
     </Section>
   );

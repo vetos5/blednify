@@ -32,3 +32,11 @@ export function planSave(input: {
   }
   return { type: 'blednify', url, token };
 }
+
+/** A Navidrome/Subsonic or Jellyfin address with no login to go with it (no saved login to keep, and the username or password is empty): Save has nothing to save yet, so it stays disabled. */
+export function loginIncomplete(input: Pick<Parameters<typeof planSave>[0], 'url' | 'kind' | 'user' | 'password' | 'saved'>): boolean {
+  const { url, kind, user, password, saved } = input;
+  if (!url || kind === 'blednify') return false;
+  if (!password && saved && saved.user === user.trim()) return false;
+  return !user.trim() || !password;
+}

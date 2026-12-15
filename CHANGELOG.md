@@ -75,6 +75,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   of the server that hosts the app; Navidrome or Jellyfin on another address play at full level, and Settings says so).
   Checked in Chrome made to look like an iPhone against a staging server: a -12 dB song plays 0.316 times as loud
   as the source, an untagged one at 1, and desktop browsers still use the element's volume. Not yet tried on a real iPhone.
+- **Settings → Server: Save waits for the login, and the address follows the server type.** On a Navidrome or Jellyfin
+  tab, Save stays off until the username and password are filled (or the saved login is kept), and switching the server
+  type no longer carries the other type's address over (it shows that type's saved address, or an empty field; an
+  address you typed stays).
 - **Plainer settings.** The server address hint matches the server type (`:8787`, `:4533` for Navidrome, `:8096` for
   Jellyfin). About the file shows a converted song's real format (no bit depth, the resampled rate) from the quality it
   started with, not the setting as it is now. A browser with no way to set a level (no volume,

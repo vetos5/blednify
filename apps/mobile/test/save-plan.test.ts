@@ -2,7 +2,7 @@
 // servers need none), and Save uses exactly the values it is given, so the caller can pass the fields' latest text.
 import { describe, expect, test } from 'bun:test';
 
-import { planSave } from '../src/ui/settings/save-plan';
+import { loginIncomplete, planSave } from '../src/ui/settings/save-plan';
 
 const base = { url: 'https://music.example.com', urlProblem: null, kind: 'blednify' as const, token: '', user: '', password: '', saved: null };
 
@@ -68,5 +68,28 @@ for (const kind of ['subsonic', 'jellyfin'] as const) describe(`planSave: ${kind
 
   test('a bad address is reported before the login is looked at', () => {
     expect(planSave({ ...sub, urlProblem: 'bad' })).toEqual({ type: 'error', message: 'bad' });
+  });
+});
+
+describe('loginIncomplete: Save stays off until a Navidrome / Jellyfin address has its login', () => {
+  const nd = { ...base, kind: 'subsonic' as const };
+  test('empty username and password: incomplete', () => {
+    expect(loginIncomplete(nd)).toBe(true);
+  });
+  test('a username without a password (nothing saved): incomplete', () => {
+    expect(loginIncomplete({ ...nd, user: 'ann' })).toBe(true);
+  });
+  test('both filled: complete', () => {
+    expect(loginIncomplete({ ...nd, user: 'ann', password: 'pw' })).toBe(false);
+  });
+  test('the saved login with an empty password (only the address changed): complete', () => {
+    expect(loginIncomplete({ ...nd, user: 'ann', saved: { user: 'ann' } })).toBe(false);
+  });
+  test('a different username than the saved one needs a password: incomplete', () => {
+    expect(loginIncomplete({ ...nd, user: 'bob', saved: { user: 'ann' } })).toBe(true);
+  });
+  test('a Blednify server or an empty address is never incomplete', () => {
+    expect(loginIncomplete(base)).toBe(false);
+    expect(loginIncomplete({ ...nd, url: '' })).toBe(false);
   });
 });
