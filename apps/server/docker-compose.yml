@@ -33,6 +33,11 @@ services:
       SCAN_INTERVAL_MIN: ${SCAN_INTERVAL_MIN:-10}
       # Cloudflare's free plan rejects request bodies over 100 MB, so stay under that behind the tunnel.
       MAX_UPLOAD_MB: "95"
+      # Streaming quality: the app can ask for a lower bitrate (Settings → Playback). The server converts lossless or
+      # high-bitrate files with ffmpeg and caches the copies in the data volume (TRANSCODE_CACHE_MB, least recently
+      # used first). "0" serves originals only.
+      TRANSCODE: ${TRANSCODE:-1}
+      TRANSCODE_CACHE_MB: ${TRANSCODE_CACHE_MB:-2048}
       # Missing lyrics are looked up on lrclib.net (artist, title, album, duration only). "0" turns it off.
       LYRICS_ONLINE: ${LYRICS_ONLINE:-1}
       # Playlist imports (Spotify / SoundCloud / YouTube links). Optional Spotify app credentials lift the

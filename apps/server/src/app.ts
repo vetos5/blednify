@@ -21,6 +21,7 @@ import { userLibraryRoutes } from "./user-library";
 import { LyricsService } from "./lyrics";
 import { InvalidAudioError, Scanner } from "./scanner";
 import { serveFile } from "./serve-file";
+import { decide, Transcoder } from "./transcode";
 import { serveWeb } from "./web";
 
 export { sanitizeFileName } from "./claim";
@@ -36,6 +37,8 @@ export type AppContext = {
   lyrics: LyricsService;
   claims: PathClaimer;
   importer: Importer;
+  /** null when `TRANSCODE=0`. */
+  transcoder: Transcoder | null;
 };
 
 export function createContext(config: Config): AppContext {
@@ -46,9 +49,17 @@ export function createContext(config: Config): AppContext {
   const lyrics = new LyricsService(db, { online: config.lyricsOnline, lrclibUrl: config.lrclibUrl });
   const claims = new PathClaimer(config.musicDir, lib);
   const importer = new Importer({ config, db, lib, scanner, claims });
+  const transcoder = config.transcode.enabled
+    ? new Transcoder({
+        dir: join(config.dataDir, "transcode"),
+        ffmpeg: config.imports.ffmpeg,
+        cacheBytes: config.transcode.cacheBytes,
+        concurrency: config.transcode.concurrency,
+      })
+    : null;
   // Derived artist/album data follows the current rules (and fills in after a schema upgrade).
   lib.rebuildAggregates();
-  return { config, db, lib, scanner, art, lyrics, claims, importer };
+  return { config, db, lib, scanner, art, lyrics, claims, importer, transcoder };
 }
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
@@ -82,6 +93,8 @@ const goneQuery = z.object({
     .transform((v) => v.split(",").filter((id) => ID_RE.test(id)))
     .refine((ids) => ids.length <= 500, "at most 500 ids"),
 });
+/** `kbps` asks for a lower-bitrate AAC copy (transcode.ts); any positive integer, snapped to 96 / 160 / 256. */
+const streamQuery = z.object({ kbps: z.coerce.number().int().min(1).max(100_000).optional() });
 const artQuery = z.object({ size: z.coerce.number().int().min(16).max(4096).optional() });
 
 /** Validates query params (empty values count as absent); 400 with the first issue on failure. */
@@ -162,7 +175,7 @@ function storageError(err: unknown): { status: 500 | 507; error: string } | null
 }
 
 export function createApp(ctx: AppContext): Hono {
-  const { config, lib, scanner, art, lyrics, claims, importer } = ctx;
+  const { config, lib, scanner, art, lyrics, claims, importer, transcoder } = ctx;
   const app = new Hono();
   const admin = adminOnly(config.adminToken, config.allowOpenWrites);
   const authLimiter = new AuthLimiter();
@@ -182,7 +195,7 @@ export function createApp(ctx: AppContext): Hono {
       origin: "*",
       allowMethods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowHeaders: ["Authorization", "Content-Type", "X-Library-Key", "Range", "If-None-Match", "If-Range"],
-      exposeHeaders: ["Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
+      exposeHeaders: ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "X-Stream-Quality"],
       maxAge: 86400,
     }),
   );
@@ -295,15 +308,30 @@ export function createApp(ctx: AppContext): Hono {
     return row ? c.json(toTrack(row)) : fail(404, "track not found");
   });
 
+  // Audio bytes with Range. `?kbps=96|160|256` serves a lower-bitrate AAC copy when the file is lossless or well above
+  // that rate (made once with ffmpeg and cached, see transcode.ts); `X-Stream-Quality` says what came back:
+  // `original; kbps=<n>` (n = 0 when unknown) or `aac-lc; kbps=<n>`.
   app.get("/api/tracks/:id/stream", async (c) => {
+    const { kbps } = query(c, streamQuery);
     const row = lib.trackRow(param(c)) ?? fail(404, "track not found");
-    const res = await serveFile(c.req.raw, {
-      path: join(config.musicDir, row.path),
-      contentType: row.mime,
-      cacheControl: immutableCache,
-      etagKey: row.id,
-    });
-    return res ?? fail(404, "audio file missing");
+    const path = join(config.musicDir, row.path);
+    const base = { path, contentType: row.mime, cacheControl: immutableCache, etagKey: row.id };
+    const plan = transcoder && kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms }, kbps) : null;
+    if (plan?.transcode) {
+      noIdleTimeout(c); // a request may queue behind other conversions for longer than Bun's idle timeout
+      const out = await transcoder!.get(row.id, path, plan.kbps, row.sample_rate);
+      if (out) {
+        const res = await serveFile(c.req.raw, { path: out, contentType: "audio/mp4", cacheControl: immutableCache, etagKey: `${row.id}-${plan.kbps}` });
+        if (res) {
+          res.headers.set("X-Stream-Quality", `aac-lc; kbps=${plan.kbps}`);
+          return res;
+        }
+      }
+    }
+    const res = await serveFile(c.req.raw, base);
+    if (!res) return fail(404, "audio file missing");
+    res.headers.set("X-Stream-Quality", `original; kbps=${row.bitrate ?? 0}`);
+    return res;
   });
 
   app.get("/api/tracks/:id/artwork", async (c) => {
@@ -419,6 +447,7 @@ export function createApp(ctx: AppContext): Hono {
     }
     await art.invalidate(row.id);
     lyrics.forget(row.id);
+    await transcoder?.forget(row.id);
     return c.body(null, 204);
   });
 

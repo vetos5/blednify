@@ -51,7 +51,20 @@ symlinks are followed. A file that fails to parse is logged and skipped until it
 | `LRCLIB_URL` | `https://lrclib.net` | Base URL of an LRCLIB-compatible API (for a self-hosted mirror). |
 | `WEB_DIR` | unset | Folder with the built web app (`tools/web/deploy.sh <dir>`), served at `/` with cross-origin isolation headers. Unset: nothing is served outside `/api`. |
 | `TRUSTED_PROXIES` | `private` | Peers whose `CF-Connecting-IP` / `X-Forwarded-For` headers name the client for the token-guess limit; every other peer is counted by its own address, whatever its headers say. Comma-separated CIDRs or addresses, `dns:NAME` (whatever NAME resolves to, re-resolved every 30 s; `docker-compose.yml` sets `dns:tunnel`, the cloudflared container only), or `loopback`, `private` (loopback + 10/8, 172.16/12, 192.168/16, fc00::/7, where a tunnel container connects from) or `none`. The `private` default is for a bare `docker run`; if the server's port is reachable from a LAN you don't control, use `dns:` or the proxy's exact address. |
+| `TRANSCODE` | `1` | `0` turns streaming-quality conversion off: `?kbps=` is ignored and the original file is always served. |
+| `TRANSCODE_CACHE_MB` | `2048` | Size limit of the converted-copy cache in `DATA_DIR/transcode/`; the least recently used copies go first. |
+| `TRANSCODE_JOBS` | `2` | ffmpeg conversions at once (max 8); further requests wait their turn. |
 | `LOG_REQUESTS` | `1` | `0` turns off the one-line-per-request log. Successful `/api/health` calls are never logged. |
+
+## Streaming quality (transcoding)
+
+`GET /api/tracks/:id/stream?kbps=96|160|256` converts a lossless file, or a lossy one more than 15% above the
+asked bitrate, to AAC-LC in `.m4a` with ffmpeg (in the Docker image). The copy is made once, cached under
+`DATA_DIR/transcode/` and served with `Range`, so seeking works; a file that is already near or under the asked
+rate is served as is. The first play of a song at a new quality waits for the conversion (a few seconds for an
+album track); later plays, and everyone else's, come from the cache. The app's Settings → Playback → Streaming
+quality and Download quality use this. The `X-Stream-Quality` response header says what came back
+(`original; kbps=n` or `aac-lc; kbps=n`). Without ffmpeg, or with `TRANSCODE=0`, the original is served.
 
 ## Playlist imports
 

@@ -37,6 +37,14 @@ export type Config = {
     /** pip that owns yt-dlp; when set, yt-dlp is upgraded at start and daily (YouTube changes often). */
     ytdlpPip: string | null;
   };
+  /** On-demand AAC transcoding of `/stream?kbps=` (transcode.ts). `TRANSCODE=0` turns it off: the original is served. */
+  transcode: {
+    enabled: boolean;
+    /** Cache size limit in bytes (`TRANSCODE_CACHE_MB`, default 2048); least recently used copies go first. */
+    cacheBytes: number;
+    /** ffmpeg jobs at once. */
+    concurrency: number;
+  };
   /** Built web app (`expo export -p web` output) served at `/`; null when WEB_DIR is unset. */
   webDir: string | null;
   logRequests: boolean;
@@ -83,6 +91,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       spotifyClientId: env.SPOTIFY_CLIENT_ID?.trim() || null,
       spotifyClientSecret: env.SPOTIFY_CLIENT_SECRET?.trim() || null,
       ytdlpPip: env.YTDLP_PIP?.trim() || null,
+    },
+    transcode: {
+      enabled: !/^(0|false|no|off)$/i.test(env.TRANSCODE ?? ""),
+      cacheBytes: int("TRANSCODE_CACHE_MB", env.TRANSCODE_CACHE_MB, 2048) * 1024 * 1024,
+      concurrency: Math.min(int("TRANSCODE_JOBS", env.TRANSCODE_JOBS, 2), 8),
     },
     webDir: env.WEB_DIR?.trim() ? resolve(env.WEB_DIR.trim()) : null,
     logRequests: env.NODE_ENV !== "test" && env.LOG_REQUESTS !== "0",
