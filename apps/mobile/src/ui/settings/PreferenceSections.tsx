@@ -11,14 +11,20 @@ function QualityRow({ title, caption, value, onChange }: { title: string; captio
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
-/** Navidrome and Jellyfin convert as the song plays into a stream nobody can seek in: the cost of lowering the quality there. */
-const CONVERT_NOTE = " On Navidrome and Jellyfin the server converts as the song plays, so you can't skip ahead in a converted song.";
+/**
+ * Navidrome (and Jellyfin outside the Android app, which plays converted songs as HLS) converts as the song plays into a
+ * stream nobody can seek in: the cost of lowering the quality there.
+ */
+const convertNote = (kind: string): string =>
+  kind === 'subsonic' || (kind === 'jellyfin' && Platform.OS !== 'android')
+    ? ` The ${kind === 'subsonic' ? 'Navidrome' : 'Jellyfin'} server converts as the song plays, so you can't skip ahead in a converted song.`
+    : '';
 
 /** Streaming quality, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
-  const note = settings.serverKind === 'blednify' ? '' : CONVERT_NOTE;
+  const note = convertNote(settings.serverKind);
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (
