@@ -250,7 +250,23 @@ describe('planWindow', () => {
     expect(r.win.uids).toEqual(win.uids);
     expect(r.win.keys[win.cur]).toBe('u3'); // the current slot keeps the key it was loaded with
     expect(r.win.keys.slice(win.cur + 1).every((k) => k.endsWith('?kbps=160'))).toBe(true);
-    if (r.plan.kind === 'edit') expect(r.plan.edits.every((e) => e.op !== 'remove' || e.index !== win.cur)).toBe(true);
+    // The slot behind is what native previous plays, so it follows the new quality too (replaced in place; the
+    // remove lands on the old behind slot, which sits at index `win.cur` once the new one is inserted before it).
+    expect(r.win.keys[win.cur - 1]).toBe('u2?kbps=160');
+    if (r.plan.kind === 'edit') expect(r.plan.edits.filter((e) => e.op === 'remove' && e.index <= win.cur)).toEqual([{ op: 'remove', index: win.cur }]);
+  });
+
+  test('the slot behind is replaced when it holds the right song from another source (a converted stream reloaded part-way)', () => {
+    const q = range(5);
+    const win = loaded(q, 2);
+    const stale = { ...win, keys: win.keys.map((k, i) => (i === win.cur - 1 ? `${k}&timeOffset=150` : k)) };
+    const r = sync(q, 2, stale);
+    expect(r.plan.kind).toBe('edit');
+    expect(r.win.uids).toEqual(win.uids);
+    expect(r.win.keys).toEqual(win.keys); // the plain source is back behind the current song
+    expect(sync(q, 2, win).plan.kind).toBe('none');
+    // Mid-skip native may still be on that slot: left alone until the skip lands.
+    expect(sync(q, 2, stale, { advancing: true }).plan.kind).toBe('none');
   });
 
   test('repeat-all wrap for 1, 2 and 3 songs, and turning it off drops the wrapped slots', () => {

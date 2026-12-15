@@ -141,7 +141,9 @@ export function planWindow<S>({ uids, keys, curSlot, want, prev, advancing, back
   // The slot behind the current one is what native "previous" (lock screen, headset, car) plays. After a shuffle,
   // reorder or removal it can hold a song that no longer comes before this one; fix it so native previous lands
   // where the in-app button would. Not mid-skip (native may still be on that slot).
-  const behindStale = !advancing && curSlot > 0 && uids[curSlot - 1] !== prev?.uid;
+  // Also when the song is the right one but loaded from another source: a converted stream reloaded part-way at a
+  // seek (its URL carries the offset) would play only its tail when native previous lands on it.
+  const behindStale = !advancing && curSlot > 0 && (uids[curSlot - 1] !== prev?.uid || keys[curSlot - 1] !== prev.key);
   // Replaced in place (count unchanged) when there is a previous song; else every slot behind is removed (then
   // native previous falls through to `remoteSkip`), which shifts indices like `trim` below and so needs the same
   // guarantee: more slots trimmed than added. When that doesn't hold yet, `onNativeIndex` catches a native

@@ -634,9 +634,18 @@ function createNative(): AudioPlaylist {
   return p;
 }
 
+/**
+ * Repeat-one is native (`loop = 'single'`) unless the loaded stream starts part-way (`streamOffsetMs`, a converted
+ * Navidrome stream reloaded at a seek): native would replay only the tail from the seek point. Then the song ends
+ * natively (no slots follow, see `desiredTail`) and `onNativeFinished` loads it again from its start.
+ */
+function loopsNatively(): boolean {
+  return S().repeat === 'one' && streamOffsetMs === 0;
+}
+
 function applyLoop() {
   // Repeat-one would loop the song forever with "end of song" armed (see `chainsNext`).
-  if (nat) nat.loop = S().repeat === 'one' && chainsNext(sleepTimer()) ? 'single' : 'none';
+  if (nat) nat.loop = loopsNatively() && chainsNext(sleepTimer()) ? 'single' : 'none';
 }
 
 const NOTIF_ASKED_KEY = 'player.notificationPermissionAsked';
@@ -702,6 +711,8 @@ type Slot = WindowSlot<Source>;
 function desiredTail(): Slot[] {
   // "End of song" armed: native ends at the current song and stops by itself (see `chainsNext`).
   if (!chainsNext(sleepTimer())) return [];
+  // Repeat-one over a stream that starts part-way: nothing may follow, or native would advance instead of ending.
+  if (S().repeat === 'one' && !loopsNatively()) return [];
   return planTail(entries.length, index, S().repeat === 'all', WINDOW_AHEAD, (i) => {
     const t = entries[i].track;
     if (offlineOnly && !playsOffline(t)) return 'skip';
@@ -812,6 +823,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
     natUris.push(w.key);
   }
   edits.push({ op: 'skipTo', index: natCur });
+  applyLoop(); // the stream may start part-way now (or no longer), which decides if repeat-one is native
   // The rebuilt window starts on the previous song's slot; ignore native until it lands on ours.
   advancingTo = { ci: natCur, until: Date.now() + 2_000 };
   natReady = true;
@@ -1105,6 +1117,11 @@ function onNativeFinished() {
       kv.set(POSITION_KEY, 0);
       load(end.at, false);
     }
+    return;
+  }
+  // Repeat-one over a stream that started part-way (see `loopsNatively`): the song again from its start.
+  if (S().repeat === 'one') {
+    load(index, true);
     return;
   }
   // `ni === index` is repeat-all over a one-song queue: play it again.

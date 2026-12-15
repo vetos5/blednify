@@ -1265,6 +1265,75 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     expect(seekRelayCalls.at(-1)!.map((i) => idOf(i.uri))).toEqual(['t0']); // still handed to JS, which ignores it
   });
 
+  test('repeat-one after a seek: the stream starts part-way, so it ends natively and the song loads again from its start', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    E.player.setRepeat('one');
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(nat().loop).toBe('single'); // a stream from the start can loop natively
+    E.player.seekTo(140_000);
+    expect(uris()[0]).toContain('timeOffset=140');
+    expect(nat().loop).toBe('none'); // native would replay only the tail from 140 s
+    expect(uris()).toHaveLength(1); // nothing follows, so the song ends instead of moving on
+    nat().currentIndex = 0;
+    nat().duration = 60;
+    nat().emit({ currentTime: 59.9, isPlaying: false });
+    nat().emit({ didJustFinish: true });
+    expect(current()).toBe('t0');
+    expect(S().isPlaying).toBe(true);
+    expect(uris()[0]).not.toContain('timeOffset'); // again from the start
+    expect(nat().loop).toBe('single'); // and from the start native loops it again
+    expect(uris()).toHaveLength(2); // the window is back
+    expect(progressStore.getState().positionMs).toBe(0);
+  });
+
+  test('repeat-one: turning it on after a seek, or off again, brings the window and the loop in line', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    E.player.seekTo(100_000);
+    E.player.setRepeat('all');
+    E.player.setRepeat('one');
+    expect(nat().loop).toBe('none');
+    expect(nat().ids()).toEqual(['t0']);
+    E.player.setRepeat('off');
+    expect(nat().ids()).toEqual(['t0', 't1']);
+    // Seeking back to the start loads the plain stream, which loops natively again.
+    E.player.setRepeat('one');
+    E.player.seekTo(0);
+    expect(uris()[0]).not.toContain('timeOffset');
+    expect(nat().loop).toBe('single');
+  });
+
+  test('repeat-all over one seeked song plays it again from its start', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    E.player.setRepeat('all');
+    await startPlaying(E, [flac(0)]);
+    E.player.seekTo(150_000);
+    expect(uris()[0]).toContain('timeOffset=150');
+    nat().emit({ didJustFinish: true });
+    expect(current()).toBe('t0');
+    expect(uris()[0]).not.toContain('timeOffset');
+    expect(progressStore.getState().positionMs).toBe(0);
+  });
+
+  test('repeat-all: a seeked song is plain again the next time the queue comes round', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    E.player.setRepeat('all');
+    await startPlaying(E, [flac(0), flac(1)]);
+    E.player.seekTo(150_000);
+    nat().emit({ currentTime: 2 }); // native is on t0's slot (the reload's skip has landed)
+    nat().advance(); // t0 ends, native moves to t1
+    expect(current()).toBe('t1');
+    expect(uris().some((u) => idOf(u) === 't0' && u.includes('timeOffset'))).toBe(false); // the wrapped slot is plain
+    nat().advance(); // t1 ends, native wraps to t0
+    expect(current()).toBe('t0');
+    expect(progressStore.getState().positionMs).toBe(0);
+    expect(uris()[nat().currentIndex]).not.toContain('timeOffset');
+  });
+
   test('songs ExoPlayer can seek are not relayed', async () => {
     onNavidrome('navidrome', 'original');
     const E = await fresh();
