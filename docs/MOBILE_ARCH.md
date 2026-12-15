@@ -225,6 +225,14 @@ rest: no backup, share, stats upload or admin).
   `notifyChildrenChanged` updates the car if the list differs) and on the timeout. Answers JS marks `transient`
   (server unreachable, the "Couldn't reach your server" stand-in) and empty answers never replace a saved list that
   had items. The copy holds titles and cover URLs only, with no login in them; the login stays sealed as `authEnc`.
+  Saving another kind of server (Blednify / Navidrome / Jellyfin) makes JS call `clearAutoFolders` (`AutoLibrary.clearLazy`),
+  which forgets those saved lists and rewrites the file with the published tree kept, so the car is never shown the old
+  server's albums and artists.
+- After a switch the old server's rows are hidden, not deleted: `onSavedServer` (library.ts) drops the server songs of
+  `fetchRecents`, `fetchLikes` and the car's playlist lists whose id `rowFitsServer` (cover-ids.ts) says the saved server
+  could not have made, unless they play from the phone (a file or a finished download). The rows stay in SQLite, so
+  switching back shows them again, and `resetServerQueries` refetches the lists on the switch. In-app playlists still
+  list every song they hold: their rows are addressed by position (remove, reorder), which a filtered list would shift.
   The push only reaches browsers that subscribed: media3 1.9.1 keeps the subscriptions of `MediaLibrarySession`, filled by
   `Callback.onSubscribe`, which runs for androidx `MediaBrowserCompat` clients (Android Auto) but never for platform
   `android.media.browse.MediaBrowser` ones. `AudioMediaSessionCallback.onSubscribe` accepts every id for an allowed

@@ -45,6 +45,7 @@ import {
   fetchPlaylist,
   fetchPlaylists,
   fetchRecents,
+  onSavedServer,
   searchLocal,
   toggleLike,
 } from './library';
@@ -90,6 +91,8 @@ type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' |
 type AutoNative = {
   setAutoLibrary(json: string): void;
   setAutoChildren(json: string): void;
+  /** Forgets the saved lazy folders (patched expo-audio; absent in an older native build). */
+  clearAutoFolders?(): void;
   takeAutoRequests(): AutoRequest[];
   setLikeState(key: string | null, liked: boolean): void;
   addListener(event: 'onAutoRequest', listener: (r: AutoRequest) => void): { remove(): void };
@@ -175,7 +178,7 @@ async function buildTree(): Promise<AutoNode[]> {
   const onServer = serverPlaylists();
   const playlistNodes: AutoNode[] = [];
   for (const row of playlists.rows) {
-    const { tracks } = await fetchPlaylist(row.id);
+    const tracks = onSavedServer((await fetchPlaylist(row.id)).tracks);
     const list = playlistList(row.id);
     playlistNodes.push({
       id: list,
@@ -299,7 +302,7 @@ async function loadTracks(list: string): Promise<AppTrack[]> {
   if (list === LISTS.recent) return fetchRecents(RECENT_LIMIT);
   if (list === LISTS.liked) return fetchLikes();
   if (list === LISTS.offline) return fetchLocalLibrary();
-  if (list.startsWith('pl:')) return (await fetchPlaylist(list.slice(3))).tracks;
+  if (list.startsWith('pl:')) return onSavedServer((await fetchPlaylist(list.slice(3))).tracks);
   if (list.startsWith('mix:')) return (await loadMixes()).find((m) => mixList(m.id) === list)?.tracks ?? [];
   if (list.startsWith('spl:')) {
     if (!base) return [];
@@ -528,6 +531,8 @@ if (native) {
     if (s.serverUrl === prev.serverUrl && s.accessToken === prev.accessToken && s.subsonic === prev.subsonic && s.jellyfin === prev.jellyfin) return;
     listCache.clear();
     serverPlaylistsCache = null;
+    // Another kind of server: the folders the car was shown (kept natively) are the old server's lists.
+    if (s.serverKind !== prev.serverKind) native.clearAutoFolders?.();
     schedulePublish();
   });
 }

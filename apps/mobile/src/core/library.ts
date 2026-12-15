@@ -6,7 +6,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, likePattern, writeTx } from './db';
 import { libIndex, setLiked } from './lib-index';
 import { absUri } from './paths';
-import { isBlednifyServer } from './settings';
+import { rowFitsServer } from './cover-ids';
+import { isBlednifyServer, settingsStore } from './settings';
 import { invalidate, libKeys } from './query-client';
 import {
   albumsFromTracks,
@@ -15,6 +16,7 @@ import {
   currentCtx,
   EMPTY_TRACKS,
   parseTrack,
+  playsOffline,
   resolveTrack,
   serializeTrack,
   useResolveCtx,
@@ -190,9 +192,19 @@ export async function searchLocal(q: string, limit = 50): Promise<AppTrack[]> {
 // ---------------------------------------------------------------------------------------------
 // Likes
 
+/**
+ * The rows that belong to the saved server: a song of the server used before the last switch (a Jellyfin id on Navidrome, ...)
+ * would only 404 when played, shown a cover or opened in the car. Dropped when read, so the rows stay in the database
+ * and show again when that server is saved again. Songs that play from the phone always stay.
+ */
+export function onSavedServer(tracks: AppTrack[]): AppTrack[] {
+  const kind = settingsStore.getState().serverKind ?? 'blednify';
+  return tracks.filter((t) => rowFitsServer(kind, t, playsOffline(t)));
+}
+
 export async function fetchLikes(): Promise<AppTrack[]> {
   const db = await getDb();
-  return parseAll(await db.getAllAsync<{ track: string }>('SELECT track FROM likes ORDER BY liked_at DESC'));
+  return onSavedServer(parseAll(await db.getAllAsync<{ track: string }>('SELECT track FROM likes ORDER BY liked_at DESC')));
 }
 
 export function useLikedTracks(): AppTrack[] {
@@ -262,9 +274,9 @@ const RECENTS_CAP = 200;
 
 export async function fetchRecents(limit: number): Promise<AppTrack[]> {
   const db = await getDb();
-  return parseAll(
-    await db.getAllAsync<{ track: string }>('SELECT track FROM recents ORDER BY played_at DESC LIMIT ?', limit),
-  );
+  // All of them, then the cut: the newest rows may be the old server's, which are hidden.
+  const rows = await db.getAllAsync<{ track: string }>('SELECT track FROM recents ORDER BY played_at DESC LIMIT ?', RECENTS_CAP);
+  return onSavedServer(parseAll(rows)).slice(0, limit);
 }
 
 export function useRecentlyPlayed(limit = 20): AppTrack[] {

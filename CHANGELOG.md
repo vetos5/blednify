@@ -42,6 +42,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Seeks from the lock screen, notification and car on a converted song.** They take the same path as the in-app bar:
   a converted Navidrome song is reloaded at that second, and a stream that can't be skipped ignores the seek instead of
   restarting the song.
+- **The old server's songs after a switch.** After switching between Blednify, Navidrome and Jellyfin, Home, Library →
+  Recents and Liked and the car's "Jump back in", "Recently played" and playlists no longer list the previous server's
+  songs (they could not play, and the car answered "browse failed"). They are hidden, not deleted: switching back shows
+  them again. Android Auto also forgets the old server's saved folders.
 - **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
   covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
   until the new library loads.

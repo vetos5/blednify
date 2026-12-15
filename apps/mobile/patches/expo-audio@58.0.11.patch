@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d9439efa526 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..64d93f42d0aaa232c10a5e5f1eef168da5caaffc 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -23,7 +23,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d94
  
    private val players = ConcurrentHashMap<String, AudioPlayer>()
    private val recorders = ConcurrentHashMap<String, AudioRecorder>()
-@@ -395,6 +400,34 @@ class AudioModule : Module() {
+@@ -395,6 +400,40 @@ class AudioModule : Module() {
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
      }
  
@@ -50,6 +50,12 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d94
 +      AutoLibrary.drain()
 +    }
 +
++    // Blednify patch: another kind of server was saved, so the folders the car was shown (kept in the snapshot file) are
++    // the old server's: forget them (see AutoLibrary.clearLazy).
++    Function("clearAutoFolders") {
++      AutoLibrary.clearLazy(context)
++    }
++
 +    // Blednify patch: the heart button's state for the current song (service/AutoLibrary.kt).
 +    Function("setLikeState") { key: String?, liked: Boolean ->
 +      AutoLibrary.setLikeState(key, liked)
@@ -58,7 +64,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d94
      AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
        val previousInterruptionMode = interruptionMode
        shouldPlayInBackground = mode.shouldPlayInBackground
-@@ -522,6 +555,7 @@ class AudioModule : Module() {
+@@ -522,6 +561,7 @@ class AudioModule : Module() {
  
      OnDestroy {
        context.unregisterReceiver(ringerModeReceiver)
@@ -66,7 +72,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d94
        GlobalScope.launch(Dispatchers.Main) {
          audioSessionActivityKeepers.clear()
          releaseAudioFocus()
-@@ -899,16 +933,28 @@ class AudioModule : Module() {
+@@ -899,16 +939,28 @@ class AudioModule : Module() {
      Class(AudioPlaylist::class) {
        Constructor { sources: List<AudioSource>, updateInterval: Double, loop: LoopMode ->
          runOnMain {
@@ -96,7 +102,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d94
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1105,34 @@ class AudioModule : Module() {
+@@ -1059,6 +1111,34 @@ class AudioModule : Module() {
          }
        }
  
@@ -1156,10 +1162,10 @@ index 0000000000000000000000000000000000000000..9ee3af95849131a4d18e61d8d0ad93cd
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccda2c707e2966a9adbfb8de768379d60aa98c72
+index 0000000000000000000000000000000000000000..4250c18fbae3db33de542041a8640433008a162e
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/AutoLibrary.kt
-@@ -0,0 +1,631 @@
+@@ -0,0 +1,652 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1362,6 +1368,27 @@ index 0000000000000000000000000000000000000000..ccda2c707e2966a9adbfb8de768379d6
 +        }
 +      } catch (e: Exception) {
 +        Log.w(TAG, "Could not read the saved Android Auto folders", e)
++      }
++    }
++  }
++
++  /**
++   * Forgets the lazy folders' saved answers (memory and file). JS calls this when another kind of server is saved: those
++   * lists (albums, artists, a search, "New on server") are the old server's, and would be shown to the car until
++   * it opens each folder and JS answers. The published tree is kept (JS publishes the new one right after).
++   */
++  fun clearLazy(context: Context) {
++    // Read the file first, so rewriting it keeps the tree it holds when this process has not published yet.
++    ensureLoaded(context)
++    synchronized(fileLock) {
++      savedLazy.clear()
++      lazyKids.clear()
++      lazyNodes.clear()
++      refreshAsked.clear()
++      try {
++        writeSnapshot(context)
++      } catch (e: Exception) {
++        Log.w(TAG, "Could not clear the saved Android Auto folders", e)
 +      }
 +    }
 +  }

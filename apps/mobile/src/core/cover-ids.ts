@@ -15,3 +15,11 @@ export const isBlednifyId = (id: string): boolean => !isJellyfinId(id) && !NAVID
 export function coverIdFits(kind: ServerKind, id: string): boolean {
   return kind === 'jellyfin' ? isJellyfinId(id) : kind === 'subsonic' ? isSubsonicId(id) : isBlednifyId(id);
 }
+
+/**
+ * Whether a saved row (a song in recents, likes or a playlist) belongs on the saved server's screens: a song on the phone
+ * always does (a file, or a finished download that plays offline), a server song only when its id is one that server could
+ * have made. The others are the old server's after a switch: hidden when read, never deleted, so switching back shows them again.
+ */
+export const rowFitsServer = (kind: ServerKind, t: { origin: string; id: string }, offline: boolean): boolean =>
+  t.origin === 'local' || offline || coverIdFits(kind, t.id);
