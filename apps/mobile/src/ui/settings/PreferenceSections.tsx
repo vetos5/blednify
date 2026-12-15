@@ -1,7 +1,9 @@
 import { Platform } from 'react-native';
+import { useStore } from 'zustand';
 
 import { defaultMobileQuality, fileStorageSupported, formatBytes, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
+import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
@@ -27,7 +29,9 @@ const convertNote = (kind: string): string =>
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
-  const note = convertNote(settings.serverKind);
+  // The tab selected in the Server section above, saved or not: the note follows it at once.
+  const draftKind = useStore(draftKindStore, (s) => s.kind);
+  const note = convertNote(draftKind ?? settings.serverKind);
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (

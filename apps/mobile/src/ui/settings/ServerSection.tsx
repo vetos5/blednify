@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import {
@@ -14,6 +14,7 @@ import {
   type ServerTest,
 } from '@/core';
 import { errorMessage } from '@/ui/actions';
+import { draftKindStore } from './draft-kind';
 import { Icon } from '@/ui/components/Icon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Segmented } from '@/ui/components/Segmented';
@@ -55,6 +56,10 @@ export function ServerSection() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ServerKind>(kindParam(params.kind) ?? settings.serverKind);
   // "Use Navidrome" / "Use Jellyfin" can land on a Settings screen that is already open: follow the param, not just its first value.
+  useEffect(() => {
+    draftKindStore.setState({ kind });
+    return () => draftKindStore.setState({ kind: null });
+  }, [kind]);
   const [seenKind, setSeenKind] = useState(params.kind);
   if (params.kind !== seenKind) {
     setSeenKind(params.kind);
