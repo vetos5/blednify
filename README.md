@@ -136,6 +136,15 @@ bun install
 MUSIC_DIR=~/Music LISTEN_TOKEN=<secret> ADMIN_TOKEN=<other-secret> bun start   # http://0.0.0.0:8787
 ```
 
+### Family / several listeners
+
+One library, one token per person: set `LISTEN_TOKENS="alice:<token>,bob:<token>"` in `.env` (names are only labels;
+generate each token with `openssl rand -base64 32`). Every listed token reads the whole library, next to
+`LISTEN_TOKEN` if you keep it, so you can hand out a token and later drop just that one. Each person's playlists,
+likes and stats backup stay their own: the app stores them under a secret key it makes for itself. Uploads, deletes
+and rescans still need the one `ADMIN_TOKEN`, which a listener's token can't be. The server won't start with an empty
+name or token, a name or token listed twice, or a token equal to `ADMIN_TOKEN`.
+
 The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns it off), so files you copy
 in appear on their own. Environment variables, indexing, search, streaming and upload behaviour are documented in
 [`apps/server/README.md`](apps/server/README.md).

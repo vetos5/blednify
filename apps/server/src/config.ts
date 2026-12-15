@@ -16,6 +16,11 @@ export type Config = {
    * `authRequired` without it). Use it whenever the server is reachable from outside your LAN.
    */
   listenToken: string | null;
+  /**
+   * More listeners on one server (`LISTEN_TOKENS="alice:token1,bob:token2"`): each token grants the same read access
+   * as `listenToken`, which keeps working next to them. The name is only a label (startup log, error messages).
+   */
+  listenTokens: { name: string; token: string }[];
   /** Without a listen token the server refuses to start unless this is set (`ALLOW_OPEN_READS=1`). */
   allowOpenReads: boolean;
   /** Look up missing lyrics on lrclib.net (`LYRICS_ONLINE=0` turns it off). */
@@ -54,6 +59,33 @@ export type Config = {
   trustedProxies: TrustedProxies;
 };
 
+/**
+ * Parses `LISTEN_TOKENS` ("name:token,name:token"; the name ends at the first colon, so a token may contain colons but
+ * no comma). Refuses what would silently weaken the setup: an empty name or token, a name or token listed twice, a
+ * token equal to ADMIN_TOKEN (a listener could then write) or to LISTEN_TOKEN.
+ */
+export function parseListenTokens(
+  spec: string | undefined,
+  others: { adminToken?: string | null; listenToken?: string | null } = {},
+): { name: string; token: string }[] {
+  const out: { name: string; token: string }[] = [];
+  for (const raw of (spec ?? "").split(",")) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    const colon = entry.indexOf(":");
+    const name = colon < 0 ? "" : entry.slice(0, colon).trim();
+    const token = colon < 0 ? "" : entry.slice(colon + 1).trim();
+    if (colon < 0 || !name || !token)
+      throw new Error(`LISTEN_TOKENS: "${name || entry}" needs the form name:token, with neither part empty`);
+    if (out.some((o) => o.name.toLowerCase() === name.toLowerCase())) throw new Error(`LISTEN_TOKENS: the name "${name}" is listed twice`);
+    if (out.some((o) => o.token === token)) throw new Error(`LISTEN_TOKENS: "${name}" has the same token as another listener`);
+    if (others.adminToken && token === others.adminToken) throw new Error(`LISTEN_TOKENS: the token of "${name}" is the ADMIN_TOKEN; a listener must not be able to write`);
+    if (others.listenToken && token === others.listenToken) throw new Error(`LISTEN_TOKENS: the token of "${name}" is the same as LISTEN_TOKEN`);
+    out.push({ name, token });
+  }
+  return out;
+}
+
 function int(name: string, value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
   const n = Number(value);
@@ -70,12 +102,15 @@ function nonNegInt(name: string, value: string | undefined, fallback: number): n
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const adminToken = env.ADMIN_TOKEN?.trim() || null;
+  const listenToken = env.LISTEN_TOKEN?.trim() || null;
   return {
     port: int("PORT", env.PORT, 8787),
     musicDir: resolve(env.MUSIC_DIR || "./music"),
     dataDir: resolve(env.DATA_DIR || "./data"),
-    adminToken: env.ADMIN_TOKEN?.trim() || null,
-    listenToken: env.LISTEN_TOKEN?.trim() || null,
+    adminToken,
+    listenToken,
+    listenTokens: parseListenTokens(env.LISTEN_TOKENS, { adminToken, listenToken }),
     allowOpenWrites: /^(1|true|yes)$/i.test(env.ALLOW_OPEN_WRITES ?? ""),
     allowOpenReads: /^(1|true|yes)$/i.test(env.ALLOW_OPEN_READS ?? ""),
     maxUploadBytes: int("MAX_UPLOAD_MB", env.MAX_UPLOAD_MB, 95) * 1024 * 1024,

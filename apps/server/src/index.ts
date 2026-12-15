@@ -6,14 +6,27 @@ import { startPeriodicScan } from "./scan-schedule";
 export { createApp, createContext } from "./app";
 
 if (import.meta.main) {
-  const config = loadConfig();
+  let config;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
+  const listeners = (config.listenToken ? 1 : 0) + config.listenTokens.length;
   // Fail closed like writes do: an open library behind a tunnel is readable by anyone who finds the URL.
-  if (!config.listenToken && !config.allowOpenReads) {
-    console.error("LISTEN_TOKEN is not set: refusing to serve the library to anyone. Set LISTEN_TOKEN, or ALLOW_OPEN_READS=1 on a trusted LAN.");
+  if (!listeners && !config.allowOpenReads) {
+    console.error(
+      "LISTEN_TOKEN is not set: refusing to serve the library to anyone. Set LISTEN_TOKEN (or LISTEN_TOKENS for several listeners), or ALLOW_OPEN_READS=1 on a trusted LAN.",
+    );
     process.exit(1);
   }
   // Tokens are the only thing between the internet and the library; guessing is slowed (auth-limit.ts), not stopped.
-  for (const [name, token] of [["LISTEN_TOKEN", config.listenToken], ["ADMIN_TOKEN", config.adminToken]] as const)
+  for (const [name, token] of [
+    ["LISTEN_TOKEN", config.listenToken],
+    ...config.listenTokens.map((l) => [`LISTEN_TOKENS "${l.name}"`, l.token] as const),
+    ["ADMIN_TOKEN", config.adminToken],
+  ] as const)
     if (token && token.length < 16)
       console.warn(`${name} is only ${token.length} characters; use 16+ random characters (e.g. openssl rand -hex 16).`);
   // The bare default trusts any private peer's forwarded address: right behind a tunnel container, but a port published
@@ -47,7 +60,11 @@ if (import.meta.main) {
   console.log(
     `blednify-server ${VERSION} on http://${server.hostname}:${server.port}` +
       ` · music ${config.musicDir} · data ${config.dataDir}` +
-      ` · reads ${config.listenToken ? "require LISTEN_TOKEN" : "OPEN (ALLOW_OPEN_READS)"}` +
+      ` · reads ${
+        listeners
+          ? `require a listen token (${[...(config.listenToken ? ["LISTEN_TOKEN"] : []), ...config.listenTokens.map((l) => l.name)].join(", ")})`
+          : "OPEN (ALLOW_OPEN_READS)"
+      }` +
       ` · writes ${config.adminToken ? "require ADMIN_TOKEN" : config.allowOpenWrites ? "OPEN (ALLOW_OPEN_WRITES)" : "disabled (no ADMIN_TOKEN)"}` +
       ` · search ${ctx.db.fts ? "fts5" : "like"}` +
       ` · rescan ${config.scanIntervalMin ? `every ${config.scanIntervalMin} min` : "off"}`,

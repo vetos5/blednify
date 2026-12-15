@@ -20,6 +20,9 @@ services:
       # Every library read needs this token (the app sends it as a Bearer header). Without it the server
       # refuses to start, unless ALLOW_OPEN_READS=1 (trusted LAN only).
       LISTEN_TOKEN: ${LISTEN_TOKEN:-}
+      # Family: one token per listener, "alice:token1,bob:token2" (names are labels). Each grants the same read access
+      # as LISTEN_TOKEN, which keeps working next to them. The admin token stays a single one.
+      LISTEN_TOKENS: ${LISTEN_TOKENS:-}
       ALLOW_OPEN_READS: ${ALLOW_OPEN_READS:-}
       # Uploads, deletes and rescans need this token. Without it they are refused (403); reads still work.
       # ALLOW_OPEN_WRITES: "1" lifts that on a trusted LAN only.

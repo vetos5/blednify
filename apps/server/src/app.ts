@@ -133,10 +133,21 @@ function adminOnly(token: string | null, allowOpen: boolean): MiddlewareHandler 
   };
 }
 
-/** True when the request carries the bearer token (constant-time compare). */
-function bearerMatches(c: Context, expected: Buffer): boolean {
+/**
+ * True when `credential` is one of the accepted tokens (given as digests). Digests are compared in constant time, and
+ * every one is compared, so the time taken doesn't say which listener matched or how far down the list it was.
+ */
+function matchesAny(credential: string, expected: readonly Buffer[]): boolean {
+  const d = digest(credential);
+  let ok = false;
+  for (const e of expected) ok = timingSafeEqual(d, e) || ok;
+  return ok;
+}
+
+/** True when the request carries one of the tokens as a bearer header. */
+function bearerMatches(c: Context, expected: readonly Buffer[]): boolean {
   const m = /^Bearer\s+(.+)$/i.exec(c.req.header("authorization") ?? "");
-  return !!m && timingSafeEqual(digest(m[1]!.trim()), expected);
+  return !!m && matchesAny(m[1]!.trim(), expected);
 }
 
 /**
@@ -145,11 +156,11 @@ function bearerMatches(c: Context, expected: Buffer): boolean {
  */
 export const LISTEN_COOKIE = "blednify_listen";
 
-/** True when the request carries the listen token as a bearer header or as the web app's cookie. */
-function listenMatches(c: Context, expected: Buffer): boolean {
+/** True when the request carries a listen token (LISTEN_TOKEN or any of LISTEN_TOKENS) as a bearer header or as the web app's cookie. */
+function listenMatches(c: Context, expected: readonly Buffer[]): boolean {
   if (bearerMatches(c, expected)) return true;
   const cookie = getCookie(c, LISTEN_COOKIE);
-  return !!cookie && timingSafeEqual(digest(cookie), expected);
+  return !!cookie && matchesAny(cookie, expected);
 }
 
 /** Behind Cloudflare / a reverse proxy the request reaches us as http; trust the forwarded scheme. */
@@ -227,7 +238,9 @@ export function createApp(ctx: AppContext): Hono {
 
   // Health is the only endpoint that answers without the listen token: it tells the app whether a token is
   // needed, and only reveals the track count to a caller that presents a valid token.
-  const listenDigest = config.listenToken ? digest(config.listenToken) : null;
+  // Every token that grants reads: LISTEN_TOKEN and each of LISTEN_TOKENS (the names are labels, see config.ts).
+  const listenTokens = [config.listenToken, ...config.listenTokens.map((l) => l.token)].filter((t): t is string => !!t);
+  const listenDigest = listenTokens.length ? listenTokens.map(digest) : null;
   const immutableCache = listenDigest ? IMMUTABLE_PRIVATE : IMMUTABLE;
   const artCache = listenDigest ? ART_CACHE_PRIVATE : ART_CACHE;
 
