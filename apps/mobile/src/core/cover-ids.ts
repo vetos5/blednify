@@ -23,3 +23,12 @@ export function coverIdFits(kind: ServerKind, id: string): boolean {
  */
 export const rowFitsServer = (kind: ServerKind, t: { origin: string; id: string }, offline: boolean): boolean =>
   t.origin === 'local' || offline || coverIdFits(kind, t.id);
+
+/**
+ * Whether the album of a recently played song can be a tile on the saved server's screens (the car's "Jump back in"): an
+ * album of the phone's own files always can; a server album only when its id is one that server could have made. A song
+ * of the old server that stayed because it is downloaded (`rowFitsServer`) plays offline, but its album can't be opened on
+ * the new server: the tile would answer "Not found" or an empty folder, so it is left out.
+ */
+export const albumFitsServer = (kind: ServerKind, t: { origin: string; albumId: string }): boolean =>
+  t.origin === 'local' || coverIdFits(kind, t.albumId);

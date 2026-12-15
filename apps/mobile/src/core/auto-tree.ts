@@ -1,6 +1,8 @@
 // The pure part of Android Auto (core/auto.ts): browse-tree nodes, list ids and request parsing. Nothing here touches
 // native modules or the network, so it is unit-tested (test/auto-tree.test.ts).
 import { sizedArtworkUrl, trackArtworkUrl, type ApiServerPlaylist } from './api';
+import { albumFitsServer } from './cover-ids';
+import type { ServerKind } from './settings';
 import { dedupeByKey, resolveTrack } from './tracks';
 import { stripUrlSecrets } from './url-secrets';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
@@ -84,13 +86,16 @@ export function artistNode(a: ArtistView): AutoNode {
   return { id: artistList(a.origin, a.id), title: a.name, art: art(a.artworkUri), lazy: true, kind: 'artist' };
 }
 
-/** Albums of the recently played songs, most recent first. */
-export function recentAlbums(recents: readonly AppTrack[], limit: number): AlbumView[] {
+/**
+ * Albums of the recently played songs, most recent first. Given the saved server's `kind`, albums that server can't open
+ * (the old server's, kept for a downloaded song) are left out (`albumFitsServer`).
+ */
+export function recentAlbums(recents: readonly AppTrack[], limit: number, kind?: ServerKind): AlbumView[] {
   const seen = new Set<string>();
   const out: AlbumView[] = [];
   for (const t of recents) {
     const key = `${t.origin}:${t.albumId}`;
-    if (!t.albumId || seen.has(key)) continue;
+    if (!t.albumId || seen.has(key) || (kind && !albumFitsServer(kind, t))) continue;
     seen.add(key);
     out.push({ id: t.albumId, origin: t.origin, title: t.album, artist: t.artist, artistId: t.artistId, year: t.year, trackCount: 0, durationMs: 0, artworkUri: t.artworkUri });
     if (out.length >= limit) break;

@@ -196,7 +196,7 @@ async function buildTree(): Promise<AutoNode[]> {
   }
   const server = !!getServerBase();
   const home: AutoNode[] = [
-    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS).map((a) => albumNode(a, 'Jump back in')),
+    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS, settingsStore.getState().serverKind ?? 'blednify').map((a) => albumNode(a, 'Jump back in')),
     ...mixes.map((m) => ({
       id: mixList(m.id),
       title: m.title,

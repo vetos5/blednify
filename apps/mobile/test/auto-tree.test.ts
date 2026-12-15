@@ -174,6 +174,23 @@ describe('recent albums', () => {
     expect(T.recentAlbums(recents, 2).map((a) => a.id)).toEqual(['x', 'y']);
   });
 
+  test('given the saved server, an album it can\'t open (a downloaded song of the old server) is left out; the phone\'s own files stay', () => {
+    const jf = 'a'.repeat(32);
+    const nav = 'AbCdEfGhIjKlMnOpQrStUv'; // 22 letters and digits
+    const recents = [
+      track('1', { albumId: jf, album: 'Jellyfin album' }),
+      track('2', { albumId: nav, album: 'Navidrome album' }),
+      track('3', { albumId: 'abc123', album: 'Own file', origin: 'local' }),
+      track('4', { albumId: '0123456789abcdef', album: 'Blednify album' }),
+    ];
+    expect(T.recentAlbums(recents, 10, 'subsonic').map((a) => a.title)).toEqual(['Navidrome album', 'Own file']);
+    expect(T.recentAlbums(recents, 10, 'jellyfin').map((a) => a.title)).toEqual(['Jellyfin album', 'Own file']);
+    expect(T.recentAlbums(recents, 10, 'blednify').map((a) => a.title)).toEqual(['Own file', 'Blednify album']);
+    expect(T.recentAlbums(recents, 10).map((a) => a.title)).toHaveLength(4); // no server given: unfiltered
+    // The limit counts the tiles that stay.
+    expect(T.recentAlbums(recents, 1, 'subsonic').map((a) => a.title)).toEqual(['Navidrome album']);
+  });
+
   test('the same album id from two origins is two tiles', () => {
     const out = T.recentAlbums([track('1', { albumId: 'a' }), track('2', { albumId: 'a', origin: 'local' })], 5);
     expect(out.map((a) => a.origin)).toEqual(['remote', 'local']);
