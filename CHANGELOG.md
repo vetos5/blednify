@@ -70,10 +70,15 @@ User-facing changes per release. The newest is first; versions follow the app's 
   you left (downloads and imported songs stay), Navidrome is no longer asked about Jellyfin or Blednify song ids
   (no more stray stars, play reports or lookups), and a song a server doesn't know is looked up for its volume
   normalisation tags once, not at every song change.
+- **Volume normalisation, Loudness and the sleep fade work in the iPhone web app.** Safari ignores a web page's volume,
+  so the app now sets the level through a Web Audio gain on the shared player (only on iPhone/iPad, only for songs
+  of the server that hosts the app; Navidrome or Jellyfin on another address play at full level, and Settings says so).
+  Checked in Chrome made to look like an iPhone against a staging server: a -12 dB song plays 0.316 times as loud
+  as the source, an untagged one at 1, and desktop browsers still use the element's volume. Not yet tried on a real iPhone.
 - **Plainer settings.** The server address hint matches the server type (`:8787`, `:4533` for Navidrome, `:8096` for
   Jellyfin). About the file shows a converted song's real format (no bit depth, the resampled rate) from the quality it
-  started with, not the setting as it is now. The iPhone web app says that volume normalisation and Loudness aren't
-  available there (Safari ignores a web page's volume) instead of showing controls that do nothing.
+  started with, not the setting as it is now. A browser with no way to set a level (no volume,
+  no Web Audio) says that volume normalisation and Loudness aren't available instead of showing controls that do nothing.
 - **Volume normalisation at song boundaries (Android).** The next song's level is now applied by the player itself as
   it starts, so a song that begins with the screen off or in the car no longer plays a moment at the previous song's
   level before the app catches up.

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
@@ -11,8 +11,10 @@ function QualityRow({ title, caption, value, onChange }: { title: string; captio
   return <ChoiceRow title={title} caption={caption} options={QUALITY_OPTIONS} value={value} onChange={onChange} />;
 }
 
-/** Safari on iPhone/iPad ignores the media element's volume, which is all the web app has for normalisation. */
-const normalizationUnavailable = Platform.OS === 'web' && typeof navigator !== 'undefined' && ignoresMediaVolume(navigator.userAgent, navigator.maxTouchPoints);
+/** Safari on iPhone/iPad ignores the media element's volume; the web app then sets levels through Web Audio, unless that is missing too. */
+const normalizationUnavailable = Platform.OS === 'web' && !gainSupported;
+/** On the iPhone the level goes through Web Audio, which only takes songs from the address the web app is served from. */
+const normalizationOwnServerOnly = Platform.OS === 'web' && typeof navigator !== 'undefined' && ignoresMediaVolume(navigator.userAgent, navigator.maxTouchPoints);
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
@@ -60,13 +62,13 @@ export function PlaybackSection() {
       {normalizationUnavailable ? (
         <NoteRow
           title="Volume normalisation"
-          caption="Not available in the iPhone web app: Safari doesn't let a web page change the volume, which normalisation, Loudness and the sleep timer's fade all need. The Android app has them."
+          caption="Not available in this browser: it doesn't let a web page change the volume (and has no Web Audio to do it another way), which normalisation, Loudness and the sleep timer's fade all need. The Android app has them."
         />
       ) : (
         <>
           <ChoiceRow
             title="Volume normalisation"
-            caption="Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet."
+            caption={`Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet.${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
             options={NORM_OPTIONS}
             value={settings.normalization}
             onChange={settings.setNormalization}

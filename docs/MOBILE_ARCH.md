@@ -121,7 +121,12 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   (`setItemGains`, re-sent when the window is edited or the sleep fade changes), and native sets the volume in
   `onMediaItemChanged` itself, so a song that starts without the app being awake (screen off, gapless) plays at its own
   level from its first sample instead of a JS round-trip later. JS still sets the volume too; it is the fallback and
-  the only path on the web and iPhone.
+  the only path on the web and iPhone. On the web `volume.web.ts` sets the shared <audio> element's volume; Safari on
+  iPhone/iPad ignores that (`ignoresMediaVolume`), so there `gain-graph.web.ts` routes the element once through a
+  Web Audio GainNode (`createMediaElementSource`) and the level is the node's gain. Only for a same-origin source (a
+  cross-origin one without CORS would come out silent, and a routed element can't be un-routed) and only once a tap
+  has started the AudioContext (`armLevelControl` from `startCore` listens for it; the context is re-resumed when iOS
+  interrupts it). Other browsers and other-origin sources keep the element's volume.
 - Seeks from outside the app (lock screen, notification, Android Auto, media keys, the browser's media session) take the
   in-app path. A converted Navidrome/Jellyfin stream is one ExoPlayer can't seek (it would restart the song), so on
   Android the engine names those songs to the patched expo-audio (`setSeekRelay`, by URI, re-sent when the window is

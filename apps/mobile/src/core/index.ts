@@ -111,7 +111,7 @@ export {
   sleepRemainingMs,
   type SleepTimer,
 } from './player/sleep';
-export { setVolume, toggleMute, volumeStore, volumeSupported, type VolumeState } from './player/volume';
+export { armLevelControl, gainSupported, setVolume, toggleMute, volumeStore, volumeSupported, type VolumeState } from './player/volume';
 
 // Downloads
 export {

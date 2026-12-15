@@ -18,6 +18,7 @@ import { startPruning } from './prune';
 import { resetServerQueries } from './query-client';
 import { settingsStore } from './settings';
 import { startIdShapes } from './id-shapes';
+import { armLevelControl } from './player/volume';
 import { ensureSubsonicFlavor } from './subsonic-flavor';
 import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
@@ -48,6 +49,7 @@ export function startCore(): Promise<void> {
   // What a Jellyfin server lists this install as (Dashboard → Devices).
   setJellyfinClientInfo({ device: Platform.OS === 'web' ? 'Web browser' : 'Android phone', version: Constants.expoConfig?.version ?? '0' });
   startIdShapes(resetServerQueries);
+  armLevelControl();
   void configureAudio();
   void syncWebSession();
   registerOfflineShell();
