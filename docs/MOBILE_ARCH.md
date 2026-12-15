@@ -92,8 +92,8 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - Streaming quality (Settings → Playback; `stream-quality-pure.ts` + `stream-quality.ts`): separate Wi-Fi (default
   Original) and mobile-data (default Normal) choices, one choice on the web; Original / High 256 / Normal 160 / Low
   96 kbps. `trackStreamUrl(base, id, kbps = currentStreamKbps())` is the only place stream URLs are made, so the
-  player, downloads and Android Auto agree: `?kbps=` on a Blednify server, `maxBitRate` on Subsonic, nothing for
-  Original. The network comes from `net-kind.ts` (started by the engine; unknown counts as the lower choice). A
+  player, downloads and Android Auto agree: `?kbps=` on a Blednify server, `maxBitRate` on Subsonic, `maxStreamingBitrate` +
+  AAC on Jellyfin's `/Audio/{id}/universal`, nothing for Original. The network comes from `net-kind.ts` (started by the engine; unknown counts as the lower choice). A
   change re-plans only the slots after the current one: `planWindow` never replaces the playing slot, so the song
   that is playing is never restarted. Downloads are made at "Download quality" and record what they are (`downloads.quality`,
   `DownloadEntry.served`), so the About-the-file card and `audioQuality(track, served)` show the copy on the phone.
@@ -134,8 +134,34 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - `testServer(url: string): Promise<{ ok: boolean; trackCount?: number; error?: string }>`
 - Default `serverUrl` = `process.env.EXPO_PUBLIC_API_URL ?? ''`. Empty url ⇒ app works fully offline with local library; remote hooks return empty, `online: false`.
 
+### Jellyfin (checked against Jellyfin 12.4.0, 2026-12-15)
+`core/jellyfin.ts` (network, `jellyfinGet`) and `core/jellyfin-pure.ts` (header, URL builders, mappers, play bodies;
+`test/jellyfin.test.ts`) are an adapter like the Subsonic one: `apiGet` hands every `/api/*` path to it and it answers
+in Blednify's JSON shapes, so the screens, Android Auto and downloads don't know the server kind (`serverKind` gates the
+rest: no backup, share, stats upload or admin).
+- Sign-in: `POST /Users/AuthenticateByName` with `Authorization: MediaBrowser Client, Device, DeviceId, Version`. The
+  DeviceId is generated once and kept (`getJellyfinDeviceId`), so the server lists one device. The access token and
+  user id are in the secret store (`settings.jellyfin`). Wrong password, unreachable server and "no music library"
+  have their own messages (`statusMessage`). Only libraries whose type is music are read (`musicLibraries`, cached).
+- Ids are 32 hex digits (`isJellyfinId`), never equal to Blednify's 16 or Navidrome's 22 characters, so downloads,
+  Android Auto media ids and the like/queue stores can't collide; ids of another kind are filtered out. Time is in
+  ticks (10,000 per ms).
+- Media URLs carry the token in the query (`ApiKey`, and `api_key` for older servers; 12.4 rejects `api_key`).
+  Streams: `/Audio/{id}/universal?container=…` (direct, Range works) and, for a capped quality, `maxStreamingBitrate`,
+  `audioCodec=aac`, `transcodingContainer=aac`, `transcodingProtocol=http`. Such a transcode is chunked and
+  `Accept-Ranges: none`: it can't be seeked beyond what was played, on any container (a server limit; Original and
+  downloads seek). Covers: `/Items/{id}/Images/Primary?maxWidth=`, album id first (`coverId`) because a song without
+  its own picture answers 404 on the song id.
+- ReplayGain comes from `NormalizationGain` (track gain). Lyrics: `/Audio/{id}/Lyrics` (404 = none), then LRCLIB.
+- Likes: `fetchFavourites` + `setFavourite` through the same three-way merge as Subsonic (`mergeStars`, `settleStars`,
+  with read-back, `jellyfin-plan.ts`). Playlists are read-only.
+- Plays (`jellyfin-sync.ts`, `remote-sync.ts` picks the kind): `/Sessions/Playing` at the start, `/Progress` every
+  30 s, `/Sessions/Playing/Stopped` at the end, only when "Report plays" is on. Jellyfin counts a play at the Start
+  (play count + played flag) and a Stopped alone doesn't, so only a play whose Start never arrived is queued
+  (`jellyfin.plays`, drained by `flushPlays`) and sent with `/UserPlayedItems/{id}?datePlayed=` so the date is kept.
+
 ### Tokens and privacy (checked 2026-12-12)
-- The server (listen) token, admin token, Subsonic login token and ListenBrainz token live in the Android Keystore
+- The server (listen) token, admin token, Subsonic or Jellyfin login and ListenBrainz token live in the Android Keystore
   through `expo-secure-store` (`core/secrets.ts`; the logic and its tests are `core/secret-store.ts` and
   `test/secret-store.test.ts`). `secrets.migrateAll()` runs at import and moves every plain MMKV copy to the
   Keystore; a Keystore that fails keeps the value in MMKV rather than signing the user out. MMKV is append-only
@@ -155,7 +181,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - A server rescan shows up without a pull to refresh (`core/library-watch.ts`, started from `startCore`): the health query
   (every minute while open, and on return to the foreground) carries the song count; when it differs from the last one
   seen for that server, the catalog queries (`tracks`, `albums`, `artists`, `album`, `artist`, `search`) are invalidated,
-  at most once per 30 s (later changes wait for the window). The first answer is only a baseline; Subsonic servers,
+  at most once per 30 s (later changes wait for the window). The first answer is only a baseline; Subsonic and Jellyfin servers,
   unreachable servers and answers without a count do nothing.
 - Android Auto's lazy folders ("New on server", Albums, Artists, searches, server playlists, album and artist pages) are
   answered by JS (`browse` request, `setAutoChildren`). A cold start can take JS longer than the car waits (12 s,

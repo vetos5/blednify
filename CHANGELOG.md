@@ -18,6 +18,13 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Several listeners on one server.** `LISTEN_TOKENS="alice:token1,bob:token2"` gives each person their own token for the
   same library (each keeps their own playlists and likes backup); `LISTEN_TOKEN` keeps working. The admin token stays a
   single one, and the server refuses to start with empty or duplicate tokens or a token equal to the admin token.
+- **Jellyfin.** Connect to a Jellyfin server like a Navidrome one: **Use Jellyfin** on the welcome screen or in Settings →
+  Server, sign in with your username and password. Your music libraries show as Home, Library, albums, artists and
+  search; covers, synced lyrics (and LRCLIB as a fallback), ReplayGain, streaming quality (Original or 256 / 160 / 96 kbps
+  AAC), offline downloads and Android Auto work as with the other servers. Likes sync with Jellyfin favourites, plays
+  are reported to it (now playing, progress and played; queued while offline) when "Report plays" is on, and its
+  playlists show up (read-only). A converted (not Original) Jellyfin stream can't be skipped ahead in until it has
+  played that far. Backups, sharing links and Admin mode still need a Blednify server.
 
 ## v0.2.1 (2026-12-14)
 

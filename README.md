@@ -37,9 +37,11 @@
   of storage free).
 - **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
   downloads), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
-  result; Navidrome converts on its side.
+  result; Navidrome and Jellyfin convert on their side (a converted Jellyfin song can't be skipped ahead in until
+  it has played to that point; Original and downloads can).
 - **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
   at the same level.
+- **Navidrome and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.
 - **Family**: several listen tokens on one server (`LISTEN_TOKENS`), one per person, each with their own backup of
   playlists and likes.
 - **Made for you mixes** ("On repeat", "Forgotten favorites"), built on the phone from your own plays, so they
@@ -63,11 +65,12 @@
 Blednify is one server and one app, designed together. It's for you if you have a folder of music and want the
 shortest path from that folder to a phone app that feels like the big streaming apps.
 
-**Already on Navidrome?** Keep your server. The app also connects to Navidrome and other Subsonic servers: on
-the first screen tap **Use Navidrome** (or Settings → "Using Navidrome or another Subsonic server?") and sign in
-with your username and password. You get the player, lyrics, offline downloads, Android Auto, Encore, plays
-scrobbled to the server, likes synced as stars and the server's playlists. Library backups, sharing links and
-Admin mode need a Blednify server. Jellyfin has its own API and isn't supported.
+**Already on Navidrome or Jellyfin?** Keep your server. The app also connects to Navidrome and other Subsonic servers,
+and to Jellyfin: on the first screen tap **Use Navidrome** or **Use Jellyfin** (or choose the server type at the top of
+Settings → Server) and sign in with your username and password. You get the player, lyrics, offline downloads, Android
+Auto, Encore, plays reported to the server, likes synced with its stars or favourites, and the server's playlists
+(read-only on Jellyfin). Only music libraries are shown on Jellyfin. Library backups, sharing links and Admin mode
+need a Blednify server.
 
 **No server yet?** The app opens with a welcome screen: **Import music** plays files from the phone without any
 server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect Blednify
@@ -78,11 +81,11 @@ only things that leave your server are optional lyrics lookups (artist, title, a
 ListenBrainz scrobbling is off until you paste your own token in Settings; then the app sends what you play
 (artist, title, album, duration and when) to your ListenBrainz account, and nowhere else.
 
-Credentials (your server token, a Subsonic login token, your ListenBrainz token) are kept on the phone only.
+Credentials (your server token, a Navidrome or Jellyfin login token, your ListenBrainz token) are kept on the phone only.
 Two trade-offs to know: the app allows plain `http://` so a server on your home network works, and the app warns
-in Settings when you point it at a public address over http. And the Subsonic protocol puts its login token in
-every stream and cover URL, so use https for a Navidrome server that is reachable from the internet.
-On Android those credentials are kept in the Android Keystore (the server token, admin token, Subsonic login token
+in Settings when you point it at a public address over http. And the Subsonic and Jellyfin protocols put their login token in
+every stream and cover URL, so use https for a Navidrome or Jellyfin server that is reachable from the internet.
+On Android those credentials are kept in the Android Keystore (the server token, admin token, Navidrome or Jellyfin login token
 and ListenBrainz token). On update from a version that kept them as plain text, they are moved there at the first start
 and the app then compacts its settings file once, overwriting the free space in it, so the old plain copies are gone
 from the file, not only marked deleted (flash wear-levelling is beyond an app's reach; Android encrypts the storage

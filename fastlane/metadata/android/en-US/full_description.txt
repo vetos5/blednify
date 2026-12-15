@@ -1,4 +1,4 @@
-<p>Blednify is a music player for the music you actually own. Point the small Blednify server at your music folder, or connect to a Navidrome or other Subsonic server you already run, and get a fast, polished app on your phone.</p>
+<p>Blednify is a music player for the music you actually own. Point the small Blednify server at your music folder, or connect to a Navidrome, Subsonic or Jellyfin server you already run, and get a fast, polished app on your phone.</p>
 
 <p><b>Features</b></p>
 <ul>
@@ -12,7 +12,7 @@
 <li>Download your liked songs so they play through power cuts</li>
 <li>Sort and filter your Library</li>
 <li>Encore: your listening year in review, kept on your own devices</li>
-<li>Navidrome and other Subsonic servers: plays are scrobbled, likes sync with stars, server playlists show up</li>
+<li>Navidrome, other Subsonic servers and Jellyfin: plays are reported, likes sync, server playlists show up</li>
 <li>One server for the family: a listen token per person</li>
 <li>ListenBrainz scrobbling, if you want it (off by default)</li>
 <li>No server yet? Import songs from your phone or try the public demo from the welcome screen</li>
