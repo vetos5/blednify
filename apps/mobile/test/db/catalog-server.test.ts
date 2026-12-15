@@ -26,6 +26,10 @@ mock.module('expo-network', () => ({
 mock.module('../../src/core/settings', () => ({
   getServerBase: () => '',
   getSubsonic: () => null,
+  getJellyfin: () => null,
+  isBlednifyServer: () => true,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => '',
   normalizeServerUrl,
   settingsStore: { getState: () => ({ serverUrl: '', accessToken: '', serverKind: 'blednify' }), subscribe: () => () => {} },
@@ -121,6 +125,71 @@ describe('a Subsonic server (Navidrome)', () => {
   });
 });
 
+describe('a Jellyfin server', () => {
+  const UID = 'a'.repeat(32);
+  const LIB = 'b'.repeat(32);
+  type Opts = { password?: string; views?: unknown[]; songs?: number };
+  const server = ({ password = 'pw', views = [{ Id: LIB, Name: 'Music', CollectionType: 'music' }], songs = 222 }: Opts = {}): Handler => (u, init) => {
+    const method = (init as { method?: string }).method ?? 'GET';
+    if (u.pathname === '/System/Info/Public') return json({ ProductName: 'Jellyfin Server', ServerName: 'home', Version: '10.10.3' });
+    if (u.pathname === '/Users/AuthenticateByName' && method === 'POST') {
+      const body = JSON.parse(String((init as { body?: string }).body)) as { Username: string; Pw: string };
+      return body.Username === 'demo' && body.Pw === password ? json({ AccessToken: 'jf-token', User: { Id: UID, Name: 'demo' } }) : new Response('Error processing request.', { status: 401 });
+    }
+    if (u.pathname === '/UserViews') return json({ Items: views });
+    if (u.pathname === '/Items') return json({ Items: [], TotalRecordCount: songs });
+    return new Response('', { status: 404 });
+  };
+  const form = { user: ' demo ', password: 'pw', kind: 'jellyfin' as const };
+
+  test('without a login it is recognised and asks for one (also from the Navidrome form)', async () => {
+    handler = server();
+    expect(await C.testServer('https://jf.example.com')).toMatchObject({ ok: false, kind: 'jellyfin', needsLogin: true, error: 'Jellyfin server found: enter your username and password' });
+  });
+
+  test('with the right login it is ok, and the access token to save is returned (never the password)', async () => {
+    handler = server();
+    const r = await C.testServer('https://jf.example.com', '', form);
+    expect(r).toMatchObject({ ok: true, kind: 'jellyfin', flavor: 'jellyfin', trackCount: 222 });
+    expect(r.jellyfin).toEqual({ user: 'demo', token: 'jf-token', userId: UID, deviceId: 'test-device' });
+    expect(JSON.stringify(r)).not.toContain('"pw"');
+    // The sign-in carries the MediaBrowser header with this install's device id.
+    const login = seen.find((x) => x.url.endsWith('/Users/AuthenticateByName'))!;
+    expect(login.headers.Authorization).toContain('MediaBrowser Client="Blednify"');
+    expect(login.headers.Authorization).toContain('DeviceId="test-device"');
+  });
+
+  test('a wrong password stays on the login and says so', async () => {
+    handler = server();
+    const r = await C.testServer('https://jf.example.com', '', { ...form, password: 'nope' });
+    expect(r).toMatchObject({ ok: false, kind: 'jellyfin', needsLogin: true, error: 'Wrong username or password' });
+    expect(r.jellyfin).toBeUndefined();
+  });
+
+  test('a server with no music library says how to fix it', async () => {
+    handler = server({ views: [{ Id: 'c'.repeat(32), Name: 'Movies', CollectionType: 'movies' }] });
+    const r = await C.testServer('https://jf.example.com', '', form);
+    expect(r).toMatchObject({ ok: false, kind: 'jellyfin', needsLogin: false });
+    expect(r.error).toContain('no music library');
+    expect(r.jellyfin).toBeUndefined();
+  });
+
+  test('a server that does not answer gives the connection error', async () => {
+    handler = () => {
+      throw new TypeError('Network request failed');
+    };
+    const r = await C.testServer('https://down.example.com', '', form);
+    expect(r.ok).toBe(false);
+    expect(r.error).toBeTruthy();
+    expect(r.error).not.toContain('Not a');
+  });
+
+  test('a Blednify server found from the Jellyfin form is still recognised', async () => {
+    handler = (u) => (u.pathname === '/api/health' ? json({ ok: true, name: 'blednify', version: '1', trackCount: 5 }) : new Response('', { status: 404 }));
+    expect(await C.testServer('https://music.example.com', '', form)).toMatchObject({ ok: true, kind: 'blednify', trackCount: 5 });
+  });
+});
+
 describe('addresses that are not servers', () => {
   test('empty, or not http(s): refused before any request', async () => {
     expect(await C.testServer('   ')).toEqual({ ok: false, error: 'Enter a server URL' });
@@ -130,7 +199,7 @@ describe('addresses that are not servers', () => {
 
   test('a site that answers but is neither', async () => {
     handler = () => new Response('<html>hello</html>', { status: 200 });
-    expect(await C.testServer('https://example.com')).toEqual({ ok: false, error: 'Not a Blednify or Subsonic server' });
+    expect(await C.testServer('https://example.com')).toEqual({ ok: false, error: 'Not a Blednify, Navidrome or Jellyfin server' });
   });
 
   test('a server that does not answer at all gives the connection error, not "not a server"', async () => {
@@ -139,7 +208,7 @@ describe('addresses that are not servers', () => {
     };
     const r = await C.testServer('https://down.example.com');
     expect(r.ok).toBe(false);
-    expect(r.error).not.toBe('Not a Blednify or Subsonic server');
+    expect(r.error).not.toBe('Not a Blednify, Navidrome or Jellyfin server');
     expect(r.error).toBeTruthy();
   });
 });

@@ -18,6 +18,10 @@ const store = new Map<string, string | number>();
 mock.module('../../src/core/settings', () => ({
   getServerBase: () => serverBase,
   getSubsonic: () => subsonic,
+  getJellyfin: () => null,
+  isBlednifyServer: () => !subsonic,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => serverBase,
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => ({ serverUrl: serverBase, accessToken: 'tok' }), subscribe: () => () => {} },

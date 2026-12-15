@@ -8,6 +8,7 @@ import { ARTWORK_SIZES, coverUriForWidth, NATIVE_SIZED_COVERS, parseSizedCoversF
 const BASE = 'https://music.example.com';
 const COVER = `${BASE}/api/tracks/abc123/artwork`;
 const SUBSONIC = `${BASE}/rest/getCoverArt?id=c1&u=me&t=tok&s=salt&v=1.16.1&c=blednify&f=json`;
+const JELLYFIN = `${BASE}/Items/${'a'.repeat(32)}/Images/Primary?ApiKey=tok&api_key=tok`;
 const native = (ratio: number, nativeSized = true) => ({ web: false, ratio, nativeSized });
 const web = (ratio = 1) => ({ web: true, ratio });
 const size = (uri: string) => /[?&]size=(\d+)/.exec(uri)?.[1];
@@ -73,6 +74,10 @@ describe('web', () => {
     expect(coverUriForWidth(SUBSONIC, 48, web(2))).toBe(`${SUBSONIC}&size=128`);
   });
 
+  test('asks a Jellyfin server for maxWidth (it scales and caches covers itself)', () => {
+    expect(coverUriForWidth(JELLYFIN, 48, web(2))).toBe(`${JELLYFIN}&maxWidth=128`);
+  });
+
   test('keeps local files and an unknown size', () => {
     expect(coverUriForWidth('blob:https://x/1', 48, web(2))).toBe('blob:https://x/1');
     expect(coverUriForWidth(COVER, undefined, web(2))).toBe(COVER);
@@ -84,6 +89,15 @@ describe('the buckets match the server', () => {
     const src = readFileSync(new URL('../../server/src/artwork.ts', import.meta.url), 'utf8');
     const buckets = /SIZE_BUCKETS = \[([\d,\s]+)\]/.exec(src)?.[1]?.split(',').map((n) => Number(n.trim()));
     expect(buckets).toEqual([...ARTWORK_SIZES]);
+  });
+
+  test('Jellyfin covers: sized on native too, once, with the token kept', () => {
+    expect(coverUriForWidth(JELLYFIN, 48, native(3))).toBe(`${JELLYFIN}&maxWidth=256`);
+    expect(coverUriForWidth(JELLYFIN, 48, native(3, false))).toBe(JELLYFIN);
+    expect(sizedArtworkUrl(`${JELLYFIN}&maxWidth=64`, 500)).toBe(`${JELLYFIN}&maxWidth=64`);
+    expect(sizedArtworkUrl(JELLYFIN, 512)).toBe(`${JELLYFIN}&maxWidth=512`);
+    // The same helper makes a download's 512 px cover: a Subsonic URL already has a query, so it is `&`, not a second `?`.
+    expect(sizedArtworkUrl(SUBSONIC, 512)).toBe(`${SUBSONIC}&size=512`);
   });
 
   test('a Blednify cover gets one query parameter; Auto asks the same way', () => {

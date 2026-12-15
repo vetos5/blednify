@@ -1,8 +1,11 @@
 // The pure part of the Subsonic sync (core/subsonic-sync.ts): the scrobble queue, the saved star baseline and how a
 // star round settles. No storage, network or native modules here, so it is unit-tested (test/subsonic-queue.test.ts).
 
-/** A play waiting to be scrobbled: server key (`<base>|<user>`), song id, and when it was played (ms). */
-export type Scrobble = { s: string; id: string; t: number };
+/**
+ * A play waiting to be scrobbled: server key (`<base>|<user>`), song id, and when it was played (ms). `d` is the song's
+ * length in ms, which a Jellyfin report needs (a play is a stop at the end of the song); Subsonic plays have none.
+ */
+export type Scrobble = { s: string; id: string; t: number; d?: number };
 
 /** The most plays kept while the server can't be reached (the oldest go first). */
 export const MAX_QUEUE = 500;

@@ -6,7 +6,7 @@ import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 
 /** Tracks per list in the car. Driving UIs cap long lists anyway; this keeps the snapshot small. */
 export const LIST_CAP = 300;
-/** Covers for the car's tiles; the server and Subsonic both scale to this. */
+/** Covers for the car's tiles; the server, Subsonic and Jellyfin all scale to this. */
 export const ART_PX = 256;
 export const SHUFFLE = '*shuffle';
 export const SEP = '|';
@@ -40,7 +40,7 @@ export const LISTS = {
 export const TABS = { home: 'tab:home', library: 'tab:library', albums: 'tab:albums', artists: 'tab:artists' } as const;
 export const playlistList = (id: string) => `pl:${id}`;
 export const mixList = (id: string) => `mix:${id}`;
-/** A playlist kept on a Subsonic server; listed when opened (lazy). */
+/** A playlist kept on a Navidrome or Jellyfin server; listed when opened (lazy). */
 export const serverPlaylistList = (id: string) => `spl:${id}`;
 export const SERVER_PLAYLIST_GROUP = 'On your server';
 export const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
@@ -120,11 +120,11 @@ export function sortAlbumTracks(tracks: readonly AppTrack[]): AppTrack[] {
 }
 
 /**
- * Everything a published tree needs besides the nodes: the header for server covers. Subsonic covers carry their auth
- * in the URL; a Blednify server takes the listen token as a header.
+ * Everything a published tree needs besides the nodes: the header for server covers. Subsonic and Jellyfin covers carry
+ * their auth in the URL (`urlAuth`); a Blednify server takes the listen token as a header.
  */
-export function treePayloadJson(tree: AutoNode[], base: string, token: string, subsonic: boolean): string {
-  const auth = base && token && !subsonic ? `Bearer ${token}` : undefined;
+export function treePayloadJson(tree: AutoNode[], base: string, token: string, urlAuth: boolean): string {
+  const auth = base && token && !urlAuth ? `Bearer ${token}` : undefined;
   return JSON.stringify({ tree, auth, authBase: auth ? base : undefined });
 }
 

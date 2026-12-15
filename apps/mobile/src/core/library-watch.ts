@@ -9,7 +9,7 @@ import { settingsStore } from './settings';
  * the health answer it already polls: when the song count differs from the last one seen for that server, the
  * catalog queries (Home's "New on server", Songs, Albums, Artists, album/artist pages, search) are refetched.
  * Health is asked again on every return to the foreground and every minute while the app is open, so a rescan shows
- * up without a pull to refresh. Nothing is asked for here; a Subsonic server and an unreachable one do nothing.
+ * up without a pull to refresh. Nothing is asked for here; a Navidrome or Jellyfin server and an unreachable one do nothing.
  */
 
 /** At most one catalog refresh per this long, however often the count moves (a long scan raises it step by step). */
@@ -65,10 +65,10 @@ export function refreshServerCatalog(client: QueryClient, base: string): void {
 }
 
 /** Watches the health queries in the query cache (see above); call once. Returns the function that stops it. */
-export function startLibraryWatch(client: QueryClient = queryClient, isSubsonic: () => boolean = () => settingsStore.getState().serverKind === 'subsonic'): () => void {
+export function startLibraryWatch(client: QueryClient = queryClient, isRemote: () => boolean = () => settingsStore.getState().serverKind !== 'blednify'): () => void {
   const watch = createLibraryWatch({ refresh: (base) => refreshServerCatalog(client, base) });
   const observe = (queryKey: readonly unknown[], data: unknown) => {
-    if (queryKey[0] !== 'health' || isSubsonic()) return;
+    if (queryKey[0] !== 'health' || isRemote()) return;
     watch.observe(String(queryKey[1] ?? ''), (data as ApiHealth | undefined)?.trackCount);
   };
   // The newest answer that is already there is the baseline (the catalog was loaded alongside it); older ones are for

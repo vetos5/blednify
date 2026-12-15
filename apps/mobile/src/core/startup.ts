@@ -1,12 +1,16 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
 import { resumeDownloads } from './downloads';
 import { resumeImports } from './imports';
+import { setJellyfinClientInfo } from './jellyfin';
 import { loadLibIndex } from './lib-index';
 import { startListenBrainz } from './listenbrainz-sync';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
 import { startLibraryWatch } from './library-watch';
 import { startStats } from './stats';
-import { startSubsonicSync } from './subsonic-sync';
+import { startRemoteSync } from './remote-sync';
 import { startAutoDownloads } from './auto-downloads';
 import { configureAudio, refreshQueueTracks, restoreQueue } from './player/engine';
 import { fileStorageSupported } from './platform';
@@ -38,6 +42,8 @@ export function startCore(): Promise<void> {
   // Runs from an effect, so after the first frame: only the current song was read before it (see engine.ts). The rest
   // of the saved queue is read once the library index is in (refreshQueueTracks below), so its songs are resolved
   // against the downloads once instead of twice; every player entry point reads it first if it is asked sooner.
+  // What a Jellyfin server lists this install as (Dashboard → Devices).
+  setJellyfinClientInfo({ device: Platform.OS === 'web' ? 'Web browser' : 'Android phone', version: Constants.expoConfig?.version ?? '0' });
   void configureAudio();
   void syncWebSession();
   registerOfflineShell();
@@ -50,7 +56,7 @@ export function startCore(): Promise<void> {
         startPruning();
         startLibraryWatch();
         startLibrarySync();
-        startSubsonicSync();
+        startRemoteSync();
         startListenBrainz();
         void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
       });

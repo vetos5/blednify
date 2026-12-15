@@ -9,6 +9,10 @@ let subsonic: { user: string; t: string; s: string } | null = null;
 mock.module('../src/core/settings', () => ({
   getServerBase: () => BASE,
   getSubsonic: () => subsonic,
+  getJellyfin: () => null,
+  isBlednifyServer: () => !subsonic,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => BASE,
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => ({ serverUrl: BASE, accessToken: '' }), subscribe: () => () => {} },

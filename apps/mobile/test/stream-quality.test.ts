@@ -56,6 +56,15 @@ describe('stream URLs', () => {
   });
 });
 
+describe('Jellyfin downloads', () => {
+  test('the Content-Type of the answer is what the copy is (audio/aac when converted, the original type when not)', () => {
+    const song = { ...flac, mimeType: 'audio/flac' };
+    expect(servedFromAnswer(song, 160, 'jellyfin', { contentType: 'audio/aac' })).toMatchObject({ format: 'AAC', kbps: 160 });
+    // Left alone (a song already under the cap): same type as the file, nothing reduced.
+    expect(servedFromAnswer({ ...mp3(128), mimeType: 'audio/mpeg' }, 160, 'jellyfin', { contentType: 'audio/mpeg' })).toBeNull();
+  });
+});
+
 describe('what comes back', () => {
   test('Blednify converts lossless and lossy more than 15% above the target, and keeps the rest', () => {
     expect(predictServed(flac, 160, 'blednify')).toEqual({ format: 'AAC', kbps: 160 });
@@ -69,6 +78,14 @@ describe('what comes back', () => {
     expect(predictServed(mp3(192), 160, 'subsonic')).toEqual({ format: null, kbps: 160, estimated: true });
     expect(predictServed(mp3(128), 160, 'subsonic')).toBeNull();
     expect(predictServed(flac, 96, 'subsonic')?.estimated).toBe(true);
+  });
+
+  test('Jellyfin converts to AAC above the cap (always AAC), and only promises "at most"', () => {
+    expect(predictServed(flac, 160, 'jellyfin')).toEqual({ format: 'AAC', kbps: 160, estimated: true });
+    expect(predictServed(mp3(320), 256, 'jellyfin')).toEqual({ format: 'AAC', kbps: 256, estimated: true });
+    expect(predictServed(mp3(256), 256, 'jellyfin')).toBeNull();
+    expect(predictServed(mp3(128), 160, 'jellyfin')).toBeNull();
+    expect(predictServed(flac, null, 'jellyfin')).toBeNull();
   });
 
   test('the X-Stream-Quality header decides for a Blednify answer', () => {

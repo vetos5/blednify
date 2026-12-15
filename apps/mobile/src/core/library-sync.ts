@@ -8,7 +8,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, writeTx } from './db';
 import { loadLibIndexAgain } from './lib-index';
 import { invalidate, libKeys, onInvalidate } from './query-client';
-import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
+import { getServerBase, isBlednifyServer, kv, settingsStore } from './settings';
 import { errorMessage } from './util';
 import { isDoc, mergeDocs, sameDoc, type LibraryDoc } from './library-doc';
 
@@ -186,7 +186,7 @@ type RemoteCopy = { version: number; data: unknown };
 
 export async function libraryRequest<T>(method: 'GET' | 'PUT', key: string, body?: unknown): Promise<{ status: number; json: T | null }> {
   const base = getServerBase();
-  if (getSubsonic()) throw new ApiError('Backups need a Blednify server', 501);
+  if (!isBlednifyServer()) throw new ApiError('Backups need a Blednify server', 501);
   const token = settingsStore.getState().accessToken;
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Library-Key': key };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -248,8 +248,8 @@ let applying = false;
 /** Sync now (coalesced: a call during a sync schedules one more pass). */
 export function syncLibrary(): Promise<void> {
   const { key } = librarySyncStore.getState();
-  // Backups live on a Blednify server; a Subsonic server has nowhere to keep them.
-  if (!key || !getServerBase() || getSubsonic()) {
+  // Backups live on a Blednify server; a Navidrome or Jellyfin server has nowhere to keep them.
+  if (!key || !getServerBase() || !isBlednifyServer()) {
     librarySyncStore.setState({ status: 'off' });
     return Promise.resolve();
   }
@@ -295,7 +295,7 @@ export async function switchLibraryKey(raw: string, opts: { allowEmpty?: boolean
   const key = normalizeLibraryKey(raw);
   if (!key) return { status: 'failed', error: 'That isn’t a library key', switched: false };
   if (!getServerBase()) return { status: 'failed', error: 'Connect to your server first', switched: false };
-  if (getSubsonic()) return { status: 'failed', error: 'Backups need a Blednify server', switched: false };
+  if (!isBlednifyServer()) return { status: 'failed', error: 'Backups need a Blednify server', switched: false };
   try {
     const probe = await libraryRequest<RemoteCopy>('GET', key);
     if ((probe.status === 404 || !probe.json) && !opts.allowEmpty) return { status: 'empty' };

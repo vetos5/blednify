@@ -72,7 +72,7 @@ export {
   useRecentlyPlayed,
 } from './library';
 
-// Playlists kept on a Subsonic server (read-only; "Save a copy" makes a phone playlist)
+// Playlists kept on a Navidrome or Jellyfin server (read-only; "Save a copy" makes a phone playlist)
 export { refreshServerPlaylists, saveServerPlaylistCopy, useServerPlaylist, useServerPlaylists } from './server-playlists';
 
 // Listening stats ("Wrapped")
@@ -211,6 +211,7 @@ export {
   useThemePref,
   type NavStyle,
   type ServerKind,
+  type JellyfinAuth,
   type SubsonicAuth,
   type ThemePref,
   type UserTheme,

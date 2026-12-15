@@ -1,3 +1,4 @@
+import { isJellyfinCoverUrl } from './jellyfin-pure';
 import { isSubsonicCoverUrl } from './subsonic';
 
 /** The server's resize buckets (apps/server/src/artwork.ts). Asking for exactly these lets nearby sizes share a cached image. */
@@ -12,6 +13,8 @@ export function sizedArtworkUrl(uri: string, px: number): string {
   if (!/^https?:\/\//i.test(uri) && !uri.startsWith('/')) return uri;
   const size = ARTWORK_SIZES.find((s) => s >= px) ?? ARTWORK_SIZES[ARTWORK_SIZES.length - 1];
   if (isSubsonicCoverUrl(uri) && !/[?&]size=/.test(uri)) return `${uri}&size=${size}`;
+  // Jellyfin scales (and caches) covers itself; the token is already in the query.
+  if (isJellyfinCoverUrl(uri)) return /[?&]maxWidth=/.test(uri) ? uri : `${uri}&maxWidth=${size}`;
   if (!/\/api\/tracks\/[^/?#]+\/artwork$/.test(uri)) return uri;
   return `${uri}?size=${size}`;
 }
@@ -30,8 +33,8 @@ const BLEDNIFY_COVER = /\/api\/tracks\/[^/?#]+\/artwork$/;
 /**
  * The URL of a cover for a slot `width` points wide, on a screen of `ratio` pixels per point. Unchanged when the slot's
  * size is unknown (the original is the safe answer for a full-size cover). On the web every server cover is sized (Subsonic
- * ones too: browsers decode the full image). On native only Blednify-server covers are, and only while the flag is on: local
- * files, downloaded songs' covers and a Subsonic server's covers keep their URI.
+ * ones too: browsers decode the full image). On native only Blednify-server and Jellyfin covers are, and only while the flag is
+ * on: local files, downloaded songs' covers and a Subsonic server's covers keep their URI.
  */
 export function coverUriForWidth(
   uri: string,
@@ -39,6 +42,6 @@ export function coverUriForWidth(
   env: { web: boolean; ratio: number; nativeSized?: boolean },
 ): string {
   if (!width || width <= 0) return uri;
-  if (!env.web && !((env.nativeSized ?? NATIVE_SIZED_COVERS) && BLEDNIFY_COVER.test(uri))) return uri;
+  if (!env.web && !((env.nativeSized ?? NATIVE_SIZED_COVERS) && (BLEDNIFY_COVER.test(uri) || isJellyfinCoverUrl(uri)))) return uri;
   return sizedArtworkUrl(uri, Math.ceil(width * env.ratio));
 }

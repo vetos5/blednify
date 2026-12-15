@@ -15,7 +15,8 @@ import { useMemo } from 'react';
 import { create, useStore } from 'zustand';
 
 import { absUri, relUri } from './paths';
-import { kv } from './settings';
+import { jellyfinCoverIdOf, jellyfinCoverUrl } from './jellyfin-pure';
+import { getJellyfin, kv } from './settings';
 import { fromStorable, resolveTrack, toStorable, useResolveCtx, type ResolveCtx } from './tracks';
 import type { AlbumView, AppTrack, ArtistView } from './types';
 
@@ -56,9 +57,15 @@ const artToStore = (origin: string, uri: string | null) => (origin === 'local' &
 const artFromStore = (origin: string, uri: string | null) =>
   origin === 'local' && uri && !uri.includes('://') ? absUri(uri) : uri;
 
-/** Remote artwork URLs embed the server base (Blednify /api/, Subsonic /rest/); re-point them at the current server. */
+/**
+ * Remote artwork URLs embed the server base (Blednify /api/, Subsonic /rest/); re-point them at the current server. A
+ * Jellyfin cover also embeds the access token of the sign-in that made it: it is signed again with the current one.
+ */
 function rebase(uri: string | null, base: string): string | null {
   if (!uri || !base) return uri;
+  const jellyfin = getJellyfin();
+  const id = jellyfin ? jellyfinCoverIdOf(uri) : null;
+  if (jellyfin && id) return jellyfinCoverUrl(base, jellyfin, id);
   const api = uri.indexOf('/api/');
   const i = api > 0 ? api : uri.indexOf('/rest/');
   return i > 0 ? base + uri.slice(i) : uri;

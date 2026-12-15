@@ -28,21 +28,21 @@ describe('planSave: Blednify server', () => {
   });
 });
 
-describe('planSave: Subsonic server', () => {
-  const sub = { ...base, kind: 'subsonic' as const, user: 'demo' };
+for (const kind of ['subsonic', 'jellyfin'] as const) describe(`planSave: ${kind} server`, () => {
+  const sub = { ...base, kind, user: 'demo' };
 
   test('a new password is checked against the server before it is saved', () => {
-    expect(planSave({ ...sub, password: 'pw' })).toEqual({ type: 'subsonic-test' });
-    expect(planSave({ ...sub, password: 'pw', saved: { user: 'other' } })).toEqual({ type: 'subsonic-test' });
+    expect(planSave({ ...sub, password: 'pw' })).toEqual({ type: 'login-test' });
+    expect(planSave({ ...sub, password: 'pw', saved: { user: 'other' } })).toEqual({ type: 'login-test' });
   });
 
   test('the saved login is kept when only the address changed (same user, no new password)', () => {
-    expect(planSave({ ...sub, saved: { user: 'demo' } })).toEqual({ type: 'subsonic-keep' });
-    expect(planSave({ ...sub, user: ' demo ', saved: { user: 'demo' } })).toEqual({ type: 'subsonic-keep' });
+    expect(planSave({ ...sub, saved: { user: 'demo' } })).toEqual({ type: 'login-keep' });
+    expect(planSave({ ...sub, user: ' demo ', saved: { user: 'demo' } })).toEqual({ type: 'login-keep' });
   });
 
   test('typing a password for the saved user checks it again', () => {
-    expect(planSave({ ...sub, password: 'new', saved: { user: 'demo' } })).toEqual({ type: 'subsonic-test' });
+    expect(planSave({ ...sub, password: 'new', saved: { user: 'demo' } })).toEqual({ type: 'login-test' });
   });
 
   test('a different user needs its password', () => {
@@ -59,7 +59,7 @@ describe('planSave: Subsonic server', () => {
   });
 
   test('the token field is never used for a Subsonic server', () => {
-    expect(planSave({ ...sub, token: 'ignored', password: 'pw' })).toEqual({ type: 'subsonic-test' });
+    expect(planSave({ ...sub, token: 'ignored', password: 'pw' })).toEqual({ type: 'login-test' });
   });
 
   test('an empty address on the Subsonic form removes the server like on the Blednify form', () => {

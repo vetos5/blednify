@@ -50,7 +50,7 @@ import { libIndex } from '../lib-index';
 import { fetchLocalLibrary, recordRecent } from '../library';
 import { noteListening, notePlay, playThresholdMs } from '../stats';
 import { lbNowPlaying, lbPlayed } from '../listenbrainz-sync';
-import { reportNowPlaying, reportPlayed } from '../subsonic-sync';
+import { reportNowPlaying, reportPlayed, reportProgress } from '../remote-sync';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
@@ -179,7 +179,7 @@ let recorded = false;
 /** Listening stats: time heard of the current song (wall-clock bounded, see `onStatus`), and whether it counted as a play. */
 let heardMs = 0;
 let counted = false;
-/** The current song was reported to a Subsonic server as now playing. */
+/** The current song was reported to a Subsonic or Jellyfin server as now playing. */
 let announced = false;
 let lastStatusAt = 0;
 let lastPositionSave = 0;
@@ -1006,6 +1006,7 @@ function handleStatus(s: NativeStatus) {
         reportNowPlaying(cur);
         lbNowPlaying(cur);
       }
+      reportProgress(cur, positionMs);
       if (!counted && heardMs >= playThresholdMs(cur.durationMs || s.duration * 1000)) {
         counted = true;
         notePlay(cur);

@@ -385,3 +385,11 @@ export const stoppedBody = (p: { id: string; sessionId?: string; positionMs: num
 /** A queued play older than this is recorded with its real time (`POST /UserPlayedItems?datePlayed=`) instead of "now". */
 export const LIVE_PLAY_MS = 10 * 60_000;
 export const sessionIdOf = (random: string): string => random.replace(/[^0-9a-z]/gi, '').slice(0, 32);
+
+/** What a queued play becomes when it is sent: a fresh one stops its session at the end; an old one keeps its own time. */
+export function playFlushAction(playedAt: number, now: number): 'stop' | 'mark-played' {
+  return now - playedAt < LIVE_PLAY_MS ? 'stop' : 'mark-played';
+}
+
+/** Progress is sent at most this often (a sparse heartbeat, so the server doesn't drop the session as idle). */
+export const PROGRESS_EVERY_MS = 30_000;

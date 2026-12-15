@@ -4,10 +4,10 @@
 export type SavePlan =
   /** Show this under the form and save nothing. */
   | { type: 'error'; message: string }
-  /** A Subsonic login that is saved already and still matches: keep it, only the address changes. */
-  | { type: 'subsonic-keep' }
+  /** A Navidrome/Subsonic or Jellyfin login that is saved already and still matches: keep it, only the address changes. */
+  | { type: 'login-keep' }
   /** A new password: check it against the server first, save only if that works. */
-  | { type: 'subsonic-test' }
+  | { type: 'login-test' }
   /** A Blednify server (or none: an empty address goes offline). An empty token is fine: open servers need none. */
   | { type: 'blednify'; url: string; token: string };
 
@@ -16,19 +16,19 @@ export function planSave(input: {
   url: string;
   /** Why the address can't work, or null. */
   urlProblem: string | null;
-  kind: 'blednify' | 'subsonic';
+  kind: 'blednify' | 'subsonic' | 'jellyfin';
   token: string;
   user: string;
   password: string;
-  /** The Subsonic login saved for this server, if there is one. */
+  /** The login saved for this server (of the same kind as `kind`), if there is one. */
   saved: { user: string } | null;
 }): SavePlan {
   const { url, kind, token, user, password, saved } = input;
   if (url && input.urlProblem) return { type: 'error', message: input.urlProblem };
-  if (url && kind === 'subsonic') {
-    if (!password && saved && saved.user === user.trim()) return { type: 'subsonic-keep' };
+  if (url && kind !== 'blednify') {
+    if (!password && saved && saved.user === user.trim()) return { type: 'login-keep' };
     if (!user.trim() || !password) return { type: 'error', message: 'Enter the username and password for this server' };
-    return { type: 'subsonic-test' };
+    return { type: 'login-test' };
   }
   return { type: 'blednify', url, token };
 }

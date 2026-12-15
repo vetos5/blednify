@@ -6,6 +6,10 @@ import { QueryClient } from '@tanstack/react-query';
 mock.module('../src/core/settings', () => ({
   getServerBase: () => 'https://music.example.com',
   getSubsonic: () => null,
+  getJellyfin: () => null,
+  isBlednifyServer: () => true,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => 'https://music.example.com',
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => ({ serverUrl: 'https://music.example.com', accessToken: '', serverKind: 'blednify' }), subscribe: () => () => {} },

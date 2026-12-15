@@ -1,5 +1,5 @@
 /**
- * Playlists kept on a Subsonic server (Navidrome…), shown next to the phone's own playlists.
+ * Playlists kept on a Navidrome or Jellyfin server, shown next to the phone's own playlists.
  *
  * They are read-only in the app: the phone's playlists are the ones you edit (and that the library backup carries).
  * "Save a copy" turns one into a phone playlist. The data comes through `apiGet` like every other server list
@@ -13,7 +13,7 @@ import { apiGet, trackArtworkUrl, type ApiServerPlaylist, type ApiServerPlaylist
 import { addToPlaylist, createPlaylist } from './library';
 import { queryClient } from './query-client';
 import { playlistHeaderSource, playlistUnreachable, toServerPlaylist } from './server-playlists-pure';
-import { getServerBase, getSubsonic, settingsStore, useServerBase } from './settings';
+import { getServerBase, remoteUserOf, settingsStore, useServerBase } from './settings';
 import { EMPTY_TRACKS, fromApiTrack, useResolvedTracks } from './tracks';
 import type { AppTrack, ServerPlaylist } from './types';
 
@@ -26,8 +26,8 @@ export const serverPlaylistKeys = {
   detail: (base: string, user: string, id: string) => ['server-playlists', base, user, id] as const,
 };
 
-/** The logged-in Subsonic user, or '' on a Blednify server (which has no server playlists). */
-const useSubsonicUser = () => useStore(settingsStore, (s) => (s.serverKind === 'subsonic' ? (s.subsonic?.user ?? '') : ''));
+/** The signed-in Navidrome or Jellyfin user, or '' on a Blednify server (which has no server playlists). */
+const useRemoteUser = () => useStore(settingsStore, remoteUserOf);
 
 export function fromApiServerPlaylist(p: ApiServerPlaylist, base: string): ServerPlaylist {
   return toServerPlaylist(p, p.artworkTrackId && base ? trackArtworkUrl(base, p.artworkTrackId) : null);
@@ -45,7 +45,7 @@ export const fetchServerPlaylist = (base: string, id: string, signal?: AbortSign
  */
 export function useServerPlaylists(): ServerPlaylist[] {
   const base = useServerBase();
-  const user = useSubsonicUser();
+  const user = useRemoteUser();
   const q = useQuery({
     queryKey: serverPlaylistKeys.list(base, user),
     queryFn: ({ signal }) => fetchServerPlaylists(base, signal),
@@ -68,7 +68,7 @@ export type ServerPlaylistState = {
 /** One server playlist with its songs. While loading, the header comes from the list the user tapped. */
 export function useServerPlaylist(id: string): ServerPlaylistState {
   const base = useServerBase();
-  const user = useSubsonicUser();
+  const user = useRemoteUser();
   const q = useQuery({
     queryKey: serverPlaylistKeys.detail(base, user, id),
     queryFn: ({ signal }) => fetchServerPlaylist(base, id, signal),
@@ -92,7 +92,7 @@ export function useServerPlaylist(id: string): ServerPlaylistState {
 /** Copies a server playlist into a new phone playlist (same name, same songs in order) and returns its id. */
 export async function saveServerPlaylistCopy(id: string): Promise<string> {
   const base = getServerBase();
-  const user = getSubsonic()?.user ?? '';
+  const user = remoteUserOf(settingsStore.getState());
   const detail = await queryClient.fetchQuery({
     queryKey: serverPlaylistKeys.detail(base, user, id),
     queryFn: ({ signal }) => fetchServerPlaylist(base, id, signal),

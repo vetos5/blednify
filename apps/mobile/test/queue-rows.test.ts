@@ -5,6 +5,10 @@ const BASE = 'https://music.example.com';
 mock.module('../src/core/settings', () => ({
   getServerBase: () => BASE,
   getSubsonic: () => null,
+  getJellyfin: () => null,
+  isBlednifyServer: () => true,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => BASE,
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => ({ serverUrl: BASE, accessToken: '' }), subscribe: () => () => {} },

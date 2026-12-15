@@ -1,6 +1,7 @@
 /** Server contract types — mirror of docs/API.md (v1). */
 import { ApiError } from './api-error';
-import { getSubsonic, settingsStore } from './settings';
+import { JellyfinError, coverId, jellyfinCoverUrl, jellyfinGet, jellyfinStreamUrl } from './jellyfin';
+import { getJellyfin, getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
 import { currentStreamKbps } from './stream-quality';
 import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
@@ -56,7 +57,7 @@ export type ApiArtist = {
   trackCount: number;
   artworkTrackId: string | null;
 };
-/** A playlist kept on a Subsonic server (Navidrome…); Blednify servers have none. */
+/** A playlist kept on a Subsonic or Jellyfin server (Navidrome…); Blednify servers have none. */
 export type ApiServerPlaylist = {
   id: string;
   name: string;
@@ -107,7 +108,8 @@ export function toApiError(e: unknown): ApiError {
   if (has(/SSL|TLS|certificate|CertPath|handshake/i)) return new ApiError('Secure connection failed — check https and the certificate');
   if (has(/Cleartext HTTP traffic|CLEARTEXT/i)) return new ApiError('This server needs https://');
   if (has(/timeout|timed out|SocketTimeout/i)) return new ApiError('Server did not respond in time');
-  if (has(/JSON Parse|Unexpected token|not valid JSON/i)) return new ApiError("That address didn't answer like a Blednify server");
+  if (has(/JSON Parse|Unexpected token|not valid JSON/i))
+    return new ApiError(`That address didn't answer like a ${getJellyfin() ? 'Jellyfin' : getSubsonic() ? 'Subsonic' : 'Blednify'} server`);
   return new ApiError("Couldn't reach the server — check the address and your connection");
 }
 
@@ -130,6 +132,7 @@ export async function apiGet<T>(
 ): Promise<T> {
   if (!base) throw new ApiError('No server configured');
   const subsonic = getSubsonic();
+  const jellyfin = getJellyfin();
   const ctrl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -141,6 +144,7 @@ export async function apiGet<T>(
   signal?.addEventListener('abort', onAbort);
   try {
     if (subsonic) return await subsonicGet<T>(base, subsonic, path, ctrl.signal);
+    if (jellyfin) return await jellyfinGet<T>(base, jellyfin, path, ctrl.signal);
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(base + path, { signal: ctrl.signal, headers });
@@ -158,7 +162,7 @@ export async function apiGet<T>(
   } catch (e) {
     if (timedOut) throw new ApiError('Server did not respond in time');
     if (signal?.aborted) throw e;
-    if (e instanceof SubsonicError) throw new ApiError(e.message, e.status);
+    if (e instanceof SubsonicError || e instanceof JellyfinError) throw new ApiError(e.message, e.status);
     throw toApiError(e);
   } finally {
     clearTimeout(timer);
@@ -169,17 +173,22 @@ export async function apiGet<T>(
 const seg = encodeURIComponent;
 /**
  * Where a song streams from. `kbps` is the quality asked for (`?kbps=` on a Blednify server, `maxBitRate` on a Subsonic
- * one); the default is the streaming quality in force now (Settings → Playback, by network), null = the original file.
+ * one, `maxStreamingBitrate` on a Jellyfin one); the default is the streaming quality in force now (Settings → Playback, by network), null = the original file.
  */
 export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps()): string {
   const subsonic = getSubsonic();
   if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps);
+  const jellyfin = getJellyfin();
+  if (jellyfin) return jellyfinStreamUrl(base, jellyfin, id, kbps);
   return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
 }
-/** A track's cover; on a Subsonic server `id` may also be a cover id (albums and artists carry one). */
+/** A track's cover; on a Subsonic or Jellyfin server `id` may also be a cover id (albums and artists carry one). */
 export function trackArtworkUrl(base: string, id: string): string {
   const subsonic = getSubsonic();
-  return subsonic ? subsonicCoverUrl(base, subsonic, id) : `${base}/api/tracks/${seg(id)}/artwork`;
+  if (subsonic) return subsonicCoverUrl(base, subsonic, id);
+  const jellyfin = getJellyfin();
+  if (jellyfin) return jellyfinCoverUrl(base, jellyfin, coverId(id));
+  return `${base}/api/tracks/${seg(id)}/artwork`;
 }
 
 export { sizedArtworkUrl } from './cover-size';

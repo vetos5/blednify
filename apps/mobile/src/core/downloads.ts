@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { AppState } from 'react-native';
 import { create, useStore } from 'zustand';
 
-import { trackArtworkUrl, trackStreamUrl } from './api';
+import { sizedArtworkUrl, trackArtworkUrl, trackStreamUrl } from './api';
 import { getDb, writeTx } from './db';
 import { libIndex, setDownload, setDownloads, type DownloadEntry } from './lib-index';
 import { classifyDownloadError, errorBodyMessage } from './download-errors';
@@ -25,7 +25,7 @@ import { currentDownloadKbps } from './stream-quality';
 import { encodeServed, servedFromAnswer, type Served } from './stream-quality-pure';
 import { refreshQueueTracks } from './player/engine';
 import { invalidate, libKeys } from './query-client';
-import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
+import { getServerBase, kv, settingsStore } from './settings';
 import { parseTrack, serializeTrack } from './tracks';
 import type { AppTrack, DownloadStatus } from './types';
 import { errorMessage, extForMime } from './util';
@@ -296,7 +296,7 @@ async function run(key: string): Promise<void> {
     if (kbps !== null) {
       const answer = await probeAnswer(streamUrl, ctrl.signal);
       bail();
-      served = servedFromAnswer(track, kbps, getSubsonic() ? 'subsonic' : 'blednify', answer);
+      served = servedFromAnswer(track, kbps, settingsStore.getState().serverKind, answer);
       const type = answer?.contentType;
       if (served && type) fileRel = `${DIRS.music}/${track.id}.${extForMime(type)}`;
     }
@@ -326,7 +326,7 @@ async function run(key: string): Promise<void> {
     let art: string | null = null;
     if (track.artworkUri) {
       try {
-        const artUrl = `${trackArtworkUrl(base, track.id)}?size=512`;
+        const artUrl = sizedArtworkUrl(trackArtworkUrl(base, track.id), 512);
         await File.downloadFileAsync(artUrl, fileAt(artRel), {
           headers: authHeadersFor(artUrl),
           idempotent: true,

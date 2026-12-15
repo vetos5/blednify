@@ -9,7 +9,7 @@ import { apiGet } from './api';
 import { openReader } from './import/importer';
 import { progressStore } from './player/store';
 import { readTags } from './import/tags';
-import { getSubsonic, settingsStore, useServerBase } from './settings';
+import { isBlednifyServer, settingsStore, useServerBase } from './settings';
 import {
   activeLyricIndex,
   canReuseLocalAnswer,
@@ -109,8 +109,8 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
     if (!base) return cached?.lyrics ?? NONE;
     try {
       let l = await apiGet<Lyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000);
-      // A Blednify server already asked LRCLIB; a Subsonic server only knows the file's own lyrics.
-      if (getSubsonic() && !hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
+      // A Blednify server already asked LRCLIB; a Navidrome or Jellyfin server only knows the file's own lyrics.
+      if (!isBlednifyServer() && !hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
         l = (await fromLrclib(t).catch(() => null)) ?? l;
       }
       writeCache(cacheKey, l);

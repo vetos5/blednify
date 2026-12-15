@@ -4,8 +4,9 @@ import { Text } from '@/ui/components/Text';
 import { useColors } from '@/ui/theme';
 import { useSettingsStyles } from './styles';
 
-/** The login of a Subsonic server (Navidrome, Gonic…): username and password. */
-export function SubsonicFields({
+/** The login of a Navidrome/Subsonic or Jellyfin server: username and password. */
+export function LoginFields({
+  kind,
   user,
   onUserChange,
   password,
@@ -13,6 +14,7 @@ export function SubsonicFields({
   onSubmit,
   passwordSaved,
 }: {
+  kind: 'subsonic' | 'jellyfin';
   user: string;
   onUserChange(v: string): void;
   password: string;
@@ -27,8 +29,9 @@ export function SubsonicFields({
   return (
     <>
       <Text variant="caption">
-        Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token
-        the Subsonic API asks for.
+        {kind === 'jellyfin'
+          ? 'Your login on this Jellyfin server. The password isn’t stored: the phone keeps the access token Jellyfin gives it, and only music libraries are used.'
+          : 'Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token the Subsonic API asks for.'}
       </Text>
       <TextInput
         value={user}

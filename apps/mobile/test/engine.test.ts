@@ -32,6 +32,10 @@ const settingsState = { serverUrl: BASE, accessToken: '', autoplay: false, norma
 register('../src/core/settings', () => ({
   getServerBase: () => BASE,
   getSubsonic: () => null,
+  getJellyfin: () => null,
+  isBlednifyServer: () => true,
+  remoteUserOf: () => '',
+  getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => BASE,
   normalizeServerUrl: (u: string) => u,
   settingsStore: { getState: () => settingsState, subscribe: () => () => {} },
@@ -53,7 +57,7 @@ register('../src/core/query-client', () => ({
 register('../src/core/library', () => ({ fetchLocalLibrary: async () => [], recordRecent: async () => {} }));
 register('../src/core/stats', () => ({ noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
 register('../src/core/listenbrainz-sync', () => ({ lbNowPlaying: () => {}, lbPlayed: () => {} }));
-register('../src/core/subsonic-sync', () => ({ reportNowPlaying: () => {}, reportPlayed: () => {} }));
+register('../src/core/remote-sync', () => ({ reportNowPlaying: () => {}, reportPlayed: () => {}, reportProgress: () => {} }));
 register('../src/core/player/lock-art', () => ({ lockArtwork: (uri: string | null) => uri ?? undefined, prefetchLockArtwork: () => {} }));
 
 // react-native comes from test/rn-stub.ts (preloaded): bun fixes a mocked module's exports at its first mock.

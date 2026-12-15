@@ -26,14 +26,17 @@ import { ResultLine, Section, type TestResult } from './parts';
 import { planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
-import { SubsonicFields } from './SubsonicFields';
+import { LoginFields } from './LoginFields';
 
 const SERVER_KINDS: readonly { value: ServerKind; label: string }[] = [
   { value: 'blednify', label: 'Blednify' },
   { value: 'subsonic', label: 'Navidrome / Subsonic' },
+  { value: 'jellyfin', label: 'Jellyfin' },
 ];
 
-/** Where the songs come from: the server address, its login (a Blednify token, or a Subsonic user and password), Test and Save. */
+const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic' || v === 'jellyfin' ? v : null);
+
+/** Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save. */
 export function ServerSection() {
   const styles = useSettingsStyles();
   const colors = useColors();
@@ -43,24 +46,26 @@ export function ServerSection() {
   const [url, setUrl, urlRef] = useField(settings.serverUrl);
   const [token, setToken, tokenRef] = useField(settings.accessToken);
   const params = useLocalSearchParams<{ kind?: string }>();
-  const [kind, setKind] = useState<ServerKind>(params.kind === 'subsonic' ? 'subsonic' : settings.serverKind);
-  // "Use Navidrome" can land on a Settings screen that is already open: follow the param, not just its first value.
+  const [kind, setKind] = useState<ServerKind>(kindParam(params.kind) ?? settings.serverKind);
+  // "Use Navidrome" / "Use Jellyfin" can land on a Settings screen that is already open: follow the param, not just its first value.
   const [seenKind, setSeenKind] = useState(params.kind);
   if (params.kind !== seenKind) {
     setSeenKind(params.kind);
-    if (params.kind === 'subsonic') setKind('subsonic');
+    const next = kindParam(params.kind);
+    if (next) setKind(next);
   }
-  const [user, setUser, userRef] = useField(settings.subsonic?.user ?? '');
+  const [user, setUser, userRef] = useField(settings.subsonic?.user ?? settings.jellyfin?.user ?? '');
   const [password, setPassword, passwordRef] = useField('');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult>(null);
 
   const normalized = normalizeServerUrl(url);
-  const subsonicSaved = settings.serverKind === 'subsonic' ? settings.subsonic : null;
+  // The login saved for the server type the form is on (a Navidrome login is no Jellyfin login).
+  const loginSaved = settings.serverKind === kind ? (kind === 'subsonic' ? settings.subsonic : kind === 'jellyfin' ? settings.jellyfin : null) : null;
   const dirty =
     normalized !== settings.serverUrl ||
     kind !== settings.serverKind ||
-    (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (subsonicSaved?.user ?? '') || !!password);
+    (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (loginSaved?.user ?? '') || !!password);
 
   const runTest = async (): Promise<ServerTest | null> => {
     const target = normalizeServerUrl(urlRef.current);
@@ -71,7 +76,7 @@ export function ServerSection() {
       const r = await testServer(
         target,
         kind === 'blednify' ? tokenRef.current : '',
-        kind === 'subsonic' ? { user: userRef.current, password: passwordRef.current } : undefined,
+        kind !== 'blednify' ? { user: userRef.current, password: passwordRef.current, kind } : undefined,
       );
       if (r.kind && r.kind !== kind) setKind(r.kind);
       const name = r.flavor ? r.flavor.charAt(0).toUpperCase() + r.flavor.slice(1) : r.kind === 'subsonic' ? 'Subsonic' : null;
@@ -102,7 +107,7 @@ export function ServerSection() {
       token: tokenRef.current,
       user: userRef.current,
       password: passwordRef.current,
-      saved: subsonicSaved,
+      saved: loginSaved,
     });
     if (plan.type === 'error') {
       setResult({ ok: false, message: plan.message });
@@ -117,13 +122,17 @@ export function ServerSection() {
       return;
     }
     // Keep the saved login when only the address changed; a new password is checked before it is saved.
-    let auth = subsonicSaved;
-    if (plan.type === 'subsonic-test') {
+    let subsonic = kind === 'subsonic' ? settings.subsonic : null;
+    let jellyfin = kind === 'jellyfin' ? settings.jellyfin : null;
+    if (plan.type === 'login-test') {
       const r = await runTest();
-      if (!r?.ok || !r.subsonic) return;
-      auth = r.subsonic;
+      if (!r?.ok) return;
+      // The test may have found the other kind of server than the form was on: save what it found.
+      subsonic = r.subsonic ?? null;
+      jellyfin = r.jellyfin ?? null;
+      if (!subsonic && !jellyfin) return;
     }
-    saveConnection(target, '', auth);
+    saveConnection(target, '', subsonic, jellyfin);
     setUrl(target);
     setPassword('');
     showToast('Server saved', 'success');
@@ -143,7 +152,9 @@ export function ServerSection() {
       <Text variant="caption">
         {kind === 'blednify'
           ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
-          : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
+          : kind === 'jellyfin'
+            ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
+            : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
       </Text>
       <TextInput
         value={url}
@@ -189,7 +200,8 @@ export function ServerSection() {
           />
         </>
       ) : (
-        <SubsonicFields
+        <LoginFields
+          kind={kind}
           user={user}
           onUserChange={(v) => {
             setUser(v);
@@ -201,10 +213,10 @@ export function ServerSection() {
             setResult(null);
           }}
           onSubmit={() => void runTest()}
-          passwordSaved={!!subsonicSaved}
+          passwordSaved={!!loginSaved}
         />
       )}
-      {normalized && isCleartextPublic(normalized) && (token.trim() || settings.adminToken || kind === 'subsonic') ? (
+      {normalized && isCleartextPublic(normalized) && (token.trim() || settings.adminToken || kind !== 'blednify') ? (
         <View style={styles.result}>
           <Icon name="alert-circle-outline" size={16} color={colors.warning} />
           <Text variant="caption" color={colors.warning} style={styles.flex}>

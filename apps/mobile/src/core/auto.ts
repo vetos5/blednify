@@ -5,7 +5,7 @@
  * service/AutoLibrary.kt). The car shows up to four tabs, which we publish here as the top of the tree:
  *
  *   Home      Jump back in (recent albums, as tiles) · Recently played · New on server
- *   Library   Liked songs · Playlists (the phone's, then a Subsonic server's own) · Downloads
+ *   Library   Liked songs · Playlists (the phone's, then a Navidrome or Jellyfin server's own) · Downloads
  *   Albums    every album, as tiles (listed when opened)
  *   Artists   every artist (listed when opened)
  *
@@ -77,7 +77,7 @@ import { player } from './player/engine';
 import { playerStore } from './player/store';
 import { libKeys, onInvalidate } from './query-client';
 import { fetchServerPlaylist, fetchServerPlaylists } from './server-playlists';
-import { getServerBase, getSubsonic, settingsStore } from './settings';
+import { getServerBase, isBlednifyServer, remoteUserOf, settingsStore } from './settings';
 import { startCore, whenCoreReady } from './startup';
 import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApiArtist, fromApiTrack, resolveTrack } from './tracks';
 import type { AlbumView, AppTrack, ArtistView } from './types';
@@ -122,12 +122,12 @@ let serverPlaylistsLoading: string | null = null;
 
 const serverPlaylistsKey = (): { key: string; base: string } | null => {
   const base = getServerBase();
-  const user = getSubsonic()?.user;
+  const user = remoteUserOf(settingsStore.getState());
   return base && user ? { key: `${base}|${user}`, base } : null;
 };
 
 /**
- * The Subsonic server's playlists for the tree, as last fetched; none on a Blednify server or while the server
+ * The Navidrome or Jellyfin server's playlists for the tree, as last fetched; none on a Blednify server or while the server
  * doesn't answer. Never waits on the network: a car often has no signal, and JS timers (so apiGet's timeout) don't
  * run while the car woke the app, so a hanging request would hold the whole tree back. A stale list is refreshed in
  * the background and the tree published again when it changed.
@@ -223,7 +223,7 @@ async function buildTree(): Promise<AutoNode[]> {
 }
 
 function treePayload(tree: AutoNode[]): string {
-  return treePayloadJson(tree, getServerBase(), settingsStore.getState().accessToken, !!getSubsonic());
+  return treePayloadJson(tree, getServerBase(), settingsStore.getState().accessToken, !isBlednifyServer());
 }
 
 let publishTimer: ReturnType<typeof setTimeout> | null = null;
@@ -520,7 +520,7 @@ if (native) {
   });
   // A new server (or login) changes covers, albums and artists.
   settingsStore.subscribe((s, prev) => {
-    if (s.serverUrl === prev.serverUrl && s.accessToken === prev.accessToken && s.subsonic === prev.subsonic) return;
+    if (s.serverUrl === prev.serverUrl && s.accessToken === prev.accessToken && s.subsonic === prev.subsonic && s.jellyfin === prev.jellyfin) return;
     listCache.clear();
     serverPlaylistsCache = null;
     schedulePublish();

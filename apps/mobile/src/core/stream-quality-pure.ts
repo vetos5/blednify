@@ -4,7 +4,8 @@
  *
  * Blednify's server converts on request (`/stream?kbps=`, docs/API.md): lossless files, and lossy ones more than
  * 15% above the asked rate, come back as AAC-LC at that rate; anything else is served untouched. A Subsonic server
- * (`maxBitRate`) decides for itself, usually whenever the file is above the cap.
+ * (`maxBitRate`) decides for itself, usually whenever the file is above the cap. A Jellyfin server
+ * (`maxStreamingBitrate`) converts lossless files and anything above the cap to AAC at that rate.
  */
 
 export type StreamQuality = 'original' | 'high' | 'normal' | 'low';
@@ -81,12 +82,14 @@ function sourceKbps(t: SourceInfo): number | null {
 }
 
 /** What asking `kbps` is expected to give for this song; null = the original file. */
-export function predictServed(t: SourceInfo, kbps: number | null, server: 'blednify' | 'subsonic'): Served | null {
+export function predictServed(t: SourceInfo, kbps: number | null, server: 'blednify' | 'subsonic' | 'jellyfin'): Served | null {
   if (kbps === null) return null;
   const have = sourceKbps(t);
   if (server === 'blednify') {
     return t.lossless || (have !== null && have > kbps * SKIP_MARGIN) ? { format: 'AAC', kbps } : null;
   }
+  // Jellyfin always converts to AAC (audioCodec=aac) when it converts; the rate is the cap, so it is an estimate.
+  if (server === 'jellyfin') return t.lossless || (have !== null && have > kbps) ? { format: 'AAC', kbps, estimated: true } : null;
   return t.lossless || (have !== null && have > kbps) ? { format: null, kbps, estimated: true } : null;
 }
 
@@ -113,7 +116,7 @@ const FORMAT_BY_MIME: Record<string, string> = {
 export function servedFromAnswer(
   t: SourceInfo & { mimeType: string },
   kbps: number | null,
-  server: 'blednify' | 'subsonic',
+  server: 'blednify' | 'subsonic' | 'jellyfin',
   answer: { quality?: string | null; contentType?: string | null } | null,
 ): Served | null {
   if (kbps === null) return null;

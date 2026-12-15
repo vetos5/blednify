@@ -1,9 +1,11 @@
+import { getRandomBytes } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import { create, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
 import { isCleartextPublic, isLocalHost, normalizeServerUrl } from './hosts';
+import type { JellyfinAuth } from './jellyfin-pure';
 import {
   DEFAULT_THEME_PREF,
   MAX_USER_THEMES,
@@ -41,9 +43,12 @@ const K_Q_WEB = 'settings.streamQuality.web';
 const K_Q_DOWNLOAD = 'settings.downloadQuality';
 const K_NORM = 'settings.normalization';
 const K_SUBSONIC = SECRET_KEYS.subsonic;
+const K_JELLYFIN = SECRET_KEYS.jellyfin;
+const K_JELLYFIN_DEVICE = 'jellyfin.deviceId';
 
-/** What the saved server speaks: Blednify's own API, or the Subsonic API (Navidrome, Gonic, Airsonic, ...). */
-export type ServerKind = 'blednify' | 'subsonic';
+/** What the saved server speaks: Blednify's own API, the Subsonic API (Navidrome, Gonic, Airsonic, ...) or Jellyfin's. */
+export type ServerKind = 'blednify' | 'subsonic' | 'jellyfin';
+export type { JellyfinAuth };
 /** Subsonic token auth: `t = md5(password + s)`. The password itself is never stored. */
 export type SubsonicAuth = { user: string; t: string; s: string };
 
@@ -55,6 +60,24 @@ function readSubsonic(): SubsonicAuth | null {
   } catch {
     return null;
   }
+}
+
+function readJellyfin(): JellyfinAuth | null {
+  try {
+    const raw = secrets.get(K_JELLYFIN);
+    const v = raw ? (JSON.parse(raw) as Partial<JellyfinAuth>) : null;
+    return v?.user && v.token && v.userId && v.deviceId ? { user: v.user, token: v.token, userId: v.userId, deviceId: v.deviceId } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The saved kind, or 'blednify' when its login is gone (a login server without credentials can't be used). */
+function readKind(): ServerKind {
+  const k = kv.getString(K_KIND);
+  if (k === 'subsonic' && readSubsonic()) return 'subsonic';
+  if (k === 'jellyfin' && readJellyfin()) return 'jellyfin';
+  return 'blednify';
 }
 
 type SettingsValues = {
@@ -71,7 +94,7 @@ type SettingsValues = {
   lyricsOnline: boolean;
   /** When what the user played runs out, keep going with related songs (core/player/autoplay.ts). */
   autoplay: boolean;
-  /** On a Subsonic server: send now-playing and plays (scrobbles) to it (core/subsonic-sync.ts). */
+  /** On a Subsonic or Jellyfin server: send now-playing and plays to it (core/subsonic-sync.ts, core/jellyfin-sync.ts). */
   reportPlays: boolean;
   /** Streaming quality on Wi-Fi / wired, on mobile data, and in the web app (one choice there); core/stream-quality.ts. */
   streamQualityWifi: StreamQuality;
@@ -84,6 +107,8 @@ type SettingsValues = {
   serverKind: ServerKind;
   /** Set when `serverKind` is 'subsonic'. */
   subsonic: SubsonicAuth | null;
+  /** Set when `serverKind` is 'jellyfin'. */
+  jellyfin: JellyfinAuth | null;
 };
 
 /** The web app is served by the Blednify server itself, so its own origin is the server. */
@@ -106,8 +131,9 @@ export const settingsStore = create<SettingsValues>(() => ({
   streamQualityWeb: parseQuality(kv.getString(K_Q_WEB), 'original'),
   downloadQuality: parseQuality(kv.getString(K_Q_DOWNLOAD), 'original'),
   normalization: parseNormMode(kv.getString(K_NORM), 'auto'),
-  serverKind: kv.getString(K_KIND) === 'subsonic' && readSubsonic() ? 'subsonic' : 'blednify',
-  subsonic: kv.getString(K_KIND) === 'subsonic' ? readSubsonic() : null,
+  serverKind: readKind(),
+  subsonic: readKind() === 'subsonic' ? readSubsonic() : null,
+  jellyfin: readKind() === 'jellyfin' ? readJellyfin() : null,
 }));
 
 /** The Subsonic credentials when the saved server is a Subsonic one, else null (a Blednify server). */
@@ -115,6 +141,26 @@ export const getSubsonic = (): SubsonicAuth | null => {
   const s = settingsStore.getState();
   return s.serverKind === 'subsonic' ? s.subsonic : null;
 };
+/** The Jellyfin login when the saved server is a Jellyfin one, else null. */
+export const getJellyfin = (): JellyfinAuth | null => {
+  const s = settingsStore.getState();
+  return s.serverKind === 'jellyfin' ? s.jellyfin : null;
+};
+/** The saved server is a Blednify server (not Navidrome/Subsonic, not Jellyfin): its own API, tokens and admin tools. */
+export const isBlednifyServer = (): boolean => settingsStore.getState().serverKind === 'blednify';
+/** The signed-in user on a Subsonic or Jellyfin server; '' on a Blednify server (which has no accounts). */
+export const remoteUserOf = (s: Pick<SettingsValues, 'serverKind' | 'subsonic' | 'jellyfin'>): string =>
+  s.serverKind === 'subsonic' ? (s.subsonic?.user ?? '') : s.serverKind === 'jellyfin' ? (s.jellyfin?.user ?? '') : '';
+
+/** An id for this install, made once; Jellyfin lists it as the device (so signing in again doesn't add another). */
+export function getJellyfinDeviceId(): string {
+  let id = kv.getString(K_JELLYFIN_DEVICE);
+  if (!id) {
+    id = Array.from(getRandomBytes(12), (b) => b.toString(16).padStart(2, '0')).join('');
+    kv.set(K_JELLYFIN_DEVICE, id);
+  }
+  return id;
+}
 export function useServerKind(): ServerKind {
   return useStore(settingsStore, (s) => s.serverKind);
 }
@@ -135,12 +181,15 @@ function setServerUrl(url: string) {
 export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
 
 /** Saves the server address and access token together, then refetches everything against them. */
-export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null): void {
+export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null, jellyfin: JellyfinAuth | null = null): void {
+  const login = !!subsonic || !!jellyfin;
+  const kind: ServerKind = subsonic ? 'subsonic' : jellyfin ? 'jellyfin' : 'blednify';
   setServerUrl(url);
-  secrets.set(K_TOKEN, subsonic ? '' : token.trim());
-  kv.set(K_KIND, subsonic ? 'subsonic' : 'blednify');
+  secrets.set(K_TOKEN, login ? '' : token.trim());
+  kv.set(K_KIND, kind);
   secrets.set(K_SUBSONIC, subsonic ? JSON.stringify(subsonic) : null);
-  settingsStore.setState({ accessToken: subsonic ? '' : token.trim(), serverKind: subsonic ? 'subsonic' : 'blednify', subsonic });
+  secrets.set(K_JELLYFIN, jellyfin ? JSON.stringify(jellyfin) : null);
+  settingsStore.setState({ accessToken: login ? '' : token.trim(), serverKind: kind, subsonic, jellyfin });
   void queryClient.invalidateQueries();
 }
 

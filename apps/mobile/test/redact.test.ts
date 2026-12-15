@@ -10,6 +10,12 @@ test('Subsonic token and salt in a quoted URL are blanked, the rest stays readab
   );
 });
 
+test("Jellyfin's ApiKey / api_key in a URL and the Token of a MediaBrowser header are blanked", () => {
+  const url = 'https://jf/Audio/abc/universal?ApiKey=sekret1&api_key=sekret1&userId=u&deviceId=d';
+  expect(redactSecrets(`failed: ${url}`)).toBe('failed: https://jf/Audio/abc/universal?ApiKey=***&api_key=***&userId=u&deviceId=d');
+  expect(redactSecrets('MediaBrowser Client="Blednify", DeviceId="d", Token="sekret2"')).toBe('MediaBrowser Client="Blednify", DeviceId="d", Token="***"');
+});
+
 test('a Bearer token is blanked', () => {
   expect(redactSecrets('401 for Authorization: Bearer abc.DEF-123_x/y=')).toBe('401 for Authorization: Bearer ***');
 });

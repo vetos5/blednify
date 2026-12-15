@@ -20,7 +20,8 @@ import {
 import { dedupeById, failedToReach, fetchAllPages, listUnreachable, nextOffset, type Unreachable } from './catalog-pure';
 import { fetchLocalAlbumTracks, fetchLocalArtistTracks, searchLocal } from './library';
 import { libKeys, queryClient } from './query-client';
-import { normalizeServerUrl, settingsStore, useServerBase, type ServerKind, type SubsonicAuth } from './settings';
+import { getJellyfinDeviceId, normalizeServerUrl, settingsStore, useServerBase, type JellyfinAuth, type ServerKind, type SubsonicAuth } from './settings';
+import { probeJellyfin } from './jellyfin';
 import { probeSubsonic, subsonicAuthWithSalt } from './subsonic';
 import {
   albumsFromTracks,
@@ -69,7 +70,9 @@ export function useServerStatus(): {
   serverUrl: string;
 } {
   const base = useServerBase();
-  const token = useStore(settingsStore, (s) => (s.serverKind === 'subsonic' ? `subsonic:${s.subsonic?.user}:${s.subsonic?.t}` : s.accessToken));
+  const token = useStore(settingsStore, (s) =>
+    s.serverKind === 'subsonic' ? `subsonic:${s.subsonic?.user}:${s.subsonic?.t}` : s.serverKind === 'jellyfin' ? `jellyfin:${s.jellyfin?.userId}:${s.jellyfin?.token}` : s.accessToken,
+  );
   useEffect(watchNetworkForHealth, []);
   const q = useQuery({
     queryKey: ['health', base, token],
@@ -111,16 +114,18 @@ export function recheckServer(): void {
 
 export type ServerTest = {
   ok: boolean;
-  /** What answered: Blednify's API or a Subsonic one (Navidrome, Gonic, ...). */
+  /** What answered: Blednify's API, a Subsonic one (Navidrome, Gonic, ...) or Jellyfin. */
   kind?: ServerKind;
-  /** The Subsonic server type it reported (e.g. "navidrome"), when known. */
+  /** The server type it reported (e.g. "navidrome", "jellyfin"), when known. */
   flavor?: string;
   trackCount?: number;
   authRequired?: boolean;
-  /** A Subsonic server answered, and it needs a username and password. */
+  /** A Subsonic or Jellyfin server answered, and it needs a username and password. */
   needsLogin?: boolean;
   /** Credentials to save for a Subsonic server that accepted the login. */
   subsonic?: SubsonicAuth;
+  /** The same for a Jellyfin server (its access token, never the password). */
+  jellyfin?: JellyfinAuth;
   error?: string;
 };
 
@@ -160,23 +165,42 @@ export async function blednifyReachable(url: string): Promise<boolean> {
   }
 }
 
+/** A Jellyfin check of `base`: its result as a ServerTest, or null when the address isn't a Jellyfin server. */
+async function testJellyfin(base: string, login: { user: string; password: string } | null): Promise<ServerTest | null> {
+  const r = await probeJellyfin(base, login ? { ...login, deviceId: getJellyfinDeviceId() } : null);
+  if (!r.isJellyfin) return null;
+  if (!login) return { ok: false, kind: 'jellyfin', flavor: 'jellyfin', needsLogin: true, error: 'Jellyfin server found: enter your username and password' };
+  if (r.auth) return { ok: true, kind: 'jellyfin', flavor: 'jellyfin', trackCount: r.trackCount, jellyfin: r.auth };
+  // The login failed (wrong password) or the account sees no music: say which, and keep the form on Jellyfin.
+  return { ok: false, kind: 'jellyfin', flavor: 'jellyfin', needsLogin: !r.noMusic, error: r.error };
+}
+
 /**
- * Probes a server address before it is saved: a Blednify server (with an optional access token) or a Subsonic one
- * (with `login`). Without a login, finding a Subsonic server reports `needsLogin`.
+ * Probes a server address before it is saved: a Blednify server (with an optional access token), or a Navidrome/Subsonic
+ * or Jellyfin one (with `login`, whose `kind` says which the form is for). Without a login, finding either reports
+ * `needsLogin`. An address that isn't what the form says falls through to the others, so the form can switch kind.
  */
-export async function testServer(url: string, token = '', login?: { user: string; password: string }): Promise<ServerTest> {
+export async function testServer(url: string, token = '', login?: { user: string; password: string; kind?: 'subsonic' | 'jellyfin' }): Promise<ServerTest> {
   const base = normalizeServerUrl(url);
   if (!base) return { ok: false, error: 'Enter a server URL' };
   const problem = serverUrlProblem(base);
   if (problem) return { ok: false, error: problem };
-  if (login?.user.trim() && login.password) {
-    const auth = makeSubsonicAuth(login.user, login.password);
+  const credentials = !!login?.user.trim() && !!login.password;
+  let reachError: string | undefined;
+  if (credentials && login!.kind === 'jellyfin') {
+    try {
+      const r = await testJellyfin(base, login!);
+      if (r) return r;
+    } catch (e) {
+      reachError = toApiError(e).message;
+    }
+  } else if (credentials) {
+    const auth = makeSubsonicAuth(login!.user, login!.password);
     const r = await probeSubsonic(base, auth);
     if (r.isSubsonic && !r.error) return { ok: true, kind: 'subsonic', flavor: r.type, trackCount: r.trackCount, subsonic: auth };
     if (r.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: r.error };
     // Not Subsonic after all: fall through and try Blednify.
   }
-  let reachError: string | undefined;
   try {
     const h = await blednifyHealth(base, token.trim());
     if (h) {
@@ -185,11 +209,20 @@ export async function testServer(url: string, token = '', login?: { user: string
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) return { ok: false, kind: 'blednify', error: 'Access token was rejected' };
-    reachError = errorMessage(e);
+    reachError ??= errorMessage(e);
   }
   const sub = await probeSubsonic(base, null);
   if (sub.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: 'Subsonic server found: enter your username and password' };
-  return { ok: false, error: reachError ?? 'Not a Blednify or Subsonic server' };
+  // A credentials-less look at Jellyfin (the form may be on Navidrome while the address is a Jellyfin server).
+  if (!(credentials && login!.kind === 'jellyfin')) {
+    try {
+      const jf = await testJellyfin(base, null);
+      if (jf) return jf;
+    } catch {
+      // Unreachable: reported below.
+    }
+  }
+  return { ok: false, error: reachError ?? 'Not a Blednify, Navidrome or Jellyfin server' };
 }
 
 // ---------------------------------------------------------------------------------------------
