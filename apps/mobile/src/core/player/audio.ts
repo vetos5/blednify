@@ -26,6 +26,7 @@ const OP_CODE = { clear: 0, add: 1, insert: 2, remove: 3, skipTo: 4 } as const;
 
 type PatchedPlaylist = {
   editWindow(ops: number[], sources: EditSource[], metadata: AudioMetadata | null): void;
+  setItemGains(gains: Record<string, number>, fade: number): void;
   addListener(event: 'remoteSkip', fn: (e: { direction: string }) => void): { remove(): void };
 };
 
@@ -42,6 +43,16 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
     if ('source' in e) sources.push(e.source);
   }
   (p as unknown as PatchedPlaylist).editWindow(ops, sources, metadata);
+}
+
+/**
+ * Hands native the volume of each song in the window (by URI: normalisation gain, 0 < g <= 1) and the sleep timer's fade
+ * (patched expo-audio, AudioPlaylist.setItemGains). Native sets `gain * fade` the instant it moves to that song, so a
+ * gapless advance doesn't play the first stretch at the previous song's level. Android only (the patch's); elsewhere the
+ * engine sets the volume itself, as it always did.
+ */
+export function setItemGains(p: AudioPlaylist, gains: Record<string, number>, fade: number): void {
+  (p as unknown as PatchedPlaylist).setItemGains(gains, fade);
 }
 
 /**

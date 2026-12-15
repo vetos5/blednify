@@ -506,6 +506,9 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
 }
 
 /** Web media-session next/previous already go to the engine (see `setActiveForLockScreen`). */
+/** Browsers have no per-item volume hook: the engine sets the volume itself (see audio.ts `setItemGains`). */
+export function setItemGains(_p: AudioPlaylist, _gains: Record<string, number>, _fade: number): void {}
+
 export function addRemoteSkipListener(_p: AudioPlaylist, _fn: (direction: 'next' | 'previous') => void): { remove(): void } {
   return { remove: () => undefined };
 }

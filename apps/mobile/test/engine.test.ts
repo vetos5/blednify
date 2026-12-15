@@ -186,7 +186,10 @@ const playlists: FakePlaylist[] = [];
 const batches: Edit[][] = [];
 const nat = () => playlists[playlists.length - 1];
 
+/** What the engine told native about per-song gains (setItemGains), in order. */
+const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
 register('../src/core/player/audio', () => ({
+  setItemGains: (_p: FakePlaylist, gains: Record<string, number>, fade: number) => void itemGainCalls.push({ gains: { ...gains }, fade }),
   createAudioPlaylist: () => {
     const p = new FakePlaylist();
     playlists.push(p);
@@ -261,6 +264,7 @@ beforeEach(() => {
   disk.clear();
   playlists.length = 0;
   batches.length = 0;
+  itemGainCalls.length = 0;
   appStateListeners.length = 0;
   net.listeners.clear();
   net.state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
@@ -545,6 +549,68 @@ describe('volume normalisation', () => {
     expect(nat().volume).toBeLessThan(0.5);
     expect(nat().volume).toBeCloseTo(0.5 * fadeGain(t.deadline - Date.now()), 1);
     E.player.cancelSleep();
+  });
+
+  /** The last gains map the engine gave native, keyed by song id. */
+  const lastGains = () => {
+    const last = itemGainCalls.at(-1)!;
+    return { gains: Object.fromEntries(Object.entries(last.gains).map(([uri, g]) => [idOf(uri), g])), fade: last.fade };
+  };
+
+  test('native is told every window song\'s gain before it advances, so it can apply it itself at the boundary', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, -12.04), remote(2)]);
+    const { gains, fade } = lastGains();
+    expect(Object.keys(gains).sort()).toEqual(['t0', 't1', 't2']);
+    expect(gains.t0).toBeCloseTo(0.5, 2);
+    expect(gains.t1).toBeCloseTo(0.25, 2); // the NEXT song's gain is already with native
+    expect(gains.t2).toBe(1); // untagged: sent as 1, so the previous cut is undone at the boundary
+    expect(fade).toBe(1);
+    // JS still sets the current song's volume itself (the fallback, and all the web and iPhone have).
+    expect(nat().volume).toBeCloseTo(0.5, 2);
+    nat().advance();
+    expect(nat().volume).toBeCloseTo(0.25, 2);
+  });
+
+  test('a window edit carries the gains of the songs it adds', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, -6.02)]);
+    const calls = itemGainCalls.length;
+    E.player.playNext([tagged(9, -20)]);
+    expect(itemGainCalls.length).toBeGreaterThan(calls);
+    expect(Object.keys(lastGains().gains)).toContain('t9');
+    expect(lastGains().gains.t9).toBeCloseTo(0.1, 2);
+  });
+
+  test('the sleep timer\'s fade goes along, so native multiplies it like JS does', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, -6.02)]);
+    E.player.sleepIn(0.1); // inside the fade
+    expect(lastGains().fade).toBeLessThan(1);
+    expect(lastGains().fade).toBeGreaterThan(0);
+    E.player.cancelSleep();
+    expect(lastGains().fade).toBe(1);
+  });
+
+  test('normalisation off sends no gains; the iPhone and the web, which have no native hook, send none either', async () => {
+    settingsState.normalization = 'off';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, -6.02)]);
+    expect(lastGains().gains).toEqual({});
+    itemGainCalls.length = 0;
+    settingsState.normalization = 'track';
+    reactNativeStub.Platform.OS = 'ios';
+    try {
+      const F = await fresh();
+      await startPlaying(F, [tagged(0, -6.02), tagged(1, -6.02)]);
+      expect(itemGainCalls).toEqual([]);
+      expect(nat().volume).toBeCloseTo(0.5, 2); // the JS path is unchanged
+    } finally {
+      reactNativeStub.Platform.OS = 'android';
+    }
   });
 
   test('a song saved before tags existed is looked up once', async () => {

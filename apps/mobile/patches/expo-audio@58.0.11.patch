@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..da05f33f5108c7dd47fdb363b6c7db955033f031 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..391587ef9825a381daf94c48167f861793c92ca6 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -84,7 +84,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..da05f33f5108c7dd47fdb363b6c7db95
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1102,18 @@ class AudioModule : Module() {
+@@ -1059,6 +1102,26 @@ class AudioModule : Module() {
          }
        }
  
@@ -97,6 +97,14 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..da05f33f5108c7dd47fdb363b6c7db95
 +            playlist.isPaused = false
 +            releaseAudioFocusIfUnused()
 +          }
++        }
++      }
++
++      // Blednify patch: the gain of each song in the window by URI, and the sleep fade (see AudioPlaylist.setItemGains).
++      // On the main thread like editWindow, so it lands before the edit that follows it.
++      Function("setItemGains") { playlist: AudioPlaylist, gains: Map<String, Double>, fade: Double ->
++        runOnMain {
++          playlist.setItemGains(gains, fade)
 +        }
 +      }
 +
@@ -126,7 +134,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18f6e5a29f8d019764040194a4794fe1e4d8d16a 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0437cda0a 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -16,6 +16,12 @@ import java.lang.ref.WeakReference
@@ -142,7 +150,31 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18f6e5a29f8d019764040194a4794fe1
  
  @UnstableApi
  class AudioPlaylist(
-@@ -107,11 +113,20 @@ class AudioPlaylist(
+@@ -97,7 +103,23 @@ class AudioPlaylist(
+     sendStatusUpdate(mapOf("isLoaded" to (ref.playbackState == Player.STATE_READY)))
+   }
+ 
++  // Blednify patch: ReplayGain per song. JS hands over the gain of every song in the window, keyed by its URI, and the
++  // sleep timer's fade. The instant ExoPlayer moves to another item (onMediaItemChanged below: a plain Player.Listener
++  // callback, on the main thread) the volume becomes that song's gain times the fade. Without this the next song
++  // played at the previous one's level until JS had heard of the advance (0.4-0.6 s with the app in front). JS still
++  // sets `volume` for the current song itself, so this only matters at a transition; a song missing from the map
++  // leaves the volume alone. Replaced whole (never edited), so the main thread reads a consistent map.
++  @Volatile private var itemGains: Map<String, Float> = emptyMap()
++  @Volatile private var itemFade = 1f
++
++  fun setItemGains(gains: Map<String, Double>, fade: Double) {
++    itemGains = gains.mapValues { it.value.toFloat() }
++    itemFade = fade.toFloat()
++  }
++
+   override fun onMediaItemChanged(mediaItem: MediaItem?, reason: Int) {
++    val gain = mediaItem?.localConfiguration?.uri?.toString()?.let { itemGains[it] }
++    if (gain != null && !isMuted) ref.volume = (gain * itemFade).coerceIn(0f, 1f)
+     val currentIndex = ref.currentMediaItemIndex
+     if (currentIndex != previousMediaItemIndex) {
+       emitTrackChanged(previousMediaItemIndex, currentIndex)
+@@ -107,11 +129,20 @@ class AudioPlaylist(
    }
  
    override fun onPlayerError(error: PlaybackException) {
@@ -164,7 +196,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18f6e5a29f8d019764040194a4794fe1
          )
        )
      )
-@@ -190,6 +205,49 @@ class AudioPlaylist(
+@@ -190,6 +221,49 @@ class AudioPlaylist(
      )
    }
  
@@ -214,7 +246,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18f6e5a29f8d019764040194a4794fe1
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,7 +255,7 @@ class AudioPlaylist(
+@@ -197,7 +271,7 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -223,7 +255,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18f6e5a29f8d019764040194a4794fe1
      mediaSession = buildBasicMediaSession(appContext?.reactContext ?: return, ref) { requestPlay() }
    }
  
-@@ -249,7 +307,7 @@ class AudioPlaylist(
+@@ -249,7 +323,7 @@ class AudioPlaylist(
  
    override fun releasePlayer() {
      serviceConnection.release()

@@ -101,6 +101,11 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   gain `10^(dB/20)`, limited by the peak and capped at 1.0 (player volume can't amplify); no tags = 1.0. The engine's
   output volume is `sleepGain × normGain` (`outputGain`), set whenever the current song changes; copies saved before
   the server sent tags are filled in by the prune/refresh pass and, for the current and next songs, looked up once.
+  On Android the engine also tells the patched expo-audio the gain of every song in the native window
+  (`setItemGains`, re-sent when the window is edited or the sleep fade changes), and native sets the volume in
+  `onMediaItemChanged` itself, so a song that starts without the app being awake (screen off, gapless) plays at its own
+  level from its first sample instead of a JS round-trip later. JS still sets the volume too; it is the fallback and
+  the only path on the web and iPhone.
 
 ### Web app (iPhone via Safari → Add to Home Screen)
 - Same code base, `expo export -p web`, hosted by the server (`WEB_DIR`). Streams only:

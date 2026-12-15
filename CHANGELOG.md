@@ -41,6 +41,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   you left (downloads and imported songs stay), Navidrome is no longer asked about Jellyfin or Blednify song ids
   (no more stray stars, play reports or lookups), and a song a server doesn't know is looked up for its volume
   normalisation tags once, not at every song change.
+- **Volume normalisation at song boundaries (Android).** The next song's level is now applied by the player itself as
+  it starts, so a song that begins with the screen off or in the car no longer plays a moment at the previous song's
+  level before the app catches up.
 
 ## v0.2.1 (2026-12-14)
 

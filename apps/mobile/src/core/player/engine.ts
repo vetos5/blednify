@@ -36,6 +36,7 @@ import {
   editPlaylist,
   requestNotificationPermissionsAsync,
   setAudioModeAsync,
+  setItemGains,
   type AudioMetadata,
   type AudioPlaylist,
   type AudioPlaylistStatus,
@@ -594,6 +595,7 @@ function createNative(): AudioPlaylist {
   natCur = -1;
   natBroken = false;
   awaitingClear = false;
+  sentItemGains = ''; // a new native player knows no gains yet
   applyLoop();
   // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade and the song's gain over.
   appliedGain = 1;
@@ -643,6 +645,7 @@ function activateLockScreen(t: AppTrack, force = false) {
 function editNative(edits: PlaylistEdit[]) {
   if (!nat || !edits.length) return;
   const cur = entries[index];
+  pushItemGains(true); // before the edit: the new slots' gains must be known when native moves onto one
   editPlaylist(nat, edits, lockActive && cur ? metadataOf(cur.track) : null);
 }
 
@@ -1871,7 +1874,38 @@ function toggleShuffle() {
 /** The player's volume: the sleep timer's fade times the song's normalisation gain. Neither ever replaces the other. */
 const outputGain = () => sleepGain * normGain;
 
+/** What native was last told (JSON), so an unchanged window isn't sent again. */
+let sentItemGains = '';
+
+/**
+ * Tells native the gain of every song in its window (by URI) and the sleep fade, so on a gapless advance it applies the
+ * new song's gain itself at once instead of waiting for JS to hear of the advance (see audio.ts `setItemGains`). The
+ * current song's volume is still set by `pushGain` (the source of truth, and all there is on the web and on iOS).
+ * Songs without tags are sent as 1 so the previous song's cut is undone.
+ */
+function pushItemGains(force = false) {
+  if (!nat || Platform.OS !== 'android') return;
+  const mode = settingsStore.getState().normalization;
+  const gains: Record<string, number> = {};
+  if (mode !== 'off') {
+    for (let k = 0; k < natUids.length; k++) {
+      const i = entries.findIndex((e) => e.uid === natUids[k]);
+      if (i < 0) continue;
+      gains[natUris[k]!.split('\n')[0]!] = gainForQueue(mode, (j) => entries[j]?.track, entries.length, i, gainsOf);
+    }
+  }
+  const key = JSON.stringify([gains, sleepGain]);
+  if (!force && key === sentItemGains) return;
+  sentItemGains = key;
+  try {
+    setItemGains(nat, gains, sleepGain);
+  } catch {
+    // Released natively, or an older native build without it: the JS volume is the fallback.
+  }
+}
+
 function pushGain() {
+  pushItemGains();
   const g = outputGain();
   if (g === appliedGain) return;
   appliedGain = g;
