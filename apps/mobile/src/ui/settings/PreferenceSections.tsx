@@ -11,7 +11,7 @@ function QualityRow({ title, caption, value, onChange }: { title: string; captio
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
-/** Streaming quality, autoplay, and (on a Subsonic server) reporting plays. */
+/** Streaming quality, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
@@ -53,7 +53,7 @@ export function PlaybackSection() {
         value={settings.autoplay}
         onChange={settings.setAutoplay}
       />
-      {settings.serverKind === 'subsonic' ? (
+      {settings.serverKind !== 'blednify' ? (
         <ToggleRow
           title="Report plays to the server"
           caption="Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way."

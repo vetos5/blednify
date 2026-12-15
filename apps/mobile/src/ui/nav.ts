@@ -17,7 +17,7 @@ export const nav = {
   artist: (id: string, origin: Origin) => router.push({ pathname: '/artist/[id]', params: { id, origin } }),
   playlist: (id: string) => router.push({ pathname: '/playlist/[id]', params: { id } }),
   mix: (id: string) => router.push({ pathname: '/mix/[id]', params: { id } }),
-  /** A playlist kept on the Subsonic server (read-only). */
+  /** A playlist kept on the Navidrome or Jellyfin server (read-only). */
   serverPlaylist: (id: string) => router.push({ pathname: '/server-playlist/[id]', params: { id } }),
   player: () => router.push('/player'),
   /** Wide layout: opens the side panel next to the page instead of a full-screen route. */
@@ -29,6 +29,8 @@ export const nav = {
   settings: () => router.push('/settings'),
   /** Settings with the Navidrome / Subsonic sign-in form instead of the Blednify one. */
   settingsSubsonic: () => router.push({ pathname: '/settings', params: { kind: 'subsonic' } }),
+  /** Settings with the Jellyfin sign-in form. */
+  settingsJellyfin: () => router.push({ pathname: '/settings', params: { kind: 'jellyfin' } }),
   appearance: () => router.push('/appearance'),
   appIcon: () => router.push('/app-icon'),
   downloads: () => router.push('/downloads'),

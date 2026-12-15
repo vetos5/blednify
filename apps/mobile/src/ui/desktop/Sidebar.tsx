@@ -291,7 +291,7 @@ function Footer({ rail, active }: { rail: boolean; active: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const conn = useConnection();
-  const login = useServerKind() === 'subsonic';
+  const login = useServerKind() !== 'blednify';
   const status = connectionLabel(conn.state, conn.trackCount, { short: true, login });
   const dot = conn.state === 'online' ? colors.success : conn.state === 'connecting' || conn.state === 'phone-offline' ? colors.textTertiary : colors.danger;
   const row = (

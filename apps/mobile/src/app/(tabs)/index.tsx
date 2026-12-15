@@ -114,7 +114,7 @@ export default function HomeScreen() {
   const fresh = newOnServer.tracks.slice(0, 20);
   const albums = remoteAlbums.albums.slice(0, 20);
   const hasServer = conn.serverUrl.length > 0;
-  const login = useServerKind() === 'subsonic';
+  const login = useServerKind() !== 'blednify';
   const hasLibrary = localTracks.length > 0 || recent.length > 0 || liked.length > 0;
   const showWelcome = !hasServer && !hasLibrary;
   // For tools/perf/measure.sh: Home has something real on screen (see core/perf-mark.ts).
@@ -175,8 +175,8 @@ export default function HomeScreen() {
             title="Your music, nothing else"
             message={
               fileStorageSupported
-                ? 'Connect your Blednify or Navidrome server to stream your collection, import audio files already on this phone, or try the demo.'
-                : 'Connect your Blednify or Navidrome server to stream your collection, or try the demo.'
+                ? 'Connect your Blednify, Navidrome or Jellyfin server to stream your collection, import audio files already on this phone, or try the demo.'
+                : 'Connect your Blednify, Navidrome or Jellyfin server to stream your collection, or try the demo.'
             }>
             <PrimaryButton label="Try the demo" icon="play" loading={demo === 'checking'} onPress={tryDemo} />
             {demo === 'down' ? (
@@ -186,6 +186,7 @@ export default function HomeScreen() {
             ) : null}
             <PrimaryButton label="Connect Blednify server" icon="server-outline" variant="surface" onPress={nav.settings} />
             <PrimaryButton label="Use Navidrome" icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
+            <PrimaryButton label="Use Jellyfin" icon="key-outline" variant="surface" onPress={() => nav.settingsJellyfin()} />
             {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
           </EmptyState>
         ) : (
@@ -315,7 +316,7 @@ export default function HomeScreen() {
 function ServerPill({ state, trackCount }: { state: Connection; trackCount: number }) {
   const styles = useStyles();
   const colors = useColors();
-  const login = useServerKind() === 'subsonic';
+  const login = useServerKind() !== 'blednify';
   const label = connectionLabel(state, trackCount, { downloads: fileStorageSupported, login });
   if (state === 'none') return <Text variant="caption">{label}</Text>;
   const dot = state === 'online' ? colors.success : state === 'connecting' || state === 'phone-offline' ? colors.textTertiary : colors.danger;
