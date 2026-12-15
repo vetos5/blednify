@@ -41,6 +41,10 @@ services:
       # used first). "0" serves originals only.
       TRANSCODE: ${TRANSCODE:-1}
       TRANSCODE_CACHE_MB: ${TRANSCODE_CACHE_MB:-2048}
+      # Conversions at once (each uses up to 2 CPU threads at low priority; 1 on a Raspberry Pi) and how many may wait
+      # for a free one; beyond that the original is served.
+      TRANSCODE_JOBS: ${TRANSCODE_JOBS:-2}
+      TRANSCODE_QUEUE: ${TRANSCODE_QUEUE:-32}
       # Missing lyrics are looked up on lrclib.net (artist, title, album, duration only). "0" turns it off.
       LYRICS_ONLINE: ${LYRICS_ONLINE:-1}
       # Playlist imports (Spotify / SoundCloud / YouTube links). Optional Spotify app credentials lift the

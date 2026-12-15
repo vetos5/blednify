@@ -49,6 +49,8 @@ export type Config = {
     cacheBytes: number;
     /** ffmpeg jobs at once. */
     concurrency: number;
+    /** Conversions allowed to wait for a free job; beyond that the original is served (`TRANSCODE_QUEUE`, default 32). */
+    queue: number;
   };
   /** Built web app (`expo export -p web` output) served at `/`; null when WEB_DIR is unset. */
   webDir: string | null;
@@ -131,6 +133,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       enabled: !/^(0|false|no|off)$/i.test(env.TRANSCODE ?? ""),
       cacheBytes: int("TRANSCODE_CACHE_MB", env.TRANSCODE_CACHE_MB, 2048) * 1024 * 1024,
       concurrency: Math.min(int("TRANSCODE_JOBS", env.TRANSCODE_JOBS, 2), 8),
+      queue: nonNegInt("TRANSCODE_QUEUE", env.TRANSCODE_QUEUE, 32),
     },
     webDir: env.WEB_DIR?.trim() ? resolve(env.WEB_DIR.trim()) : null,
     logRequests: env.NODE_ENV !== "test" && env.LOG_REQUESTS !== "0",

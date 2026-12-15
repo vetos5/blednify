@@ -309,3 +309,156 @@ describe.skipIf(!hasFfmpeg)("real ffmpeg", () => {
     }
   });
 });
+
+describe("hardening", () => {
+  function setup(opts: { concurrency?: number; maxQueue?: number } = {}) {
+    const dir = mkdtempSync(join(tmpdir(), "blednify-tq-"));
+    const src = join(dir, "src.wav");
+    writeFileSync(src, "x");
+    const gates: (() => void)[] = [];
+    const seen: string[][] = [];
+    const run = (args: string[]) =>
+      new Promise<{ code: number; stderr: string }>((resolve) => {
+        seen.push(args);
+        gates.push(() => {
+          writeFileSync(args.at(-1)!, "M4A");
+          resolve({ code: 0, stderr: "" });
+        });
+      });
+    const tc = new Transcoder({ dir: join(dir, "cache"), ffmpeg: "unused", cacheBytes: 1 << 30, concurrency: opts.concurrency ?? 1, maxQueue: opts.maxQueue, run });
+    const tick = () => new Promise((r) => setTimeout(r, 5));
+    return { dir, src, tc, gates, seen, tick, done: () => rmSync(dir, { recursive: true, force: true }) };
+  }
+
+  test("ffmpeg may only open a plain file, runs on a couple of threads, and the source follows the flag", async () => {
+    const t = setup();
+    try {
+      const job = t.tc.get("a", t.src, 160);
+      await t.tick();
+      const args = t.seen[0]!;
+      expect(args.slice(args.indexOf("-protocol_whitelist"), args.indexOf("-protocol_whitelist") + 2)).toEqual(["-protocol_whitelist", "file"]);
+      expect(args.indexOf("-protocol_whitelist")).toBeLessThan(args.indexOf("-i")); // an input option: before the file it applies to
+      expect(args[args.indexOf("-i") + 1]).toBe(t.src);
+      expect(args.slice(args.indexOf("-threads"), args.indexOf("-threads") + 2)).toEqual(["-threads", "2"]);
+      t.gates[0]!();
+      expect(await job).not.toBeNull();
+    } finally {
+      t.done();
+    }
+  });
+
+  test("a full line is answered with null at once, without marking the song as failed", async () => {
+    const t = setup({ concurrency: 1, maxQueue: 2 });
+    try {
+      const jobs = ["a", "b", "c"].map((id) => t.tc.get(id, t.src, 160)); // a runs, b and c wait
+      await t.tick();
+      expect(t.tc.queued).toBe(2);
+      expect(await t.tc.get("d", t.src, 160)).toBeNull();
+      expect(await t.tc.get("e", t.src, 160)).toBeNull();
+      expect(t.tc.queued).toBe(2);
+      for (let i = 0; i < 3; i++) {
+        await t.tick();
+        t.gates[i]!();
+      }
+      expect((await Promise.all(jobs)).every((p) => p !== null)).toBe(true);
+      // The line is empty again, and "d" was never put on the failure list: it converts now.
+      const d = t.tc.get("d", t.src, 160);
+      await t.tick();
+      t.gates[3]!();
+      expect(await d).not.toBeNull();
+      expect(t.tc.started).toBe(4);
+    } finally {
+      t.done();
+    }
+  });
+
+  test("a queued job whose only request hung up never starts; one another request still wants does", async () => {
+    const t = setup({ concurrency: 1 });
+    try {
+      const busy = t.tc.get("busy", t.src, 160);
+      await t.tick();
+      const gone = new AbortController();
+      const one = t.tc.get("x", t.src, 160, null, gone.signal);
+      const wanted = new AbortController();
+      const stays = new AbortController();
+      const first = t.tc.get("y", t.src, 160, null, wanted.signal);
+      const second = t.tc.get("y", t.src, 160, null, stays.signal); // shares y's job
+      await t.tick();
+      expect(t.tc.queued).toBe(2);
+      gone.abort();
+      expect(await one).toBeNull();
+      expect(t.tc.queued).toBe(1);
+      wanted.abort(); // y still has its second request
+      expect(await first).toBeNull();
+      expect(t.tc.queued).toBe(1);
+      t.gates[0]!();
+      await busy;
+      await t.tick();
+      expect(t.seen).toHaveLength(2); // busy, then y: x was dropped before it started
+      t.gates[1]!();
+      expect(await second).not.toBeNull();
+      expect(t.tc.started).toBe(2);
+    } finally {
+      t.done();
+    }
+  });
+
+  test("a job that already runs is finished when its request hangs up, so the next one is a cache hit", async () => {
+    const t = setup();
+    try {
+      const ctl = new AbortController();
+      const req = t.tc.get("a", t.src, 160, null, ctl.signal);
+      await t.tick();
+      ctl.abort();
+      expect(await req).toBeNull();
+      t.gates[0]!();
+      await t.tick();
+      await t.tick();
+      expect(await t.tc.get("a", t.src, 160)).not.toBeNull();
+      expect(t.tc.started).toBe(1);
+    } finally {
+      t.done();
+    }
+  });
+});
+
+describe("the original sent in place of a conversion", () => {
+  async function server(ffmpeg: string) {
+    const s = testServer({ "A/B/01 - Song.wav": wav({ title: "Song", artist: "A", album: "B" }, 1000) }, { FFMPEG_PATH: ffmpeg });
+    await s.ctx.scanner.scan();
+    return { s, id: s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!.id };
+  }
+
+  test("is not cached for a year (the same URL converts later); the converted copy and a plain original still are", async () => {
+    const tools = mkdtempSync(join(tmpdir(), "blednify-cc-"));
+    const bad = await server(fakeFfmpeg(tools, { fail: true, sleep: "0" }));
+    try {
+      const failed = await bad.s.app.request(`/api/tracks/${bad.id}/stream?kbps=96`);
+      expect(failed.headers.get("x-stream-quality")).toMatch(/^original/);
+      expect(failed.headers.get("cache-control")).toBe("private, max-age=60");
+      await failed.arrayBuffer();
+      // No conversion asked: the original is the answer, and stays cacheable.
+      const plain = await bad.s.app.request(`/api/tracks/${bad.id}/stream`);
+      expect(plain.headers.get("cache-control")).toMatch(/immutable/);
+      await plain.arrayBuffer();
+    } finally {
+      bad.s.close();
+    }
+    const good = await server(fakeFfmpeg(tools, { sleep: "0" }));
+    try {
+      const ok = await good.s.app.request(`/api/tracks/${good.id}/stream?kbps=96`);
+      expect(ok.headers.get("x-stream-quality")).toBe("aac-lc; kbps=96");
+      expect(ok.headers.get("cache-control")).toMatch(/immutable/);
+      await ok.arrayBuffer();
+      // A file already at the asked rate is served as it is: that is the right answer for this URL, so it stays immutable.
+      good.s.ctx.db.sql.query("UPDATE tracks SET lossless = 0, bitrate = 64 WHERE id = ?").run(good.id);
+      const asIs = await good.s.app.request(`/api/tracks/${good.id}/stream?kbps=96`);
+      expect(asIs.headers.get("x-stream-quality")).toBe("original; kbps=64");
+      expect(asIs.headers.get("cache-control")).toMatch(/immutable/);
+      await asIs.arrayBuffer();
+    } finally {
+      good.s.close();
+      rmSync(tools, { recursive: true, force: true });
+    }
+  });
+});

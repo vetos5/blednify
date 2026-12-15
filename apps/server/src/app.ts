@@ -55,6 +55,7 @@ export function createContext(config: Config): AppContext {
         ffmpeg: config.imports.ffmpeg,
         cacheBytes: config.transcode.cacheBytes,
         concurrency: config.transcode.concurrency,
+        maxQueue: config.transcode.queue,
       })
     : null;
   // Derived artist/album data follows the current rules (and fills in after a schema upgrade).
@@ -66,6 +67,8 @@ const IMMUTABLE = "public, max-age=31536000, immutable";
 const ART_CACHE = "public, max-age=2592000";
 // With a listen token, responses are per-user content: keep them out of shared caches (e.g. Cloudflare's).
 const IMMUTABLE_PRIVATE = "private, max-age=31536000, immutable";
+/** The original sent in place of a conversion that could not be made (transcode.ts): short-lived, the same URL may convert later. */
+const FALLBACK_CACHE = "private, max-age=60";
 const ART_CACHE_PRIVATE = "private, max-age=2592000";
 const ID_RE = /^[0-9a-f]{16}$/;
 
@@ -330,9 +333,12 @@ export function createApp(ctx: AppContext): Hono {
     const path = join(config.musicDir, row.path);
     const base = { path, contentType: row.mime, cacheControl: immutableCache, etagKey: row.id };
     const plan = transcoder && kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms }, kbps) : null;
+    // A conversion was asked for and couldn't be had (failed, queue full, client gone): the original goes out, but not as
+    // an answer to cache for a year: the same URL gives the converted copy once there is one.
+    let cacheControl = immutableCache;
     if (plan?.transcode) {
       noIdleTimeout(c); // a request may queue behind other conversions for longer than Bun's idle timeout
-      const out = await transcoder!.get(row.id, path, plan.kbps, row.sample_rate);
+      const out = await transcoder!.get(row.id, path, plan.kbps, row.sample_rate, c.req.raw.signal);
       if (out) {
         const res = await serveFile(c.req.raw, { path: out, contentType: "audio/mp4", cacheControl: immutableCache, etagKey: `${row.id}-${plan.kbps}` });
         if (res) {
@@ -340,8 +346,9 @@ export function createApp(ctx: AppContext): Hono {
           return res;
         }
       }
+      cacheControl = FALLBACK_CACHE;
     }
-    const res = await serveFile(c.req.raw, base);
+    const res = await serveFile(c.req.raw, { ...base, cacheControl });
     if (!res) return fail(404, "audio file missing");
     res.headers.set("X-Stream-Quality", `original; kbps=${row.bitrate ?? 0}`);
     return res;

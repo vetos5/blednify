@@ -6,6 +6,10 @@
  * by the normal range-capable file path, so seeking works. Everything else is served as is.
  *
  * - at most `concurrency` ffmpeg jobs run at once; parallel requests for one (track, quality) share one job
+ * - at most `maxQueue` jobs wait for a slot (a request beyond that is served the original at once, without marking
+ *   the song as failed); a job nobody waits for any more (every request that wanted it hung up) is dropped before it
+ *   starts, and one that already runs is finished, since the copy is cached for the next request
+ * - ffmpeg runs at low priority (`nice -n 10`, 2 threads) and may only read a plain file (`-protocol_whitelist file`)
  * - output goes to a temp name and is renamed on success, so a crash never leaves a half file that looks done
  * - the cache name carries the source file's size and mtime, so an edited file never serves a stale transcode
  * - the cache is trimmed least-recently-used first above `cacheBytes` (access time kept in the file's atime;
@@ -51,17 +55,24 @@ export type TranscodeOptions = {
   ffmpeg: string;
   cacheBytes: number;
   concurrency: number;
+  /** Jobs allowed to wait for a free slot (default 32); beyond that `get` answers null. */
+  maxQueue?: number;
   /** Runs ffmpeg; replaced in tests. Resolves with the exit code and the end of stderr. */
   run?: (args: string[]) => Promise<{ code: number; stderr: string }>;
   timeoutMs?: number;
 };
 
 const DEFAULT_TIMEOUT_MS = 10 * 60_000;
+export const DEFAULT_MAX_QUEUE = 32;
+/** ffmpeg threads per job: a transcode must not take a whole small box, and AAC encoding is single threaded anyway. */
+const FFMPEG_THREADS = "2";
+/** Low priority, so playback of the rest of the library, the scanner and the API stay responsive while a job runs. */
+const NICE = Bun.which("nice");
 /** After a failed conversion the original is served for this long without trying again. */
 const FAILURE_BACKOFF_MS = 60_000;
 
 async function runFfmpeg(cmd: string, args: string[], timeoutMs: number): Promise<{ code: number; stderr: string }> {
-  const proc = Bun.spawn([cmd, ...args], { stdout: "ignore", stderr: "pipe", stdin: "ignore" });
+  const proc = Bun.spawn(NICE ? [NICE, "-n", "10", cmd, ...args] : [cmd, ...args], { stdout: "ignore", stderr: "pipe", stdin: "ignore" });
   const timer = setTimeout(() => proc.kill("SIGKILL"), timeoutMs);
   try {
     const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
@@ -71,10 +82,15 @@ async function runFfmpeg(cmd: string, args: string[], timeoutMs: number): Promis
   }
 }
 
+/** A conversion in flight (or queued); `refs` = requests waiting on it. */
+type Job = { promise: Promise<string | null>; refs: number; started: boolean; cancel: () => void };
+/** What a queued job leaves in the line: its turn, and how to leave the line. */
+type Waiter = { go: () => void; leave: () => void };
+
 export class Transcoder {
-  private readonly jobs = new Map<string, Promise<string | null>>();
+  private readonly jobs = new Map<string, Job>();
   private readonly failed = new Map<string, number>();
-  private readonly waiting: (() => void)[] = [];
+  private readonly waiting: Waiter[] = [];
   private active = 0;
   /** Highest number of ffmpeg processes alive at once (tests assert the cap). */
   peakActive = 0;
@@ -93,24 +109,73 @@ export class Transcoder {
     return `${id}-${kbps}-${src.size.toString(36)}-${Math.floor(src.mtimeMs).toString(36)}.m4a`;
   }
 
-  private async slot<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.active >= this.o.concurrency) await new Promise<void>((resolve) => this.waiting.push(resolve));
-    else this.active++;
-    this.peakActive = Math.max(this.peakActive, this.active);
-    try {
-      return await fn();
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next(); // the slot passes straight to the next waiter
-      else this.active--;
+  /** Jobs waiting for a slot right now (tests assert the cap). */
+  get queued(): number {
+    return this.waiting.length;
+  }
+
+  /** Runs `fn` in a slot; `cancel` before the turn comes drops it (resolves `null`, `fn` never runs). */
+  private slot<T>(fn: () => Promise<T>, job: { started: boolean; cancel: () => void }): Promise<T | null> {
+    const run = async (): Promise<T> => {
+      job.started = true;
+      this.peakActive = Math.max(this.peakActive, this.active);
+      try {
+        return await fn();
+      } finally {
+        const next = this.waiting.shift();
+        if (next) next.go(); // the slot passes straight to the next waiter
+        else this.active--;
+      }
+    };
+    if (this.active < this.o.concurrency) {
+      this.active++;
+      return run();
     }
+    return new Promise<T | null>((resolve) => {
+      const waiter: Waiter = {
+        go: () => void run().then(resolve, () => resolve(null)),
+        leave: () => resolve(null),
+      };
+      job.cancel = () => {
+        const at = this.waiting.indexOf(waiter);
+        if (at < 0) return; // already running: it finishes
+        this.waiting.splice(at, 1);
+        waiter.leave();
+      };
+      this.waiting.push(waiter);
+    });
+  }
+
+  /** `signal` aborting (the client hung up) stops waiting; the last one to leave a job that hasn't started drops it. */
+  private join(job: Job, signal?: AbortSignal): Promise<string | null> {
+    if (!signal) return job.promise;
+    job.refs++;
+    return new Promise((resolve) => {
+      let left = false;
+      const leave = () => {
+        if (left) return;
+        left = true;
+        if (--job.refs === 0 && !job.started) job.cancel();
+        resolve(null);
+      };
+      if (signal.aborted) return leave();
+      signal.addEventListener("abort", leave, { once: true });
+      void job.promise.then((v) => {
+        signal.removeEventListener("abort", leave);
+        if (!left) {
+          left = true;
+          job.refs--;
+          resolve(v);
+        }
+      });
+    });
   }
 
   /**
    * Path of the transcoded copy of `src` at `kbps`, converting it first when there is none. null when it could not
-   * be made (ffmpeg missing or failed): the caller serves the original.
+   * be made (ffmpeg missing or failed, the queue full, or `signal` aborted): the caller serves the original.
    */
-  async get(id: string, srcPath: string, kbps: number, rate: number | null = null): Promise<string | null> {
+  async get(id: string, srcPath: string, kbps: number, rate: number | null = null, signal?: AbortSignal): Promise<string | null> {
     let st;
     try {
       st = await stat(srcPath);
@@ -128,18 +193,23 @@ export class Transcoder {
     }
     const key = name;
     const running = this.jobs.get(key);
-    if (running) return running;
+    if (running) return this.join(running, signal);
     const failedAt = this.failed.get(key);
     if (failedAt !== undefined && Date.now() - failedAt < FAILURE_BACKOFF_MS) return null;
-    const job = this.slot(() => this.convert(id, srcPath, kbps, rate, out, key)).finally(() => this.jobs.delete(key));
+    // Full line: the original now (no backoff: the song is fine, the server is just busy).
+    if (this.active >= this.o.concurrency && this.waiting.length >= (this.o.maxQueue ?? DEFAULT_MAX_QUEUE)) return null;
+    const job: Job = { promise: null as unknown as Promise<string | null>, refs: 0, started: false, cancel: () => {} };
+    job.promise = this.slot(() => this.convert(id, srcPath, kbps, rate, out, key), job).finally(() => this.jobs.delete(key));
     this.jobs.set(key, job);
-    return job;
+    return this.join(job, signal);
   }
 
   private async convert(id: string, src: string, kbps: number, rate: number | null, out: string, key: string): Promise<string | null> {
     const tmp = join(this.o.dir, `.${randomUUID()}.tmp`);
     const args = [
-      "-nostdin", "-v", "error", "-y", "-i", src,
+      "-nostdin", "-v", "error", "-y", "-threads", FFMPEG_THREADS,
+      // The source is a file on disk: nothing in the file may make ffmpeg open a URL (an HLS/concat playlist, a data: URI).
+      "-protocol_whitelist", "file", "-i", src,
       "-map", "0:a:0", "-vn", "-map_metadata", "0",
       "-c:a", "aac", "-profile:a", "aac_low", "-b:a", `${kbps}k`,
       // hi-res masters: AAC at 96 kHz is wasted bytes and some phones refuse it
