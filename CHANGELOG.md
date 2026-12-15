@@ -6,11 +6,12 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 - **Streaming quality.** Settings → Playback → Streaming quality has separate Wi-Fi (default Original) and mobile data
-  (default Normal) choices: Original, High (256 kbps), Normal (160), Low (96). Settings → Downloads → Download quality
-  sets what new downloads are made at. A Blednify server converts lossless files, and lossy ones well above the asked
-  rate, to AAC once with ffmpeg and caches the copy (`TRANSCODE=0` turns it off, `TRANSCODE_CACHE_MB` bounds it);
-  Navidrome gets `maxBitRate`. A change applies from the next song, never to the one playing, and the web app has one
-  choice. About-the-file shows what is really on the phone next to the original.
+  choices: Original, High (256 kbps), Normal (160), Low (96); mobile data defaults to Normal on a Blednify server and to
+  Original on Navidrome and Jellyfin. Settings → Downloads → Download quality sets what new downloads are made at. A
+  Blednify server converts lossless files, and lossy ones well above the asked rate, to AAC once with ffmpeg and caches
+  the copy (`TRANSCODE=0` turns it off, `TRANSCODE_CACHE_MB` bounds it); Navidrome gets `maxBitRate`. A change applies
+  from the next song, never to the one playing, and the web app has one choice. About-the-file shows what is really on
+  the phone next to the original.
 - **Volume normalisation.** Settings → Playback → Volume normalisation (Off / Song / Album / Auto, default Auto) uses
   the ReplayGain tags of your files (and Navidrome's) so songs play at a similar level. It only turns loud songs down,
   never up, never past the file's peak, and works together with the sleep timer's fade. The server now reads those tags
@@ -23,8 +24,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   search; covers, synced lyrics (and LRCLIB as a fallback), ReplayGain, streaming quality (Original or 256 / 160 / 96 kbps
   AAC), offline downloads and Android Auto work as with the other servers. Likes sync with Jellyfin favourites, plays
   are reported to it (now playing, progress and played; queued while offline) when "Report plays" is on, and its
-  playlists show up (read-only). A converted (not Original) Jellyfin stream can't be skipped ahead in until it has
-  played that far. Backups, sharing links and Admin mode still need a Blednify server.
+  playlists show up (read-only). Navidrome and Jellyfin convert as the song plays, which can't normally be skipped
+  through: the app ignores the seek and says "Skipping ahead needs Original quality on this server" (that is why mobile
+  data stays on Original there). On Android, converted Jellyfin songs stream as HLS and can be skipped. Backups, sharing
+  links and Admin mode still need a Blednify server.
 
 ## v0.2.1 (2026-12-14)
 

@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 're
 import { hasLyrics, player, useActiveLyric, useLyrics, type AppTrack, type LyricLine, type Lyrics } from '@/core';
 
 import { EmptyState } from '../components/EmptyState';
+import { seekPlayer } from '../seek';
 import { Text } from '../components/Text';
 import { makeStyles, space, useColors } from '../theme';
 import { Pressable } from './web';
@@ -77,7 +78,7 @@ function Synced({ lines, source, size }: { lines: LyricLine[]; source: Lyrics['s
 
   const seek = (i: number) => {
     holdUntil.current = 0;
-    player.seekTo(lines[i].timeMs);
+    if (!seekPlayer(lines[i].timeMs)) return;
     player.play();
     follow(i, true);
   };

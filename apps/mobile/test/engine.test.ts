@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import type { AppTrack } from '../src/core/types';
-import { appStateListeners } from './rn-stub';
+import { appStateListeners, reactNativeStub } from './rn-stub';
 
 const registrations: (() => void)[] = [];
 const register = (path: string, factory: () => unknown) => {
@@ -28,12 +28,23 @@ const kvStub = {
   set: (k: string, v: unknown) => void disk.set(k, String(v)),
   remove: (k: string) => void disk.delete(k),
 };
-const settingsState = { serverUrl: BASE, accessToken: '', autoplay: false, normalization: 'auto' };
+const settingsState = {
+  serverUrl: BASE,
+  accessToken: '',
+  autoplay: false,
+  normalization: 'auto',
+  serverKind: 'blednify',
+  streamQualityWifi: 'original',
+  streamQualityMobile: null as string | null,
+  streamQualityWeb: 'original',
+};
+/** Set by a test that plays from a Jellyfin server (stream URLs then carry the quality like the real app's). */
+let jellyfinLogin: { user: string; token: string; userId: string; deviceId: string } | null = null;
 register('../src/core/settings', () => ({
   getServerBase: () => BASE,
   getSubsonic: () => null,
-  getJellyfin: () => null,
-  isBlednifyServer: () => true,
+  getJellyfin: () => jellyfinLogin,
+  isBlednifyServer: () => !jellyfinLogin,
   remoteUserOf: () => '',
   getJellyfinDeviceId: () => 'test-device',
   useServerBase: () => BASE,
@@ -250,6 +261,10 @@ beforeEach(() => {
   net.listeners.clear();
   net.state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
   settingsState.autoplay = false;
+  settingsState.serverKind = 'blednify';
+  settingsState.streamQualityWifi = 'original';
+  settingsState.streamQualityMobile = null;
+  jellyfinLogin = null;
   settingsState.normalization = 'off'; // the normalisation tests turn it on (it would look up songs saved without tags)
   playerStore.setState({ queue: [], index: -1, autoFrom: 0, current: null, isPlaying: false, isBuffering: false, retrying: false, repeat: 'off', shuffle: false, error: null, errorId: 0 });
   progressStore.setState({ positionMs: 0, durationMs: 0 });
@@ -820,5 +835,89 @@ describe('restoring the queue after a restart', () => {
     expect(S().index).toBe(-1);
     B.player.play(); // nothing to play: no native player, no crash
     expect(playlists).toHaveLength(0);
+  });
+});
+
+// --- Seeking converted streams ----------------------------------------------------------------------------------
+
+describe('seeking a converted Navidrome / Jellyfin stream', () => {
+  const login = { user: 'demo', token: 'tok', userId: 'u1', deviceId: 'd1' };
+  /** A lossless song: any streaming quality below Original converts it. */
+  const flac = (n: number): AppTrack => ({ ...remote(n), lossless: true, mimeType: 'audio/flac', bitrate: 900 });
+  const seeks = () => nat().calls.filter((c) => c.startsWith('seekTo:'));
+
+  /** On Android a converted Jellyfin song streams as HLS (seekable); the iPhone and the web app still get the progressive stream. */
+  afterEach(() => {
+    reactNativeStub.Platform.OS = 'android';
+  });
+
+  function onJellyfin(quality: 'original' | 'normal', os: 'android' | 'ios' = 'ios') {
+    reactNativeStub.Platform.OS = os;
+    jellyfinLogin = login;
+    settingsState.serverKind = 'jellyfin';
+    settingsState.streamQualityWifi = quality;
+    settingsState.streamQualityMobile = quality;
+  }
+
+  test('a converted song ignores the seek: no native seek, the position stays, the caller is told', async () => {
+    onJellyfin('normal');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(nat().slots[0]!.uri).toContain('maxStreamingBitrate=160000'); // it really is the converted stream
+    expect(nat().slots[0]!.uri).toContain('/universal?'); // progressive, not HLS
+    nat().emit({ currentTime: 30 });
+    expect(E.player.seekTo(120_000)).toBe(false);
+    expect(seeks()).toEqual([]);
+    expect(progressStore.getState().positionMs).toBe(30_000);
+  });
+
+  test('on Android a converted Jellyfin song streams as HLS, which lists every segment and seeks', async () => {
+    onJellyfin('normal', 'android');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(nat().slots[0]!.uri).toContain('/Audio/t0/main.m3u8?');
+    expect(E.player.seekTo(120_000)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:120']);
+  });
+
+  test('back to the start (Previous, a restart) still goes through', async () => {
+    onJellyfin('normal');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    nat().emit({ currentTime: 30 });
+    expect(E.player.seekTo(0)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:0']);
+  });
+
+  test('at Original the stream is the file itself and seeks', async () => {
+    onJellyfin('original');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    expect(nat().slots[0]!.uri).not.toContain('maxStreamingBitrate');
+    expect(E.player.seekTo(120_000)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:120']);
+  });
+
+  test('a song the server leaves as it is (already below the cap) seeks even at a converting quality', async () => {
+    onJellyfin('normal');
+    const E = await fresh();
+    await startPlaying(E, [{ ...remote(0), bitrate: 128, mimeType: 'audio/mpeg' }]);
+    expect(E.player.seekTo(60_000)).toBe(true);
+  });
+
+  test('a Blednify server converts into a cached file, so its converted songs seek', async () => {
+    settingsState.streamQualityWifi = 'normal';
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    expect(nat().slots[0]!.uri).toContain('kbps=160');
+    expect(E.player.seekTo(120_000)).toBe(true);
+  });
+
+  test('a quality change made mid-song does not change what the playing song can do', async () => {
+    onJellyfin('original');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    settingsState.streamQualityWifi = 'normal'; // applies from the next song
+    expect(E.player.seekTo(120_000)).toBe(true);
   });
 });

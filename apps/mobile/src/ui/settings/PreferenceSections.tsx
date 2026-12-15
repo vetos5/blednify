@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { fileStorageSupported, formatBytes, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { ChoiceRow, Section, ToggleRow } from './parts';
 
@@ -11,16 +11,20 @@ function QualityRow({ title, caption, value, onChange }: { title: string; captio
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
+/** Navidrome and Jellyfin convert as the song plays into a stream nobody can seek in: the cost of lowering the quality there. */
+const CONVERT_NOTE = " On Navidrome and Jellyfin the server converts as the song plays, so you can't skip ahead in a converted song.";
+
 /** Streaming quality, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
+  const note = settings.serverKind === 'blednify' ? '' : CONVERT_NOTE;
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (
         <QualityRow
           title="Streaming quality"
-          caption={`${QUALITY_HELP} Browsers can't tell mobile data from Wi-Fi, so this is one choice.`}
+          caption={`${QUALITY_HELP} Browsers can't tell mobile data from Wi-Fi, so this is one choice.${note}`}
           value={settings.streamQualityWeb}
           onChange={(v) => settings.setQuality('streamQualityWeb', v)}
         />
@@ -28,14 +32,14 @@ export function PlaybackSection() {
         <>
           <QualityRow
             title="Streaming quality on Wi-Fi"
-            caption={QUALITY_HELP}
+            caption={`${QUALITY_HELP}${note}`}
             value={settings.streamQualityWifi}
             onChange={(v) => settings.setQuality('streamQualityWifi', v)}
           />
           <QualityRow
             title="Streaming quality on mobile data"
-            caption="Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data."
-            value={settings.streamQualityMobile}
+            caption={`Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.${note}`}
+            value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind)}
             onChange={(v) => settings.setQuality('streamQualityMobile', v)}
           />
         </>

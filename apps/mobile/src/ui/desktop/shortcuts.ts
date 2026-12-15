@@ -7,6 +7,7 @@ import { playerStore } from '@/core/player/store';
 import { attempt } from '../actions';
 import { nav } from '../nav';
 import { closeSheet, useOverlay } from '../overlay';
+import { seekPlayer } from '../seek';
 import { closeNowPlaying, toggleNowPlaying } from './now-playing';
 import { deskStore, requestSearchFocus, setPanel, setShortcutsOpen, togglePanel } from './store';
 
@@ -57,7 +58,7 @@ function isSlider(target: EventTarget | null): boolean {
 function seekBy(deltaMs: number) {
   const { positionMs, durationMs } = progressStore.getState();
   if (!playerStore.getState().current || durationMs <= 0) return;
-  player.seekTo(Math.max(0, Math.min(durationMs - 500, positionMs + deltaMs)));
+  seekPlayer(Math.max(0, Math.min(durationMs - 500, positionMs + deltaMs)));
 }
 
 function handle(e: KeyboardEvent): boolean {

@@ -98,7 +98,8 @@ type SettingsValues = {
   reportPlays: boolean;
   /** Streaming quality on Wi-Fi / wired, on mobile data, and in the web app (one choice there); core/stream-quality.ts. */
   streamQualityWifi: StreamQuality;
-  streamQualityMobile: StreamQuality;
+  /** null = never chosen: the default depends on the server kind (`defaultMobileQuality`). */
+  streamQualityMobile: StreamQuality | null;
   streamQualityWeb: StreamQuality;
   /** What new downloads are made at. */
   downloadQuality: StreamQuality;
@@ -127,7 +128,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
   reportPlays: kv.getBoolean(K_REPORT_PLAYS) ?? true,
   streamQualityWifi: parseQuality(kv.getString(K_Q_WIFI), 'original'),
-  streamQualityMobile: parseQuality(kv.getString(K_Q_MOBILE), 'normal'),
+  streamQualityMobile: kv.getString(K_Q_MOBILE) ? parseQuality(kv.getString(K_Q_MOBILE), 'normal') : null,
   streamQualityWeb: parseQuality(kv.getString(K_Q_WEB), 'original'),
   downloadQuality: parseQuality(kv.getString(K_Q_DOWNLOAD), 'original'),
   normalization: parseNormMode(kv.getString(K_NORM), 'auto'),

@@ -64,6 +64,25 @@ export function jellyfinStreamUrl(base: string, auth: JellyfinAuth, id: string, 
 }
 
 /**
+ * A converted stream as HLS: `/Audio/{id}/main.m3u8`, a VOD playlist of 3 s AAC segments with the full length listed up
+ * front, so the player can seek (a progressive converted stream can't: it ignores Range and restarts). Jellyfin starts
+ * converting at the segment asked for, so a seek costs about half a second. Checked against Jellyfin 12.4.0 (playlist,
+ * segments out of order, AAC 44.1 kHz stereo at about the asked rate). Android (Media3) only: browsers can't play HLS in
+ * an audio element and the iPhone path is untested. Downloads never use it (a playlist isn't a file): see `jellyfinStreamUrl`.
+ * Always converts, so ask only for a song the server would convert anyway.
+ */
+export function jellyfinHlsUrl(base: string, auth: JellyfinAuth, id: string, kbps: number): string {
+  const bps = Math.round(kbps * 1000);
+  return (
+    `${base}/Audio/${encodeURIComponent(id)}/main.m3u8?${keyQuery(auth)}&userId=${encodeURIComponent(auth.userId)}` +
+    `&deviceId=${encodeURIComponent(auth.deviceId)}&mediaSourceId=${encodeURIComponent(id)}&audioCodec=aac` +
+    `&audioBitRate=${bps}&maxStreamingBitrate=${bps}&transcodingMaxAudioChannels=2&segmentContainer=ts&transcodingProtocol=hls`
+  );
+}
+
+export const isJellyfinHlsUrl = (uri: string): boolean => /\/Audio\/[^/?]+\/main\.m3u8(\?|$)/.test(uri);
+
+/**
  * Cover of `id` (a song, album, artist or playlist id; see `coverId`). The size is added by `sizedArtworkUrl` (maxWidth).
  * Images are public on a stock server, but the token goes along for servers that protect them.
  */

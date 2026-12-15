@@ -3,7 +3,10 @@ import { describe, expect, test } from 'bun:test';
 import { audioQuality } from '../src/core/quality';
 import { subsonicStreamUrl } from '../src/core/subsonic';
 import {
+  askedKbpsOf,
+  canSeekServed,
   decodeServed,
+  defaultMobileQuality,
   encodeServed,
   kbpsOf,
   netKindOf,
@@ -11,6 +14,7 @@ import {
   parseServedHeader,
   pickStreamQuality,
   predictServed,
+  seekBlockedOnConverted,
   servedFromAnswer,
 } from '../src/core/stream-quality-pure';
 
@@ -126,5 +130,39 @@ describe('the quality badge stays true', () => {
     const q = audioQuality({ ...flac, codec: 'FLAC' }, { format: 'AAC', kbps: 160 });
     expect(q).toMatchObject({ format: 'AAC', kbps: 160, estimated: false, level: 'reduced' });
     expect(audioQuality(mp3(320), { format: null, kbps: 160, estimated: true })).toMatchObject({ format: 'Transcoded', kbps: 160, estimated: true });
+  });
+});
+
+describe('seeking and the defaults per server kind', () => {
+  test('mobile data defaults to Normal on a Blednify server (its converted files are cached and seek) and Original elsewhere', () => {
+    expect(defaultMobileQuality('blednify')).toBe('normal');
+    expect(defaultMobileQuality('subsonic')).toBe('original');
+    expect(defaultMobileQuality('jellyfin')).toBe('original');
+  });
+
+  test('only a converted Navidrome / Jellyfin stream is unseekable', () => {
+    expect(canSeekServed('blednify', { format: 'AAC', kbps: 160 })).toBe(true);
+    expect(canSeekServed('jellyfin', null)).toBe(true);
+    expect(canSeekServed('jellyfin', { format: 'AAC', kbps: 160, estimated: true })).toBe(false);
+    expect(canSeekServed('subsonic', { format: null, kbps: 160, estimated: true })).toBe(false);
+  });
+
+  test('the asked rate is read from the stream URL', () => {
+    expect(askedKbpsOf(subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', 160))).toBe(160);
+    expect(askedKbpsOf('https://j/Audio/x/universal?ApiKey=k&maxStreamingBitrate=96000&audioCodec=aac')).toBe(96);
+    expect(askedKbpsOf('https://n/rest/stream.view?id=x')).toBeNull();
+    expect(askedKbpsOf('https://b/api/tracks/x/stream?kbps=160')).toBeNull();
+    expect(askedKbpsOf('file:///music/x.flac')).toBeNull();
+  });
+
+  test('the seek is blocked when the server will convert, and only then', () => {
+    const jf = 'https://j/Audio/x/universal?maxStreamingBitrate=160000&audioCodec=aac';
+    expect(seekBlockedOnConverted(jf, flac, 'jellyfin')).toBe(true);
+    expect(seekBlockedOnConverted(jf, mp3(320), 'jellyfin')).toBe(true);
+    expect(seekBlockedOnConverted(jf, mp3(128), 'jellyfin')).toBe(false); // already below the cap: direct streamed
+    expect(seekBlockedOnConverted('https://j/Audio/x/universal?container=mp3', flac, 'jellyfin')).toBe(false); // Original
+    expect(seekBlockedOnConverted('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify')).toBe(false);
+    expect(seekBlockedOnConverted('file:///music/x.flac', flac, 'jellyfin')).toBe(false); // a download
+    expect(seekBlockedOnConverted(undefined, flac, 'jellyfin')).toBe(false);
   });
 });

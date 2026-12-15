@@ -6,7 +6,7 @@
 import { Platform } from 'react-native';
 
 import { settingsStore } from './settings';
-import { kbpsOf, pickStreamQuality, type NetKind, type StreamQuality } from './stream-quality-pure';
+import { defaultMobileQuality, kbpsOf, pickStreamQuality, type NetKind, type StreamQuality } from './stream-quality-pure';
 
 let kind: NetKind = 'unknown';
 const listeners = new Set<() => void>();
@@ -30,7 +30,7 @@ export function onNetKindChange(fn: () => void): () => void {
 export function currentStreamQuality(): StreamQuality {
   const s = settingsStore.getState();
   const web = Platform.OS === 'web';
-  return pickStreamQuality(web ? 'wifi' : currentNetKind(), { wifi: web ? s.streamQualityWeb : s.streamQualityWifi, mobile: s.streamQualityMobile }, web);
+  return pickStreamQuality(web ? 'wifi' : currentNetKind(), { wifi: web ? s.streamQualityWeb : s.streamQualityWifi, mobile: s.streamQualityMobile ?? defaultMobileQuality(s.serverKind ?? 'blednify') }, web);
 }
 
 /** kbps to ask for when streaming now; null = the original file. */

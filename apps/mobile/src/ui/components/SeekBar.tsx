@@ -4,9 +4,10 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { formatDuration, onProgress, player, useProgressSeconds } from '@/core';
+import { formatDuration, onProgress, useProgressSeconds } from '@/core';
 
 import { haptics } from '../haptics';
+import { seekPlayer } from '../seek';
 import { makeStyles, space, useColors } from '../theme';
 import { Text } from './Text';
 
@@ -53,7 +54,7 @@ export function SeekBar({ fallbackDurationMs }: { fallbackDurationMs: number }) 
   }, [durationMs, scrubMs, ratio]);
 
   const commit = (r: number) => {
-    player.seekTo(Math.round(r * durationMs));
+    seekPlayer(Math.round(r * durationMs));
     setScrubMs(null);
     haptics.select();
   };
@@ -131,7 +132,7 @@ export function SeekBar({ fallbackDurationMs }: { fallbackDurationMs: number }) 
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => {
             const delta = e.nativeEvent.actionName === 'increment' ? 10_000 : -10_000;
-            player.seekTo(Math.min(durationMs, Math.max(0, positionMs + delta)));
+            seekPlayer(Math.min(durationMs, Math.max(0, positionMs + delta)));
           }}>
           <Animated.View style={[styles.track, trackStyle]}>
             <Animated.View style={[styles.fill, fillStyle]} />

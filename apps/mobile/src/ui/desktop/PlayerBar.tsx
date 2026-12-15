@@ -22,6 +22,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { LikeButton } from '../components/LikeButton';
 import { Text } from '../components/Text';
 import { openTrackActions } from '../components/TrackActions';
+import { seekPlayer } from '../seek';
 import { openSleepTimer, sleepShortLabel, useSleepLeft } from '../components/player/SleepTimer';
 import { nav } from '../nav';
 import { PLAYER_BAR_HEIGHT } from '../layout';
@@ -210,7 +211,7 @@ function Progress({ track }: { track: AppTrack | null }) {
           onScrub={setScrub}
           onCommit={(v) => {
             setScrub(null);
-            player.seekTo(Math.round(v * durationMs));
+            seekPlayer(Math.round(v * durationMs));
           }}
         />
       </View>

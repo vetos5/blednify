@@ -14,6 +14,8 @@ import {
   jellyfinCoverUrl,
   jellyfinGet,
   jellyfinLogin,
+  jellyfinHlsUrl,
+  isJellyfinHlsUrl,
   jellyfinStreamUrl,
   mapAlbum,
   mapArtist,
@@ -132,6 +134,21 @@ describe('URL builders', () => {
     expect(url).toContain('transcodingProtocol=http');
     expect(jellyfinStreamUrl(base, auth, ID(1), 96)).toContain('maxStreamingBitrate=96000');
     expect(jellyfinStreamUrl(base, auth, ID(1), 256)).toContain('maxStreamingBitrate=256000');
+  });
+
+  test('HLS: the playlist endpoint with the token, the rate as audioBitRate, and nothing of a download', () => {
+    const url = jellyfinHlsUrl(base, auth, ID(1), 160);
+    expect(url.startsWith(`${base}/Audio/${ID(1)}/main.m3u8?`)).toBe(true);
+    expect(isJellyfinHlsUrl(url)).toBe(true);
+    expect(isJellyfinHlsUrl(jellyfinStreamUrl(base, auth, ID(1), 160))).toBe(false);
+    expect(url).toContain('ApiKey=tok%2Fen%2B1');
+    expect(url).toContain('audioBitRate=160000');
+    expect(url).toContain('maxStreamingBitrate=160000');
+    expect(url).toContain('audioCodec=aac');
+    expect(url).toContain('segmentContainer=ts');
+    expect(url).toContain('transcodingProtocol=hls');
+    expect(url).toContain(`mediaSourceId=${ID(1)}`);
+    expect(jellyfinHlsUrl(base, auth, ID(1), 96)).toContain('audioBitRate=96000');
   });
 
   test('covers are /Items/{id}/Images/Primary, recognised and re-readable', () => {

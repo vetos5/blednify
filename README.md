@@ -37,8 +37,9 @@
   of storage free).
 - **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
   downloads), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
-  result; Navidrome and Jellyfin convert on their side (a converted Jellyfin song can't be skipped ahead in until
-  it has played to that point; Original and downloads can).
+  result; Navidrome and Jellyfin convert on their side, as the song plays. On Navidrome a converted stream can't be
+  skipped ahead in (the app says so), so mobile data defaults to Original there and on Jellyfin; the Android app plays
+  converted Jellyfin songs as HLS, which can be skipped. Original and downloads can always be skipped.
 - **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
   at the same level.
 - **Navidrome and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.

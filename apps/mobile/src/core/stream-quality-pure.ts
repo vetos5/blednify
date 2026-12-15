@@ -33,6 +33,15 @@ export function parseQuality(v: unknown, fallback: StreamQuality): StreamQuality
   return v === 'original' || v === 'high' || v === 'normal' || v === 'low' ? v : fallback;
 }
 
+export type ServerType = 'blednify' | 'subsonic' | 'jellyfin';
+
+/**
+ * What mobile data streams at when the user never chose. A Blednify server keeps converted AAC in its cache, so a
+ * converted song seeks like any file. Navidrome and Jellyfin convert on the fly into a stream nobody can seek in
+ * (the song would restart), so there seeking beats saving data until the user opts in.
+ */
+export const defaultMobileQuality = (server: ServerType): StreamQuality => (server === 'blednify' ? 'normal' : 'original');
+
 export type NetKind = 'wifi' | 'cellular' | 'unknown';
 
 /** expo-network's `NetworkStateType` names (the enum values are these strings). Wired counts as Wi-Fi. */
@@ -73,6 +82,35 @@ export type SourceInfo = {
   durationMs: number;
 };
 
+/**
+ * Whether a song that came back as `served` can be sought in. A converted Navidrome or Jellyfin stream is progressive
+ * and ignores Range requests: seeking restarts the song from the start. The Blednify server answers Range even for a
+ * converted song (it converts into a cached file), and an unconverted file always seeks.
+ */
+export const canSeekServed = (server: ServerType, served: Served | null): boolean => server === 'blednify' || served === null;
+
+/** The rate a stream URL asked for: `maxBitRate` (Subsonic, kbps) or `maxStreamingBitrate` (Jellyfin, bit/s); null = none. */
+export function askedKbpsOf(uri: string): number | null {
+  const sub = /[?&]maxBitRate=(\d+)/.exec(uri);
+  if (sub) return Number(sub[1]) || null;
+  const jf = /[?&]maxStreamingBitrate=(\d+)/.exec(uri);
+  return jf ? Math.round(Number(jf[1]) / 1000) || null : null;
+}
+
+const HLS_URL = /\/main\.m3u8(\?|$)/;
+
+/** Shown when a seek is ignored (`seekBlockedOnConverted`). */
+export const SEEK_BLOCKED_MESSAGE = 'Skipping ahead needs Original quality on this server';
+
+/** `uri` is the stream a song plays from; true when it is a converted Navidrome / Jellyfin stream that can't be sought. */
+export function seekBlockedOnConverted(uri: string | null | undefined, t: SourceInfo, server: ServerType): boolean {
+  if (!uri || server === 'blednify') return false;
+  // A Jellyfin HLS stream (jellyfin-pure.ts `jellyfinHlsUrl`) is converted too, but lists every segment and seeks.
+  if (HLS_URL.test(uri)) return false;
+  const kbps = askedKbpsOf(uri);
+  return kbps !== null && !canSeekServed(server, predictServed(t, kbps, server));
+}
+
 /** Same margin as the Blednify server (apps/server/src/transcode.ts). */
 const SKIP_MARGIN = 1.15;
 
@@ -82,7 +120,7 @@ function sourceKbps(t: SourceInfo): number | null {
 }
 
 /** What asking `kbps` is expected to give for this song; null = the original file. */
-export function predictServed(t: SourceInfo, kbps: number | null, server: 'blednify' | 'subsonic' | 'jellyfin'): Served | null {
+export function predictServed(t: SourceInfo, kbps: number | null, server: ServerType): Served | null {
   if (kbps === null) return null;
   const have = sourceKbps(t);
   if (server === 'blednify') {
@@ -116,7 +154,7 @@ const FORMAT_BY_MIME: Record<string, string> = {
 export function servedFromAnswer(
   t: SourceInfo & { mimeType: string },
   kbps: number | null,
-  server: 'blednify' | 'subsonic' | 'jellyfin',
+  server: ServerType,
   answer: { quality?: string | null; contentType?: string | null } | null,
 ): Served | null {
   if (kbps === null) return null;

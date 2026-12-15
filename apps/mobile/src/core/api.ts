@@ -1,9 +1,12 @@
 /** Server contract types — mirror of docs/API.md (v1). */
+import { Platform } from 'react-native';
+
 import { ApiError } from './api-error';
-import { JellyfinError, coverId, jellyfinCoverUrl, jellyfinGet, jellyfinStreamUrl } from './jellyfin';
+import { JellyfinError, coverId, jellyfinCoverUrl, jellyfinGet, jellyfinHlsUrl, jellyfinStreamUrl } from './jellyfin';
 import { getJellyfin, getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
 import { currentStreamKbps } from './stream-quality';
+import { predictServed, type SourceInfo } from './stream-quality-pure';
 import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
@@ -174,12 +177,17 @@ const seg = encodeURIComponent;
 /**
  * Where a song streams from. `kbps` is the quality asked for (`?kbps=` on a Blednify server, `maxBitRate` on a Subsonic
  * one, `maxStreamingBitrate` on a Jellyfin one); the default is the streaming quality in force now (Settings → Playback, by network), null = the original file.
+ * `source` (the song's details) is given by the player, never by a download: on Android a Jellyfin song the server
+ * would convert then streams as HLS, which can be sought (see `jellyfinHlsUrl`); everything else streams as before.
  */
-export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps()): string {
+export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps(), source?: SourceInfo): string {
   const subsonic = getSubsonic();
   if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps);
   const jellyfin = getJellyfin();
-  if (jellyfin) return jellyfinStreamUrl(base, jellyfin, id, kbps);
+  if (jellyfin) {
+    if (kbps && source && Platform.OS === 'android' && predictServed(source, kbps, 'jellyfin')) return jellyfinHlsUrl(base, jellyfin, id, kbps);
+    return jellyfinStreamUrl(base, jellyfin, id, kbps);
+  }
   return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
 }
 /**

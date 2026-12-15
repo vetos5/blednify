@@ -57,6 +57,7 @@ import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
 import { gainForQueue, type Gains } from '../normalize-pure';
 import { onNetKindChange } from '../stream-quality';
+import { seekBlockedOnConverted } from '../stream-quality-pure';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -435,7 +436,7 @@ settingsStore.subscribe((s, prev) => {
 // `planWindow` never touches the current slot, so the song that is playing is never restarted or re-requested: it
 // finishes at the quality it began with, and the change starts with the next one.
 const qualityKey = (s: ReturnType<typeof settingsStore.getState>) =>
-  `${s.streamQualityWifi}|${s.streamQualityMobile}|${s.streamQualityWeb}`;
+  `${s.streamQualityWifi}|${s.streamQualityMobile}|${s.streamQualityWeb}|${s.serverKind}`;
 settingsStore.subscribe((s, prev) => {
   if (qualityKey(s) !== qualityKey(prev)) syncWindow();
 });
@@ -1629,7 +1630,23 @@ function guardSeek(ms: number) {
   seekGuard = { ms, until: Date.now() + SEEK_SETTLE_MS };
 }
 
-function seekTo(ms: number) {
+/**
+ * The song playing now streams converted from a Navidrome or Jellyfin server: that stream is progressive, so a seek
+ * would restart the song (not Original quality, see `seekBlockedOnConverted`). Judged by the URL the slot was loaded
+ * with, so a quality change made since doesn't matter to the song that is already playing.
+ */
+function seekBlocked(): boolean {
+  const cur = entries[index]?.track;
+  if (!cur) return false;
+  const slotKey = natReady ? natUris[advancingTo?.ci ?? natCur] : undefined;
+  const uri = slotKey ? slotKey.split('\n')[0] : sourceOf(cur)?.uri;
+  return seekBlockedOnConverted(uri, cur, settingsStore.getState().serverKind ?? 'blednify');
+}
+
+/** Seeks the current song; false when the seek was ignored because that song's stream can't be sought (the caller says why). */
+function seekTo(ms: number): boolean {
+  // Back to the very start (Previous, a restart) is a fresh request, not a seek into the stream.
+  if (ms > 1_000 && seekBlocked()) return false;
   const dur = progressStore.getState().durationMs;
   const target = Math.max(0, dur > 0 ? Math.min(ms, dur) : ms);
   setProgress(target, dur);
@@ -1640,6 +1657,7 @@ function seekTo(ms: number) {
     else pendingSeekMs = target;
   }
   savePosition();
+  return true;
 }
 
 function next() {
