@@ -236,4 +236,7 @@ export { imageSourceFor, useImageSource, type ImageSource } from './auth';
 
 // Utilities
 export { audioQuality, formatSampleRate, type AudioQuality, type QualityLevel } from './quality';
+export { libIndex } from './lib-index';
+export { currentStreamKbps } from './stream-quality';
+export { predictServed, QUALITY_NAME, QUALITY_OPTIONS, type StreamQuality } from './stream-quality-pure';
 export { formatBytes, formatDuration } from './format';

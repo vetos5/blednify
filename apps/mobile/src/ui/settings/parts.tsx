@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, Switch, View } from 'react-native';
 
 import { Icon, type IconName } from '@/ui/components/Icon';
+import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { noWidow } from '@/ui/text';
@@ -53,6 +54,30 @@ export function ToggleRow({ title, caption, value, onChange }: { title: string; 
         {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
         ios_backgroundColor={colors.surface3}
       />
+    </View>
+  );
+}
+
+/** A title, a row of mutually exclusive choices, and a line saying what they do. */
+export function ChoiceRow<T extends string>({
+  title,
+  caption,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  caption: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange(v: T): void;
+}) {
+  const styles = useSettingsStyles();
+  return (
+    <View style={styles.choiceRow}>
+      <Text variant="bodyStrong">{title}</Text>
+      <Segmented label={title} options={options} value={value} onChange={onChange} />
+      <Text variant="caption">{noWidow(caption)}</Text>
     </View>
   );
 }

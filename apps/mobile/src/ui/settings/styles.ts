@@ -29,6 +29,7 @@ export const useSettingsStyles = makeStyles((colors) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   buttons: { flexDirection: 'row', gap: space.md },
   adminLinks: { marginHorizontal: -space.lg, marginBottom: -space.lg },
+  choiceRow: { gap: space.sm },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowAppIcon: { width: 40, height: 40, borderRadius: 12 },
   rowIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 },

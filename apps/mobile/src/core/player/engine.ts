@@ -54,6 +54,8 @@ import { reportNowPlaying, reportPlayed } from '../subsonic-sync';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
+import { watchNetKind } from '../net-kind';
+import { onNetKindChange } from '../stream-quality';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -421,6 +423,17 @@ settingsStore.subscribe((s, prev) => {
   if (s.autoplay) scheduleAutoplay();
   else dropAutoplay();
 });
+
+// A streaming-quality change, or Wi-Fi ↔ mobile data, re-plans the songs still to come (their URLs carry the quality).
+// `planWindow` never touches the current slot, so the song that is playing is never restarted or re-requested: it
+// finishes at the quality it began with, and the change starts with the next one.
+const qualityKey = (s: ReturnType<typeof settingsStore.getState>) =>
+  `${s.streamQualityWifi}|${s.streamQualityMobile}|${s.streamQualityWeb}`;
+settingsStore.subscribe((s, prev) => {
+  if (qualityKey(s) !== qualityKey(prev)) syncWindow();
+});
+watchNetKind();
+onNetKindChange(syncWindow);
 
 function setProgress(positionMs: number, durationMs: number) {
   const p = progressStore.getState();

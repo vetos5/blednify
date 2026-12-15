@@ -16,6 +16,7 @@ import {
   type UserTheme,
 } from './theme-pref';
 import { queryClient } from './query-client';
+import { parseQuality, type StreamQuality } from './stream-quality-pure';
 import { SECRET_KEYS, secrets } from './secrets';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
@@ -33,6 +34,10 @@ const K_LYRICS_ONLINE = 'settings.lyricsOnline';
 const K_AUTOPLAY = 'settings.autoplay';
 const K_REPORT_PLAYS = 'settings.reportPlays';
 const K_KIND = 'settings.serverKind';
+const K_Q_WIFI = 'settings.streamQuality.wifi';
+const K_Q_MOBILE = 'settings.streamQuality.mobile';
+const K_Q_WEB = 'settings.streamQuality.web';
+const K_Q_DOWNLOAD = 'settings.downloadQuality';
 const K_SUBSONIC = SECRET_KEYS.subsonic;
 
 /** What the saved server speaks: Blednify's own API, or the Subsonic API (Navidrome, Gonic, Airsonic, ...). */
@@ -66,6 +71,12 @@ type SettingsValues = {
   autoplay: boolean;
   /** On a Subsonic server: send now-playing and plays (scrobbles) to it (core/subsonic-sync.ts). */
   reportPlays: boolean;
+  /** Streaming quality on Wi-Fi / wired, on mobile data, and in the web app (one choice there); core/stream-quality.ts. */
+  streamQualityWifi: StreamQuality;
+  streamQualityMobile: StreamQuality;
+  streamQualityWeb: StreamQuality;
+  /** What new downloads are made at. */
+  downloadQuality: StreamQuality;
   serverKind: ServerKind;
   /** Set when `serverKind` is 'subsonic'. */
   subsonic: SubsonicAuth | null;
@@ -86,6 +97,10 @@ export const settingsStore = create<SettingsValues>(() => ({
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
   reportPlays: kv.getBoolean(K_REPORT_PLAYS) ?? true,
+  streamQualityWifi: parseQuality(kv.getString(K_Q_WIFI), 'original'),
+  streamQualityMobile: parseQuality(kv.getString(K_Q_MOBILE), 'normal'),
+  streamQualityWeb: parseQuality(kv.getString(K_Q_WEB), 'original'),
+  downloadQuality: parseQuality(kv.getString(K_Q_DOWNLOAD), 'original'),
   serverKind: kv.getString(K_KIND) === 'subsonic' && readSubsonic() ? 'subsonic' : 'blednify',
   subsonic: kv.getString(K_KIND) === 'subsonic' ? readSubsonic() : null,
 }));
@@ -159,6 +174,18 @@ function setAutoplay(v: boolean) {
   settingsStore.setState({ autoplay: v });
 }
 
+const QUALITY_KEYS = {
+  streamQualityWifi: K_Q_WIFI,
+  streamQualityMobile: K_Q_MOBILE,
+  streamQualityWeb: K_Q_WEB,
+  downloadQuality: K_Q_DOWNLOAD,
+} as const;
+
+function setQuality(field: keyof typeof QUALITY_KEYS, v: StreamQuality) {
+  kv.set(QUALITY_KEYS[field], v);
+  settingsStore.setState({ [field]: v });
+}
+
 export function useSettings(): SettingsValues & {
   setServerUrl(url: string): void;
   setDownloadOnWifiOnly(v: boolean): void;
@@ -168,11 +195,12 @@ export function useSettings(): SettingsValues & {
   setLyricsOnline(v: boolean): void;
   setAutoplay(v: boolean): void;
   setReportPlays(v: boolean): void;
+  setQuality(field: keyof typeof QUALITY_KEYS, v: StreamQuality): void;
 } {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays };
+  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality };
 }
 
 // ---------------------------------------------------------------------------------------------

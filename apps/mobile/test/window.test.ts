@@ -241,6 +241,18 @@ describe('planWindow', () => {
     expect(r.win.keys[r.win.uids.indexOf(5)]).toBe('file5');
   });
 
+  test('a streaming-quality change re-plans the songs to come and never the playing one', () => {
+    const q = range(8);
+    const win = loaded(q, 2);
+    // every URL now carries ?kbps=160: all keys differ, from the current song on
+    const r = sync(q, 2, win, { keyOf: (u) => `u${u}?kbps=160` });
+    expect(r.plan.kind).toBe('edit');
+    expect(r.win.uids).toEqual(win.uids);
+    expect(r.win.keys[win.cur]).toBe('u3'); // the current slot keeps the key it was loaded with
+    expect(r.win.keys.slice(win.cur + 1).every((k) => k.endsWith('?kbps=160'))).toBe(true);
+    if (r.plan.kind === 'edit') expect(r.plan.edits.every((e) => e.op !== 'remove' || e.index !== win.cur)).toBe(true);
+  });
+
   test('repeat-all wrap for 1, 2 and 3 songs, and turning it off drops the wrapped slots', () => {
     expect(loaded([1], 0, true).uids).toEqual([1]);
     expect(sync([1], 0, loaded([1], 0, true), { repeatAll: true }).plan.kind).toBe('none');

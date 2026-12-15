@@ -2,6 +2,7 @@
 import { ApiError } from './api-error';
 import { getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
+import { currentStreamKbps } from './stream-quality';
 import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
@@ -161,9 +162,14 @@ export async function apiGet<T>(
 }
 
 const seg = encodeURIComponent;
-export function trackStreamUrl(base: string, id: string): string {
+/**
+ * Where a song streams from. `kbps` is the quality asked for (`?kbps=` on a Blednify server, `maxBitRate` on a Subsonic
+ * one); the default is the streaming quality in force now (Settings → Playback, by network), null = the original file.
+ */
+export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps()): string {
   const subsonic = getSubsonic();
-  return subsonic ? subsonicStreamUrl(base, subsonic, id) : `${base}/api/tracks/${seg(id)}/stream`;
+  if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps);
+  return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
 }
 /** A track's cover; on a Subsonic server `id` may also be a cover id (albums and artists carry one). */
 export function trackArtworkUrl(base: string, id: string): string {

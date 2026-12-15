@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 
 import { getDb } from './db';
+import { decodeServed, type Served } from './stream-quality-pure';
 
-export type DownloadEntry = { file: string; art: string | null; size: number };
+/** `served`: what the file really is when it was made at a lower quality than the server's original. */
+export type DownloadEntry = { file: string; art: string | null; size: number; served?: Served | null };
 
 type LibIndex = {
   ready: boolean;
@@ -21,14 +23,14 @@ export function loadLibIndex(): Promise<void> {
     const db = await getDb();
     const [likes, downloads] = await Promise.all([
       db.getAllAsync<{ key: string }>('SELECT key FROM likes'),
-      db.getAllAsync<{ key: string; file: string; art: string | null; size_bytes: number }>(
-        'SELECT key, file, art, size_bytes FROM downloads',
+      db.getAllAsync<{ key: string; file: string; art: string | null; size_bytes: number; quality: string | null }>(
+        'SELECT key, file, art, size_bytes, quality FROM downloads',
       ),
     ]);
     libIndex.setState({
       ready: true,
       liked: new Set(likes.map((r) => r.key)),
-      downloads: new Map(downloads.map((r) => [r.key, { file: r.file, art: r.art, size: r.size_bytes }])),
+      downloads: new Map(downloads.map((r) => [r.key, { file: r.file, art: r.art, size: r.size_bytes, served: decodeServed(r.quality) }])),
     });
   })().catch((e) => {
     loading = null;

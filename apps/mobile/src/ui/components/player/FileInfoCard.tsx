@@ -1,6 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 
-import { audioQuality, formatSampleRate, useServerTrack, type AppTrack, type QualityLevel } from '@/core';
+import { useStore } from 'zustand';
+
+import {
+  audioQuality,
+  currentStreamKbps,
+  formatSampleRate,
+  libIndex,
+  predictServed,
+  useServerKind,
+  useServerTrack,
+  type AppTrack,
+  type QualityLevel,
+} from '@/core';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Text } from '@/ui/components/Text';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
@@ -9,12 +21,14 @@ import { useGlassSurface } from '../../chrome';
 const LEVEL_LABEL: Record<QualityLevel, string> = {
   lossless: 'Lossless',
   high: 'Good quality',
+  reduced: 'Reduced by your setting',
   low: 'Low quality',
   unknown: 'Unknown quality',
 };
 const LEVEL_ICON: Record<QualityLevel, IconName> = {
   lossless: 'checkmark-circle',
   high: 'checkmark-circle',
+  reduced: 'information-circle-outline',
   low: 'alert-circle',
   unknown: 'information-circle-outline',
 };
@@ -27,9 +41,14 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
   // Stored copies (likes, queue) may predate the server's stream details: ask for the current ones.
   const { track: fresh } = useServerTrack(track.origin === 'remote' ? track.id : '');
   const t = fresh ?? track;
-  const q = audioQuality(t);
+  // The copy on the phone, or what streaming at the current quality gives: not always the server's file.
+  const download = useStore(libIndex, (s) => s.downloads.get(track.key));
+  const kind = useServerKind();
+  const served = download ? (download.served ?? null) : track.origin === 'remote' ? predictServed(t, currentStreamKbps(), kind) : null;
+  const original = audioQuality(t);
+  const q = audioQuality(t, served);
   const low = q.level === 'low';
-  const tone = low ? colors.warning : q.level === 'unknown' ? colors.textSecondary : colors.success;
+  const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 
   const rate = q.kbps ? `${q.estimated ? '≈ ' : ''}${q.kbps} kbps` : null;
   const rows: [string, string][] = [];
@@ -53,6 +72,11 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
           </Text>
         </View>
       </View>
+      {served ? (
+        <Text variant="caption" color={colors.textSecondary}>
+          {`${download ? 'Downloaded' : 'Streaming'} below the original: ${[original.format, original.kbps ? `${original.estimated ? '≈ ' : ''}${original.kbps} kbps` : null].filter(Boolean).join(' · ')} on the server.`}
+        </Text>
+      ) : null}
       {low && q.goodFrom ? (
         <Text variant="caption" color={colors.textSecondary}>
           {q.format} sounds best from {q.goodFrom} kbps.

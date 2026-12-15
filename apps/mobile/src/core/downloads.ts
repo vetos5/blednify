@@ -21,9 +21,11 @@ import {
 } from './download-queue';
 import { DIRS, deleteQuietly, ensureDir, fileAt } from './paths';
 import { authHeadersFor } from './auth';
+import { currentDownloadKbps } from './stream-quality';
+import { encodeServed, servedFromAnswer, type Served } from './stream-quality-pure';
 import { refreshQueueTracks } from './player/engine';
 import { invalidate, libKeys } from './query-client';
-import { getServerBase, kv, settingsStore } from './settings';
+import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
 import { parseTrack, serializeTrack } from './tracks';
 import type { AppTrack, DownloadStatus } from './types';
 import { errorMessage, extForMime } from './util';
@@ -239,6 +241,30 @@ async function pump(): Promise<void> {
   }
 }
 
+/**
+ * The headers of the stream answer (Blednify's `X-Stream-Quality`, the content type), read without taking the body:
+ * the request is dropped once the headers are in. With a converting server this also makes the converted copy, so the
+ * download right after it is a plain transfer. null when the server doesn't answer; the download then reports it.
+ */
+async function probeAnswer(url: string, signal: AbortSignal): Promise<{ quality: string | null; contentType: string | null } | null> {
+  const probe = new AbortController();
+  const stop = () => probe.abort();
+  signal.addEventListener('abort', stop, { once: true });
+  // A converting server may queue this behind other conversions; past two minutes the download reports it instead.
+  const timer = setTimeout(stop, 120_000);
+  try {
+    const res = await fetch(url, { headers: { ...authHeadersFor(url), Range: 'bytes=0-0' }, signal: probe.signal });
+    const answer = { quality: res.headers.get('x-stream-quality'), contentType: res.headers.get('content-type') };
+    probe.abort();
+    return res.ok ? answer : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+
 async function run(key: string): Promise<void> {
   const item = dlStore.getState().items[key];
   if (!item) return;
@@ -251,7 +277,7 @@ async function run(key: string): Promise<void> {
   setProgress(key, 0);
 
   const dir = ensureDir(DIRS.music);
-  const fileRel = `${DIRS.music}/${track.id}.${extForMime(track.mimeType)}`;
+  let fileRel = `${DIRS.music}/${track.id}.${extForMime(track.mimeType)}`;
   const artRel = `${DIRS.music}/${track.id}.jpg`;
   const part = new File(dir, `${track.id}.part`);
   let lastTick = 0;
@@ -262,7 +288,18 @@ async function run(key: string): Promise<void> {
   };
 
   try {
-    const streamUrl = trackStreamUrl(base, track.id);
+    // Made at the Download quality in force now; what it comes back as (and so the file's real type) is read from
+    // the server's answer first, so the quality shown for the copy on the phone stays true.
+    const kbps = currentDownloadKbps();
+    const streamUrl = trackStreamUrl(base, track.id, kbps);
+    let served: Served | null = null;
+    if (kbps !== null) {
+      const answer = await probeAnswer(streamUrl, ctrl.signal);
+      bail();
+      served = servedFromAnswer(track, kbps, getSubsonic() ? 'subsonic' : 'blednify', answer);
+      const type = answer?.contentType;
+      if (served && type) fileRel = `${DIRS.music}/${track.id}.${extForMime(type)}`;
+    }
     await File.downloadFileAsync(streamUrl, part, {
       headers: authHeadersFor(streamUrl),
       idempotent: true,
@@ -307,8 +344,8 @@ async function run(key: string): Promise<void> {
     const size = final.size || track.sizeBytes;
     await writeTx((db) =>
       db.runAsync(
-        `INSERT OR REPLACE INTO downloads (key, track, album_id, artist_id, file, art, size_bytes, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO downloads (key, track, album_id, artist_id, file, art, size_bytes, completed_at, quality)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         key,
         serializeTrack(track),
         track.albumId,
@@ -317,13 +354,14 @@ async function run(key: string): Promise<void> {
         art,
         size,
         Date.now(),
+        encodeServed(served),
       ),
     );
     if (cancelled()) {
       await writeTx((db) => db.runAsync('DELETE FROM downloads WHERE key = ?', key));
       bail();
     }
-    completeDownload(key, { file: fileRel, art, size });
+    completeDownload(key, { file: fileRel, art, size, served });
   } catch (e) {
     deleteQuietly(`${DIRS.music}/${track.id}.part`);
     if (cancelled()) {

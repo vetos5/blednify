@@ -117,6 +117,9 @@ export const MIGRATIONS: readonly string[] = [
     data TEXT NOT NULL
   );
   `,
+  // What a download was made at when it isn't the original file (JSON { format, kbps }, see stream-quality-pure):
+  // the quality badge shows the copy on the phone, not the server's file. NULL = the original.
+  `ALTER TABLE downloads ADD COLUMN quality TEXT;`,
 ];
 
 /** JS steps that run right after the SQL migration with the same index, in its transaction. */

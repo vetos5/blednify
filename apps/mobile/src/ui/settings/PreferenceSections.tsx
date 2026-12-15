@@ -1,12 +1,45 @@
-import { fileStorageSupported, formatBytes, useLikedTracks, useSettings } from '@/core';
-import { plural } from '@/ui/format';
-import { Section, ToggleRow } from './parts';
+import { Platform } from 'react-native';
 
-/** Autoplay, and (on a Subsonic server) reporting plays. */
+import { fileStorageSupported, formatBytes, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { plural } from '@/ui/format';
+import { ChoiceRow, Section, ToggleRow } from './parts';
+
+/** A title, what it does, and the four quality steps. */
+function QualityRow({ title, caption, value, onChange }: { title: string; caption: string; value: StreamQuality; onChange(v: StreamQuality): void }) {
+  return <ChoiceRow title={title} caption={caption} options={QUALITY_OPTIONS} value={value} onChange={onChange} />;
+}
+
+const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
+
+/** Streaming quality, autoplay, and (on a Subsonic server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
+  const web = Platform.OS === 'web';
   return (
     <Section title="Playback" icon="play-forward-outline">
+      {web ? (
+        <QualityRow
+          title="Streaming quality"
+          caption={`${QUALITY_HELP} Browsers can't tell mobile data from Wi-Fi, so this is one choice.`}
+          value={settings.streamQualityWeb}
+          onChange={(v) => settings.setQuality('streamQualityWeb', v)}
+        />
+      ) : (
+        <>
+          <QualityRow
+            title="Streaming quality on Wi-Fi"
+            caption={QUALITY_HELP}
+            value={settings.streamQualityWifi}
+            onChange={(v) => settings.setQuality('streamQualityWifi', v)}
+          />
+          <QualityRow
+            title="Streaming quality on mobile data"
+            caption="Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data."
+            value={settings.streamQualityMobile}
+            onChange={(v) => settings.setQuality('streamQualityMobile', v)}
+          />
+        </>
+      )}
       <ToggleRow
         title="Autoplay similar songs"
         caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."
@@ -36,6 +69,12 @@ export function DownloadsSection() {
         caption="Pause downloads on mobile data."
         value={settings.downloadOnWifiOnly}
         onChange={settings.setDownloadOnWifiOnly}
+      />
+      <QualityRow
+        title="Download quality"
+        caption="What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
+        value={settings.downloadQuality}
+        onChange={(v) => settings.setQuality('downloadQuality', v)}
       />
       <LikedDownloadsRow value={settings.downloadLiked} onChange={settings.setDownloadLiked} />
     </Section>

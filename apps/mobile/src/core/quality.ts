@@ -1,7 +1,9 @@
 /** Human-readable audio format and a quality verdict for a track. */
+import type { Served } from './stream-quality-pure';
 import type { AppTrack } from './types';
 
-export type QualityLevel = 'lossless' | 'high' | 'low' | 'unknown';
+/** `reduced`: lower than the file on purpose (the streaming or download quality setting), not a flaw of the file. */
+export type QualityLevel = 'lossless' | 'high' | 'low' | 'reduced' | 'unknown';
 export type AudioQuality = {
   /** "MP3", "AAC", "FLAC", … */
   format: string;
@@ -43,7 +45,14 @@ function formatName(codec: string | null | undefined, mime: string): string {
  * MP3 and other lossy formats from 192 kbps; lossless always. Small tolerances absorb VBR averages
  * (e.g. 126 kbps Opus).
  */
-export function audioQuality(t: Pick<AppTrack, 'mimeType' | 'sizeBytes' | 'durationMs'> & Partial<AppTrack>): AudioQuality {
+export function audioQuality(
+  t: Pick<AppTrack, 'mimeType' | 'sizeBytes' | 'durationMs'> & Partial<AppTrack>,
+  /** What the stream or download really is when it was made below the original (core/stream-quality-pure.ts). */
+  served?: Served | null,
+): AudioQuality {
+  if (served) {
+    return { format: served.format ?? 'Transcoded', kbps: served.kbps, estimated: !!served.estimated, level: 'reduced', goodFrom: null };
+  }
   const format = formatName(t.codec, t.mimeType);
   const lossless = t.lossless || LOSSLESS.has(format);
   let kbps = t.bitrate ?? null;

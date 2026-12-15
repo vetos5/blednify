@@ -40,8 +40,9 @@ export function authQuery(auth: SubsonicAuth): string {
  */
 const coverBySong = new Map<string, string>();
 
-export const subsonicStreamUrl = (base: string, auth: SubsonicAuth, id: string) =>
-  `${base}/rest/stream.view?id=${encodeURIComponent(id)}&${authQuery(auth)}`;
+/** `kbps` caps the bitrate (`maxBitRate`, the server transcodes above it); null/absent = the file as it is. */
+export const subsonicStreamUrl = (base: string, auth: SubsonicAuth, id: string, kbps?: number | null) =>
+  `${base}/rest/stream.view?id=${encodeURIComponent(id)}&${authQuery(auth)}${kbps ? `&maxBitRate=${kbps}` : ''}`;
 
 export const subsonicCoverUrl = (base: string, auth: SubsonicAuth, id: string) =>
   `${base}/rest/getCoverArt.view?id=${encodeURIComponent(coverBySong.get(id) ?? id)}&${authQuery(auth)}`;
