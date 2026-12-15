@@ -355,6 +355,25 @@ describe('refreshing stored copies', () => {
     expect(updatedInPlayQueue.every((m) => m.size === 0)).toBe(true); // nothing in the play queue to update
   });
 
+  test('copies saved before ReplayGain get the tags once, and follow a re-tag; a server without tags changes nothing', async () => {
+    await like('r:a');
+    await download('r:a', 'music/a.mp3');
+    lookup = new Map([['a', info('a')]]); // an older server: no tag fields
+    await P.pruneGoneTracks(true);
+    expect(JSON.parse((await (await getDb()).getFirstAsync<{ track: string }>('SELECT track FROM likes'))!.track)).not.toHaveProperty('rgTrackGain');
+
+    lookup = new Map([['a', info('a', { rgTrackGain: -6.5, rgTrackPeak: 0.98, rgAlbumGain: null, rgAlbumPeak: null })]]);
+    await P.pruneGoneTracks(true);
+    for (const table of ['likes', 'downloads']) {
+      const row = await (await getDb()).getFirstAsync<{ track: string }>(`SELECT track FROM ${table}`);
+      expect(JSON.parse(row!.track)).toMatchObject({ key: 'r:a', rgTrackGain: -6.5, rgTrackPeak: 0.98, rgAlbumGain: null, rgAlbumPeak: null, title: 'T a' });
+    }
+    // unchanged tags: nothing more is written
+    const before = await (await getDb()).getAllAsync('SELECT * FROM likes');
+    await P.pruneGoneTracks(true);
+    expect(await (await getDb()).getAllAsync('SELECT * FROM likes')).toEqual(before);
+  });
+
   test('nothing is written when the server’s info matches, and songs the server doesn’t list are left as they are', async () => {
     await like('r:same');
     await like('r:unlisted');

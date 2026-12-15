@@ -28,6 +28,14 @@ export type AppTrack = {
   sampleRate?: number | null;
   bitDepth?: number | null;
   lossless?: boolean;
+  /**
+   * ReplayGain tags (dB / linear peak). undefined = not asked yet (older copies); null = the file has none.
+   * core/normalize-pure.ts turns them into a playback gain.
+   */
+  rgTrackGain?: number | null;
+  rgTrackPeak?: number | null;
+  rgAlbumGain?: number | null;
+  rgAlbumPeak?: number | null;
 };
 
 export type AlbumView = {

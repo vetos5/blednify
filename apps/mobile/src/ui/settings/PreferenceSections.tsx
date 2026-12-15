@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { fileStorageSupported, formatBytes, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { fileStorageSupported, formatBytes, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { ChoiceRow, Section, ToggleRow } from './parts';
 
@@ -40,6 +40,13 @@ export function PlaybackSection() {
           />
         </>
       )}
+      <ChoiceRow
+        title="Volume normalisation"
+        caption="Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet."
+        options={NORM_OPTIONS}
+        value={settings.normalization}
+        onChange={settings.setNormalization}
+      />
       <ToggleRow
         title="Autoplay similar songs"
         caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."

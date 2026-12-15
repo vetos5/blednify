@@ -77,6 +77,13 @@ describe('mapping', () => {
     expect(t).toMatchObject({ id: 's2', artist: 'A & B', durationMs: 200_000, codec: 'FLAC', lossless: true, sampleRate: 44100, hasArtwork: true });
   });
 
+  test('OpenSubsonic replayGain maps to the track fields; a song without it says "none"', () => {
+    const t = mapSong(song('s3', { replayGain: { trackGain: -7.1, albumGain: -6.4, trackPeak: 0.97, albumPeak: 1 } }));
+    expect(t).toMatchObject({ rgTrackGain: -7.1, rgTrackPeak: 0.97, rgAlbumGain: -6.4, rgAlbumPeak: 1 });
+    expect(mapSong(song('s4'))).toMatchObject({ rgTrackGain: null, rgTrackPeak: null, rgAlbumGain: null, rgAlbumPeak: null });
+    expect(mapSong(song('s5', { replayGain: { trackGain: Number.NaN } })).rgTrackGain).toBeNull();
+  });
+
   test('structured lyrics: synced lines minus the offset; plain fallback', () => {
     const l = mapLyrics({ status: 'ok', lyricsList: { structuredLyrics: [{ synced: true, offset: 100, line: [{ start: 1100, value: 'b' }, { start: 600, value: 'a' }] }] } });
     expect(l?.synced).toEqual([{ timeMs: 500, text: 'a' }, { timeMs: 1000, text: 'b' }]);

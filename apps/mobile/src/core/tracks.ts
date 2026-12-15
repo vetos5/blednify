@@ -75,6 +75,10 @@ export function fromApiTrack(t: ApiTrack, base: string): AppTrack {
     sampleRate: t.sampleRate ?? null,
     bitDepth: t.bitDepth ?? null,
     lossless: t.lossless ?? false,
+    rgTrackGain: t.rgTrackGain,
+    rgTrackPeak: t.rgTrackPeak,
+    rgAlbumGain: t.rgAlbumGain,
+    rgAlbumPeak: t.rgAlbumPeak,
   };
 }
 

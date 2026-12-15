@@ -83,7 +83,12 @@ let noLookupBase: string | null = null;
 
 /** The info a stored copy carries that the server can change later (admin edits, artist merges). */
 const INFO = ['title', 'artist', 'album', 'albumId', 'artistId'] as const;
-type Info = Pick<AppTrack, (typeof INFO)[number]> & { edited: boolean };
+/** ReplayGain tags: copies saved before the server sent them (undefined) get them once, and follow later re-tagging. */
+const RG = ['rgTrackGain', 'rgTrackPeak', 'rgAlbumGain', 'rgAlbumPeak'] as const;
+type Info = Pick<AppTrack, (typeof INFO)[number]> & { edited: boolean; rg?: Pick<AppTrack, (typeof RG)[number]> };
+
+/** The info fields without the `rg` bundle (what is merged into a queue track). */
+const infoFields = ({ rg: _rg, ...rest }: Info) => rest;
 
 const infoOf = (t: ApiTrack): Info => ({
   title: t.title,
@@ -92,6 +97,8 @@ const infoOf = (t: ApiTrack): Info => ({
   albumId: t.albumId,
   artistId: t.artistId,
   edited: t.edited ?? false,
+  // An older server sends none: leave the copies' tags alone.
+  ...(t.rgTrackGain === undefined ? null : { rg: { rgTrackGain: t.rgTrackGain, rgTrackPeak: t.rgTrackPeak ?? null, rgAlbumGain: t.rgAlbumGain ?? null, rgAlbumPeak: t.rgAlbumPeak ?? null } }),
 });
 
 /**
@@ -132,13 +139,25 @@ async function refreshCopies(base: string): Promise<number> {
       const key = `r:${t.id}`;
       const old = stored.get(key);
       const info = infoOf(t);
-      if (old && (INFO.some((f) => old[f] !== info[f]) || (old.edited ?? false) !== info.edited)) changed.set(key, info);
+      if (
+        old &&
+        (INFO.some((f) => old[f] !== info[f]) || (old.edited ?? false) !== info.edited || (info.rg && RG.some((f) => old[f] !== info.rg![f])))
+      )
+        changed.set(key, info);
     }
   }
   if (!changed.size) return 0;
   await writeTx(async (tx) => {
     for (const [key, i] of changed) {
       const args = [i.title, i.artist, i.album, i.albumId, i.artistId, i.edited ? 'true' : 'false', key] as const;
+      const rg = i.rg ? ([i.rg.rgTrackGain, i.rg.rgTrackPeak, i.rg.rgAlbumGain, i.rg.rgAlbumPeak].map((v) => JSON.stringify(v ?? null)) as string[]) : null;
+      if (rg)
+        for (const table of ['likes', 'recents', 'playlist_tracks', 'downloads'])
+          await tx.runAsync(
+            `UPDATE ${table} SET track = json_set(track, '$.rgTrackGain', json(?), '$.rgTrackPeak', json(?), '$.rgAlbumGain', json(?), '$.rgAlbumPeak', json(?)) WHERE key = ?`,
+            ...rg,
+            key,
+          );
       for (const table of ['likes', 'recents', 'playlist_tracks'])
         await tx.runAsync(
           `UPDATE ${table} SET track = json_set(track, '$.title', ?, '$.artist', ?, '$.album', ?, '$.albumId', ?, '$.artistId', ?, '$.edited', json(?)) WHERE key = ?`,
@@ -158,7 +177,7 @@ async function refreshCopies(base: string): Promise<number> {
   const fresh = new Map<string, AppTrack>();
   for (const t of playerStore.getState().queue) {
     const i = changed.get(t.key);
-    if (i) fresh.set(t.key, { ...t, ...i });
+    if (i) fresh.set(t.key, { ...t, ...infoFields(i), ...i.rg });
   }
   updateQueueTracks(fresh);
   return changed.size;

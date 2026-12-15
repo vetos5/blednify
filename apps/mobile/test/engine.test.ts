@@ -28,7 +28,7 @@ const kvStub = {
   set: (k: string, v: unknown) => void disk.set(k, String(v)),
   remove: (k: string) => void disk.delete(k),
 };
-const settingsState = { serverUrl: BASE, accessToken: '', autoplay: false };
+const settingsState = { serverUrl: BASE, accessToken: '', autoplay: false, normalization: 'auto' };
 register('../src/core/settings', () => ({
   getServerBase: () => BASE,
   getSubsonic: () => null,
@@ -246,6 +246,7 @@ beforeEach(() => {
   net.listeners.clear();
   net.state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
   settingsState.autoplay = false;
+  settingsState.normalization = 'off'; // the normalisation tests turn it on (it would look up songs saved without tags)
   playerStore.setState({ queue: [], index: -1, autoFrom: 0, current: null, isPlaying: false, isBuffering: false, retrying: false, repeat: 'off', shuffle: false, error: null, errorId: 0 });
   progressStore.setState({ positionMs: 0, durationMs: 0 });
   sleepStore.setState({ timer: null });
@@ -445,6 +446,96 @@ describe('auto-advance', () => {
     expect(current()).toBe('t1'); // Play resumes there
     expect(S().isPlaying).toBe(false);
     expect(sleepStore.getState().timer).toBeNull();
+  });
+});
+
+// --- Volume normalisation ---------------------------------------------------------------------------------------
+
+describe('volume normalisation', () => {
+  /** A song with ReplayGain tags; -6.02 dB is a linear gain of 0.5. */
+  const tagged = (n: number, gain: number | null, over: Partial<AppTrack> = {}): AppTrack => ({
+    ...remote(n),
+    rgTrackGain: gain,
+    rgTrackPeak: null,
+    rgAlbumGain: null,
+    rgAlbumPeak: null,
+    ...over,
+  });
+
+  test('each song plays at its own gain, also across a gapless advance; untagged songs play at 1', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, null), tagged(2, -20)]);
+    expect(nat().volume).toBeCloseTo(0.5, 2);
+    nat().advance();
+    expect(nat().volume).toBe(1);
+    nat().advance();
+    expect(nat().volume).toBeCloseTo(0.1, 2);
+  });
+
+  test('a gain above 0 dB never amplifies, and the peak limits it', async () => {
+    settingsState.normalization = 'track';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, 6), tagged(1, -1, { rgTrackPeak: 2 })]);
+    expect(nat().volume).toBe(1);
+    nat().advance();
+    expect(nat().volume).toBeCloseTo(0.5, 2); // -1 dB is 0.89, but a peak of 2.0 allows at most 1 / 2
+  });
+
+  test('Off leaves the volume alone', async () => {
+    settingsState.normalization = 'off';
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -12)]);
+    expect(nat().volume).toBe(1);
+  });
+
+  test('Auto uses the album gain for an album playing in order, the song gain otherwise', async () => {
+    settingsState.normalization = 'auto';
+    const album = (n: number) => tagged(n, -6.02, { rgAlbumGain: -12.04, albumId: 'alX', trackNumber: n + 1 });
+    const E = await fresh();
+    await startPlaying(E, [album(0), album(1)]);
+    expect(nat().volume).toBeCloseTo(0.25, 2);
+    // one song on its own (from search): its own gain
+    E.player.playTracks([album(0)], 0);
+    await flush();
+    nat().emit();
+    expect(nat().volume).toBeCloseTo(0.5, 2);
+    // the same album out of order
+    E.player.playTracks([album(1), album(0)], 0);
+    await flush();
+    nat().emit();
+    expect(nat().volume).toBeCloseTo(0.5, 2);
+  });
+
+  test('it multiplies the sleep timer fade instead of replacing it', async () => {
+    settingsState.normalization = 'track';
+    const { fadeGain } = await import('../src/core/player/sleep');
+    const E = await fresh();
+    await startPlaying(E, [tagged(0, -6.02), tagged(1, -6.02)]);
+    E.player.sleepIn(0.1); // 6 s left: inside the fade
+    const t = sleepStore.getState().timer as { deadline: number };
+    const expected = 0.5 * fadeGain(t.deadline - Date.now());
+    expect(expected).toBeLessThan(0.5);
+    expect(nat().volume).toBeGreaterThan(0);
+    expect(nat().volume).toBeCloseTo(expected, 1);
+    nat().advance(); // the next song's gain keeps the fade
+    expect(nat().volume).toBeLessThan(0.5);
+    expect(nat().volume).toBeCloseTo(0.5 * fadeGain(t.deadline - Date.now()), 1);
+    E.player.cancelSleep();
+  });
+
+  test('a song saved before tags existed is looked up once', async () => {
+    settingsState.normalization = 'track';
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      asked.push(String(url));
+      return Response.json({ ...remote(0), rgTrackGain: -6.02, rgTrackPeak: 0.9, rgAlbumGain: null, rgAlbumPeak: null });
+    }) as typeof fetch;
+    const E = await fresh();
+    await startPlaying(E, [remote(0), remote(1)]); // copies without any rg field
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked.filter((u) => u.includes('/api/tracks/t0'))).toHaveLength(1);
+    expect(nat().volume).toBeCloseTo(0.5, 2);
   });
 });
 

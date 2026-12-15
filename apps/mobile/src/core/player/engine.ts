@@ -55,6 +55,7 @@ import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
+import { gainForQueue, type Gains } from '../normalize-pure';
 import { onNetKindChange } from '../stream-quality';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
@@ -202,6 +203,10 @@ const sleepTimer = () => sleepStore.getState().timer;
 let sleepWasActive = false;
 /** Output gain the fade last applied (1 outside the fade). */
 let sleepGain = 1;
+/** Volume normalisation of the current song (1 = none, never above 1). It multiplies the fade: see `outputGain`. */
+let normGain = 1;
+/** What the player's volume was last set to (a new native player starts at 1). */
+let appliedGain = 1;
 let sleepTimeout: ReturnType<typeof setTimeout> | null = null;
 
 // --- Audio session ---------------------------------------------------------------------------
@@ -290,6 +295,7 @@ function firstIndex(): number | null {
 
 function publishQueue(extra?: Partial<PlayerState>) {
   autoFrom = promoteAuto(index, autoFrom, entries.length);
+  refreshNorm();
   playerStore.setState({
     queue: entries.map((e) => e.track),
     index,
@@ -303,6 +309,7 @@ function publishQueue(extra?: Partial<PlayerState>) {
 }
 
 function publishIndex(extra?: Partial<PlayerState>) {
+  refreshNorm();
   const was = autoFrom;
   autoFrom = promoteAuto(index, autoFrom, entries.length);
   playerStore.setState({ index, current: entries[index]?.track ?? null, ...(was !== autoFrom ? { autoFrom } : null), ...extra });
@@ -586,8 +593,12 @@ function createNative(): AudioPlaylist {
   natBroken = false;
   awaitingClear = false;
   applyLoop();
-  // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade over.
-  if (sleepGain !== 1 && Platform.OS !== 'web') p.volume = sleepGain;
+  // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade and the song's gain over.
+  appliedGain = 1;
+  if (outputGain() !== 1 && Platform.OS !== 'web') {
+    p.volume = outputGain();
+    appliedGain = outputGain();
+  }
   return p;
 }
 
@@ -1823,9 +1834,13 @@ function toggleShuffle() {
 // The timeout below only helps in the foreground, where it ends a timer that runs out while paused.
 // Pausing by hand keeps the timer; only firing, lapsing or turning it off ends it.
 
-function applySleepGain(g: number) {
-  if (g === sleepGain) return;
-  sleepGain = g;
+/** The player's volume: the sleep timer's fade times the song's normalisation gain. Neither ever replaces the other. */
+const outputGain = () => sleepGain * normGain;
+
+function pushGain() {
+  const g = outputGain();
+  if (g === appliedGain) return;
+  appliedGain = g;
   if (Platform.OS === 'web') setFadeGain(g);
   else if (nat) {
     try {
@@ -1835,6 +1850,51 @@ function applySleepGain(g: number) {
     }
   }
 }
+
+function applySleepGain(g: number) {
+  if (g === sleepGain) return;
+  sleepGain = g;
+  pushGain();
+}
+
+// --- Volume normalisation --------------------------------------------------------------------
+// ReplayGain: the current song's gain (core/normalize-pure.ts) is applied when it becomes current. The native volume is
+// one value for the whole playlist, so a gapless advance changes it as the event reaches JS, a few milliseconds after
+// native moved on. Songs stored before the server sent tags (likes, playlists) are looked up once.
+
+const rgLookup = new Map<string, Gains>();
+const rgAsked = new Set<string>();
+
+const gainsOf = (t: AppTrack): Gains => (t.rgTrackGain !== undefined ? t : (rgLookup.get(t.key) ?? t));
+
+function refreshNorm() {
+  normGain = gainForQueue(settingsStore.getState().normalization, (i) => entries[i]?.track, entries.length, index, gainsOf);
+  pushGain();
+  fetchMissingGains();
+}
+
+/** Asks the server for the tags of the current and the next two songs when their copies predate them. */
+function fetchMissingGains() {
+  if (settingsStore.getState().normalization === 'off' || offlineOnly) return;
+  for (let i = index; i <= index + 2 && i < entries.length; i++) {
+    if (i < 0) continue;
+    const t = entries[i]!.track;
+    if (t.origin !== 'remote' || t.rgTrackGain !== undefined || rgLookup.has(t.key) || rgAsked.has(t.key)) continue;
+    const base = getServerBase();
+    if (!base) return;
+    rgAsked.add(t.key);
+    apiGet<ApiTrack>(base, `/api/tracks/${encodeURIComponent(t.id)}`, undefined, AUTOPLAY_FETCH_MS)
+      .then((a) => {
+        rgLookup.set(t.key, { rgTrackGain: a.rgTrackGain ?? null, rgTrackPeak: a.rgTrackPeak ?? null, rgAlbumGain: a.rgAlbumGain ?? null, rgAlbumPeak: a.rgAlbumPeak ?? null });
+        refreshNorm();
+      })
+      .catch(() => rgAsked.delete(t.key)); // asked again at the next song change
+  }
+}
+
+settingsStore.subscribe((s, prev) => {
+  if (s.normalization !== prev.normalization) refreshNorm();
+});
 
 function tickSleep() {
   const active = isActive();

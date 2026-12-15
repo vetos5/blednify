@@ -29,6 +29,11 @@ export type ApiTrack = {
   sampleRate?: number | null;
   bitDepth?: number | null;
   lossless?: boolean;
+  /** ReplayGain tags (older servers omit them): gain in dB, peak as a linear ratio. */
+  rgTrackGain?: number | null;
+  rgTrackPeak?: number | null;
+  rgAlbumGain?: number | null;
+  rgAlbumPeak?: number | null;
 };
 export type ApiAlbum = {
   id: string;

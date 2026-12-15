@@ -75,6 +75,8 @@ export type SubSong = {
   created?: string;
   isDir?: boolean;
   starred?: string;
+  /** OpenSubsonic: ReplayGain in dB, peaks linear. */
+  replayGain?: { trackGain?: number; albumGain?: number; trackPeak?: number; albumPeak?: number };
 };
 type SubAlbum = {
   id: string;
@@ -155,7 +157,15 @@ export function mapSong(s: SubSong): ApiTrack {
     sampleRate: s.samplingRate ?? null,
     bitDepth: s.bitDepth || null,
     lossless: !!suffix && LOSSLESS.test(suffix),
+    ...replayGainOf(s.replayGain),
   };
+}
+
+const num = (n: unknown): number | null => (typeof n === 'number' && Number.isFinite(n) ? n : null);
+
+/** OpenSubsonic `replayGain` → the track fields; a server without it (or a song without tags) says "none". */
+export function replayGainOf(r: SubSong['replayGain']): Pick<ApiTrack, 'rgTrackGain' | 'rgTrackPeak' | 'rgAlbumGain' | 'rgAlbumPeak'> {
+  return { rgTrackGain: num(r?.trackGain), rgTrackPeak: num(r?.trackPeak), rgAlbumGain: num(r?.albumGain), rgAlbumPeak: num(r?.albumPeak) };
 }
 
 export function mapAlbum(a: SubAlbum): ApiAlbum {
