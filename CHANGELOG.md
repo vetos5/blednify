@@ -83,6 +83,11 @@ User-facing changes per release. The newest is first; versions follow the app's 
   as loud as the source, an untagged one at 1, desktop browsers still use the element's volume), not on real Safari: the
   silent switch, the sleep fade, a locked screen and a phone call are untried. The store text for the Android app leaves
   this out until then.
+- **Repeat-one after skipping ahead in a converted Navidrome song.** It used to loop only the part from where you
+  skipped to; now it plays the whole song again from its start.
+- **Navidrome quality note and seek bar right after Save.** The "can't skip ahead" sentence no longer shows under the
+  quality rows until Settings is reopened, and the first song after a fresh Navidrome login gets its seek bar at once.
+- **Search no longer shows the old server's results after a switch.**
 - **Settings → Server: Save waits for the login, and the address follows the server type.** On a Navidrome or Jellyfin
   tab, Save stays off until the username and password are filled (or the saved login is kept), and switching the server
   type no longer carries the other type's address over (it shows that type's saved address and username, or empty
