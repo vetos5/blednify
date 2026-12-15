@@ -112,19 +112,16 @@ export function DownloadsSection() {
         value={settings.downloadOnWifiOnly}
         onChange={settings.setDownloadOnWifiOnly}
       />
-      {settings.serverKind === 'blednify' ? (
-        <QualityRow
-          title="Download quality"
-          caption="What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
-          value={settings.downloadQuality}
-          onChange={(v) => settings.setQuality('downloadQuality', v)}
-        />
-      ) : (
-        <NoteRow
-          title="Download quality"
-          caption="Downloads from Navidrome and Jellyfin are the original file. Smaller downloads need a Blednify server, which converts them once."
-        />
-      )}
+      <QualityRow
+        title="Download quality"
+        caption={
+          settings.serverKind === 'blednify'
+            ? "What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
+            : "What new downloads are made at. Your server converts them as they download (as MP3, so they skip like any file), and a song it already has at that quality or lower stays as it is. The song's quality then shows what's on this phone. Songs already downloaded stay as they are."
+        }
+        value={settings.downloadQuality}
+        onChange={(v) => settings.setQuality('downloadQuality', v)}
+      />
       <LikedDownloadsRow value={settings.downloadLiked} onChange={settings.setDownloadLiked} />
     </Section>
   );

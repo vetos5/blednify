@@ -41,9 +41,13 @@ export function authQuery(auth: SubsonicAuth): string {
  */
 const coverBySong = new Map<string, string>();
 
-/** `kbps` caps the bitrate (`maxBitRate`, the server transcodes above it); null/absent = the file as it is. */
-export const subsonicStreamUrl = (base: string, auth: SubsonicAuth, id: string, kbps?: number | null) =>
-  `${base}/rest/stream.view?id=${encodeURIComponent(id)}&${authQuery(auth)}${kbps ? `&maxBitRate=${kbps}` : ''}`;
+/**
+ * `kbps` caps the bitrate (`maxBitRate`, the server transcodes above it); null/absent = the file as it is. A converted
+ * download (`forDownload`) names MP3: the server's default (Opus on a stock Navidrome, ADTS AAC elsewhere) comes out
+ * above the asked rate or with a wrong duration, MP3 keeps the rate and is a file a player can seek.
+ */
+export const subsonicStreamUrl = (base: string, auth: SubsonicAuth, id: string, kbps?: number | null, forDownload = false) =>
+  `${base}/rest/stream.view?id=${encodeURIComponent(id)}&${authQuery(auth)}${kbps ? `&maxBitRate=${kbps}${forDownload ? '&format=mp3' : ''}` : ''}`;
 
 export const subsonicCoverUrl = (base: string, auth: SubsonicAuth, id: string) =>
   `${base}/rest/getCoverArt.view?id=${encodeURIComponent(coverBySong.get(id) ?? id)}&${authQuery(auth)}`;

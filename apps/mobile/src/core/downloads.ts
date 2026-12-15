@@ -292,7 +292,7 @@ async function run(key: string): Promise<void> {
     // Made at the Download quality in force now; what it comes back as (and so the file's real type) is read from
     // the server's answer first, so the quality shown for the copy on the phone stays true.
     const kbps = currentDownloadKbps();
-    const streamUrl = trackStreamUrl(base, track.id, kbps);
+    const streamUrl = trackStreamUrl(base, track.id, kbps, undefined, true);
     let served: Served | null = null;
     if (kbps !== null) {
       const answer = await probeAnswer(streamUrl, ctrl.signal);
@@ -309,7 +309,8 @@ async function run(key: string): Promise<void> {
         const now = Date.now();
         if (now - lastTick < PROGRESS_THROTTLE_MS) return;
         lastTick = now;
-        const total = totalBytes > 0 ? totalBytes : track.sizeBytes;
+        // A converted copy is sent chunked (no length): its size is the asked rate times the song's length, near enough for a bar.
+        const total = totalBytes > 0 ? totalBytes : kbps !== null && track.durationMs > 0 ? (kbps * 125 * track.durationMs) / 1000 : track.sizeBytes;
         if (total > 0) setProgress(key, Math.min(0.99, bytesWritten / total));
       },
     });

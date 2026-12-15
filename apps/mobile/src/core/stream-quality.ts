@@ -38,6 +38,5 @@ export const currentStreamKbps = (): number | null => kbpsOf(currentStreamQualit
 
 /** kbps to ask for when downloading; null = the original file. */
 export const currentDownloadKbps = (): number | null => {
-  const s = settingsStore.getState();
-  return downloadKbps(s.downloadQuality, s.serverKind ?? 'blednify');
+  return downloadKbps(settingsStore.getState().downloadQuality);
 };

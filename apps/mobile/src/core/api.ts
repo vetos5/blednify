@@ -180,14 +180,15 @@ const seg = encodeURIComponent;
  * one, `maxStreamingBitrate` on a Jellyfin one); the default is the streaming quality in force now (Settings → Playback, by network), null = the original file.
  * `source` (the song's details) is given by the player, never by a download: on Android a Jellyfin song the server
  * would convert then streams as HLS, which can be sought (see `jellyfinHlsUrl`); everything else streams as before.
+ * `forDownload`: a converted copy that is saved as a file is asked for as MP3 (see `downloadKbps`).
  */
-export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps(), source?: SourceInfo): string {
+export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps(), source?: SourceInfo, forDownload = false): string {
   const subsonic = getSubsonic();
-  if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps);
+  if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps, forDownload);
   const jellyfin = getJellyfin();
   if (jellyfin) {
     if (kbps && source && Platform.OS === 'android' && predictServed(source, kbps, 'jellyfin')) return jellyfinHlsUrl(base, jellyfin, id, kbps);
-    return jellyfinStreamUrl(base, jellyfin, id, kbps);
+    return jellyfinStreamUrl(base, jellyfin, id, kbps, forDownload);
   }
   return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
 }

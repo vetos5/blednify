@@ -36,7 +36,7 @@
 - **Offline downloads**, for albums and playlists or automatically for your liked songs (it always leaves 1 GB
   of storage free).
 - **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
-  downloads from a Blednify server; Navidrome and Jellyfin downloads are the original), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
+  downloads, on every server; Navidrome and Jellyfin convert a download to MP3 so it skips like any file), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
   result; Navidrome and Jellyfin convert on their side, as the song plays. Skipping ahead in a converted song works on every
   server: a Blednify server and the Android app's Jellyfin HLS streams seek natively, and on Navidrome the app asks the server
   to start the stream at that second (`timeOffset`; checked on Navidrome 0.65), which takes a moment to buffer. Another Subsonic

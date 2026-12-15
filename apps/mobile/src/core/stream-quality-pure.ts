@@ -30,11 +30,12 @@ export const QUALITY_NAME: Record<StreamQuality, string> = {
 export const kbpsOf = (q: StreamQuality | undefined): number | null => (q ? QUALITY_KBPS[q] : null) ?? null;
 
 /**
- * kbps a download is made at: the Download quality setting on a Blednify server, the original file on Navidrome and
- * Jellyfin. A converted download from those would be a progressive transcode saved while it plays (no known length,
- * cut short if the connection drops), which has not been tried on a device; lift this once it has.
+ * kbps a download is made at: the Download quality setting, on every server. Navidrome and Jellyfin convert as they send,
+ * so such a download is asked for as MP3 (`trackStreamUrl(..., forDownload)`): constant bitrate at the asked rate, a
+ * length a player can work out from the file, and it seeks, where their default (Opus, ADTS AAC) has a wrong or no
+ * duration. A dropped connection ends the chunked answer in an error, never in a shorter file that looks complete.
  */
-export const downloadKbps = (q: StreamQuality | undefined, server: ServerType): number | null => (server === 'blednify' ? kbpsOf(q) : null);
+export const downloadKbps = (q: StreamQuality | undefined): number | null => kbpsOf(q);
 
 export function parseQuality(v: unknown, fallback: StreamQuality): StreamQuality {
   return v === 'original' || v === 'high' || v === 'normal' || v === 'low' ? v : fallback;

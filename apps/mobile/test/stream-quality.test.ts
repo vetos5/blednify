@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { audioQuality } from '../src/core/quality';
+import { jellyfinStreamUrl } from '../src/core/jellyfin-pure';
 import { subsonicStreamUrl } from '../src/core/subsonic';
 import {
   askedKbpsOf,
@@ -47,12 +48,28 @@ describe('what a stream URL asked for, and the sample rate of a converted copy',
 });
 
 describe('downloads', () => {
-  test('are made at the Download quality on a Blednify server and are the original file on Navidrome and Jellyfin', () => {
-    expect(downloadKbps('normal', 'blednify')).toBe(160);
-    expect(downloadKbps('original', 'blednify')).toBeNull();
-    expect(downloadKbps('normal', 'subsonic')).toBeNull();
-    expect(downloadKbps('low', 'jellyfin')).toBeNull();
-    expect(downloadKbps(undefined, 'blednify')).toBeNull();
+  test('are made at the Download quality, on every server', () => {
+    expect(downloadKbps('normal')).toBe(160);
+    expect(downloadKbps('low')).toBe(96);
+    expect(downloadKbps('original')).toBeNull();
+    expect(downloadKbps(undefined)).toBeNull();
+  });
+
+  test('from Navidrome and Jellyfin a converted download is asked for as MP3; a stream keeps the server\'s own choice', () => {
+    const auth = { user: 'u', t: 't', s: 's' };
+    expect(subsonicStreamUrl('https://n', auth, 'x', 160, true)).toEndWith('&maxBitRate=160&format=mp3');
+    expect(subsonicStreamUrl('https://n', auth, 'x', 160)).not.toContain('format=');
+    expect(subsonicStreamUrl('https://n', auth, 'x', null, true)).not.toContain('format='); // the original file
+    const jf = { user: 'u', token: 'k', userId: 'u1', deviceId: 'd1' };
+    expect(jellyfinStreamUrl('https://j', jf, 'x', 96, true)).toContain('&maxStreamingBitrate=96000&audioCodec=mp3&transcodingContainer=mp3&transcodingProtocol=http');
+    expect(jellyfinStreamUrl('https://j', jf, 'x', 96)).toContain('&audioCodec=aac&transcodingContainer=aac');
+    expect(jellyfinStreamUrl('https://j', jf, 'x', null, true)).not.toContain('audioCodec');
+  });
+
+  test('what a converted MP3 download is called follows the answer\'s type, not the prediction', () => {
+    const t = { ...flac, mimeType: 'audio/flac' };
+    expect(servedFromAnswer(t, 160, 'jellyfin', { contentType: 'audio/mpeg' })).toEqual({ format: 'MP3', kbps: 160, estimated: true });
+    expect(servedFromAnswer(t, 160, 'subsonic', { contentType: 'audio/mpeg' })).toEqual({ format: 'MP3', kbps: 160, estimated: true });
   });
 });
 
