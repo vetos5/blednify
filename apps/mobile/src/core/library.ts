@@ -6,6 +6,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, likePattern, writeTx } from './db';
 import { libIndex, setLiked } from './lib-index';
 import { absUri } from './paths';
+import { isBlednifyServer } from './settings';
 import { invalidate, libKeys } from './query-client';
 import {
   albumsFromTracks,
@@ -332,7 +333,7 @@ export async function fetchPlaylists(): Promise<PlaylistsData> {
 function toPlaylist(r: PlaylistRow, tracks: readonly AppTrack[] | undefined, ctx: ResolveCtx = currentCtx()): Playlist {
   const artworkUris: string[] = [];
   // An imported playlist keeps the original's cover (served by the server) instead of a mosaic.
-  if (r.cover && ctx.base) artworkUris.push(`${ctx.base}${r.cover}`);
+  if (r.cover && ctx.base && isBlednifyServer()) artworkUris.push(`${ctx.base}${r.cover}`);
   for (const t of artworkUris.length ? [] : (tracks ?? [])) {
     const uri = resolveTrack(t, ctx).artworkUri;
     if (uri && !artworkUris.includes(uri)) artworkUris.push(uri);

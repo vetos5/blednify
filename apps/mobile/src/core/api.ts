@@ -2,6 +2,7 @@
 import { Platform } from 'react-native';
 
 import { ApiError } from './api-error';
+import { coverIdFits } from './cover-ids';
 import { JellyfinError, coverId, jellyfinCoverUrl, jellyfinGet, jellyfinHlsUrl, jellyfinStreamUrl } from './jellyfin';
 import { getJellyfin, getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
@@ -193,8 +194,16 @@ export function trackStreamUrl(base: string, id: string, kbps: number | null = c
 /**
  * A track's cover; on a Subsonic or Jellyfin server `id` may also be a cover id (albums and artists carry one). `albumId`
  * is the song's album, which a Jellyfin song restored from storage needs to find its cover (jellyfin-pure `coverId`).
+ * Null for an id the saved server can't have (a song, album or mix of the server used before the last switch): no
+ * request is made for it and the cover falls back to its tile.
  */
-export function trackArtworkUrl(base: string, id: string, albumId?: string): string {
+export function trackArtworkUrl(base: string, id: string, albumId?: string): string | null {
+  const kind = getSubsonic() ? 'subsonic' : getJellyfin() ? 'jellyfin' : 'blednify';
+  return coverIdFits(kind, kind === 'jellyfin' ? coverId(id, albumId) : id) ? signedCoverUrl(base, id, albumId) : null;
+}
+
+/** The cover URL of `id` on the saved server whatever the id's shape; the checked one is `trackArtworkUrl`. */
+export function signedCoverUrl(base: string, id: string, albumId?: string): string {
   const subsonic = getSubsonic();
   if (subsonic) return subsonicCoverUrl(base, subsonic, id);
   const jellyfin = getJellyfin();

@@ -15,6 +15,7 @@ import { startAutoDownloads } from './auto-downloads';
 import { configureAudio, refreshQueueTracks, restoreQueue } from './player/engine';
 import { fileStorageSupported } from './platform';
 import { startPruning } from './prune';
+import { resetServerQueries } from './query-client';
 import { settingsStore } from './settings';
 import { errorMessage } from './util';
 import { syncWebSession } from './web-session';
@@ -72,6 +73,8 @@ export function startCore(): Promise<void> {
       void syncWebSession();
       refreshQueueTracks();
     }
+    // Another kind of server, or another login, at any address: lists and covers built for the old one are stale.
+    if (s.serverKind !== prev.serverKind || s.subsonic !== prev.subsonic || s.jellyfin !== prev.jellyfin) resetServerQueries();
   });
   return ready;
 }

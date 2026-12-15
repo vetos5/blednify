@@ -29,7 +29,7 @@ import { Platform } from 'react-native';
 import {
   apiGet,
   queryString,
-  trackArtworkUrl,
+  signedCoverUrl,
   type ApiAlbum,
   type ApiArtist,
   type ApiPage,
@@ -227,7 +227,7 @@ async function buildTree(): Promise<AutoNode[]> {
 function treePayload(tree: AutoNode[]): string {
   const base = getServerBase();
   // What the server's own cover URL carries as a login (none on a Blednify server): derived from the real builder so it can't drift.
-  const urlSecret = base && !isBlednifyServer() ? urlSecretsOf(trackArtworkUrl(base, 'x')) : '';
+  const urlSecret = base && !isBlednifyServer() ? urlSecretsOf(signedCoverUrl(base, 'x')) : '';
   return treePayloadJson(tree, base, settingsStore.getState().accessToken, !isBlednifyServer(), urlSecret);
 }
 

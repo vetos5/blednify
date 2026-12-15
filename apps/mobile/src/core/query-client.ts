@@ -54,3 +54,16 @@ export function invalidate(...keys: readonly (readonly unknown[])[]): void {
   for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
   for (const fn of invalidateListeners) fn(keys);
 }
+
+/**
+ * Roots of the queries that hold a server's own answers (ids, covers): lists, album and artist pages, search, server
+ * playlists. Their keys carry the address but not the kind of server, so another kind at the same address would show the
+ * old answers (and ask for their covers).
+ */
+const SERVER_QUERY_ROOTS: ReadonlySet<unknown> = new Set(['tracks', 'albums', 'artists', 'album', 'artist', 'search', 'server-playlists']);
+
+/** The saved server changed (kind or login): drop what the old one answered, and rebuild the library lists whose covers were made for it. */
+export function resetServerQueries(): void {
+  void queryClient.resetQueries({ predicate: (q) => SERVER_QUERY_ROOTS.has(q.queryKey[0]) });
+  invalidate(libKeys.all);
+}

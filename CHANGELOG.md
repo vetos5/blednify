@@ -35,6 +35,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   links and Admin mode still need a Blednify server.
 
 ### Fixed
+- **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
+  covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
+  until the new library loads.
 - **No Navidrome or Jellyfin login in saved data.** Their protocols carry the login in every stream and cover URL, and
   the app used to save those URLs with your liked songs, playlists, downloads, recent searches and Android Auto's
   library. They are now built when needed and never saved; this update cleans what an older version saved (your

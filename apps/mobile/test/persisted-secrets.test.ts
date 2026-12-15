@@ -93,12 +93,12 @@ describe('a saved server song', () => {
   }
 
   test.each([
-    ['Jellyfin', () => (jellyfin = JF)],
-    ['Navidrome', () => (subsonic = SUB)],
-  ])('a %s song is saved without its stream or cover URL, and comes back with fresh ones', async (_name, signIn) => {
+    ['Jellyfin', () => (jellyfin = JF), 'c'.repeat(32)],
+    ['Navidrome', () => (subsonic = SUB), 'Xk3vQ9mZpL2nR8tY5wB7cD'], // each server's own id shape: another's cover isn't asked for
+  ])('a %s song is saved without its stream or cover URL, and comes back with fresh ones', async (_name, signIn, id) => {
     signIn();
     const T = await tracksModule();
-    const song = T.resolveTrack(T.fromApiTrack(apiTrack('c'.repeat(32)), BASE));
+    const song = T.resolveTrack(T.fromApiTrack(apiTrack(id), BASE));
     // The live copy has the login (it has to play) ...
     expect(song.streamUri).toMatch(SECRET);
     expect(song.artworkUri).toMatch(SECRET);

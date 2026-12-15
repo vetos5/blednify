@@ -15,6 +15,7 @@ import { useMemo } from 'react';
 import { create, useStore } from 'zustand';
 
 import { absUri, relUri } from './paths';
+import { coverIdFits } from './cover-ids';
 import { jellyfinCoverIdOf, jellyfinCoverUrl } from './jellyfin-pure';
 import { getJellyfin, getSubsonic, kv } from './settings';
 import { isSubsonicCoverUrl, subsonicCoverUrl } from './subsonic';
@@ -62,12 +63,22 @@ const artToStore = (origin: string, uri: string | null) => (origin === 'local' &
 const artFromStore = (origin: string, uri: string | null) =>
   origin === 'local' && uri && !uri.includes('://') ? absUri(uri) : uri;
 
+/** The item id inside a stored cover URL of any of the three servers, null for other shapes. */
+function storedCoverId(uri: string): string | null {
+  const sub = isSubsonicCoverUrl(uri) ? /[?&]id=([^&]+)/.exec(uri)?.[1] : undefined;
+  if (sub) return decodeURIComponent(sub);
+  return jellyfinCoverIdOf(uri) ?? /\/api\/tracks\/([^/?#]+)\/artwork/.exec(uri)?.[1] ?? null;
+}
+
 /**
  * Remote artwork URLs embed the server base (Blednify /api/, Subsonic /rest/); re-point them at the current server. A
  * Jellyfin or Navidrome cover also needs the login of the current sign-in (saved URLs carry none): it is signed here.
  */
 function rebase(uri: string | null, base: string): string | null {
   if (!uri || !base) return uri;
+  // A cover of the server used before a switch (its id isn't one the saved server can have) is not asked for.
+  const stored = storedCoverId(uri);
+  if (stored !== null && !coverIdFits(getSubsonic() ? 'subsonic' : getJellyfin() ? 'jellyfin' : 'blednify', stored)) return null;
   const jellyfin = getJellyfin();
   const id = jellyfin ? jellyfinCoverIdOf(uri) : null;
   if (jellyfin && id) return jellyfinCoverUrl(base, jellyfin, id);
