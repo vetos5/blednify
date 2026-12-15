@@ -326,7 +326,7 @@ async function run(key: string): Promise<void> {
     let art: string | null = null;
     if (track.artworkUri) {
       try {
-        const artUrl = sizedArtworkUrl(trackArtworkUrl(base, track.id), 512);
+        const artUrl = sizedArtworkUrl(trackArtworkUrl(base, track.id, track.albumId), 512);
         await File.downloadFileAsync(artUrl, fileAt(artRel), {
           headers: authHeadersFor(artUrl),
           idempotent: true,

@@ -53,3 +53,13 @@ describe('probeRetriesNow (server probe during a network retry)', () => {
     expect(probeRetriesNow({ answers: true, answeredBefore: true, waiting: true })).toBe(false);
   });
 });
+
+describe('probePath', () => {
+  test('each kind of server is asked the one URL that answers 200 while it is up', async () => {
+    const { probePath } = await import('../src/core/player/reach');
+    expect(probePath('blednify')).toBe('/api/health');
+    expect(probePath(undefined)).toBe('/api/health');
+    expect(probePath('subsonic')).toBe('/rest/ping.view?f=json');
+    expect(probePath('jellyfin')).toBe('/System/Info/Public');
+  });
+});

@@ -124,7 +124,7 @@ export function fromRow(r: unknown, base = getServerBase()): AppTrack | null {
     return fromStorable(t);
   }
   // `resolveTrack` only keeps a server track's artwork when `artworkUri` is set, so it doubles as the flag.
-  t.artworkUri = art && base ? trackArtworkUrl(base, id) : null;
+  t.artworkUri = art && base ? trackArtworkUrl(base, id, t.albumId) : null;
   t.streamUri = base ? trackStreamUrl(base, id) : '';
   return t;
 }

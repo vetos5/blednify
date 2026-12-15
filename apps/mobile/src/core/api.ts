@@ -182,12 +182,15 @@ export function trackStreamUrl(base: string, id: string, kbps: number | null = c
   if (jellyfin) return jellyfinStreamUrl(base, jellyfin, id, kbps);
   return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
 }
-/** A track's cover; on a Subsonic or Jellyfin server `id` may also be a cover id (albums and artists carry one). */
-export function trackArtworkUrl(base: string, id: string): string {
+/**
+ * A track's cover; on a Subsonic or Jellyfin server `id` may also be a cover id (albums and artists carry one). `albumId`
+ * is the song's album, which a Jellyfin song restored from storage needs to find its cover (jellyfin-pure `coverId`).
+ */
+export function trackArtworkUrl(base: string, id: string, albumId?: string): string {
   const subsonic = getSubsonic();
   if (subsonic) return subsonicCoverUrl(base, subsonic, id);
   const jellyfin = getJellyfin();
-  if (jellyfin) return jellyfinCoverUrl(base, jellyfin, coverId(id));
+  if (jellyfin) return jellyfinCoverUrl(base, jellyfin, coverId(id, albumId));
   return `${base}/api/tracks/${seg(id)}/artwork`;
 }
 

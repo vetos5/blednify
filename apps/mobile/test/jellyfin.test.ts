@@ -184,6 +184,13 @@ describe('mapping', () => {
     expect(t.rgTrackGain).toBeNull();
     // The cover builder in api.ts goes through coverId(): the album's id, not the song's.
     expect(coverIdOf(ID(2))).toBe(ID(40));
+    // A song restored from storage was never mapped in this run: its album's id is asked (the album has the cover).
+    expect(coverIdOf(ID(77), ID(40))).toBe(ID(40));
+    expect(coverIdOf(ID(77))).toBe(ID(77));
+    expect(coverIdOf(ID(77), 'ea206178636729ac')).toBe(ID(77)); // not a Jellyfin album id
+    // Own art with no album art: its own id.
+    mapSong({ Id: ID(5), Name: 'Own art', ImageTags: { Primary: 't' } });
+    expect(coverIdOf(ID(5), ID(40))).toBe(ID(5));
     // A song with no cover anywhere has none.
     const bare = mapSong({ Id: ID(3), Name: 'Bare', ImageTags: {} });
     expect(bare.hasArtwork).toBe(false);

@@ -67,7 +67,7 @@ import { armSleep, chainsNext, extendSleep, sleepStep, songEndAction, type Sleep
 import { playerStore, progressStore, sleepStore } from './store';
 import { setFadeGain } from './volume';
 import { errorPlan, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
-import { backOnlineVerdict, LAN_REPROBE_MS, offlineVerdict, PROBE_TIMEOUT_MS, probeRetriesNow, RETRY_PROBE_MS, type NetState } from './reach';
+import { backOnlineVerdict, LAN_REPROBE_MS, offlineVerdict, PROBE_TIMEOUT_MS, probePath, probeRetriesNow, RETRY_PROBE_MS, type NetState } from './reach';
 import { nextIndexIn, planTail, planWindow, prevIndexIn, resolveNativeMove, WINDOW_AHEAD, type Slot as WindowSlot } from './window';
 
 type Entry = { uid: number; track: AppTrack };
@@ -1243,14 +1243,14 @@ function skipToOfflineSongIfOffline(uid: number) {
     .catch(() => undefined);
 }
 
-/** The server answers a quick unauthenticated health check (GET /api/health) within PROBE_TIMEOUT_MS. */
+/** The server answers a quick unauthenticated health check (GET /api/health, or the Subsonic ping / Jellyfin public info) within PROBE_TIMEOUT_MS. */
 async function serverAnswers(): Promise<boolean> {
   const base = getServerBase();
   if (!base) return false;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
   try {
-    const res = await fetch(`${base}/api/health`, { signal: ctrl.signal });
+    const res = await fetch(`${base}${probePath(settingsStore.getState().serverKind)}`, { signal: ctrl.signal });
     return res.ok;
   } catch {
     return false;

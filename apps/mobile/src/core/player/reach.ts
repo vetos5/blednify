@@ -37,6 +37,16 @@ export function backOnlineVerdict(net: NetState, local: boolean): Verdict {
 }
 
 /** How often a LAN server is asked whether it is back while the player sticks to downloads. */
+/**
+ * The unauthenticated URL that answers (HTTP 200) while the server is up, for each kind of server: Blednify's health
+ * check, Subsonic's ping (it answers 200 with an error body when it isn't given a login) and Jellyfin's public info.
+ */
+export function probePath(kind: 'blednify' | 'subsonic' | 'jellyfin' | undefined): string {
+  if (kind === 'jellyfin') return '/System/Info/Public';
+  if (kind === 'subsonic') return '/rest/ping.view?f=json';
+  return '/api/health';
+}
+
 export const LAN_REPROBE_MS = 60_000;
 /** A probe that takes longer than this counts as no answer. */
 export const PROBE_TIMEOUT_MS = 3_000;

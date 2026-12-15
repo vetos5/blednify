@@ -117,11 +117,17 @@ export type JfPublicInfo = { ServerName?: string; Version?: string; ProductName?
 // --- Mapping to Blednify's shapes ----------------------------------------------------------------
 
 /**
- * Cover id by song id, learned from every song mapped here. A song has its own cover when the file embeds one; otherwise
- * the cover is its album's. Android Auto and stored songs ask for a cover by song id, so the right id is remembered.
+ * Cover id by song id, learned from every song mapped here. Jellyfin answers /Items/{id}/Images/Primary only for an item
+ * that has the image itself: the album's cover is the album's id, and a song whose cover is only the album's (a folder
+ * image) has none of its own. The app builds cover URLs from a song id (stored songs, Android Auto), so the right id is
+ * remembered per song; the album's cover is preferred, as it is the one every song of the album shares.
  */
 const coverBySong = new Map<string, string>();
-export const coverId = (songId: string): string => coverBySong.get(songId) ?? songId;
+/**
+ * The id to ask for a song's (or album's, artist's, playlist's) cover. A song not mapped in this run (restored from storage)
+ * falls back to its album's id, which has the cover in the usual case: embedded art or a folder image is the album's too.
+ */
+export const coverId = (id: string, albumId?: string): string => coverBySong.get(id) ?? (albumId && isJellyfinId(albumId) ? albumId : id);
 
 const LOSSLESS_CODEC = /^(flac|alac|wavpack|ape|tta|dsd_.*|pcm_.*|aiff|wav)$/i;
 
@@ -160,9 +166,8 @@ const num = (n: unknown): number | null => (typeof n === 'number' && Number.isFi
 export function mapSong(it: JfItem): ApiTrack {
   const source = it.MediaSources?.[0];
   const audio = source?.MediaStreams?.find((s) => s.Type === 'Audio');
-  const own = !!it.ImageTags?.Primary;
-  const cover = own ? it.Id : it.AlbumPrimaryImageTag && it.AlbumId ? it.AlbumId : null;
-  if (cover && cover !== it.Id) coverBySong.set(it.Id, cover);
+  const cover = it.AlbumPrimaryImageTag && it.AlbumId ? it.AlbumId : it.ImageTags?.Primary ? it.Id : null;
+  if (cover) coverBySong.set(it.Id, cover);
   else coverBySong.delete(it.Id);
   const codec = audio?.Codec ?? null;
   const bps = audio?.BitRate ?? source?.Bitrate;
@@ -382,14 +387,7 @@ export const stoppedBody = (p: { id: string; sessionId?: string; positionMs: num
   PositionTicks: msToTicks(p.positionMs),
 });
 
-/** A queued play older than this is recorded with its real time (`POST /UserPlayedItems?datePlayed=`) instead of "now". */
-export const LIVE_PLAY_MS = 10 * 60_000;
 export const sessionIdOf = (random: string): string => random.replace(/[^0-9a-z]/gi, '').slice(0, 32);
-
-/** What a queued play becomes when it is sent: a fresh one stops its session at the end; an old one keeps its own time. */
-export function playFlushAction(playedAt: number, now: number): 'stop' | 'mark-played' {
-  return now - playedAt < LIVE_PLAY_MS ? 'stop' : 'mark-played';
-}
 
 /** Progress is sent at most this often (a sparse heartbeat, so the server doesn't drop the session as idle). */
 export const PROGRESS_EVERY_MS = 30_000;

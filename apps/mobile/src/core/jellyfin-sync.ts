@@ -1,7 +1,7 @@
 import { AppState } from 'react-native';
 
 import { coalesce } from './coalesce';
-import { setFavourite, markPlayed, fetchFavourites, isRefusal, jellyfinClient, mapSong, playingBody, stoppedBody, playFlushAction, PROGRESS_EVERY_MS, sessionIdOf, type JellyfinCall } from './jellyfin';
+import { setFavourite, markPlayed, fetchFavourites, isRefusal, jellyfinClient, mapSong, playingBody, stoppedBody, PROGRESS_EVERY_MS, sessionIdOf, type JellyfinCall } from './jellyfin';
 import { favouriteRound } from './jellyfin-plan';
 import { applyServerLikes, fetchRemoteLikeTimes } from './library';
 import { libIndex } from './lib-index';
@@ -15,12 +15,13 @@ import { errorMessage, randomId } from './util';
 
 /**
  * Keeps a Jellyfin server in step with the app, the way core/subsonic-sync.ts does for Navidrome:
- * - plays: "now playing" when a song starts (POST /Sessions/Playing), a sparse progress heartbeat, and the play itself once
- *   it counts as played (stats.ts threshold): POST /Sessions/Playing/Stopped at the end of the song, which is what makes
- *   Jellyfin count it. Plays wait in a queue while the server can't be reached; one that is sent late keeps its real time
- *   (POST /UserPlayedItems?datePlayed=).
- * - likes ⇄ favourites, both ways, merged against the set both sides last agreed on (see mergeStars).
- * Nothing runs on a Blednify or Subsonic server. Playing is gated by the same "Report plays to the server" switch.
+ * - plays: "now playing" when a song starts (POST /Sessions/Playing), a sparse progress heartbeat, and a stop when the
+ *   next song replaces it (POST /Sessions/Playing/Stopped, at the position reached). Jellyfin counts a play when a song
+ *   starts (as its own apps do), so a play whose start reached the server needs nothing more. A play whose start didn't
+ *   (offline: downloads, a server that was down) waits in a queue once it counts as played (stats.ts threshold) and goes
+ *   out with the time it was played (POST /UserPlayedItems?datePlayed=) as soon as the server answers.
+ * - likes ⇄ favourites, both ways, merged against the set both sides last agreed on (see jellyfin-plan.ts).
+ * Nothing runs on a Blednify or Subsonic server. Plays are gated by the same "Report plays to the server" switch.
  */
 
 const K_PLAYS = 'jellyfin.plays';
@@ -55,7 +56,7 @@ const writeQueue = (q: Scrobble[]) => kv.set(K_PLAYS, serializeScrobbleQueue(q))
 const reporting = (t: AppTrack) => t.origin === 'remote' && settingsStore.getState().reportPlays;
 
 /** The song Jellyfin was last told is playing: its session, so Stopped can close it. */
-let active: { id: string; sessionId: string; startedAt: number; positionMs: number; lastProgressAt: number; transcoding: boolean; closed: boolean } | null = null;
+let active: { id: string; sessionId: string; positionMs: number; lastProgressAt: number; transcoding: boolean; closed: boolean; started: boolean } | null = null;
 
 const willTranscode = (t: AppTrack) => predictServed(t, currentStreamKbps(), 'jellyfin') !== null;
 
@@ -74,8 +75,12 @@ export function reportNowPlaying(track: AppTrack): void {
   if (active) closeActive(c, active.positionMs);
   const sessionId = sessionIdOf(randomId());
   const transcoding = willTranscode(track);
-  active = { id: track.id, sessionId, startedAt: Date.now(), positionMs: 0, lastProgressAt: Date.now(), transcoding, closed: false };
-  c.call('POST', '/Sessions/Playing', playingBody({ id: track.id, sessionId, positionMs: 0, transcoding })).catch(() => {});
+  const mine = { id: track.id, sessionId, positionMs: 0, lastProgressAt: Date.now(), transcoding, closed: false, started: false };
+  active = mine;
+  // `started` is what says the server knows (and counted) this play: only then is there nothing to queue for it.
+  c.call('POST', '/Sessions/Playing', playingBody({ id: track.id, sessionId, positionMs: 0, transcoding }))
+    .then(() => void (mine.started = true))
+    .catch(() => {});
 }
 
 /** The position of the playing song, a few times a minute at most: the server keeps showing it as playing. */
@@ -95,13 +100,15 @@ export function reportProgress(track: AppTrack, positionMs: number): void {
 export function reportPlayed(track: AppTrack): void {
   const c = conn();
   if (!c || !reporting(track)) return;
-  writeQueue([...readQueue(), { s: c.server, id: track.id, t: Date.now(), d: track.durationMs }]);
+  // The server counted it when the song started.
+  if (active?.id === track.id && active.started) return;
+  writeQueue([...readQueue(), { s: c.server, id: track.id, t: Date.now() }]);
   void flushPlays();
 }
 
 let flushing = false;
 
-/** Sends the queued plays for the current server, oldest first; stops at the first one the server doesn't answer. */
+/** Sends the queued plays for the current server, oldest first, each with its time; stops at the first one the server doesn't answer. */
 export async function flushPlays(): Promise<void> {
   const c = conn();
   if (!c || flushing) return;
@@ -110,15 +117,7 @@ export async function flushPlays(): Promise<void> {
     await drainScrobbles(c.server, {
       read: readQueue,
       write: writeQueue,
-      send: async (next) => {
-        if (playFlushAction(next.t, Date.now()) === 'mark-played') {
-          await markPlayed(c.call, c.userId, next.id, new Date(next.t).toISOString());
-          return;
-        }
-        const live = active && !active.closed && active.id === next.id ? active : null;
-        await c.call('POST', '/Sessions/Playing/Stopped', stoppedBody({ id: next.id, sessionId: live?.sessionId, positionMs: next.d ?? 0 }));
-        if (live) live.closed = true;
-      },
+      send: async (next) => void (await markPlayed(c.call, c.userId, next.id, new Date(next.t).toISOString())),
       refused: isRefusal,
     });
   } finally {

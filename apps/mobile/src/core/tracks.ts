@@ -35,7 +35,7 @@ export function resolveTrack(t: AppTrack, ctx: ResolveCtx = currentCtx()): AppTr
   if (t.origin === 'local') return t;
   const dl = ctx.downloads.get(t.key);
   const localUri = dl ? absUri(dl.file) : null;
-  const artworkUri = dl?.art ? absUri(dl.art) : t.artworkUri && ctx.base ? trackArtworkUrl(ctx.base, t.id) : null;
+  const artworkUri = dl?.art ? absUri(dl.art) : t.artworkUri && ctx.base ? trackArtworkUrl(ctx.base, t.id, t.albumId) : null;
   const streamUri = localUri ?? (ctx.base ? trackStreamUrl(ctx.base, t.id) : '');
   if (t.localUri === localUri && t.artworkUri === artworkUri && t.streamUri === streamUri) return t;
   return { ...t, localUri, artworkUri, streamUri };
@@ -65,7 +65,7 @@ export function fromApiTrack(t: ApiTrack, base: string): AppTrack {
     genre: t.genre,
     mimeType: t.mimeType,
     sizeBytes: t.sizeBytes,
-    artworkUri: t.hasArtwork ? trackArtworkUrl(base, t.id) : null,
+    artworkUri: t.hasArtwork ? trackArtworkUrl(base, t.id, t.albumId) : null,
     streamUri: trackStreamUrl(base, t.id),
     localUri: null,
     addedAt: t.addedAt,

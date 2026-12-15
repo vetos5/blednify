@@ -98,12 +98,12 @@ describe('favourite round', () => {
 });
 
 describe('queued plays (the Subsonic queue, shared)', () => {
-  test('plays go out oldest first with their duration; the first one the server does not answer stays queued', async () => {
+  test('plays go out oldest first with their time; the first one the server does not answer stays queued', async () => {
     let queue: Scrobble[] = [
-      { s: 'jf|demo', id: ID(1), t: 1, d: 60_000 },
+      { s: 'jf|demo', id: ID(1), t: 1 },
       { s: 'other|x', id: ID(8), t: 2 },
-      { s: 'jf|demo', id: ID(2), t: 3, d: 90_000 },
-      { s: 'jf|demo', id: ID(3), t: 4, d: 30_000 },
+      { s: 'jf|demo', id: ID(2), t: 3 },
+      { s: 'jf|demo', id: ID(3), t: 4 },
     ];
     const sent: string[] = [];
     const done = await drainScrobbles('jf|demo', {
@@ -111,12 +111,12 @@ describe('queued plays (the Subsonic queue, shared)', () => {
       write: (q) => void (queue = q),
       send: async (p) => {
         if (p.id === ID(3)) throw new JellyfinError('The Jellyfin server had a problem (HTTP 503)', 503);
-        sent.push(`${p.id}:${p.d}`);
+        sent.push(`${p.id}:${p.t}`);
       },
       refused: (e) => e instanceof JellyfinError && e.status === 404,
     });
     expect(done).toBe(2);
-    expect(sent).toEqual([`${ID(1)}:60000`, `${ID(2)}:90000`]);
+    expect(sent).toEqual([`${ID(1)}:1`, `${ID(2)}:3`]);
     expect(queue.map((p) => p.id)).toEqual([ID(8), ID(3)]);
   });
 });
