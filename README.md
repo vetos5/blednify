@@ -36,7 +36,7 @@
 - **Offline downloads**, for albums and playlists or automatically for your liked songs (it always leaves 1 GB
   of storage free).
 - **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
-  downloads), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
+  downloads from a Blednify server; Navidrome and Jellyfin downloads are the original), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
   result; Navidrome and Jellyfin convert on their side, as the song plays. On Navidrome a converted stream can't be
   skipped ahead in (the app says so), so mobile data defaults to Original there and on Jellyfin; the Android app plays
   converted Jellyfin songs as HLS, which can be skipped. Original and downloads can always be skipped.

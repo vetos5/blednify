@@ -29,6 +29,13 @@ export const QUALITY_NAME: Record<StreamQuality, string> = {
 
 export const kbpsOf = (q: StreamQuality | undefined): number | null => (q ? QUALITY_KBPS[q] : null) ?? null;
 
+/**
+ * kbps a download is made at: the Download quality setting on a Blednify server, the original file on Navidrome and
+ * Jellyfin. A converted download from those would be a progressive transcode saved while it plays (no known length,
+ * cut short if the connection drops), which has not been tried on a device; lift this once it has.
+ */
+export const downloadKbps = (q: StreamQuality | undefined, server: ServerType): number | null => (server === 'blednify' ? kbpsOf(q) : null);
+
 export function parseQuality(v: unknown, fallback: StreamQuality): StreamQuality {
   return v === 'original' || v === 'high' || v === 'normal' || v === 'low' ? v : fallback;
 }

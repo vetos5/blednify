@@ -6,6 +6,7 @@ import {
   askedKbpsOf,
   canSeekServed,
   decodeServed,
+  downloadKbps,
   defaultMobileQuality,
   encodeServed,
   kbpsOf,
@@ -38,6 +39,16 @@ describe('what a stream URL asked for, and the sample rate of a converted copy',
     expect(servedSampleRate(44_100, 'blednify')).toBe(44_100);
     expect(servedSampleRate(44_100, 'jellyfin')).toBeNull();
     expect(servedSampleRate(44_100, 'subsonic')).toBeNull();
+  });
+});
+
+describe('downloads', () => {
+  test('are made at the Download quality on a Blednify server and are the original file on Navidrome and Jellyfin', () => {
+    expect(downloadKbps('normal', 'blednify')).toBe(160);
+    expect(downloadKbps('original', 'blednify')).toBeNull();
+    expect(downloadKbps('normal', 'subsonic')).toBeNull();
+    expect(downloadKbps('low', 'jellyfin')).toBeNull();
+    expect(downloadKbps(undefined, 'blednify')).toBeNull();
   });
 });
 

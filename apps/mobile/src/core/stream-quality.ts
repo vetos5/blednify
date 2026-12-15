@@ -6,7 +6,7 @@
 import { Platform } from 'react-native';
 
 import { settingsStore } from './settings';
-import { defaultMobileQuality, kbpsOf, pickStreamQuality, type NetKind, type StreamQuality } from './stream-quality-pure';
+import { defaultMobileQuality, downloadKbps, kbpsOf, pickStreamQuality, type NetKind, type StreamQuality } from './stream-quality-pure';
 
 let kind: NetKind = 'unknown';
 const listeners = new Set<() => void>();
@@ -37,4 +37,7 @@ export function currentStreamQuality(): StreamQuality {
 export const currentStreamKbps = (): number | null => kbpsOf(currentStreamQuality());
 
 /** kbps to ask for when downloading; null = the original file. */
-export const currentDownloadKbps = (): number | null => kbpsOf(settingsStore.getState().downloadQuality);
+export const currentDownloadKbps = (): number | null => {
+  const s = settingsStore.getState();
+  return downloadKbps(s.downloadQuality, s.serverKind ?? 'blednify');
+};

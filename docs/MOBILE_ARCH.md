@@ -95,7 +95,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   player, downloads and Android Auto agree: `?kbps=` on a Blednify server, `maxBitRate` on Subsonic, `maxStreamingBitrate` +
   AAC on Jellyfin's `/Audio/{id}/universal`, nothing for Original. The network comes from `net-kind.ts` (started by the engine; unknown counts as the lower choice). A
   change re-plans only the slots after the current one: `planWindow` never replaces the playing slot, so the song
-  that is playing is never restarted. Downloads are made at "Download quality" and record what they are (`downloads.quality`,
+  that is playing is never restarted. Downloads from a Blednify server are made at "Download quality" (Navidrome and Jellyfin: always the original, `downloadKbps`, until a converted download is tried on a device) and record what they are (`downloads.quality`,
   `DownloadEntry.served`), so the About-the-file card and `audioQuality(track, served)` show the copy on the phone.
 - Volume normalisation (Settings → Playback; `normalize-pure.ts`): Off / Song / Album / Auto (default). Linear
   gain `10^((dB + pre-amp)/20)`, limited by the peak and capped at 1.0 (player volume can't amplify); no tags = 1.0.
