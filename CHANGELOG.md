@@ -34,6 +34,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   the app used to save those URLs with your liked songs, playlists, downloads, recent searches and Android Auto's
   library. They are now built when needed and never saved; this update cleans what an older version saved (your
   likes, playlists and downloads are untouched). Android Auto's covers still load with the app closed.
+- **Leaving a Jellyfin account ends its sign-in.** Signing in again, switching account or server type, or removing the
+  server now logs the old token out on the Jellyfin server (best effort, 3 s), so it doesn't linger in the server's
+  Devices list. Only changing the address keeps the sign-in.
 
 ## v0.2.1 (2026-12-14)
 

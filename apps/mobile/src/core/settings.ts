@@ -5,7 +5,8 @@ import { create, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
 import { isCleartextPublic, isLocalHost, normalizeServerUrl } from './hosts';
-import type { JellyfinAuth } from './jellyfin-pure';
+import { jellyfinLogout } from './jellyfin';
+import { staleJellyfinLogin, type JellyfinAuth } from './jellyfin-pure';
 import {
   DEFAULT_THEME_PREF,
   MAX_USER_THEMES,
@@ -185,6 +186,9 @@ export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
 export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null, jellyfin: JellyfinAuth | null = null): void {
   const login = !!subsonic || !!jellyfin;
   const kind: ServerKind = subsonic ? 'subsonic' : jellyfin ? 'jellyfin' : 'blednify';
+  // The sign-in being replaced or dropped is ended on its server (best effort, never waited for).
+  const stale = staleJellyfinLogin(getJellyfin(), jellyfin);
+  if (stale) void jellyfinLogout(getServerBase(), stale);
   setServerUrl(url);
   secrets.set(K_TOKEN, login ? '' : token.trim());
   kv.set(K_KIND, kind);

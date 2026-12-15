@@ -245,6 +245,23 @@ export async function jellyfinLogin(base: string, user: string, password: string
   return { user: r.User.Name || user.trim(), token: r.AccessToken, userId: r.User.Id, deviceId };
 }
 
+/**
+ * Ends a sign-in on the server (POST /Sessions/Logout), so the token the app is leaving doesn't stay valid in the
+ * server's Devices list. Best effort: the server being down or slow (3 s) must not hold up changing the connection.
+ */
+export async function jellyfinLogout(base: string, auth: JellyfinAuth, timeoutMs = 3_000, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    await jellyfinClient(base, auth, ctl.signal, fetchImpl)('POST', '/Sessions/Logout');
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type JellyfinProbe = {
   /** The address is a Jellyfin server (its public info answered). */
   isJellyfin: boolean;

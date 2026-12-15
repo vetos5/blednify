@@ -14,6 +14,8 @@ import {
   jellyfinCoverUrl,
   jellyfinGet,
   jellyfinLogin,
+  jellyfinLogout,
+  staleJellyfinLogin,
   jellyfinHlsUrl,
   isJellyfinHlsUrl,
   jellyfinStreamUrl,
@@ -492,6 +494,27 @@ describe('sign-in', () => {
     expect(calls[0]!.body).toEqual({ Username: 'demo', Pw: 'pw' });
     expect(calls[0]!.headers.get('authorization')).toContain('DeviceId="dev-9"');
     expect(calls[0]!.headers.get('authorization')).not.toContain('Token=');
+  });
+
+  test('logging out POSTs /Sessions/Logout with the token being left, and never throws', async () => {
+    const calls = serve({ 'POST /Sessions/Logout': () => ({ status: 204 }) });
+    expect(await jellyfinLogout(base, auth)).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.headers.get('authorization')).toContain(`Token="${encodeURIComponent(auth.token)}"`);
+    serve({ 'POST /Sessions/Logout': () => ({ status: 401, body: 'gone' }) });
+    expect(await jellyfinLogout(base, auth)).toBe(false); // already ended, or refused: not an error for the caller
+    const t0 = Date.now();
+    expect(await jellyfinLogout(base, auth, 30, ((_u: string, init?: RequestInit) => new Promise<Response>((_, rej) => init?.signal?.addEventListener('abort', () => rej(new Error('aborted'))))) as unknown as typeof fetch)).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(500); // a server that doesn't answer is given up on
+  });
+
+  test('a changed connection revokes the previous sign-in unless it is the same token (only the address changed)', () => {
+    const other = { ...auth, token: 'another' };
+    expect(staleJellyfinLogin(auth, null)).toEqual(auth); // moved to another kind of server, or removed
+    expect(staleJellyfinLogin(auth, other)).toEqual(auth); // signed in again
+    expect(staleJellyfinLogin(auth, { ...auth })).toBeNull(); // same login, e.g. a new address for the same server
+    expect(staleJellyfinLogin(null, auth)).toBeNull(); // nothing was signed in
+    expect(staleJellyfinLogin(null, null)).toBeNull();
   });
 
   test('a wrong password says so', async () => {

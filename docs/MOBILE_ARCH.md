@@ -143,6 +143,8 @@ rest: no backup, share, stats upload or admin).
   DeviceId is generated once and kept (`getJellyfinDeviceId`), so the server lists one device. The access token and
   user id are in the secret store (`settings.jellyfin`). Wrong password, unreachable server and "no music library"
   have their own messages (`statusMessage`). Only libraries whose type is music are read (`musicLibraries`, cached).
+  `saveConnection` ends the sign-in it replaces or drops with `POST /Sessions/Logout` (`jellyfinLogout`, 3 s, best effort;
+  `staleJellyfinLogin` decides: only an unchanged token, i.e. just a new address, is kept).
 - Ids are 32 hex digits (`isJellyfinId`), never equal to Blednify's 16 or Navidrome's 22 characters, so downloads,
   Android Auto media ids and the like/queue stores can't collide; ids of another kind are filtered out. Time is in
   ticks (10,000 per ms).

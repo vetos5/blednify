@@ -64,6 +64,16 @@ export function jellyfinStreamUrl(base: string, auth: JellyfinAuth, id: string, 
 }
 
 /**
+ * The sign-in a change of connection leaves behind: the previous Jellyfin login when the new connection isn't that same
+ * login (another account, another sign-in, or no Jellyfin any more). Only the address changing keeps the token, so it
+ * stays valid and nothing is left to revoke. null = nothing to revoke.
+ */
+export function staleJellyfinLogin(previous: JellyfinAuth | null, next: JellyfinAuth | null): JellyfinAuth | null {
+  if (!previous) return null;
+  return next && next.token === previous.token ? null : previous;
+}
+
+/**
  * A converted stream as HLS: `/Audio/{id}/main.m3u8`, a VOD playlist of 3 s AAC segments with the full length listed up
  * front, so the player can seek (a progressive converted stream can't: it ignores Range and restarts). Jellyfin starts
  * converting at the segment asked for, so a seek costs about half a second. Checked against Jellyfin 12.4.0 (playlist,
