@@ -87,7 +87,10 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - Engine decisions that don't need native are pure and unit-tested: `window.ts` (native window, Next/Previous
   index steps), `reach.ts` (offline vs back online), `stall.ts` (watchdog: hung connection → retry in the same
   player, wedged player → new player; how an error is taken), `upcoming.ts` (what the Queue shows next, repeat-all
-  wrap included), `autoplay.ts` (when autoplay fills, which songs, how the tail behaves).
+  wrap included), `autoplay.ts` (when autoplay fills, which songs, how the tail behaves). `normalise.ts` holds the
+  engine's normalisation helpers (the Loudness pre-amp, the lookup of tags for songs saved without them).
+  `test/real/` runs the Jellyfin client and sync against a real server (`JELLYFIN_URL=… bun run test:real`; skipped
+  otherwise and kept out of `bun run test`).
   The patched expo-audio's HTTP read timeout is 60 s (OkHttp's 10 s default is shorter than a first-time conversion of
   a long lossless file on a slow server), and the watchdog gives such a song one 45 s window instead of a quiet
   retry at 8 s (`loadWindowMs`), which would restart the conversion from nothing; a dead network is still caught

@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
+      # The real-ffmpeg transcode test (test/transcode.test.ts) runs only when ffmpeg and ffprobe are on the PATH.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint

@@ -45,7 +45,6 @@ import {
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
 
-import { ApiError } from '../api-error';
 import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type ApiTrack } from '../api';
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
@@ -57,7 +56,8 @@ import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
-import { gainForQueue, LOUDNESS_DB, type Gains } from '../normalize-pure';
+import { gainForQueue } from '../normalize-pure';
+import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, uriKbps } from '../stream-quality-pure';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
@@ -1957,43 +1957,16 @@ function applySleepGain(g: number) {
 // one value for the whole playlist, so a gapless advance changes it as the event reaches JS, a few milliseconds after
 // native moved on. Songs stored before the server sent tags (likes, playlists) are looked up once.
 
-const rgLookup = new Map<string, Gains>();
-const rgAsked = new Set<string>();
-
-const gainsOf = (t: AppTrack): Gains => (t.rgTrackGain !== undefined ? t : (rgLookup.get(t.key) ?? t));
-
-/** The Loudness setting's pre-amp in dB (0 when unset). */
-const preampDb = () => LOUDNESS_DB[settingsStore.getState().loudness] ?? 0;
+const { gainsOf, fetchMissing: fetchMissingGains } = createGainLookup({
+  ahead: () => entries.slice(Math.max(index, 0), index + 3).map((e) => e.track),
+  offline: () => offlineOnly,
+  onTags: () => refreshNorm(),
+});
 
 function refreshNorm() {
   normGain = gainForQueue(settingsStore.getState().normalization, (i) => entries[i]?.track, entries.length, index, gainsOf, preampDb());
   pushGain();
   fetchMissingGains();
-}
-
-/** Asks the server for the tags of the current and the next two songs when their copies predate them. */
-function fetchMissingGains() {
-  if (settingsStore.getState().normalization === 'off' || offlineOnly) return;
-  for (let i = index; i <= index + 2 && i < entries.length; i++) {
-    if (i < 0) continue;
-    const t = entries[i]!.track;
-    if (t.origin !== 'remote' || t.rgTrackGain !== undefined || rgLookup.has(t.key) || rgAsked.has(t.key)) continue;
-    const base = getServerBase();
-    if (!base) return;
-    rgAsked.add(t.key);
-    apiGet<ApiTrack>(base, `/api/tracks/${encodeURIComponent(t.id)}`, undefined, AUTOPLAY_FETCH_MS)
-      .then((a) => {
-        rgLookup.set(t.key, { rgTrackGain: a.rgTrackGain ?? null, rgTrackPeak: a.rgTrackPeak ?? null, rgAlbumGain: a.rgAlbumGain ?? null, rgAlbumPeak: a.rgAlbumPeak ?? null });
-        refreshNorm();
-      })
-      .catch((e) => {
-        // A server that answers "no such song" (404, a song of another server) will answer it again: not asked again. A
-        // network error, a 5xx, a timeout or a rate limit is asked again at the next song change.
-        const status = e instanceof ApiError ? e.status : null;
-        const final = status !== null && status >= 400 && status < 500 && status !== 408 && status !== 429;
-        if (!final) rgAsked.delete(t.key);
-      });
-  }
 }
 
 settingsStore.subscribe((s, prev) => {

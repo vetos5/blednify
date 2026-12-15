@@ -62,7 +62,8 @@
     "ios": "expo run:ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "bun test test/ --path-ignore-patterns 'test/db/**' && bun test test/db/",
+    "test": "bun test test/ --path-ignore-patterns 'test/db/**' --path-ignore-patterns 'test/real/**' && bun test test/db/",
+    "test:real": "bun test test/real/",
     "build:web": "expo export -p web --output-dir dist",
     "build:android": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease"
   },
