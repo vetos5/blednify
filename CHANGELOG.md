@@ -80,8 +80,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   as the source, an untagged one at 1, and desktop browsers still use the element's volume. Not yet tried on a real iPhone.
 - **Settings → Server: Save waits for the login, and the address follows the server type.** On a Navidrome or Jellyfin
   tab, Save stays off until the username and password are filled (or the saved login is kept), and switching the server
-  type no longer carries the other type's address over (it shows that type's saved address, or an empty field; an
-  address you typed stays).
+  type no longer carries the other type's address over (it shows that type's saved address and username, or empty
+  fields; an address you typed stays). "Use Navidrome" / "Use Jellyfin" opens the form the same way. Only one server is
+  saved, so another type's earlier address is not remembered.
 - **A queued conversion isn't dropped while a request still waits for it.** A request with no hang-up signal now counts as
   waiting, so other listeners for the same song leaving can't cancel the job it is waiting on (server).
 - **Plainer settings.** The server address hint matches the server type (`:8787`, `:4533` for Navidrome, `:8096` for

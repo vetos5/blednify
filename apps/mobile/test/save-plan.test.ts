@@ -2,7 +2,7 @@
 // servers need none), and Save uses exactly the values it is given, so the caller can pass the fields' latest text.
 import { describe, expect, test } from 'bun:test';
 
-import { loginIncomplete, planSave } from '../src/ui/settings/save-plan';
+import { fieldsOnKindChange, loginIncomplete, planSave } from '../src/ui/settings/save-plan';
 
 const base = { url: 'https://music.example.com', urlProblem: null, kind: 'blednify' as const, token: '', user: '', password: '', saved: null };
 
@@ -91,5 +91,36 @@ describe('loginIncomplete: Save stays off until a Navidrome / Jellyfin address h
   test('a Blednify server or an empty address is never incomplete', () => {
     expect(loginIncomplete(base)).toBe(false);
     expect(loginIncomplete({ ...nd, url: '' })).toBe(false);
+  });
+});
+
+describe('fieldsOnKindChange: the saved server\'s address and username show on its own type\'s tab only', () => {
+  const saved = { kind: 'subsonic' as const, url: 'http://nd:4533', user: 'ann' };
+  const change = (from: 'blednify' | 'subsonic' | 'jellyfin', to: 'blednify' | 'subsonic' | 'jellyfin', url: string, user: string) =>
+    fieldsOnKindChange({ from, to, url, user, saved });
+
+  test('away from the saved type the address and username are empty, back on it they are the saved ones', () => {
+    expect(change('subsonic', 'jellyfin', 'http://nd:4533', 'ann')).toEqual({ url: '', user: '' });
+    expect(change('jellyfin', 'subsonic', '', '')).toEqual({ url: 'http://nd:4533', user: 'ann' });
+    expect(change('blednify', 'subsonic', '', '')).toEqual({ url: 'http://nd:4533', user: 'ann' });
+  });
+
+  test('between two other types nothing is carried over', () => {
+    expect(change('blednify', 'jellyfin', '', '')).toEqual({ url: '', user: '' });
+  });
+
+  test('opening Settings on another type than the saved one (Use Jellyfin) starts without the saved server\'s address', () => {
+    expect(change('subsonic', 'jellyfin', 'http://nd:4533', 'ann')).toEqual({ url: '', user: '' });
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'jellyfin', url: 'http://bl:8787', user: '', saved: { kind: 'blednify', url: 'http://bl:8787', user: '' } })).toEqual({ url: '', user: '' });
+  });
+
+  test('text typed by hand stays on any tab, the username compared trimmed', () => {
+    expect(change('jellyfin', 'subsonic', 'http://jf:8096', 'bob')).toEqual({ url: 'http://jf:8096', user: 'bob' });
+    expect(change('subsonic', 'jellyfin', 'http://other:1', 'ann ')).toEqual({ url: 'http://other:1', user: '' });
+  });
+
+  test('with no server saved yet (a Blednify one with no address) every tab starts empty', () => {
+    const none = { kind: 'blednify' as const, url: '', user: '' };
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'jellyfin', url: '', user: '', saved: none })).toEqual({ url: '', user: '' });
   });
 });

@@ -24,7 +24,7 @@ import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, Section, type TestResult } from './parts';
-import { loginIncomplete, planSave } from './save-plan';
+import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
@@ -44,32 +44,50 @@ const ADDRESS_EXAMPLE: Record<ServerKind, string> = {
 
 const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic' || v === 'jellyfin' ? v : null);
 
-/** Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save. */
+/**
+ * Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save.
+ * "Use Navidrome" / "Use Jellyfin" can land on a Settings screen that is already open: the form starts over on the type in the param.
+ */
 export function ServerSection() {
+  const params = useLocalSearchParams<{ kind?: string }>();
+  return <ServerForm key={params.kind ?? ''} paramKind={kindParam(params.kind)} />;
+}
+
+function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const styles = useSettingsStyles();
   const colors = useColors();
   const settings = useSettings();
   const status = useServerStatus();
+  // Only the saved server is kept: its address and username show on its own type's tab, the other tabs start empty.
+  const savedServer = {
+    kind: settings.serverKind,
+    url: settings.serverUrl,
+    user: (settings.serverKind === 'subsonic' ? settings.subsonic?.user : settings.serverKind === 'jellyfin' ? settings.jellyfin?.user : undefined) ?? '',
+  };
+  const firstKind = paramKind ?? settings.serverKind;
+  const first = fieldsOnKindChange({ from: savedServer.kind, to: firstKind, url: savedServer.url, user: savedServer.user, saved: savedServer });
   // Fields keep their latest text in a ref too: Save pressed right after typing must not use the text from before.
-  const [url, setUrl, urlRef] = useField(settings.serverUrl);
+  const [url, setUrl, urlRef] = useField(first.url);
   const [token, setToken, tokenRef] = useField(settings.accessToken);
-  const params = useLocalSearchParams<{ kind?: string }>();
-  const [kind, setKind] = useState<ServerKind>(kindParam(params.kind) ?? settings.serverKind);
-  // "Use Navidrome" / "Use Jellyfin" can land on a Settings screen that is already open: follow the param, not just its first value.
+  const [user, setUser, userRef] = useField(first.user);
+  const [kind, setKind] = useState<ServerKind>(firstKind);
   useEffect(() => {
     draftKindStore.setState({ kind });
     return () => draftKindStore.setState({ kind: null });
   }, [kind]);
-  const [seenKind, setSeenKind] = useState(params.kind);
-  if (params.kind !== seenKind) {
-    setSeenKind(params.kind);
-    const next = kindParam(params.kind);
-    if (next) setKind(next);
-  }
-  const [user, setUser, userRef] = useField(settings.subsonic?.user ?? settings.jellyfin?.user ?? '');
   const [password, setPassword, passwordRef] = useField('');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult>(null);
+
+  /** The server type changed: the address and username follow it (see `fieldsOnKindChange`); a typed address stays as typed. */
+  const changeKind = (to: ServerKind) => {
+    const typed = urlRef.current;
+    const next = fieldsOnKindChange({ from: kind, to, url: normalizeServerUrl(typed), user: userRef.current, saved: savedServer });
+    setUrl(next.url === normalizeServerUrl(typed) ? typed : next.url);
+    setUser(next.user);
+    setKind(to);
+    setResult(null);
+  };
 
   const normalized = normalizeServerUrl(url);
   // The login saved for the server type the form is on (a Navidrome login is no Jellyfin login).
@@ -160,14 +178,7 @@ export function ServerSection() {
         label="Server type"
         options={SERVER_KINDS}
         value={kind}
-        onChange={(k) => {
-          // The address that is still there is the other server type's own (the saved one, or none yet): it isn't this
-          // type's server, so show this type's saved address, or an empty field. An address typed by hand stays.
-          const left = settings.serverKind === kind ? settings.serverUrl : '';
-          if (normalizeServerUrl(urlRef.current) === left) setUrl(k === settings.serverKind ? settings.serverUrl : '');
-          setKind(k);
-          setResult(null);
-        }}
+        onChange={changeKind}
       />
       <Text variant="caption">
         {kind === 'blednify'

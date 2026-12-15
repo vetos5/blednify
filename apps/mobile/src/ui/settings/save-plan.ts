@@ -40,3 +40,29 @@ export function loginIncomplete(input: Pick<Parameters<typeof planSave>[0], 'url
   if (!password && saved && saved.user === user.trim()) return false;
   return !user.trim() || !password;
 }
+
+type Kind = 'blednify' | 'subsonic' | 'jellyfin';
+
+/**
+ * The address and username the Server card shows when the server type changes from `from` to `to`. Only one server is
+ * saved (`saved`: its type, address and Navidrome/Jellyfin username), so the card holds the saved server's own values on
+ * that type's tab and nothing on the others: a field that still holds what `from` showed untouched (the saved values on
+ * the saved type's tab, empty elsewhere) becomes what `to` shows, the saved values on the saved type's tab again, or empty.
+ * Text typed by hand stays, so an address pasted before choosing its type isn't lost. `url` is normalised.
+ */
+export function fieldsOnKindChange(input: {
+  from: Kind;
+  to: Kind;
+  url: string;
+  user: string;
+  saved: { kind: Kind; url: string; user: string };
+}): { url: string; user: string } {
+  const { from, to, saved } = input;
+  const shown = (kind: Kind) => ({ url: kind === saved.kind ? saved.url : '', user: kind === saved.kind ? saved.user : '' });
+  const left = shown(from);
+  const next = shown(to);
+  return {
+    url: input.url === left.url ? next.url : input.url,
+    user: input.user.trim() === left.user ? next.user : input.user,
+  };
+}
