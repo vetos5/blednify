@@ -39,6 +39,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   used to make the app refuse the seek. It now asks Navidrome to start the stream at the second you chose (`timeOffset`):
   the bar keeps the song's own position and length, the next song still follows without a gap. Another Subsonic server that
   hasn't said it is Navidrome, and Jellyfin outside the Android app, keep the "Skipping ahead needs Original quality" message.
+- **Seeks from the lock screen, notification and car on a converted song.** They take the same path as the in-app bar:
+  a converted Navidrome song is reloaded at that second, and a stream that can't be skipped ignores the seek instead of
+  restarting the song.
 - **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
   covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
   until the new library loads.

@@ -31,12 +31,14 @@
  * `remoteSkip` event and are handled like the in-app buttons.
  */
 import {
+  addRemoteSeekListener,
   addRemoteSkipListener,
   createAudioPlaylist,
   editPlaylist,
   requestNotificationPermissionsAsync,
   setAudioModeAsync,
   setItemGains,
+  setSeekRelay,
   type AudioMetadata,
   type AudioPlaylist,
   type AudioPlaylistStatus,
@@ -139,6 +141,7 @@ let autoFrom = 0;
 let nat: AudioPlaylist | null = null;
 let natSub: { remove(): void } | null = null;
 let natSkipSub: { remove(): void } | null = null;
+let natSeekSub: { remove(): void } | null = null;
 /** Entry uid and loaded URI per native slot (URIs change when a download lands or the server moves). */
 let natUids: number[] = [];
 let natUris: string[] = [];
@@ -594,6 +597,8 @@ function destroyNative() {
   natSub = null;
   natSkipSub?.remove();
   natSkipSub = null;
+  natSeekSub?.remove();
+  natSeekSub = null;
   nat = null;
   natReady = false;
   lockActive = false;
@@ -610,6 +615,7 @@ function createNative(): AudioPlaylist {
   const p = createAudioPlaylist({ updateInterval: UPDATE_INTERVAL_MS, loop: 'none' });
   natSub = p.addListener('playlistStatusUpdate', onStatus);
   natSkipSub = addRemoteSkipListener(p, (direction) => (direction === 'next' ? player.next() : player.previous()));
+  natSeekSub = addRemoteSeekListener(p, (ms) => seekFromOutside(ms));
   nat = p;
   natUids = [];
   natUris = [];
@@ -617,6 +623,7 @@ function createNative(): AudioPlaylist {
   natBroken = false;
   awaitingClear = false;
   sentItemGains = ''; // a new native player knows no gains yet
+  sentSeekRelay = '';
   applyLoop();
   // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade and the song's gain over.
   appliedGain = 1;
@@ -667,6 +674,7 @@ function editNative(edits: PlaylistEdit[]) {
   if (!nat || !edits.length) return;
   const cur = entries[index];
   pushItemGains(true); // before the edit: the new slots' gains must be known when native moves onto one
+  pushSeekRelay();
   editPlaylist(nat, edits, lockActive && cur ? metadataOf(cur.track) : null);
 }
 
@@ -1757,6 +1765,16 @@ function seekTo(ms: number): boolean {
   return true;
 }
 
+/**
+ * A seek that came from outside the app (lock screen, notification, Android Auto, a media key, the browser's media
+ * session): `ms` counts from where the loaded stream starts, which after a reload at an offset is not the song's start.
+ * It takes the same path as a seek in the app, so a stream that can't be sought is reloaded at the place or the seek ignored.
+ */
+function seekFromOutside(ms: number) {
+  if (index < 0 || !Number.isFinite(ms)) return;
+  seekTo(Math.max(0, ms) + streamOffsetMs);
+}
+
 function next() {
   // A lock-screen / media-key skip JS hasn't heard about yet must count, not be overwritten by this one.
   catchUpNative();
@@ -1983,6 +2001,33 @@ function pushItemGains(force = false) {
   }
 }
 
+/** What native was last told about the songs whose seeks it must hand to JS (JSON), so an unchanged window isn't sent again. */
+let sentSeekRelay = '';
+
+/**
+ * Names the songs in the window that ExoPlayer can't seek (converted Navidrome / Jellyfin streams, `seekBlockedOnConverted`)
+ * so a seek from the lock screen, notification, Android Auto or a media key on one comes back as `remoteSeek` and takes
+ * the in-app path (`seekFromOutside`) instead of restarting the song. Android only (the patch's).
+ */
+function pushSeekRelay() {
+  if (!nat || Platform.OS !== 'android') return;
+  const server = settingsStore.getState().serverKind ?? 'blednify';
+  const uris: string[] = [];
+  for (let k = 0; k < natUids.length; k++) {
+    const e = entries.find((x) => x.uid === natUids[k]);
+    const uri = natUris[k]!.split('\n')[0]!;
+    if (e && seekBlockedOnConverted(uri, e.track, server)) uris.push(uri);
+  }
+  const key = JSON.stringify(uris);
+  if (key === sentSeekRelay) return;
+  sentSeekRelay = key;
+  try {
+    setSeekRelay(nat, uris);
+  } catch {
+    // Released natively, or an older native build without it: ExoPlayer's own seek is the fallback.
+  }
+}
+
 function pushGain() {
   pushItemGains();
   const g = outputGain();
@@ -2098,6 +2143,7 @@ export const player = {
   next: restoring(next),
   previous: restoring(previous),
   seekTo: restoring(seekTo),
+  seekFromOutside: restoring(seekFromOutside),
   playNext: restoring(playNext),
   addToQueue: restoring(addToQueue),
   removeFromQueue: restoring(removeFromQueue),

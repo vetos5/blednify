@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..0e833278e5f9fc2c6a3d5acccee6b4facf3625d6 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..53f07d323c3c7a7ee1bd2c01e02a5d9439efa526 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -96,7 +96,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..0e833278e5f9fc2c6a3d5acccee6b4fa
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1105,26 @@ class AudioModule : Module() {
+@@ -1059,6 +1105,34 @@ class AudioModule : Module() {
          }
        }
  
@@ -117,6 +117,14 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..0e833278e5f9fc2c6a3d5acccee6b4fa
 +      Function("setItemGains") { playlist: AudioPlaylist, gains: Map<String, Double>, fade: Double ->
 +        runOnMain {
 +          playlist.setItemGains(gains, fade)
++        }
++      }
++
++      // Blednify patch: the songs (by URI) whose seeks from the lock screen, notification, Android Auto or a media key
++      // are handed to JS instead of being applied (see AudioPlaylist.setSeekRelay).
++      Function("setSeekRelay") { playlist: AudioPlaylist, uris: List<String> ->
++        runOnMain {
++          playlist.setSeekRelay(uris)
 +        }
 +      }
 +
@@ -146,14 +154,15 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0437cda0a 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..0c931739fe622d6e9f812e8621296f16693b08d4 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-@@ -16,6 +16,12 @@ import java.lang.ref.WeakReference
+@@ -16,6 +16,13 @@ import java.lang.ref.WeakReference
  
  private const val PLAYLIST_STATUS_UPDATE = "playlistStatusUpdate"
  private const val TRACK_CHANGED = "trackChanged"
 +private const val REMOTE_SKIP = "remoteSkip"
++private const val REMOTE_SEEK = "remoteSeek"
 +private const val EDIT_CLEAR = 0
 +private const val EDIT_ADD = 1
 +private const val EDIT_INSERT = 2
@@ -162,7 +171,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0
  
  @UnstableApi
  class AudioPlaylist(
-@@ -97,7 +103,23 @@ class AudioPlaylist(
+@@ -97,7 +104,23 @@ class AudioPlaylist(
      sendStatusUpdate(mapOf("isLoaded" to (ref.playbackState == Player.STATE_READY)))
    }
  
@@ -186,7 +195,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0
      val currentIndex = ref.currentMediaItemIndex
      if (currentIndex != previousMediaItemIndex) {
        emitTrackChanged(previousMediaItemIndex, currentIndex)
-@@ -107,11 +129,20 @@ class AudioPlaylist(
+@@ -107,11 +130,20 @@ class AudioPlaylist(
    }
  
    override fun onPlayerError(error: PlaybackException) {
@@ -208,7 +217,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0
          )
        )
      )
-@@ -190,6 +221,49 @@ class AudioPlaylist(
+@@ -190,6 +222,69 @@ class AudioPlaylist(
      )
    }
  
@@ -255,10 +264,30 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0
 +    emit(REMOTE_SKIP, mapOf("direction" to direction))
 +  }
 +
++  // Blednify patch: a converted Navidrome / Jellyfin stream is progressive, so ExoPlayer can't seek in it (a seek restarts
++  // the song). JS names the URIs of those songs; a seek from outside the app (lock screen, notification, Android Auto,
++  // a media key) on the current one is handed to JS (`remoteSeek`), which reloads the stream at that place or ignores
++  // the seek. Replaced whole, like itemGains.
++  @Volatile private var seekRelay: Set<String> = emptySet()
++
++  fun setSeekRelay(uris: List<String>) {
++    seekRelay = uris.toSet()
++  }
++
++  /** The song playing now is one JS wants the seeks of. Main thread (reads the player). */
++  fun relaysSeek(): Boolean {
++    val uri = ref.currentMediaItem?.localConfiguration?.uri?.toString() ?: return false
++    return seekRelay.contains(uri)
++  }
++
++  fun requestRemoteSeek(positionMs: Long) {
++    emit(REMOTE_SEEK, mapOf("positionMs" to positionMs.toDouble()))
++  }
++
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,7 +271,7 @@ class AudioPlaylist(
+@@ -197,7 +292,7 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -267,7 +296,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..08a60be65e204e55024d928fc666e3f0
      mediaSession = buildBasicMediaSession(appContext?.reactContext ?: return, ref) { requestPlay() }
    }
  
-@@ -249,7 +323,7 @@ class AudioPlaylist(
+@@ -249,7 +344,7 @@ class AudioPlaylist(
  
    override fun releasePlayer() {
      serviceConnection.release()
@@ -2070,10 +2099,10 @@ index 18203a364d17dcf3de95d22a20175308e3363889..795fa6f44027e28d1670badeeb0eca39
      }
 diff --git a/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..48876fd152a2632e1fffd927a6a26848b4168c58
+index 0000000000000000000000000000000000000000..5515923a0dcb24964f54f1952c90300172593c3b
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,115 @@
 +package expo.modules.audio.service
 +
 +import androidx.media3.common.ForwardingPlayer
@@ -2101,6 +2130,18 @@ index 0000000000000000000000000000000000000000..48876fd152a2632e1fffd927a6a26848
 +  override fun getSeekForwardIncrement(): Long = forwardMs
 +
 +  override fun getSeekBackIncrement(): Long = backwardMs
++
++  // A seek from a controller (lock screen, notification, Android Auto, a media key) on a song ExoPlayer can't seek in is
++  // JS's to do (see AudioPlaylist.setSeekRelay). Seeks to another item, and JS's own seeks (they go to the player
++  // directly, not through this wrapper), are untouched.
++  override fun seekTo(positionMs: Long) {
++    if (playlist.relaysSeek()) playlist.requestRemoteSeek(positionMs) else super.seekTo(positionMs)
++  }
++
++  override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
++    if (mediaItemIndex == currentMediaItemIndex && playlist.relaysSeek()) playlist.requestRemoteSeek(positionMs)
++    else super.seekTo(mediaItemIndex, positionMs)
++  }
 +
 +  override fun seekForward() {
 +    seekTo(currentPosition + forwardMs)

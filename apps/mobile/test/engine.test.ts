@@ -116,6 +116,7 @@ class FakePlaylist {
   calls: string[] = [];
   statusSubs = new Set<(s: Status) => void>();
   skipSubs = new Set<(d: 'next' | 'previous') => void>();
+  seekSubs = new Set<(ms: number) => void>();
 
   get trackCount() {
     return this.slots.length;
@@ -194,8 +195,14 @@ const nat = () => playlists[playlists.length - 1];
 
 /** What the engine told native about per-song gains (setItemGains), in order. */
 const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
-
+/** What the engine told native about the songs whose seeks it must hand back to JS (setSeekRelay), in order. */
+const seekRelayCalls: string[][] = [];
 register('../src/core/player/audio', () => ({
+  setSeekRelay: (_p: FakePlaylist, uris: string[]) => void seekRelayCalls.push([...uris]),
+  addRemoteSeekListener: (p: FakePlaylist, fn: (ms: number) => void) => {
+    p.seekSubs.add(fn);
+    return { remove: () => p.seekSubs.delete(fn) };
+  },
   setItemGains: (_p: FakePlaylist, gains: Record<string, number>, fade: number) => void itemGainCalls.push({ gains: { ...gains }, fade }),
   createAudioPlaylist: () => {
     const p = new FakePlaylist();
@@ -272,6 +279,7 @@ beforeEach(() => {
   playlists.length = 0;
   batches.length = 0;
   itemGainCalls.length = 0;
+  seekRelayCalls.length = 0;
   subsonicLogin = null;
   appStateListeners.length = 0;
   net.listeners.clear();
@@ -1199,5 +1207,37 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
       expect(uris()[0]).not.toContain('timeOffset');
       expect(progressStore.getState().positionMs).toBe(30_000);
     }
+  });
+
+  test('a seek from the lock screen, notification or car takes the same path (relative to where the stream starts)', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    // Native is told which songs ExoPlayer can't seek.
+    expect(seekRelayCalls.at(-1)!.map(idOf)).toEqual(['t0', 't1']);
+    for (const fn of [...nat().seekSubs]) fn(40_000);
+    expect(uris()[0]).toContain('timeOffset=40');
+    // After that the stream starts at 40 s; 10 s into it is 50 s into the song.
+    for (const fn of [...nat().seekSubs]) fn(10_000);
+    expect(uris()[0]).toContain('timeOffset=50');
+    expect(seeks()).toEqual([]);
+  });
+
+  test('on a server that can\'t start anywhere, a seek from outside is ignored instead of restarting the song', async () => {
+    onNavidrome(null);
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    nat().emit({ currentTime: 30 });
+    for (const fn of [...nat().seekSubs]) fn(100_000);
+    expect(seeks()).toEqual([]);
+    expect(uris()[0]).not.toContain('timeOffset');
+    expect(seekRelayCalls.at(-1)!.map(idOf)).toEqual(['t0']); // still handed to JS, which ignores it
+  });
+
+  test('songs ExoPlayer can seek are not relayed', async () => {
+    onNavidrome('navidrome', 'original');
+    const E = await fresh();
+    await startPlaying(E, [flac(0)]);
+    expect(seekRelayCalls.at(-1) ?? []).toEqual([]);
   });
 });

@@ -122,6 +122,15 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   `onMediaItemChanged` itself, so a song that starts without the app being awake (screen off, gapless) plays at its own
   level from its first sample instead of a JS round-trip later. JS still sets the volume too; it is the fallback and
   the only path on the web and iPhone.
+- Seeks from outside the app (lock screen, notification, Android Auto, media keys, the browser's media session) take the
+  in-app path. A converted Navidrome/Jellyfin stream is one ExoPlayer can't seek (it would restart the song), so on
+  Android the engine names those songs to the patched expo-audio (`setSeekRelay`, by URI, re-sent when the window is
+  edited); `PlaylistSessionPlayer.seekTo` on such a song emits `remoteSeek` instead of seeking, and `seekFromOutside`
+  turns it into `seekTo(streamOffsetMs + ms)`: a reload at `timeOffset` on Navidrome, ignored on a server that can't
+  start a stream part-way. JS's own native seeks don't go through the session player and are unaffected. After a reload
+  at an offset the lock screen's clock is the stream's (it starts at 0 and is as long as what was left of the song), a
+  known wart of this approach; the in-app bar always shows the song's. The web's media-session `seekto` goes through
+  `player.seekFromOutside` too.
 
 ### Web app (iPhone via Safari → Add to Home Screen)
 - Same code base, `expo export -p web`, hosted by the server (`WEB_DIR`). Streams only:

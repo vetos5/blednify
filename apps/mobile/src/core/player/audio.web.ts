@@ -284,8 +284,9 @@ class WebPlaylist {
     handle('stop', () => this.pause());
     handle('nexttrack', () => player.next());
     handle('previoustrack', () => player.previous());
+    // Through the engine, like a seek in the app: a stream that can't be sought is reloaded at the place or the seek ignored.
     handle('seekto', (d) => {
-      if (d.seekTime != null) void this.seekTo(d.seekTime);
+      if (d.seekTime != null) player.seekFromOutside(d.seekTime * 1000);
     });
     // Without these, iOS shows ±10 s buttons instead of next/previous.
     handle('seekbackward', null as unknown as MediaSessionActionHandler);
@@ -510,6 +511,13 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
 export function setItemGains(_p: AudioPlaylist, _gains: Record<string, number>, _fade: number): void {}
 
 export function addRemoteSkipListener(_p: AudioPlaylist, _fn: (direction: 'next' | 'previous') => void): { remove(): void } {
+  return { remove: () => undefined };
+}
+
+/** The web player has no native session to relay from: Media Session seeks are handled in `seekto` above. */
+export function setSeekRelay(_p: AudioPlaylist, _uris: string[]): void {}
+
+export function addRemoteSeekListener(_p: AudioPlaylist, _fn: (positionMs: number) => void): { remove(): void } {
   return { remove: () => undefined };
 }
 
