@@ -17,7 +17,7 @@ import {
   type ApiSearch,
   type ApiTrack,
 } from './api';
-import { dedupeById, failedToReach, fetchAllPages, listUnreachable, nextOffset, type Unreachable } from './catalog-pure';
+import { dedupeById, failedToReach, fetchAllPages, listUnreachable, nextOffset, searchPlaceholder, serverIdentity, type Unreachable } from './catalog-pure';
 import { fetchLocalAlbumTracks, fetchLocalArtistTracks, searchLocal } from './library';
 import { libKeys, queryClient } from './query-client';
 import { getJellyfinDeviceId, normalizeServerUrl, settingsStore, useServerBase, type JellyfinAuth, type ServerKind, type SubsonicAuth } from './settings';
@@ -492,12 +492,15 @@ export function useSearch(q: string): {
     enabled: !!term,
     staleTime: 30_000,
   });
+  const identity = useStore(settingsStore, serverIdentity);
+  const searchKey = ['search', base, term, identity] as const;
   const remote = useQuery({
-    queryKey: ['search', base, term],
+    queryKey: searchKey,
     queryFn: ({ signal }) => apiGet<ApiSearch>(base, `/api/search${queryString({ q: term, limit: 20 })}`, signal),
     enabled: !!base && !!term,
     staleTime: CATALOG_STALE_MS,
-    placeholderData: (prev) => prev,
+    // Keep the last results while only the text changed; another server's results go at once.
+    placeholderData: (prev, prevQuery) => searchPlaceholder(prev, prevQuery?.queryKey, searchKey),
   });
   const ctx = useResolveCtx();
   const { refetch } = remote;

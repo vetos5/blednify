@@ -44,3 +44,17 @@ export async function fetchAllPages<T>(page: (offset: number) => Promise<{ items
 /** Albums or artists from several sources, one per origin and id (the first wins). */
 export const dedupeById = <T extends { id: string; origin: Origin }>(items: readonly T[]): T[] =>
   dedupeByKey(items.map((it) => ({ key: `${it.origin}:${it.id}`, it }))).map((x) => x.it);
+
+/** Who the saved login is, as far as a cached answer is concerned: another kind of server or another user is another one. */
+export function serverIdentity(s: { serverKind: string; subsonic: { user: string } | null; jellyfin: { userId: string } | null }): string {
+  return s.serverKind === 'subsonic' ? `subsonic:${s.subsonic?.user ?? ''}` : s.serverKind === 'jellyfin' ? `jellyfin:${s.jellyfin?.userId ?? ''}` : s.serverKind;
+}
+
+/**
+ * What a search shows while the next answer loads: the previous one (so typing doesn't flash empty), but only while the
+ * server is the same. The key is ['search', base, term, identity]; another base or identity means another server's
+ * results, which must go at once instead of sitting there until the first answer.
+ */
+export function searchPlaceholder<T>(previous: T | undefined, previousKey: readonly unknown[] | undefined, key: readonly unknown[]): T | undefined {
+  return previousKey && previousKey[1] === key[1] && previousKey[3] === key[3] ? previous : undefined;
+}

@@ -86,3 +86,54 @@ describe('dedupeById', () => {
     expect(C.dedupeById([a, b, c])).toEqual([a, b]);
   });
 });
+
+describe('what a search shows while the next answer loads', () => {
+  const key = (base: string, term: string, id = 'blednify') => ['search', base, term, id] as const;
+  const old = { tracks: ['a'] };
+
+  test('typing more keeps the last results of the same server', () => {
+    expect(C.searchPlaceholder(old, key('https://a', 'ju'), key('https://a', 'jus'))).toBe(old);
+  });
+  test('another address, or another kind of server or login at the same address, drops them at once', () => {
+    expect(C.searchPlaceholder(old, key('https://a', 'just'), key('https://b', 'just'))).toBeUndefined();
+    expect(C.searchPlaceholder(old, key('https://a', 'just', 'jellyfin:u1'), key('https://a', 'just', 'blednify'))).toBeUndefined();
+    expect(C.searchPlaceholder(old, key('https://a', 'just', 'subsonic:demo'), key('https://a', 'just', 'subsonic:other'))).toBeUndefined();
+  });
+  test('nothing before: nothing to keep', () => {
+    expect(C.searchPlaceholder(undefined, undefined, key('https://a', 'x'))).toBeUndefined();
+    expect(C.searchPlaceholder(old, undefined, key('https://a', 'x'))).toBeUndefined();
+  });
+  test('the identity tells the kinds and users apart', () => {
+    expect(C.serverIdentity({ serverKind: 'blednify', subsonic: null, jellyfin: null })).toBe('blednify');
+    expect(C.serverIdentity({ serverKind: 'subsonic', subsonic: { user: 'demo' }, jellyfin: null })).toBe('subsonic:demo');
+    expect(C.serverIdentity({ serverKind: 'jellyfin', subsonic: null, jellyfin: { userId: 'u1' } })).toBe('jellyfin:u1');
+  });
+  test('wired to a real query: the old server\'s results are not shown for the new key, the same server\'s are', async () => {
+    const { QueryClient, QueryObserver } = await import('@tanstack/react-query');
+    const client = new QueryClient();
+    const results = (base: string, id: string) =>
+      new QueryObserver(client, {
+        queryKey: key(base, 'just', id),
+        queryFn: async () => ({ tracks: [`${id}-${base}`] }),
+        placeholderData: (prev, prevQuery) => C.searchPlaceholder(prev, prevQuery?.queryKey, key(base, 'just', id)),
+      });
+    const obs = results('https://a', 'jellyfin:u1');
+    await new Promise<void>((resolve) => {
+      const un = obs.subscribe((r) => r.data && (un(), resolve()));
+    });
+    expect(obs.getCurrentResult().data).toEqual({ tracks: ['jellyfin:u1-https://a'] });
+    obs.setOptions({
+      queryKey: key('https://a', 'justb', 'jellyfin:u1'),
+      queryFn: () => new Promise(() => {}),
+      placeholderData: (prev, prevQuery) => C.searchPlaceholder(prev, prevQuery?.queryKey, key('https://a', 'justb', 'jellyfin:u1')),
+    });
+    expect(obs.getCurrentResult().data).toEqual({ tracks: ['jellyfin:u1-https://a'] }); // same server: kept
+    obs.setOptions({
+      queryKey: key('https://a', 'justb', 'blednify'),
+      queryFn: () => new Promise(() => {}),
+      placeholderData: (prev, prevQuery) => C.searchPlaceholder(prev, prevQuery?.queryKey, key('https://a', 'justb', 'blednify')),
+    });
+    expect(obs.getCurrentResult().data).toBeUndefined(); // another server: gone
+    client.clear();
+  });
+});
