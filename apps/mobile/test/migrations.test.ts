@@ -175,3 +175,11 @@ describe('the runner', () => {
     expect(db.sql.query('SELECT x FROM a').get()).toEqual({ x: 'kept' });
   });
 });
+
+describe('the login scrub and the wipe after it', () => {
+  test('CREDENTIAL_SCRUB_VERSION is the migration that scrubs the saved logins', () => {
+    expect(MIGRATIONS[CREDENTIAL_SCRUB_VERSION - 1]).toContain("'$.streamUri', ''");
+    // and no other migration does
+    expect(MIGRATIONS.filter((sql) => sql.includes("'$.streamUri', ''"))).toHaveLength(1);
+  });
+});

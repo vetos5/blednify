@@ -42,6 +42,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Seeks from the lock screen, notification and car on a converted song.** They take the same path as the in-app bar:
   a converted Navidrome song is reloaded at that second, and a stream that can't be skipped ignores the seek instead of
   restarting the song.
+- **The clean-up after the login scrub is retried.** When v0.2.2 removes a saved Navidrome or Jellyfin login from the
+  library database it also rewrites the file so the old bytes are gone from disk. If the app was closed or the phone was
+  short of space before that finished, it now tries again on the next launch (until it has finished once) instead of
+  leaving them.
 - **Subsonic servers with hex ids.** A Subsonic server whose ids happen to be 32 (or 16) hex digits, like Jellyfin's or
   Blednify's, no longer loses its stars, covers and lookups to the check that tells servers' ids apart: the server's own
   song lists overrule that check for it.

@@ -135,10 +135,11 @@ export const MIGRATIONS: readonly string[] = [
 ];
 
 /**
- * `user_version` once the login scrub above has run. A database that was older when the app started gets its freed
- * pages wiped afterwards (db.ts), because UPDATE leaves the old bytes in the WAL file and in free space until reused.
+ * `user_version` once the login scrub above has run (the 7th migration: a named number next to it, which the migrations
+ * test pins to the scrub's SQL, instead of finding it by its text). A database that was older when the app started gets its
+ * freed pages wiped afterwards (db-wipe.ts), because UPDATE leaves the old bytes in the WAL file and in free space until reused.
  */
-export const CREDENTIAL_SCRUB_VERSION = MIGRATIONS.findIndex((sql) => sql.includes("'$.streamUri', ''")) + 1;
+export const CREDENTIAL_SCRUB_VERSION = 7;
 
 /** JS steps that run right after the SQL migration with the same index, in its transaction. */
 export const MIGRATION_STEPS: Record<number, (db: SQLiteDatabase) => Promise<void>> = {

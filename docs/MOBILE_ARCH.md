@@ -228,6 +228,10 @@ rest: no backup, share, stats upload or admin).
   Saving another kind of server (Blednify / Navidrome / Jellyfin) makes JS call `clearAutoFolders` (`AutoLibrary.clearLazy`),
   which forgets those saved lists and rewrites the file with the published tree kept, so the car is never shown the old
   server's albums and artists.
+- The wipe after the login scrub (`db-wipe.ts`: checkpoint, VACUUM, truncate the WAL) is retried until it has finished once:
+  MMKV flag `db.scrubWiped` is set only after every step succeeded, and any open without it (a database already past
+  `CREDENTIAL_SCRUB_VERSION`, a build older than the flag, an interrupted or failed wipe) runs it again; a new database
+  sets the flag without a wipe. `CREDENTIAL_SCRUB_VERSION` is a named number (7) pinned to the scrub's SQL by a test.
 - The id-shape test (`isSubsonicId`, `coverIdFits`) is a guess, so a Subsonic server's own answers overrule it: when more
   than half of a page of its songs (3 or more) have a Jellyfin or Blednify shape, `id-shapes.ts` turns the test off for that
   address + login (kv `subsonic.idShapesOff`, kept across launches, server queries rebuilt once). It never turns itself on again.

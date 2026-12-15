@@ -1,6 +1,11 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-import { CREDENTIAL_SCRUB_VERSION, runMigrations } from './migrations';
+import { wipeAfterScrub, type WipeFlag } from './db-wipe';
+import { runMigrations } from './migrations';
+import { kv } from './settings';
+
+const WIPE_KEY = 'db.scrubWiped';
+const wipeFlag: WipeFlag = { done: () => kv.getString(WIPE_KEY) === '1', setDone: () => kv.set(WIPE_KEY, '1') };
 
 let dbPromise: Promise<SQLiteDatabase> | null = null;
 
@@ -9,23 +14,8 @@ async function open(): Promise<SQLiteDatabase> {
   // secure_delete: deleted and overwritten rows are zeroed, so a removed login or song never lingers in free pages.
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL; PRAGMA secure_delete = ON;');
   const from = await runMigrations(db);
-  if (from > 0 && from < CREDENTIAL_SCRUB_VERSION) await wipeOldPages(db);
+  await wipeAfterScrub(db, from, wipeFlag);
   return db;
-}
-
-/**
- * Once, after the login scrub ran on an existing library: the scrubbed rows' old bytes are still in the WAL file and
- * in free space. Checkpoint, rebuild the file (VACUUM) and truncate the WAL, so they are gone from disk. Never fatal:
- * the library opens either way, and the data SQLite returns is already clean.
- */
-async function wipeOldPages(db: SQLiteDatabase): Promise<void> {
-  try {
-    await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE);');
-    await db.execAsync('VACUUM;');
-    await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE);');
-  } catch (e) {
-    console.warn('[db] wiping old pages after the login scrub failed', e);
-  }
 }
 
 export function getDb(): Promise<SQLiteDatabase> {
