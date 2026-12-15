@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decide, snapKbps, sourceKbps, Transcoder } from "../src/transcode";
@@ -262,8 +262,10 @@ describe("Transcoder", () => {
     const a = (await t.get("a", src, 96))!;
     const b = (await t.get("b", src, 96))!;
     // a was used last: touch it, then add a third copy, which pushes the cache over the limit
+    // b was last used a minute ago (atime and mtime both: the cache counts the later of the two, and on a fast host
+    // b's creation can land in the same millisecond as a's touch)
     const old = new Date(Date.now() - 60_000);
-    utimesSync(b, old, statSync(b).mtime);
+    utimesSync(b, old, old);
     await t.get("a", src, 96);
     const c = (await t.get("c", src, 96))!;
     await t.trim(c);

@@ -23,6 +23,8 @@ mock.module('../src/core/paths', () => ({
   relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),
 }));
 mock.module('../src/core/auth', () => ({ authHeadersFor: () => ({}) }));
+// The quality in force depends on the network the test host reports (CI reads as mobile data): pin it to Original.
+mock.module('../src/core/stream-quality', () => ({ currentStreamKbps: () => null, currentDownloadKbps: () => null }));
 
 const { fromRow, toRow } = await import('../src/core/player/queue-rows');
 
