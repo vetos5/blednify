@@ -59,6 +59,17 @@ export function ToggleRow({ title, caption, value, onChange }: { title: string; 
 }
 
 /** A title, a row of mutually exclusive choices, and a line saying what they do. */
+/** A setting that isn't available here, and why (instead of a control that does nothing). */
+export function NoteRow({ title, caption }: { title: string; caption: string }) {
+  const styles = useSettingsStyles();
+  return (
+    <View style={styles.choiceRow}>
+      <Text variant="bodyStrong">{title}</Text>
+      <Text variant="caption">{noWidow(caption)}</Text>
+    </View>
+  );
+}
+
 export function ChoiceRow<T extends string>({
   title,
   caption,

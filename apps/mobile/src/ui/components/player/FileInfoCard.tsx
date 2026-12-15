@@ -8,6 +8,8 @@ import {
   formatSampleRate,
   libIndex,
   predictServed,
+  servedSampleRate,
+  startedKbps,
   useServerKind,
   useServerTrack,
   type AppTrack,
@@ -44,16 +46,24 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
   // The copy on the phone, or what streaming at the current quality gives: not always the server's file.
   const download = useStore(libIndex, (s) => s.downloads.get(track.key));
   const kind = useServerKind();
-  const served = download ? (download.served ?? null) : track.origin === 'remote' ? predictServed(t, currentStreamKbps(), kind) : null;
+  // What the song started with (its stream's URL), not the setting as it is now: a change applies from the next song.
+  const started = track.origin === 'remote' ? startedKbps(track.key) : undefined;
+  const served = download
+    ? (download.served ?? null)
+    : track.origin === 'remote'
+      ? predictServed(t, started === undefined ? currentStreamKbps() : started, kind)
+      : null;
   const original = audioQuality(t);
   const q = audioQuality(t, served);
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 
-  const rate = q.kbps ? `${q.estimated ? '≈ ' : ''}${q.kbps} kbps` : null;
+  const bitrate = q.kbps ? `${q.estimated ? '≈ ' : ''}${q.kbps} kbps` : null;
   const rows: [string, string][] = [];
-  if (t.sampleRate) rows.push(['Sample rate', formatSampleRate(t.sampleRate)]);
-  if (t.bitDepth) rows.push(['Bit depth', `${t.bitDepth}-bit`]);
+  // A converted copy (AAC) has no bit depth, and the server may have resampled it: show what is on the phone, not the original's.
+  const rate = served ? (t.sampleRate ? servedSampleRate(t.sampleRate, kind) : null) : t.sampleRate;
+  if (rate) rows.push(['Sample rate', formatSampleRate(rate)]);
+  if (t.bitDepth && !served) rows.push(['Bit depth', `${t.bitDepth}-bit`]);
   if (t.genre) rows.push(['Genre', t.genre]);
   if (t.year) rows.push(['Year', String(t.year)]);
   if (t.trackNumber) rows.push(['Track', t.discNumber ? `${t.trackNumber} · disc ${t.discNumber}` : String(t.trackNumber)]);
@@ -63,7 +73,7 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
       <Text variant="subheading">About the file</Text>
       <View style={styles.hero}>
         <Text variant="heading" color={low ? colors.warning : colors.text} style={styles.flex} numberOfLines={1}>
-          {[q.format, rate].filter(Boolean).join(' · ')}
+          {[q.format, bitrate].filter(Boolean).join(' · ')}
         </Text>
         <View style={[styles.pill, { backgroundColor: `${tone}29`, borderColor: `${tone}66` }]}>
           <Icon name={LEVEL_ICON[q.level]} size={14} color={tone} />

@@ -34,6 +34,13 @@ const SERVER_KINDS: readonly { value: ServerKind; label: string }[] = [
   { value: 'jellyfin', label: 'Jellyfin' },
 ];
 
+/** What an address looks like per server type (each one's default port). */
+const ADDRESS_EXAMPLE: Record<ServerKind, string> = {
+  blednify: 'http://192.168.1.10:8787',
+  subsonic: 'http://192.168.1.10:4533',
+  jellyfin: 'http://192.168.1.10:8096',
+};
+
 const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic' || v === 'jellyfin' ? v : null);
 
 /** Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save. */
@@ -162,7 +169,7 @@ export function ServerSection() {
           setUrl(v);
           setResult(null);
         }}
-        placeholder="http://192.168.1.10:8787"
+        placeholder={ADDRESS_EXAMPLE[kind]}
         accessibilityLabel="Server address"
         placeholderTextColor={colors.textTertiary}
         autoCapitalize="none"

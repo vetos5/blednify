@@ -1,7 +1,7 @@
 # Blednify mobile architecture (contract between `core` and `ui`)
 
 Expo SDK 58 · React Native 0.88 (New Architecture, Hermes, React Compiler on) · expo-router · TypeScript strict.
-Phones only (Android 16 primary, iOS). No web target. No ads, no tracking, no analytics, no accounts.
+Phones first (Android 16 primary), plus an iPhone web app (PWA hosted by the Blednify server) and a desktop layout for wide screens (`src/ui/desktop`). No ads, no tracking, no analytics, no accounts.
 
 ## Ownership
 

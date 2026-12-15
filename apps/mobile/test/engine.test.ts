@@ -1045,6 +1045,18 @@ describe('seeking a converted Navidrome / Jellyfin stream', () => {
     expect(seeks()).toEqual(['seekTo:120']);
   });
 
+  test('startedKbps is what the playing song was loaded at, not the setting as it is now', async () => {
+    onJellyfin('normal');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(E.startedKbps('r:t0')).toBe(160);
+    settingsState.streamQualityWifi = 'low';
+    settingsState.streamQualityMobile = 'low';
+    expect(E.startedKbps('r:t0')).toBe(160); // the quality change applies from the next song
+    expect(E.startedKbps('r:t1')).toBeUndefined(); // not the song playing: the caller uses the setting
+    expect(E.startedKbps('nope')).toBeUndefined();
+  });
+
   test('back to the start (Previous, a restart) still goes through', async () => {
     onJellyfin('normal');
     const E = await fresh();

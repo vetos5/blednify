@@ -40,6 +40,15 @@ export function parseNormMode(v: unknown, fallback: NormMode): NormMode {
   return v === 'off' || v === 'track' || v === 'album' || v === 'auto' ? v : fallback;
 }
 
+/**
+ * Safari on iPhone and iPad ignores `HTMLMediaElement.volume` (reads back 1, changes nothing), and the web app sets
+ * the volume that way, so normalisation, Loudness and the sleep timer's fade can't work there. (iPadOS 13+ says
+ * "Macintosh" but has a touch screen.) Settings hides the normalisation rows in that case instead of promising it.
+ */
+export function ignoresMediaVolume(userAgent: string, maxTouchPoints = 0): boolean {
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
+
 /** ReplayGain tags of a song as the server reports them: gain in dB, peak as a linear ratio (1.0 = full scale). */
 export type Gains = {
   rgTrackGain?: number | null;

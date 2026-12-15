@@ -102,7 +102,7 @@ export {
 export { MIX_IDS, MIX_INFO, useMix, useMixes, type Mix, type MixId } from './mixes';
 
 // Player
-export { player } from './player/engine';
+export { player, startedKbps } from './player/engine';
 export { onProgress, progressStore, usePlayButton, usePlayer, useProgress, useProgressSeconds, useSleepTimer } from './player/store';
 export {
   formatSleepLeft,
@@ -238,7 +238,7 @@ export { imageSourceFor, useImageSource, type ImageSource } from './auth';
 // Utilities
 export { audioQuality, formatSampleRate, type AudioQuality, type QualityLevel } from './quality';
 export { libIndex } from './lib-index';
-export { LOUDNESS_OPTIONS, NORM_OPTIONS, type Loudness, type NormMode } from './normalize-pure';
+export { ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, type Loudness, type NormMode } from './normalize-pure';
 export { currentStreamKbps } from './stream-quality';
-export { defaultMobileQuality, predictServed, QUALITY_NAME, QUALITY_OPTIONS, SEEK_BLOCKED_MESSAGE, type StreamQuality } from './stream-quality-pure';
+export { defaultMobileQuality, predictServed, servedSampleRate, QUALITY_NAME, QUALITY_OPTIONS, SEEK_BLOCKED_MESSAGE, type StreamQuality } from './stream-quality-pure';
 export { formatBytes, formatDuration } from './format';

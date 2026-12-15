@@ -16,10 +16,30 @@ import {
   predictServed,
   seekBlockedOnConverted,
   servedFromAnswer,
+  servedSampleRate,
+  uriKbps,
 } from '../src/core/stream-quality-pure';
 
 const flac = { bitrate: 900, lossless: true, sizeBytes: 30_000_000, durationMs: 240_000, mimeType: 'audio/flac' };
 const mp3 = (kbps: number) => ({ bitrate: kbps, lossless: false, sizeBytes: 4_000_000, durationMs: 240_000, mimeType: 'audio/mpeg' });
+
+describe('what a stream URL asked for, and the sample rate of a converted copy', () => {
+  test('uriKbps reads every server\'s form; none = the original', () => {
+    expect(uriKbps('http://s/api/tracks/x/stream?kbps=160')).toBe(160);
+    expect(uriKbps('http://s/rest/stream?id=1&maxBitRate=96')).toBe(96);
+    expect(uriKbps('http://s/Audio/1/universal?x=1&maxStreamingBitrate=256000')).toBe(256);
+    expect(uriKbps('http://s/Audio/1/main.m3u8?audioBitRate=160000&maxStreamingBitrate=160000')).toBe(160);
+    expect(uriKbps('http://s/api/tracks/x/stream')).toBeNull();
+    expect(uriKbps('file:///data/x.flac')).toBeNull();
+  });
+
+  test('the Blednify server resamples above 48 kHz; for the others the rate of a converted copy is not known', () => {
+    expect(servedSampleRate(96_000, 'blednify')).toBe(48_000);
+    expect(servedSampleRate(44_100, 'blednify')).toBe(44_100);
+    expect(servedSampleRate(44_100, 'jellyfin')).toBeNull();
+    expect(servedSampleRate(44_100, 'subsonic')).toBeNull();
+  });
+});
 
 describe('which quality to ask for', () => {
   const prefs = { wifi: 'original', mobile: 'normal' } as const;

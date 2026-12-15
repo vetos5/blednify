@@ -190,7 +190,9 @@ From a clone you can also build it yourself: `tools/web/deploy.sh apps/server/we
 On the iPhone open the server's https address in **Safari**, enter the access token in **Settings**, then
 **Share → Add to Home Screen**. It opens full screen with its own icon, keeps playing with the screen locked,
 and shows lock-screen / Control Center controls. It streams only: importing files from the phone, offline
-downloads, uploads and Android Auto stay in the Android app. iOS needs https for this (the Cloudflare tunnel
+downloads, uploads and Android Auto stay in the Android app. Volume normalisation, Loudness and the sleep timer's
+fade also need the Android app: Safari doesn't let a web page change the volume, so Settings says so instead of
+showing them. iOS needs https for this (the Cloudflare tunnel
 provides it) and iOS 17 or later.
 
 ## CI and downloads

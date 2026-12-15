@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { albumInOrder, dbToLinear, gainForQueue, LOUDNESS_DB, normGain, parseLoudness, parseNormMode, type QueueSong } from '../src/core/normalize-pure';
+import { albumInOrder, dbToLinear, gainForQueue, ignoresMediaVolume, LOUDNESS_DB, normGain, parseLoudness, parseNormMode, type QueueSong } from '../src/core/normalize-pure';
 
 describe('normGain', () => {
   test('is 10^(dB/20), so -6.02 dB halves the amplitude', () => {
@@ -34,6 +34,17 @@ describe('normGain', () => {
     expect(normGain(t, 'album')).toBeCloseTo(0.25, 3);
     expect(normGain({ rgAlbumGain: -12.0412 }, 'track')).toBeCloseTo(0.25, 3);
     expect(normGain({ rgTrackGain: -6.0206 }, 'album')).toBeCloseTo(0.5, 3);
+  });
+});
+
+describe('where the web app can\'t change the volume', () => {
+  test('Safari on iPhone and iPad (also as "Macintosh" with a touch screen); not a desktop browser or Android', () => {
+    expect(ignoresMediaVolume('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1')).toBe(true);
+    expect(ignoresMediaVolume('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')).toBe(true);
+    expect(ignoresMediaVolume('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', 5)).toBe(true);
+    expect(ignoresMediaVolume('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', 0)).toBe(false);
+    expect(ignoresMediaVolume('Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36', 5)).toBe(false);
+    expect(ignoresMediaVolume('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36')).toBe(false);
   });
 });
 

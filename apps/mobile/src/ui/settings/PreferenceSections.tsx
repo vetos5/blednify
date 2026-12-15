@@ -1,13 +1,16 @@
 import { Platform } from 'react-native';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
-import { ChoiceRow, Section, ToggleRow } from './parts';
+import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
 function QualityRow({ title, caption, value, onChange }: { title: string; caption: string; value: StreamQuality; onChange(v: StreamQuality): void }) {
   return <ChoiceRow title={title} caption={caption} options={QUALITY_OPTIONS} value={value} onChange={onChange} />;
 }
+
+/** Safari on iPhone/iPad ignores the media element's volume, which is all the web app has for normalisation. */
+const normalizationUnavailable = Platform.OS === 'web' && typeof navigator !== 'undefined' && ignoresMediaVolume(navigator.userAgent, navigator.maxTouchPoints);
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
@@ -50,22 +53,31 @@ export function PlaybackSection() {
           />
         </>
       )}
-      <ChoiceRow
-        title="Volume normalisation"
-        caption="Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet."
-        options={NORM_OPTIONS}
-        value={settings.normalization}
-        onChange={settings.setNormalization}
-      />
-      {settings.normalization !== 'off' ? (
-        <ChoiceRow
-          title="Loudness"
-          caption="How loud normalised songs play. Quiet follows the tags exactly; Standard (+2 dB) and Loud (+4 dB) cut loud songs less, so normalised playback doesn't sound quiet next to other apps. Nothing is amplified past the file's own level and nothing clips."
-          options={LOUDNESS_OPTIONS}
-          value={settings.loudness}
-          onChange={settings.setLoudness}
+      {normalizationUnavailable ? (
+        <NoteRow
+          title="Volume normalisation"
+          caption="Not available in the iPhone web app: Safari doesn't let a web page change the volume, which normalisation, Loudness and the sleep timer's fade all need. The Android app has them."
         />
-      ) : null}
+      ) : (
+        <>
+          <ChoiceRow
+            title="Volume normalisation"
+            caption="Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet."
+            options={NORM_OPTIONS}
+            value={settings.normalization}
+            onChange={settings.setNormalization}
+          />
+          {settings.normalization !== 'off' ? (
+            <ChoiceRow
+              title="Loudness"
+              caption="How loud normalised songs play. Quiet follows the tags exactly; Standard (+2 dB) and Loud (+4 dB) cut loud songs less, so normalised playback doesn't sound quiet next to other apps. Nothing is amplified past the file's own level and nothing clips."
+              options={LOUDNESS_OPTIONS}
+              value={settings.loudness}
+              onChange={settings.setLoudness}
+            />
+          ) : null}
+        </>
+      )}
       <ToggleRow
         title="Autoplay similar songs"
         caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."

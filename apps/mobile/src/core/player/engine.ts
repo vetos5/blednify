@@ -59,7 +59,7 @@ import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
 import { gainForQueue, LOUDNESS_DB, type Gains } from '../normalize-pure';
 import { onNetKindChange } from '../stream-quality';
-import { seekBlockedOnConverted } from '../stream-quality-pure';
+import { seekBlockedOnConverted, uriKbps } from '../stream-quality-pure';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -1656,9 +1656,24 @@ function guardSeek(ms: number) {
 function seekBlocked(): boolean {
   const cur = entries[index]?.track;
   if (!cur) return false;
+  return seekBlockedOnConverted(currentUri(cur), cur, settingsStore.getState().serverKind ?? 'blednify');
+}
+
+/** The stream (or file) the current song was loaded with. */
+function currentUri(cur: AppTrack): string | undefined {
   const slotKey = natReady ? natUris[advancingTo?.ci ?? natCur] : undefined;
-  const uri = slotKey ? slotKey.split('\n')[0] : sourceOf(cur)?.uri;
-  return seekBlockedOnConverted(uri, cur, settingsStore.getState().serverKind ?? 'blednify');
+  return slotKey ? slotKey.split('\n')[0] : sourceOf(cur)?.uri;
+}
+
+/**
+ * The quality the song `key` was started at (kbps; null = Original), judged by the URL it was loaded with, not the
+ * setting as it is now. undefined when `key` isn't the song playing, so the caller falls back to the setting.
+ */
+export function startedKbps(key: string): number | null | undefined {
+  const cur = entries[index]?.track;
+  if (!cur || cur.key !== key) return undefined;
+  const uri = currentUri(cur);
+  return uri ? uriKbps(uri) : undefined;
 }
 
 /** Seeks the current song; false when the seek was ignored because that song's stream can't be sought (the caller says why). */

@@ -97,6 +97,18 @@ export function askedKbpsOf(uri: string): number | null {
   return jf ? Math.round(Number(jf[1]) / 1000) || null : null;
 }
 
+/** The rate a stream URL of any server asked for (`?kbps=` on a Blednify server too); null = none, i.e. the original. */
+export function uriKbps(uri: string): number | null {
+  const asked = askedKbpsOf(uri);
+  if (asked) return asked;
+  const m = /[?&]kbps=(\d+)/.exec(uri);
+  return m ? Number(m[1]) || null : null;
+}
+
+/** What a converted copy keeps of the original's sample rate: the Blednify server resamples above 48 kHz (transcode.ts). */
+export const servedSampleRate = (rate: number, server: ServerType): number | null =>
+  server === 'blednify' ? Math.min(rate, 48_000) : null; // other servers: not known, so not shown
+
 const HLS_URL = /\/main\.m3u8(\?|$)/;
 
 /** Shown when a seek is ignored (`seekBlockedOnConverted`). */
