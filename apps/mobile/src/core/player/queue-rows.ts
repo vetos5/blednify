@@ -19,6 +19,8 @@ type Extra = {
   sr?: number | null;
   bd?: number | null;
   l?: 1;
+  /** ReplayGain: track gain, track peak, album gain, album peak (each null when the file has none). */
+  g?: [number | null, number | null, number | null, number | null];
   s?: string;
   u?: string | null;
 };
@@ -53,6 +55,7 @@ export function toRow(t: AppTrack): QueueRow {
   if (t.sampleRate != null) x.sr = t.sampleRate;
   if (t.bitDepth != null) x.bd = t.bitDepth;
   if (t.lossless) x.l = 1;
+  if (t.rgTrackGain !== undefined) x.g = [t.rgTrackGain, t.rgTrackPeak ?? null, t.rgAlbumGain ?? null, t.rgAlbumPeak ?? null];
   if (local) {
     x.s = s.streamUri;
     x.u = s.localUri;
@@ -109,6 +112,7 @@ export function fromRow(r: unknown, base = getServerBase()): AppTrack | null {
     sampleRate: x.sr ?? null,
     bitDepth: x.bd ?? null,
     lossless: x.l === 1,
+    ...(Array.isArray(x.g) ? { rgTrackGain: x.g[0] ?? null, rgTrackPeak: x.g[1] ?? null, rgAlbumGain: x.g[2] ?? null, rgAlbumPeak: x.g[3] ?? null } : null),
     artworkUri: null,
     streamUri: '',
     localUri: null,

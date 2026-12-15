@@ -56,6 +56,12 @@ describe('queue rows', () => {
     expect(back).toEqual(remote);
   });
 
+  test('ReplayGain tags survive, so a restored queue normalises offline; copies without any stay "not asked yet"', () => {
+    const tagged = { ...remote, rgTrackGain: -6.5, rgTrackPeak: 0.98, rgAlbumGain: null, rgAlbumPeak: null };
+    expect(fromRow(JSON.parse(JSON.stringify(toRow(tagged))), BASE)).toEqual(tagged);
+    expect(fromRow(JSON.parse(JSON.stringify(toRow(remote))), BASE)?.rgTrackGain).toBeUndefined();
+  });
+
   test('rows that are not rows are dropped, not crashed on', () => {
     for (const r of [null, 5, 'x', [], [1], ['x:bad'], ['zz:abc']]) expect(fromRow(r, BASE)).toBeNull();
   });

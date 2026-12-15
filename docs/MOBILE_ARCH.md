@@ -89,6 +89,19 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   player, wedged player → new player; how an error is taken), `upcoming.ts` (what the Queue shows next, repeat-all
   wrap included), `autoplay.ts` (when autoplay fills, which songs, how the tail behaves).
 
+- Streaming quality (Settings → Playback; `stream-quality-pure.ts` + `stream-quality.ts`): separate Wi-Fi (default
+  Original) and mobile-data (default Normal) choices, one choice on the web; Original / High 256 / Normal 160 / Low
+  96 kbps. `trackStreamUrl(base, id, kbps = currentStreamKbps())` is the only place stream URLs are made, so the
+  player, downloads and Android Auto agree: `?kbps=` on a Blednify server, `maxBitRate` on Subsonic, nothing for
+  Original. The network comes from `net-kind.ts` (started by the engine; unknown counts as the lower choice). A
+  change re-plans only the slots after the current one: `planWindow` never replaces the playing slot, so the song
+  that is playing is never restarted. Downloads are made at "Download quality" and record what they are (`downloads.quality`,
+  `DownloadEntry.served`), so the About-the-file card and `audioQuality(track, served)` show the copy on the phone.
+- Volume normalisation (Settings → Playback; `normalize-pure.ts`): Off / Song / Album / Auto (default). Linear
+  gain `10^(dB/20)`, limited by the peak and capped at 1.0 (player volume can't amplify); no tags = 1.0. The engine's
+  output volume is `sleepGain × normGain` (`outputGain`), set whenever the current song changes; copies saved before
+  the server sent tags are filled in by the prune/refresh pass and, for the current and next songs, looked up once.
+
 ### Web app (iPhone via Safari → Add to Home Screen)
 - Same code base, `expo export -p web`, hosted by the server (`WEB_DIR`). Streams only:
   `fileStorageSupported` (from `@/core`) is false there and the UI hides import, downloads and upload.
@@ -117,7 +130,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - Uploads run one at a time over `XMLHttpRequest` (progress), sending only the admin token.
 
 ### Settings (MMKV, synchronous)
-- `useSettings()`: `serverUrl`, `accessToken`, `downloadOnWifiOnly`, `adminMode`, `adminToken`, `lyricsOnline` and their setters (`saveConnection(url, token)` saves server + access token together)
+- `useSettings()`: `serverUrl`, `accessToken`, `downloadOnWifiOnly`, `adminMode`, `adminToken`, `lyricsOnline`, `streamQualityWifi` / `streamQualityMobile` / `streamQualityWeb`, `downloadQuality`, `normalization` and their setters (`saveConnection(url, token)` saves server + access token together)
 - `testServer(url: string): Promise<{ ok: boolean; trackCount?: number; error?: string }>`
 - Default `serverUrl` = `process.env.EXPO_PUBLIC_API_URL ?? ''`. Empty url ⇒ app works fully offline with local library; remote hooks return empty, `online: false`.
 

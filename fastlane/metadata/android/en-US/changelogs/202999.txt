@@ -1,0 +1,1 @@
+Streaming and download quality: Original, 256, 160 or 96 kbps, set separately for Wi-Fi and mobile data (the server converts lossless files with ffmpeg and caches them; Navidrome via maxBitRate). Volume normalisation with ReplayGain tags (Off, Song, Album, Auto) that works with the sleep timer fade. Several listen tokens on one server (LISTEN_TOKENS) for family use.

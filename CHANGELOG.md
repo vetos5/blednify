@@ -4,6 +4,21 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ## Unreleased / v0.2.2
 
+### New
+- **Streaming quality.** Settings → Playback → Streaming quality has separate Wi-Fi (default Original) and mobile data
+  (default Normal) choices: Original, High (256 kbps), Normal (160), Low (96). Settings → Downloads → Download quality
+  sets what new downloads are made at. A Blednify server converts lossless files, and lossy ones well above the asked
+  rate, to AAC once with ffmpeg and caches the copy (`TRANSCODE=0` turns it off, `TRANSCODE_CACHE_MB` bounds it);
+  Navidrome gets `maxBitRate`. A change applies from the next song, never to the one playing, and the web app has one
+  choice. About-the-file shows what is really on the phone next to the original.
+- **Volume normalisation.** Settings → Playback → Volume normalisation (Off / Song / Album / Auto, default Auto) uses
+  the ReplayGain tags of your files (and Navidrome's) so songs play at a similar level. It only turns loud songs down,
+  never up, never past the file's peak, and works together with the sleep timer's fade. The server now reads those tags
+  during a scan (the first scan after updating re-reads every file's tags once; nothing is removed or re-numbered).
+- **Several listeners on one server.** `LISTEN_TOKENS="alice:token1,bob:token2"` gives each person their own token for the
+  same library (each keeps their own playlists and likes backup); `LISTEN_TOKEN` keeps working. The admin token stays a
+  single one, and the server refuses to start with empty or duplicate tokens or a token equal to the admin token.
+
 ## v0.2.1 (2026-12-14)
 
 ### New

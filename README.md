@@ -35,6 +35,13 @@
   playlists, instant search, a sleep timer, Library sort and filter.
 - **Offline downloads**, for albums and playlists or automatically for your liked songs (it always leaves 1 GB
   of storage free).
+- **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
+  downloads), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
+  result; Navidrome converts on its side.
+- **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
+  at the same level.
+- **Family**: several listen tokens on one server (`LISTEN_TOKENS`), one per person, each with their own backup of
+  playlists and likes.
 - **Made for you mixes** ("On repeat", "Forgotten favorites"), built on the phone from your own plays, so they
   appear after a few days of listening.
 - **iPhone without the App Store**: the server hosts the app as a web app. Open it in Safari, add it to the

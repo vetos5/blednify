@@ -5,6 +5,7 @@
 <li>Home with recently played, albums to jump back into and new additions</li>
 <li>Synced, scrolling lyrics (from your files, your server or LRCLIB)</li>
 <li>Offline downloads that keep playing through outages and dead zones</li>
+<li>Streaming and download quality (Original, 256, 160 or 96 kbps), separately for Wi-Fi and mobile data, and ReplayGain volume normalisation</li>
 <li>Android Auto: albums, artists, playlists and search on the car screen, with covers</li>
 <li>Playlists, likes, queue, shuffle, repeat and autoplay of similar songs</li>
 <li>Sleep timer with a fade-out, and "Made for you" mixes built on your phone from what you play</li>
@@ -12,6 +13,7 @@
 <li>Sort and filter your Library</li>
 <li>Encore: your listening year in review, kept on your own devices</li>
 <li>Navidrome and other Subsonic servers: plays are scrobbled, likes sync with stars, server playlists show up</li>
+<li>One server for the family: a listen token per person</li>
 <li>ListenBrainz scrobbling, if you want it (off by default)</li>
 <li>No server yet? Import songs from your phone or try the public demo from the welcome screen</li>
 <li>Make your own themes: a colour picker with a live preview, saved themes you can share as a code, optional starry or glowing backdrops, and alternative app icons</li>
