@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, savedSubsonicFlavor, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
@@ -25,8 +25,10 @@ export function PlaybackSection() {
   // The tab selected in the Server section above, saved or not: the note follows it at once.
   const draftKind = useStore(draftKindStore, (s) => s.kind);
   const kind = draftKind ?? settings.serverKind;
+  // The saved Subsonic server's type, as state: it arrives a moment after Save, when the ping answers.
+  const flavor = useStore(flavorStore, (s) => s.flavor);
   // What the saved Subsonic server said it is only describes it while the Navidrome tab shows that server.
-  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? savedSubsonicFlavor() : undefined);
+  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? flavor : undefined);
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (

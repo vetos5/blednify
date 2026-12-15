@@ -1334,6 +1334,50 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     expect(uris()[nat().currentIndex]).not.toContain('timeOffset');
   });
 
+  const flavorModule = () => import('../src/core/subsonic-flavor');
+
+  test('a fresh login: once the server says it is Navidrome the song playing gets its length and seek bar, with no restart', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    onNavidrome(null); // saved a moment ago: the type has not been asked yet
+    flavorStore.setState({ flavor: null });
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs])).toEqual([['t0', 0], ['t1', 0]]);
+    globalThis.fetch = (async () => Response.json({ 'subsonic-response': { status: 'ok', version: '1.16.1', type: 'navidrome' } })) as typeof fetch;
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState().flavor).toBe('navidrome');
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs, i.offsetMs])).toEqual([['t0', 200_000, 0], ['t1', 200_000, 0]]);
+    expect(E.player.seekTo(60_000)).toBe(true); // and the seek works
+    expect(uris()[0]).toContain('timeOffset=60');
+  });
+
+  test('a server that answers the ping without a type is remembered as asked (the guard stays, no second ping)', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null });
+    let pings = 0;
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      if (String(url).includes('/ping.view')) pings++;
+      return Response.json({ 'subsonic-response': { status: 'ok', version: '1.16.1' } });
+    }) as typeof fetch;
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState().flavor).toBe('');
+    await ensureSubsonicFlavor();
+    expect(pings).toBe(1);
+  });
+
+  test('a ping that failed leaves the type unasked', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null });
+    globalThis.fetch = (async () => {
+      throw new Error('offline');
+    }) as typeof fetch;
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState().flavor).toBeNull();
+    expect(disk.has('subsonic.flavor')).toBe(false);
+  });
+
   test('songs ExoPlayer can seek are not relayed', async () => {
     onNavidrome('navidrome', 'original');
     const E = await fresh();

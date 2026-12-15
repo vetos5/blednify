@@ -62,7 +62,7 @@ import { gainForQueue } from '../normalize-pure';
 import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
-import { subsonicFlavor } from '../subsonic-flavor';
+import { flavorStore, subsonicFlavor } from '../subsonic-flavor';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -2049,6 +2049,9 @@ function pushSeekRelay() {
     // Released natively, or an older native build without it: ExoPlayer's own seek is the fallback.
   }
 }
+
+// The server's type is learnt a moment after a login is saved: until then no song had a length or a seek bar.
+flavorStore.subscribe(() => pushSeekRelay());
 
 function pushGain() {
   pushItemGains();

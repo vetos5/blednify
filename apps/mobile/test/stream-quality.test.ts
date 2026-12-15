@@ -276,7 +276,8 @@ describe('the note under the streaming-quality rows', () => {
     expect(skipAheadNote('subsonic', false, 'navidrome')).toBe('');
     expect(skipAheadNote('subsonic', true, undefined)).toBe(''); // no Subsonic login saved: nothing known about the server
     expect(skipAheadNote('subsonic', true, 'gonic')).toContain("can't skip ahead in a converted song");
-    expect(skipAheadNote('subsonic', true, null)).toContain("can't skip ahead in a converted song"); // ping gave no type: the guard stays
+    expect(skipAheadNote('subsonic', true, '')).toContain("can't skip ahead in a converted song"); // ping answered without a type: the guard stays
+    expect(skipAheadNote('subsonic', true, null)).toBe(''); // not asked yet (right after Save): it may well be Navidrome, so no sentence
   });
 
   test('Jellyfin: HLS on Android seeks, elsewhere the converted stream can\'t be skipped; Blednify seeks natively', () => {

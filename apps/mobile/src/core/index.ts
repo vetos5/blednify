@@ -241,5 +241,5 @@ export { libIndex } from './lib-index';
 export { ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, type Loudness, type NormMode } from './normalize-pure';
 export { currentStreamKbps } from './stream-quality';
 export { defaultMobileQuality, predictServed, servedSampleRate, QUALITY_NAME, QUALITY_OPTIONS, SEEK_BLOCKED_MESSAGE, skipAheadNote, type StreamQuality } from './stream-quality-pure';
-export { savedSubsonicFlavor } from './subsonic-flavor';
+export { flavorStore, savedSubsonicFlavor } from './subsonic-flavor';
 export { formatBytes, formatDuration } from './format';

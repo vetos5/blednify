@@ -3,7 +3,9 @@
  * address and login and kept, because the player needs it at once (sync) when a song is seeked or loaded part-way:
  * only Navidrome is known to start a converted stream at `timeOffset` (stream-quality-pure.ts `canSeekByOffset`).
  */
-import { getServerBase, getSubsonic, kv } from './settings';
+import { create } from 'zustand';
+
+import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
 import { probeSubsonic } from './subsonic';
 
 const KEY = 'subsonic.flavor';
@@ -20,7 +22,10 @@ function read(): Saved | null {
   }
 }
 
-/** The saved Subsonic server's type, lower case; null when not known yet (or the saved server isn't a Subsonic one). */
+/**
+ * The saved Subsonic server's type, lower case; null when not asked yet (or the saved server isn't a Subsonic one).
+ * '' when the server was asked and its ping gave no type.
+ */
 export function subsonicFlavor(): string | null {
   const auth = getSubsonic();
   const saved = read();
@@ -29,6 +34,23 @@ export function subsonicFlavor(): string | null {
 
 /** `subsonicFlavor()` when a Subsonic login is saved, undefined when there is none (the settings screen's view). */
 export const savedSubsonicFlavor = (): string | null | undefined => (getSubsonic() ? subsonicFlavor() : undefined);
+
+/**
+ * `savedSubsonicFlavor()` as state, for what must change the moment the answer (or the login) does: the settings
+ * screen's quality note (read it with `useStore(flavorStore, (s) => s.flavor)`: a plain read in render never re-ran) and
+ * the player's seek relay. Refreshed by what changes it: a saved login or address, and `ensureSubsonicFlavor`'s answer.
+ */
+export const flavorStore = create<{ flavor: string | null | undefined }>(() => ({ flavor: savedSubsonicFlavor() }));
+
+/** Re-read the saved answer into `flavorStore` (a no-op when it is the same). */
+export function refreshFlavor() {
+  const flavor = savedSubsonicFlavor();
+  if (flavor !== flavorStore.getState().flavor) flavorStore.setState({ flavor });
+}
+
+settingsStore.subscribe((s, prev) => {
+  if (s.subsonic !== prev.subsonic || s.serverUrl !== prev.serverUrl) refreshFlavor();
+});
 
 let asking: Promise<void> | null = null;
 
@@ -40,7 +62,11 @@ export function ensureSubsonicFlavor(): Promise<void> {
   asking ??= probeSubsonic(base, auth)
     .then((r) => {
       // The login may have changed while the ping was out: keep the answer only for the server it was asked of.
-      if (r.type && getServerBase() === base && getSubsonic()?.user === auth.user) kv.set(KEY, JSON.stringify({ base, user: auth.user, type: r.type } satisfies Saved));
+      // An answer without a type is kept too ('' keeps the guard on): only a ping that failed leaves it unasked.
+      if (r.isSubsonic && !r.error && getServerBase() === base && getSubsonic()?.user === auth.user) {
+        kv.set(KEY, JSON.stringify({ base, user: auth.user, type: r.type ?? '' } satisfies Saved));
+        refreshFlavor();
+      }
     })
     .catch(() => undefined)
     .finally(() => {
