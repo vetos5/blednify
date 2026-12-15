@@ -118,6 +118,53 @@ describe('the Web Audio gain path', () => {
     expect(M.setGraphLevel(el(own), 0.3)).toBe(true);
   });
 
+  test('the iPhone page is put in the playback audio session before the context is made, so the silent switch does not mute it', async () => {
+    setBrowser(IPHONE);
+    const session = { type: 'auto' };
+    (g.navigator as Record<string, unknown>).audioSession = session;
+    const M = await load();
+    expect(session.type).toBe('auto'); // nothing yet: no context until the first tap
+    tap();
+    await Promise.resolve();
+    expect(FakeContext.made).toHaveLength(1);
+    expect(session.type).toBe('playback');
+    expect(M.needsGainGraph()).toBe(true);
+  });
+
+  test('a browser without navigator.audioSession, or one that refuses the change, plays on as before', async () => {
+    setBrowser(IPHONE);
+    const M = await load();
+    tap();
+    await Promise.resolve();
+    expect(FakeContext.made).toHaveLength(1); // no audioSession: nothing thrown, the context is made
+    expect(M.needsGainGraph()).toBe(true);
+    docListeners.clear();
+    FakeContext.made.length = 0;
+    setBrowser(IPHONE);
+    const refusing = {
+      get type() {
+        return 'auto';
+      },
+      set type(_v: string) {
+        throw new Error('refused');
+      },
+    };
+    (g.navigator as Record<string, unknown>).audioSession = refusing;
+    await load();
+    tap();
+    await Promise.resolve();
+    expect(FakeContext.made).toHaveLength(1);
+  });
+
+  test('a desktop browser never gets its audio session changed', async () => {
+    setBrowser(CHROME, undefined, 0);
+    const session = { type: 'auto' };
+    (g.navigator as Record<string, unknown>).audioSession = session;
+    await load();
+    tap();
+    expect(session.type).toBe('auto');
+  });
+
   test('a context iOS has not let run yet is not used', async () => {
     setBrowser(IPHONE);
     const M = await load();

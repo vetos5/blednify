@@ -5,11 +5,12 @@
  * (`createMediaElementSource`), and the level is the node's gain. Chrome, Firefox and desktop Safari keep using the
  * element's own volume: nothing changes there.
  *
- * Two traps, both handled here:
+ * Three traps, all handled here:
  * - A media element routed into the graph can never leave it, and a cross-origin source loaded without CORS comes out of a
  *   MediaElementSource as silence. So the element is routed only while its source is the page's own origin (the web app is
  *   hosted by the Blednify server); a Navidrome or Jellyfin on another address plays through the element's volume as before
  *   (no normalisation on the iPhone for those). Sources of other origins are loaded in CORS mode (audio.web.ts) either way.
+ * - iOS mutes Web Audio on the ringer switch unless the page is in the "playback" audio session (`playbackSession`).
  * - iOS lets an AudioContext run only after a user gesture. The context is made and resumed by the first tap, long before a
  *   song needs a gain, and the element is routed only while that context is running; a context iOS interrupts (a call, the
  *   screen locking) is resumed as soon as the page can.
@@ -29,10 +30,24 @@ export const canSetLevel = (): boolean => !needsGainGraph() || AudioCtor() !== n
 let ctx: Ctx | null = null;
 let gain: GainNode | null = null;
 
+/**
+ * Tells iOS this page plays music, so the ringer switch doesn't mute what goes through Web Audio (it would otherwise
+ * treat it as a sound effect). `navigator.audioSession` (Safari 16.4+) is missing elsewhere, where this does nothing.
+ */
+function playbackSession(): void {
+  try {
+    const session = typeof navigator === 'undefined' ? undefined : (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== 'playback') session.type = 'playback';
+  } catch {
+    // Read-only or refused: the default session stays.
+  }
+}
+
 function context(): Ctx | null {
   if (ctx) return ctx;
   const Ctor = AudioCtor();
   if (!Ctor) return null;
+  playbackSession(); // before the context exists, so it starts in the playback session
   try {
     ctx = new Ctor();
   } catch {

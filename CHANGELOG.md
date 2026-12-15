@@ -75,11 +75,14 @@ User-facing changes per release. The newest is first; versions follow the app's 
   you left (downloads and imported songs stay), Navidrome is no longer asked about Jellyfin or Blednify song ids
   (no more stray stars, play reports or lookups), and a song a server doesn't know is looked up for its volume
   normalisation tags once, not at every song change.
-- **Volume normalisation, Loudness and the sleep fade work in the iPhone web app.** Safari ignores a web page's volume,
-  so the app now sets the level through a Web Audio gain on the shared player (only on iPhone/iPad, only for songs
-  of the server that hosts the app; Navidrome or Jellyfin on another address play at full level, and Settings says so).
-  Checked in Chrome made to look like an iPhone against a staging server: a -12 dB song plays 0.316 times as loud
-  as the source, an untagged one at 1, and desktop browsers still use the element's volume. Not yet tried on a real iPhone.
+- **Web: volume normalisation, Loudness and the sleep fade for the iPhone web app (needs a check on a real iPhone).**
+  Safari ignores a web page's volume, so the app now sets the level through a Web Audio gain on the shared player (only
+  on iPhone/iPad, only for songs of the server that hosts the app; Navidrome or Jellyfin on another address play at full
+  level, and Settings says so). It also asks iOS for the "playback" audio session, so the silent switch should not mute
+  Web Audio. Only checked in Chrome made to look like an iPhone against a staging server (a -12 dB song plays 0.316 times
+  as loud as the source, an untagged one at 1, desktop browsers still use the element's volume), not on real Safari: the
+  silent switch, the sleep fade, a locked screen and a phone call are untried. The store text for the Android app leaves
+  this out until then.
 - **Settings → Server: Save waits for the login, and the address follows the server type.** On a Navidrome or Jellyfin
   tab, Save stays off until the username and password are filled (or the saved login is kept), and switching the server
   type no longer carries the other type's address over (it shows that type's saved address and username, or empty

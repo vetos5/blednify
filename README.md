@@ -194,7 +194,7 @@ On the iPhone open the server's https address in **Safari**, enter the access to
 and shows lock-screen / Control Center controls. It streams only: importing files from the phone, offline
 downloads, uploads and Android Auto stay in the Android app. Volume normalisation, Loudness and the sleep timer's
 fade work for songs of the Blednify server that hosts the app (Safari ignores a web page's volume, so the app sets
-the level through Web Audio); songs from a Navidrome or Jellyfin on another address play at full level. iOS needs https for this (the Cloudflare tunnel
+the level through Web Audio; so far tried only in Chrome posing as an iPhone, not on a real one); songs from a Navidrome or Jellyfin on another address play at full level. iOS needs https for this (the Cloudflare tunnel
 provides it) and iOS 17 or later.
 
 ## CI and downloads
