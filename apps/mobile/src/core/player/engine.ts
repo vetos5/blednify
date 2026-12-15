@@ -58,8 +58,8 @@ import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
 import { watchNetKind } from '../net-kind';
 import { gainForQueue, LOUDNESS_DB, type Gains } from '../normalize-pure';
-import { onNetKindChange } from '../stream-quality';
-import { seekBlockedOnConverted, uriKbps } from '../stream-quality-pure';
+import { currentStreamKbps, onNetKindChange } from '../stream-quality';
+import { predictServed, seekBlockedOnConverted, uriKbps } from '../stream-quality-pure';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -69,7 +69,7 @@ import { fromRow, toRow, type QueueRow } from './queue-rows';
 import { armSleep, chainsNext, extendSleep, sleepStep, songEndAction, type SleepTimer } from './sleep';
 import { playerStore, progressStore, sleepStore } from './store';
 import { setFadeGain } from './volume';
-import { errorPlan, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
+import { errorPlan, loadWindowMs, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
 import { backOnlineVerdict, LAN_REPROBE_MS, offlineVerdict, PROBE_TIMEOUT_MS, probePath, probeRetriesNow, RETRY_PROBE_MS, type NetState } from './reach';
 import { nextIndexIn, planTail, planWindow, prevIndexIn, resolveNativeMove, WINDOW_AHEAD, type Slot as WindowSlot } from './window';
 
@@ -89,6 +89,8 @@ const LOAD_TIMEOUT_MS = 20_000;
  * (see `armWatchdog`); LOAD_TIMEOUT_MS applies after that.
  */
 const STALL_MS = 8_000;
+/** A first-time conversion on the Blednify server answers only when ffmpeg is done; the server's own limit is longer. */
+const CONVERT_LOAD_MS = 45_000;
 const MAX_ERROR_STREAK = 3;
 const POSITION_SAVE_MS = 5_000;
 /** Retry delays after a connection error; the last one repeats until NETWORK_GIVE_UP_MS has passed. */
@@ -507,18 +509,28 @@ function livePositionMs(): number {
  * Once native has loaded the song the window counts from there (`onStatus`), and a loaded song still seeking to its
  * place gets another (`settling`): an outage retry that loads late is slow, not wedged.
  */
+/** The Blednify server converts this song at the quality in force (a cold conversion can take a while to answer). */
+function convertsOnBlednify(t: AppTrack): boolean {
+  const s = settingsStore.getState();
+  if ((s.serverKind ?? 'blednify') !== 'blednify') return false;
+  const kbps = currentStreamKbps();
+  return kbps !== null && predictServed(t, kbps, 'blednify') !== null;
+}
+
 function armWatchdog() {
   clearWatchdog();
   if (!wantPlay || started) return;
   const uid = entries[index]?.uid;
   if (uid === undefined) return;
   const quiet = quietRetryUid !== uid;
+  const cur = entries[index]?.track;
+  const converting = !!cur && !playsOffline(cur) && convertsOnBlednify(cur);
   watchdog = setTimeout(
     () => {
       watchdog = null;
       void onStall(uid, quiet);
     },
-    quiet ? STALL_MS : LOAD_TIMEOUT_MS,
+    loadWindowMs({ quiet, converting, stallMs: STALL_MS, loadMs: LOAD_TIMEOUT_MS, convertMs: CONVERT_LOAD_MS }),
   );
 }
 

@@ -88,6 +88,10 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   index steps), `reach.ts` (offline vs back online), `stall.ts` (watchdog: hung connection → retry in the same
   player, wedged player → new player; how an error is taken), `upcoming.ts` (what the Queue shows next, repeat-all
   wrap included), `autoplay.ts` (when autoplay fills, which songs, how the tail behaves).
+  The patched expo-audio's HTTP read timeout is 60 s (OkHttp's 10 s default is shorter than a first-time conversion of
+  a long lossless file on a slow server), and the watchdog gives such a song one 45 s window instead of a quiet
+  retry at 8 s (`loadWindowMs`), which would restart the conversion from nothing; a dead network is still caught
+  by the server probe.
 
 - Streaming quality (Settings → Playback; `stream-quality-pure.ts` + `stream-quality.ts`): separate Wi-Fi (default
   Original) and mobile-data (default Normal) choices, one choice on the web; Original / High 256 / Normal 160 / Low

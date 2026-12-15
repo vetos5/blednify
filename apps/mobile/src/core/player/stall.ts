@@ -45,6 +45,16 @@ export type StallAction =
   /** Again: report it and handle it like a dropped connection, in a new player. */
   | 'report-recreate';
 
+/**
+ * How long a load may take before the watchdog acts. A song the Blednify server has to convert for the first time
+ * answers only when ffmpeg is done (long FLACs take a while, a NAS much longer), and giving up at the usual window
+ * would restart that conversion from nothing: so it gets one long window instead of a quiet retry at `stallMs`.
+ */
+export function loadWindowMs({ quiet, converting, stallMs, loadMs, convertMs }: { quiet: boolean; converting: boolean; stallMs: number; loadMs: number; convertMs: number }): number {
+  if (converting) return Math.max(convertMs, loadMs);
+  return quiet ? stallMs : loadMs;
+}
+
 export function stallAction({ current, nativePlaying, streams, quiet, serverAnswers, settling }: StallInput): StallAction {
   if (!current) return 'none';
   if (nativePlaying) return 'started';

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   errorPlan,
+  loadWindowMs,
   parksUntilServerAnswers,
   playButtonLabel,
   playButtonMode,
@@ -12,6 +13,21 @@ import {
 } from '../src/core/player/stall';
 
 const base = { current: true, nativePlaying: false, streams: true, quiet: true };
+
+describe('loadWindowMs (how long a load may take)', () => {
+  const w = { stallMs: 8_000, loadMs: 20_000, convertMs: 45_000 };
+  test('the first window is short, the second longer', () => {
+    expect(loadWindowMs({ ...w, quiet: true, converting: false })).toBe(8_000);
+    expect(loadWindowMs({ ...w, quiet: false, converting: false })).toBe(20_000);
+  });
+  test('a first-time conversion gets one long window: a quiet retry would restart ffmpeg from nothing', () => {
+    expect(loadWindowMs({ ...w, quiet: true, converting: true })).toBe(45_000);
+    expect(loadWindowMs({ ...w, quiet: false, converting: true })).toBe(45_000);
+  });
+  test('never shorter than the plain load window', () => {
+    expect(loadWindowMs({ stallMs: 8_000, loadMs: 20_000, convertMs: 10_000, quiet: true, converting: true })).toBe(20_000);
+  });
+});
 
 describe('stallAction (watchdog fired before the song started)', () => {
   test('nothing to do once the user moved on or paused', () => {
