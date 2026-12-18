@@ -41,6 +41,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Artist tiles on Codetta.** Library → Artists said "0 songs" under every Codetta artist (it only counts albums); the tile now
+  shows the album count, or nothing when neither is known, and "Most songs" falls back to albums there.
 - **Seek bar on the lock screen after a song follows by itself (Navidrome, Codetta).** A converted song that started on its own
   after the previous one ended had no working seek bar on the lock screen, notification or in the car (and a seek from there
   was ignored) until you seeked in the app. It now has one from its first second, and a late-learned song length reaches

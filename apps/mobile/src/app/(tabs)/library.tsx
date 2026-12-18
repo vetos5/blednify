@@ -45,7 +45,7 @@ import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
-import { plural } from '@/ui/format';
+import { artistCountLabel, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks, type AlbumSort, type ArtistSort, type TrackSort } from '@/ui/list-sort';
 import { nav } from '@/ui/nav';
@@ -336,9 +336,9 @@ function ArtistsGrid() {
           <View style={styles.gridCell}>
             <AlbumCard
               title={item.name}
-              subtitle={`${item.trackCount} ${item.trackCount === 1 ? 'song' : 'songs'}${
-                item.origin === 'local' && onServer.has(foldName(item.name)) ? ' · on this phone' : ''
-              }`}
+              subtitle={[artistCountLabel(item), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
+                .filter(Boolean)
+                .join(' · ')}
               artworkUri={item.artworkUri}
               round
               recyclingKey={`${item.origin}:${item.id}`}

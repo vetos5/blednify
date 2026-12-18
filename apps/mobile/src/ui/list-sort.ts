@@ -9,7 +9,7 @@ export type ArtistSort = 'name' | 'songs';
 
 type TrackLike = { title: string; artist: string; album: string; addedAt: string; trackNumber: number | null; discNumber: number | null };
 type AlbumLike = { title: string; artist: string; year: number | null };
-type ArtistLike = { name: string; trackCount: number };
+type ArtistLike = { name: string; trackCount: number; albumCount?: number };
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 const cmp = (a: string, b: string) => collator.compare(a.trim(), b.trim());
@@ -63,5 +63,5 @@ export function sortAlbums<T extends AlbumLike>(albums: readonly T[], sort: Albu
 }
 
 export function sortArtists<T extends ArtistLike>(artists: readonly T[], sort: ArtistSort): readonly T[] {
-  return [...artists].sort(sort === 'songs' ? (a, b) => b.trackCount - a.trackCount || cmp(a.name, b.name) : (a, b) => cmp(a.name, b.name));
+  return [...artists].sort(sort === 'songs' ? (a, b) => b.trackCount - a.trackCount || (b.albumCount ?? 0) - (a.albumCount ?? 0) || cmp(a.name, b.name) : (a, b) => cmp(a.name, b.name));
 }

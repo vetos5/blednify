@@ -1,6 +1,7 @@
 // Library list sorting and filtering (ui/list-sort.ts).
 import { describe, expect, test } from 'bun:test';
 
+import { artistCountLabel } from '../src/ui/format';
 import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks } from '../src/ui/list-sort';
 
 const t = (title: string, artist: string, album: string, addedAt = '', trackNumber: number | null = null, discNumber: number | null = null) => ({
@@ -43,4 +44,25 @@ describe('albums and artists', () => {
   test('filter by artist', () => expect(filterAlbums(albums, 'y').map((a) => a.title)).toEqual(['b', 'c']));
   test('artists by songs', () =>
     expect(sortArtists([{ name: 'a', trackCount: 1 }, { name: 'b', trackCount: 5 }], 'songs').map((a) => a.name)).toEqual(['b', 'a']));
+  test('artists by songs: a server that only counts albums falls back to them, then to the name', () =>
+    expect(
+      sortArtists(
+        [
+          { name: 'c', trackCount: 0, albumCount: 1 },
+          { name: 'b', trackCount: 0, albumCount: 3 },
+          { name: 'a', trackCount: 0, albumCount: 3 },
+        ],
+        'songs',
+      ).map((a) => a.name),
+    ).toEqual(['a', 'b', 'c']));
+});
+
+describe('artist tile count', () => {
+  test('songs when the server counts them', () => expect(artistCountLabel({ trackCount: 12, albumCount: 2 })).toBe('12 songs'));
+  test('one song is singular', () => expect(artistCountLabel({ trackCount: 1, albumCount: 1 })).toBe('1 song'));
+  test('albums when only those are known (Codetta): never "0 songs"', () => {
+    expect(artistCountLabel({ trackCount: 0, albumCount: 3 })).toBe('3 albums');
+    expect(artistCountLabel({ trackCount: 0, albumCount: 1 })).toBe('1 album');
+  });
+  test('nothing when neither is known', () => expect(artistCountLabel({ trackCount: 0, albumCount: 0 })).toBe(''));
 });

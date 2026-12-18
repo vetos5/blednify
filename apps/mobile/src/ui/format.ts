@@ -10,3 +10,13 @@ export function humanDuration(ms: number): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`;
 }
+
+/**
+ * What an artist tile says about how much there is: its songs, or its albums when the server doesn't count songs
+ * (Codetta lists albums only), or nothing when neither is known. Never "0 songs" for an artist that has albums.
+ */
+export function artistCountLabel(a: { trackCount: number; albumCount: number }): string {
+  if (a.trackCount > 0) return plural(a.trackCount, 'song');
+  if (a.albumCount > 0) return plural(a.albumCount, 'album');
+  return '';
+}
