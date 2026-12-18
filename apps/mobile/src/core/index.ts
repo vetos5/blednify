@@ -196,6 +196,7 @@ export {
 export {
   isCleartextPublic,
   normalizeServerUrl,
+  readLastLogins,
   saveConnection,
   DEMO_SERVER_URL,
   setNavStyle,

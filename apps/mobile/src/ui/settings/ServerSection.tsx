@@ -5,6 +5,7 @@ import { TextInput, View } from 'react-native';
 import {
   isCleartextPublic,
   normalizeServerUrl,
+  readLastLogins,
   saveConnection,
   serverUrlProblem,
   testServer,
@@ -58,11 +59,15 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const colors = useColors();
   const settings = useSettings();
   const status = useServerStatus();
-  // Only the saved server is kept: its address and username show on its own type's tab, the other tabs start empty.
+  // Only the saved server is kept: its address and username show on its own type's tab. A Navidrome / Jellyfin login that was
+  // left for another server type brings its address and username back on its tab (never the password); other tabs start empty.
+  // Read on each render (a few bytes of kv): the saved server changes under this form when Save switches its type.
+  const last = readLastLogins();
   const savedServer = {
     kind: settings.serverKind,
     url: settings.serverUrl,
     user: (settings.serverKind === 'subsonic' ? settings.subsonic?.user : settings.serverKind === 'jellyfin' ? settings.jellyfin?.user : undefined) ?? '',
+    last,
   };
   const firstKind = paramKind ?? settings.serverKind;
   const first = fieldsOnKindChange({ from: savedServer.kind, to: firstKind, url: savedServer.url, user: savedServer.user, saved: savedServer });

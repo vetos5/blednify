@@ -124,3 +124,28 @@ describe('fieldsOnKindChange: the saved server\'s address and username show on i
     expect(fieldsOnKindChange({ from: 'blednify', to: 'jellyfin', url: '', user: '', saved: none })).toEqual({ url: '', user: '' });
   });
 });
+
+describe('fieldsOnKindChange: a left Navidrome / Codetta login comes back on its own tab', () => {
+  const saved = { kind: 'blednify' as const, url: 'http://bl:8787', user: '', last: { subsonic: { url: 'http://codetta:8111', user: 'demo' } } };
+
+  test('Codetta -> Blednify -> Codetta: the Subsonic tab has the address and username again (the password is typed again)', () => {
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'subsonic', url: 'http://bl:8787', user: '', saved })).toEqual({ url: 'http://codetta:8111', user: 'demo' });
+    // And back: the fields hold what the Subsonic tab showed untouched, so Blednify's own address returns.
+    expect(fieldsOnKindChange({ from: 'subsonic', to: 'blednify', url: 'http://codetta:8111', user: 'demo', saved })).toEqual({ url: 'http://bl:8787', user: '' });
+  });
+
+  test('opening Settings with "Use Navidrome" lands on the remembered login too', () => {
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'subsonic', url: 'http://bl:8787', user: '', saved })).toEqual({ url: 'http://codetta:8111', user: 'demo' });
+  });
+
+  test('a different kind\'s address does not carry over: the Jellyfin tab stays empty', () => {
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'jellyfin', url: 'http://bl:8787', user: '', saved })).toEqual({ url: '', user: '' });
+    expect(fieldsOnKindChange({ from: 'subsonic', to: 'jellyfin', url: 'http://codetta:8111', user: 'demo', saved })).toEqual({ url: '', user: '' });
+  });
+
+  test('the saved login wins over a remembered one of the same type', () => {
+    const now = { kind: 'subsonic' as const, url: 'http://nd:4533', user: 'ann', last: { subsonic: { url: 'http://old:1', user: 'x' } } };
+    expect(fieldsOnKindChange({ from: 'blednify', to: 'subsonic', url: '', user: '', saved: now })).toEqual({ url: 'http://nd:4533', user: 'ann' });
+  });
+});
+

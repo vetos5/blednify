@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { isCleartextPublic, isLocalHost, normalizeServerUrl } from './hosts';
 import { jellyfinLogout } from './jellyfin';
 import { staleJellyfinLogin, type JellyfinAuth } from './jellyfin-pure';
+import { nextLastLogins, parseLastLogins, type LastLogins } from './last-login';
 import {
   DEFAULT_THEME_PREF,
   MAX_USER_THEMES,
@@ -47,6 +48,7 @@ const K_LOUDNESS = 'settings.loudness';
 const K_SUBSONIC = SECRET_KEYS.subsonic;
 const K_JELLYFIN = SECRET_KEYS.jellyfin;
 const K_JELLYFIN_DEVICE = 'jellyfin.deviceId';
+const K_LAST_LOGINS = 'server.lastLogins';
 
 /** What the saved server speaks: Blednify's own API, the Subsonic API (Navidrome, Gonic, Airsonic, ...) or Jellyfin's. */
 export type ServerKind = 'blednify' | 'subsonic' | 'jellyfin';
@@ -183,6 +185,9 @@ function setServerUrl(url: string) {
   settingsStore.setState({ serverUrl: v });
 }
 
+/** The address and username of the Navidrome / Jellyfin login that was saved before the server type changed (see last-login.ts). */
+export const readLastLogins = (): LastLogins => parseLastLogins(kv.getString(K_LAST_LOGINS));
+
 /** The public demo server (open reads, no token, Creative Commons music). */
 export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
 
@@ -193,6 +198,9 @@ export function saveConnection(url: string, token: string, subsonic: SubsonicAut
   // The sign-in being replaced or dropped is ended on its server (best effort, never waited for).
   const stale = staleJellyfinLogin(getJellyfin(), jellyfin);
   if (stale) void jellyfinLogout(getServerBase(), stale);
+  // The login being left keeps its address and username (never its secrets) for the form's tab of that type.
+  const before = settingsStore.getState();
+  kv.set(K_LAST_LOGINS, JSON.stringify(nextLastLogins(readLastLogins(), { kind: before.serverKind, url: before.serverUrl, user: remoteUserOf(before) }, { kind, url })));
   setServerUrl(url);
   secrets.set(K_TOKEN, login ? '' : token.trim());
   kv.set(K_KIND, kind);

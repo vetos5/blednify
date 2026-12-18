@@ -41,6 +41,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Coming back to Navidrome or Codetta.** After switching Settings → Server to another type and back, the Navidrome / Subsonic
+  tab shows the address and username you used before (the password is never kept and is typed again). Removing the server
+  forgets them; a different type's address never carries over.
 - **Empty downloads.** A downloaded song whose file was cut to 0 bytes (or short) by a crash or a full phone no longer
   counts as downloaded: it is dropped at the next start, so it can be downloaded again, and an empty answer from the
   server is retried instead of saved.

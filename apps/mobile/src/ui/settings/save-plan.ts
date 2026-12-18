@@ -1,6 +1,8 @@
 // What Save does on the Server card, decided from the fields' values (ui/settings/ServerSection.tsx does the I/O). Pure so it
 // is unit-tested (test/save-plan.test.ts).
 
+import type { LastLogins } from '@/core/last-login';
+
 export type SavePlan =
   /** Show this under the form and save nothing. */
   | { type: 'error'; message: string }
@@ -46,8 +48,9 @@ type Kind = 'blednify' | 'subsonic' | 'jellyfin';
 /**
  * The address and username the Server card shows when the server type changes from `from` to `to`. Only one server is
  * saved (`saved`: its type, address and Navidrome/Jellyfin username), so the card holds the saved server's own values on
- * that type's tab and nothing on the others: a field that still holds what `from` showed untouched (the saved values on
- * the saved type's tab, empty elsewhere) becomes what `to` shows, the saved values on the saved type's tab again, or empty.
+ * that type's tab and, on the other remote type's tab, the address and username of that type's login as it was when it was
+ * left (`saved.last`, never a different type's), nothing otherwise: a field that still holds what `from` showed untouched
+ * (the saved values on the saved type's tab, the remembered ones or empty elsewhere) becomes what `to` shows.
  * Text typed by hand stays, so an address pasted before choosing its type isn't lost. `url` is normalised.
  */
 export function fieldsOnKindChange(input: {
@@ -55,10 +58,15 @@ export function fieldsOnKindChange(input: {
   to: Kind;
   url: string;
   user: string;
-  saved: { kind: Kind; url: string; user: string };
+  saved: { kind: Kind; url: string; user: string; last?: LastLogins };
 }): { url: string; user: string } {
   const { from, to, saved } = input;
-  const shown = (kind: Kind) => ({ url: kind === saved.kind ? saved.url : '', user: kind === saved.kind ? saved.user : '' });
+  const shown = (kind: Kind) => {
+    if (kind === saved.kind) return { url: saved.url, user: saved.user };
+    // A Navidrome / Jellyfin login that was left keeps its address and username (never a different kind's: see last-login.ts).
+    const last = kind === 'blednify' ? undefined : saved.last?.[kind];
+    return { url: last?.url ?? '', user: last?.user ?? '' };
+  };
   const left = shown(from);
   const next = shown(to);
   return {
