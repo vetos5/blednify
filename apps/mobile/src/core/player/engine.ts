@@ -62,7 +62,7 @@ import { gainForQueue } from '../normalize-pure';
 import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
-import { flavorStore, subsonicFlavor } from '../subsonic-flavor';
+import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -779,8 +779,8 @@ function load(idx: number, play: boolean, positionMs = 0) {
   lastCommandAt = Date.now();
 
   let src = sourceOf(cur.track);
-  // A converted Navidrome stream can't be sought: start it at the place instead (see `streamOffsetMs`).
-  const from = src ? streamStartMs(positionMs, src.uri, cur.track, settingsStore.getState().serverKind ?? 'blednify', subsonicFlavor()) : 0;
+  // A converted Navidrome / Codetta stream can't be sought: start it at the place instead (see `streamOffsetMs`).
+  const from = src ? streamStartMs(positionMs, src.uri, cur.track, settingsStore.getState().serverKind ?? 'blednify', subsonicSeeksByOffset()) : 0;
   if (src && from > 0) {
     src = { ...src, uri: withTimeOffset(src.uri, from / 1000) };
     streamOffsetMs = from;
@@ -1717,7 +1717,7 @@ function seekBlocked(): boolean {
 
 /** The converted stream `uri` of song `t` can be started at a place (so a seek is a reload, `reloadAt`). */
 function canStartAt(uri: string, t: AppTrack): boolean {
-  return streamStartMs(2_000, uri, t, settingsStore.getState().serverKind ?? 'blednify', subsonicFlavor()) > 0;
+  return streamStartMs(2_000, uri, t, settingsStore.getState().serverKind ?? 'blednify', subsonicSeeksByOffset()) > 0;
 }
 
 /**
@@ -2033,11 +2033,11 @@ let sentSeekRelay = '';
 function pushSeekRelay() {
   if (!nat || Platform.OS !== 'android') return;
   const server = settingsStore.getState().serverKind ?? 'blednify';
-  const flavor = subsonicFlavor();
+  const byOffset = subsonicSeeksByOffset();
   const items: SeekRelayItem[] = [];
   for (let k = 0; k < natUids.length; k++) {
     const e = entries.find((x) => x.uid === natUids[k]);
-    const item = e ? seekRelayItem(natUris[k]!.split('\n')[0]!, e.track, server, flavor) : null;
+    const item = e ? seekRelayItem(natUris[k]!.split('\n')[0]!, e.track, server, byOffset) : null;
     if (item) items.push(item);
   }
   const key = JSON.stringify(items);

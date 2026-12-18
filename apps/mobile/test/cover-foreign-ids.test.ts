@@ -48,6 +48,14 @@ describe('which server an id can belong to', () => {
     expect(coverIdFits('blednify', NAVIDROME_ID)).toBe(false);
     expect(coverIdFits('blednify', `al-${NAVIDROME_ID}_65a1b2c3`)).toBe(false);
   });
+  test('Codetta ids (s-/a-/r- and base64url, mix-…) are a Subsonic server\'s, not Blednify\'s; Jellyfin\'s still refuse them', () => {
+    for (const id of ['s-Q2hpbGRpc2ggR2FtYmlubyAtIEhlYXJ0YmVhdC5tNGE', 'a-Y2hpbGRpc2ggZ2FtYmlubx9jYW1w', 'r-0L_QvtGI0LvQsNGPINC80L7Qu9C70Lg', 'mix-artist-1']) {
+      expect(coverIdFits('subsonic', id)).toBe(true);
+      expect(coverIdFits('blednify', id)).toBe(false);
+      expect(coverIdFits('jellyfin', id)).toBe(false);
+    }
+    expect(coverIdFits('blednify', 'sa-ab12')).toBe(true); // not that shape
+  });
   test('Navidrome takes neither Blednify nor Jellyfin ids', () => {
     expect(coverIdFits('subsonic', NAVIDROME_ID)).toBe(true);
     expect(coverIdFits('subsonic', `mf-${NAVIDROME_ID}`)).toBe(true);

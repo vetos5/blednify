@@ -260,6 +260,12 @@ describe("a Subsonic server's lyrics (mapLyrics)", () => {
     expect(mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, offset: 5000, line: lines }] } })?.synced?.[0].timeMs).toBe(0);
   });
 
+  test("word-time tags a server leaves in a synced line (Codetta passes enhanced LRC through) are dropped", () => {
+    const l = mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, line: [{ start: 5000, value: '<00:05.00>Second <00:05.50>line' }] }] } });
+    expect(l?.synced).toEqual([{ timeMs: 5000, text: 'Second line' }]);
+    expect(l?.plain).toBe('Second line');
+  });
+
   test('prefers a synced version over an unsynced one that comes first', () => {
     const l = mapLyrics({
       ...ok,

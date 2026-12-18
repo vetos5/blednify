@@ -8,6 +8,7 @@ import { sizedArtworkUrl, trackArtworkUrl, trackStreamUrl } from './api';
 import { getDb, writeTx } from './db';
 import { libIndex, setDownload, setDownloads, type DownloadEntry } from './lib-index';
 import { classifyDownloadError, errorBodyMessage } from './download-errors';
+import { downloadStem } from './download-names';
 import {
   missingFrom,
   networkAllows,
@@ -278,9 +279,9 @@ async function run(key: string): Promise<void> {
   setProgress(key, 0);
 
   const dir = ensureDir(DIRS.music);
-  let fileRel = `${DIRS.music}/${track.id}.${extForMime(track.mimeType)}`;
-  const artRel = `${DIRS.music}/${track.id}.jpg`;
-  const part = new File(dir, `${track.id}.part`);
+  let fileRel = `${DIRS.music}/${downloadStem(track.id)}.${extForMime(track.mimeType)}`;
+  const artRel = `${DIRS.music}/${downloadStem(track.id)}.jpg`;
+  const part = new File(dir, `${downloadStem(track.id)}.part`);
   let lastTick = 0;
   // A network-policy abort (`requeue`) after the audio landed is ignored: finishing is cheaper than refetching.
   const cancelled = () => ctrl.signal.aborted && !handle.requeue;
@@ -299,7 +300,7 @@ async function run(key: string): Promise<void> {
       bail();
       served = servedFromAnswer(track, kbps, settingsStore.getState().serverKind, answer);
       const type = answer?.contentType;
-      if (served && type) fileRel = `${DIRS.music}/${track.id}.${extForMime(type)}`;
+      if (served && type) fileRel = `${DIRS.music}/${downloadStem(track.id)}.${extForMime(type)}`;
     }
     await File.downloadFileAsync(streamUrl, part, {
       headers: authHeadersFor(streamUrl),
@@ -367,7 +368,7 @@ async function run(key: string): Promise<void> {
     }
     completeDownload(key, { file: fileRel, art, size, served });
   } catch (e) {
-    deleteQuietly(`${DIRS.music}/${track.id}.part`);
+    deleteQuietly(`${DIRS.music}/${downloadStem(track.id)}.part`);
     if (cancelled()) {
       // Never committed: drop whatever reached its final location.
       deleteQuietly(fileRel);

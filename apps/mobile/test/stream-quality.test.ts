@@ -235,38 +235,36 @@ describe('starting a converted Navidrome stream at the place (timeOffset)', () =
     expect(withTimeOffset('https://n/rest/stream.view?id=x&timeOffset=9&maxBitRate=96', 5)).toBe('https://n/rest/stream.view?id=x&maxBitRate=96&timeOffset=5');
   });
 
-  test('only a server that said it is Navidrome, on a Subsonic stream URL, can start anywhere', () => {
-    expect(canSeekByOffset('subsonic', 'navidrome', nd)).toBe(true);
-    expect(canSeekByOffset('subsonic', 'Navidrome', nd)).toBe(true);
-    expect(canSeekByOffset('subsonic', 'gonic', nd)).toBe(false);
-    expect(canSeekByOffset('subsonic', null, nd)).toBe(false);
-    expect(canSeekByOffset('subsonic', undefined, nd)).toBe(false);
-    expect(canSeekByOffset('jellyfin', 'navidrome', nd)).toBe(false);
-    expect(canSeekByOffset('subsonic', 'navidrome', 'https://j/Audio/x/universal?maxStreamingBitrate=96000')).toBe(false);
+  test('only a server known to start anywhere (Navidrome, or one listing transcodeOffset), on a Subsonic stream URL, can start anywhere', () => {
+    expect(canSeekByOffset('subsonic', true, nd)).toBe(true);
+    expect(canSeekByOffset('subsonic', false, nd)).toBe(false); // another Subsonic server, or not known yet
+    expect(canSeekByOffset('jellyfin', true, nd)).toBe(false);
+    expect(canSeekByOffset('blednify', true, nd)).toBe(false);
+    expect(canSeekByOffset('subsonic', true, 'https://j/Audio/x/universal?maxStreamingBitrate=96000')).toBe(false);
   });
 
   test('a (re)load heading for a place starts the stream there only when it is converted, past the first second, and the server can', () => {
-    expect(streamStartMs(120_400, nd, flac, 'subsonic', 'navidrome')).toBe(120_000);
-    expect(streamStartMs(1_000, nd, flac, 'subsonic', 'navidrome')).toBe(0); // a restart is a fresh request
-    expect(streamStartMs(120_000, nd, flac, 'subsonic', null)).toBe(0); // unknown server: the guard stays
-    expect(streamStartMs(120_000, nd, mp3(128), 'subsonic', 'navidrome')).toBe(0); // below the cap: served as it is, seeks natively
-    expect(streamStartMs(120_000, subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', 'navidrome')).toBe(0); // Original
-    expect(streamStartMs(120_000, 'https://j/Audio/x/universal?maxStreamingBitrate=160000&audioCodec=aac', flac, 'jellyfin', 'navidrome')).toBe(0);
+    expect(streamStartMs(120_400, nd, flac, 'subsonic', true)).toBe(120_000);
+    expect(streamStartMs(1_000, nd, flac, 'subsonic', true)).toBe(0); // a restart is a fresh request
+    expect(streamStartMs(120_000, nd, flac, 'subsonic', false)).toBe(0); // unknown server: the guard stays
+    expect(streamStartMs(120_000, nd, mp3(128), 'subsonic', true)).toBe(0); // below the cap: served as it is, seeks natively
+    expect(streamStartMs(120_000, subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', true)).toBe(0); // Original
+    expect(streamStartMs(120_000, 'https://j/Audio/x/universal?maxStreamingBitrate=160000&audioCodec=aac', flac, 'jellyfin', true)).toBe(0);
   });
 
   test('what native is told about a song: its length and where the stream starts only when JS can reload it at a place', () => {
     const at = withTimeOffset(nd, 125);
-    expect(seekRelayItem(nd, flac, 'subsonic', 'navidrome')).toEqual({ uri: nd, durationMs: 240_000, offsetMs: 0 });
-    expect(seekRelayItem(at, flac, 'subsonic', 'navidrome')).toEqual({ uri: at, durationMs: 240_000, offsetMs: 125_000 });
+    expect(seekRelayItem(nd, flac, 'subsonic', true)).toEqual({ uri: nd, durationMs: 240_000, offsetMs: 0 });
+    expect(seekRelayItem(at, flac, 'subsonic', true)).toEqual({ uri: at, durationMs: 240_000, offsetMs: 125_000 });
     // Converted but not startable (another Subsonic server, no length): relayed so the seek isn't applied, no seek bar.
-    expect(seekRelayItem(nd, flac, 'subsonic', 'gonic')).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
-    expect(seekRelayItem(at, flac, 'subsonic', null)).toEqual({ uri: at, durationMs: 0, offsetMs: 0 });
-    expect(seekRelayItem(nd, { ...flac, durationMs: 0 }, 'subsonic', 'navidrome')).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
+    expect(seekRelayItem(nd, flac, 'subsonic', false)).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
+    expect(seekRelayItem(at, flac, 'subsonic', false)).toEqual({ uri: at, durationMs: 0, offsetMs: 0 });
+    expect(seekRelayItem(nd, { ...flac, durationMs: 0 }, 'subsonic', true)).toEqual({ uri: nd, durationMs: 0, offsetMs: 0 });
     // ExoPlayer seeks these itself: not relayed.
-    expect(seekRelayItem(subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', 'navidrome')).toBeNull();
-    expect(seekRelayItem(nd, mp3(128), 'subsonic', 'navidrome')).toBeNull();
-    expect(seekRelayItem('file:///music/x.flac', flac, 'subsonic', 'navidrome')).toBeNull();
-    expect(seekRelayItem('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify', null)).toBeNull();
+    expect(seekRelayItem(subsonicStreamUrl('https://n', { user: 'u', t: 't', s: 's' }, 'x', null), flac, 'subsonic', true)).toBeNull();
+    expect(seekRelayItem(nd, mp3(128), 'subsonic', true)).toBeNull();
+    expect(seekRelayItem('file:///music/x.flac', flac, 'subsonic', true)).toBeNull();
+    expect(seekRelayItem('https://b/api/tracks/x/stream?kbps=160', flac, 'blednify', false)).toBeNull();
   });
 });
 
@@ -278,6 +276,14 @@ describe('the note under the streaming-quality rows', () => {
     expect(skipAheadNote('subsonic', true, 'gonic')).toContain("can't skip ahead in a converted song");
     expect(skipAheadNote('subsonic', true, '')).toContain("can't skip ahead in a converted song"); // ping answered without a type: the guard stays
     expect(skipAheadNote('subsonic', true, null)).toBe(''); // not asked yet (right after Save): it may well be Navidrome, so no sentence
+  });
+
+  test('a server that lists transcodeOffset (Codetta) says nothing either; one that answered without it keeps the warning', () => {
+    expect(skipAheadNote('subsonic', true, 'codetta', true)).toBe('');
+    expect(skipAheadNote('subsonic', false, 'codetta', true)).toBe('');
+    expect(skipAheadNote('subsonic', true, '', true)).toBe(''); // no type, but it lists the extension
+    expect(skipAheadNote('subsonic', true, 'codetta', false)).toContain("can't skip ahead in a converted song");
+    expect(skipAheadNote('subsonic', true, 'gonic')).toContain("can't skip ahead in a converted song"); // byOffset defaults to false
   });
 
   test('Jellyfin: HLS on Android seeks, elsewhere the converted stream can\'t be skipped; Blednify seeks natively', () => {

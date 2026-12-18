@@ -1339,7 +1339,7 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
   test('a fresh login: once the server says it is Navidrome the song playing gets its length and seek bar, with no restart', async () => {
     const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
     onNavidrome(null); // saved a moment ago: the type has not been asked yet
-    flavorStore.setState({ flavor: null });
+    flavorStore.setState({ flavor: null, byOffset: false });
     const E = await fresh();
     await startPlaying(E, [flac(0), flac(1)]);
     expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs])).toEqual([['t0', 0], ['t1', 0]]);
@@ -1354,7 +1354,7 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
   test('a server that answers the ping without a type is remembered as asked (the guard stays, no second ping)', async () => {
     const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
     onNavidrome(null);
-    flavorStore.setState({ flavor: null });
+    flavorStore.setState({ flavor: null, byOffset: false });
     let pings = 0;
     globalThis.fetch = (async (url: string | URL | Request) => {
       if (String(url).includes('/ping.view')) pings++;
@@ -1369,13 +1369,111 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
   test('a ping that failed leaves the type unasked', async () => {
     const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
     onNavidrome(null);
-    flavorStore.setState({ flavor: null });
+    flavorStore.setState({ flavor: null, byOffset: false });
     globalThis.fetch = (async () => {
       throw new Error('offline');
     }) as typeof fetch;
     await ensureSubsonicFlavor();
     expect(flavorStore.getState().flavor).toBeNull();
     expect(disk.has('subsonic.flavor')).toBe(false);
+  });
+
+  /** A Subsonic server answering ping with `type` and getOpenSubsonicExtensions with `extensions` (a function to answer otherwise). */
+  const subsonicServer = (type: string | undefined, extensions: string[] | ((method: string) => Response)) => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      const method = /\/rest\/(\w+)\.view/.exec(String(url))?.[1] ?? '';
+      asked.push(method);
+      if (method === 'getOpenSubsonicExtensions' && typeof extensions === 'function') return extensions(method);
+      const body: Record<string, unknown> = { status: 'ok', version: '1.16.1', ...(type ? { type } : null), openSubsonic: true };
+      if (method === 'getOpenSubsonicExtensions') body.openSubsonicExtensions = (extensions as string[]).map((name) => ({ name, versions: [1] }));
+      return Response.json({ 'subsonic-response': body });
+    }) as typeof fetch;
+    return asked;
+  };
+
+  test('Codetta: it lists transcodeOffset, so a converted song seeks by reload like on Navidrome (asked once)', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null, byOffset: false });
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1)]);
+    expect(seekRelayCalls.at(-1)!.map((i) => i.durationMs)).toEqual([0, 0]); // not known yet: no seek bar
+    const asked = subsonicServer('codetta', ['apiKeyAuthentication', 'songLyrics', 'transcodeOffset']);
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: 'codetta', byOffset: true });
+    expect(JSON.parse(disk.get('subsonic.flavor')!).ext).toContain('transcodeOffset');
+    expect(seekRelayCalls.at(-1)!.map((i) => [idOf(i.uri), i.durationMs])).toEqual([['t0', 200_000], ['t1', 200_000]]);
+    expect(E.player.seekTo(60_000)).toBe(true);
+    expect(uris()[0]).toContain('timeOffset=60');
+    await ensureSubsonicFlavor();
+    expect(asked.filter((m) => m === 'ping')).toHaveLength(1);
+    expect(asked.filter((m) => m === 'getOpenSubsonicExtensions')).toHaveLength(1);
+  });
+
+  test('a Subsonic server that lists no transcodeOffset keeps the guard (and is not asked again)', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null, byOffset: false });
+    const asked = subsonicServer('gonic', ['formPost']);
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: 'gonic', byOffset: false });
+    await ensureSubsonicFlavor();
+    expect(asked.filter((m) => m === 'getOpenSubsonicExtensions')).toHaveLength(1);
+  });
+
+  test('a server without the extensions call (not found, or an error code) is remembered as listing none', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    for (const answer of [() => new Response('nope', { status: 404 }), () => Response.json({ 'subsonic-response': { status: 'failed', version: '1.16.1', error: { code: 70, message: 'unknown' } } })]) {
+      disk.delete('subsonic.flavor');
+      onNavidrome(null);
+      flavorStore.setState({ flavor: null, byOffset: false });
+      subsonicServer('airsonic', answer);
+      await ensureSubsonicFlavor();
+      expect(flavorStore.getState()).toMatchObject({ flavor: 'airsonic', byOffset: false });
+      expect(JSON.parse(disk.get('subsonic.flavor')!).ext).toEqual([]);
+    }
+  });
+
+  test('an extensions call that failed leaves the server unasked: no seek bar, no warning, and the next start asks again', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    disk.delete('subsonic.flavor');
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null, byOffset: false });
+    subsonicServer('codetta', () => new Response('down', { status: 502 }));
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: null, byOffset: false });
+    expect(disk.has('subsonic.flavor')).toBe(false);
+    const asked = subsonicServer('codetta', ['transcodeOffset']);
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: 'codetta', byOffset: true });
+    expect(asked.filter((m) => m === 'getOpenSubsonicExtensions')).toHaveLength(1);
+  });
+
+  test('Navidrome is known from its type alone: no extensions call', async () => {
+    const { ensureSubsonicFlavor, flavorStore } = await flavorModule();
+    disk.delete('subsonic.flavor');
+    onNavidrome(null);
+    flavorStore.setState({ flavor: null, byOffset: false });
+    const asked = subsonicServer('navidrome', ['transcodeOffset']);
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: 'navidrome', byOffset: true });
+    expect(asked).toContain('ping');
+    expect(asked).not.toContain('getOpenSubsonicExtensions');
+  });
+
+  test('a type saved before extensions were asked for (not Navidrome) is asked once more', async () => {
+    const { ensureSubsonicFlavor, flavorStore, refreshFlavor, subsonicFlavor } = await flavorModule();
+    onNavidrome('codetta'); // {base, user, type} without `ext`: what an older build saved
+    refreshFlavor();
+    expect(subsonicFlavor()).toBeNull();
+    expect(flavorStore.getState().byOffset).toBe(false);
+    subsonicServer('codetta', ['transcodeOffset']);
+    await ensureSubsonicFlavor();
+    expect(flavorStore.getState()).toMatchObject({ flavor: 'codetta', byOffset: true });
+    onNavidrome('navidrome'); // Navidrome needs no extensions to be complete
+    refreshFlavor();
+    expect(subsonicFlavor()).toBe('navidrome');
   });
 
   test('songs ExoPlayer can seek are not relayed', async () => {

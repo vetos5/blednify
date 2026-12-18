@@ -19,6 +19,9 @@ export const hasLyrics = (l: Lyrics | null | undefined): boolean => !!(l && (l.s
 
 // --- LRC -------------------------------------------------------------------------------------
 
+/** Enhanced-LRC word-time tags inside a line (`<00:05.50>`): this app shows a line at a time, so they are dropped. */
+export const stripWordTags = (line: string): string => line.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, '');
+
 const LINE_TAG = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
 
 /** Parses LRC (multi-time lines, `[offset:]`, enhanced `<mm:ss>` word tags stripped). Null without timed lines. */
@@ -38,7 +41,7 @@ export function parseLrc(text: string): LyricLine[] | null {
       rest = rest.slice(m[0].length);
     }
     if (!times.length) continue;
-    const line = rest.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, '').trim();
+    const line = stripWordTags(rest).trim();
     for (const t of times) out.push({ timeMs: Math.max(0, t - offset), text: line });
   }
   if (!out.some((l) => l.text)) return null;

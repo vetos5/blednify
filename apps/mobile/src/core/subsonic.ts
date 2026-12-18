@@ -14,6 +14,7 @@
  */
 import type { ApiAlbum, ApiArtist, ApiHealth, ApiPage, ApiSearch, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
 import type { Lyrics } from './lyrics';
+import { stripWordTags } from './lyrics-pure';
 import { isJellyfinId } from './jellyfin-pure';
 import { md5 } from './md5';
 import type { SubsonicAuth } from './settings';
@@ -148,6 +149,7 @@ type SubResponse = {
   serverVersion?: string;
   version?: string;
   openSubsonic?: boolean;
+  openSubsonicExtensions?: { name?: string; versions?: number[] }[];
   scanStatus?: { count?: number };
   searchResult3?: { artist?: SubArtist[]; album?: SubAlbum[]; song?: SubSong[] };
   albumList2?: { album?: SubAlbum[] };
@@ -253,7 +255,7 @@ export function mapLyrics(r: SubResponse): Lyrics | null {
   const list = r.lyricsList?.structuredLyrics ?? [];
   const pick = list.find((l) => l.synced && l.line?.length) ?? list.find((l) => l.line?.length);
   if (pick?.line?.length) {
-    const lines = pick.line.map((l) => ({ timeMs: Math.max(0, (l.start ?? 0) - (pick.offset ?? 0)), text: l.value ?? '' }));
+    const lines = pick.line.map((l) => ({ timeMs: Math.max(0, (l.start ?? 0) - (pick.offset ?? 0)), text: pick.synced ? stripWordTags(l.value ?? '').trim() : (l.value ?? '') }));
     const plain = lines.map((l) => l.text).join('\n').trim() || null;
     if (pick.synced) return { synced: lines.sort((a, b) => a.timeMs - b.timeMs), plain, instrumental: false, source: 'embedded' };
     return { synced: null, plain, instrumental: false, source: 'embedded' };
@@ -535,5 +537,20 @@ export async function probeSubsonic(base: string, auth: SubsonicAuth | null, sig
   } catch (e) {
     if (e instanceof SubsonicError && e.code !== null) return { isSubsonic: true, error: auth ? e.message : undefined };
     return { isSubsonic: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * The OpenSubsonic extensions a server lists (`getOpenSubsonicExtensions`, e.g. "transcodeOffset", "songLyrics"). An answer
+ * that says the server doesn't have the call (not found, unknown method, an old Subsonic server) is a definite empty list;
+ * a failure that says nothing about the server (offline, a 5xx, a refused login) is null: ask again another time.
+ */
+export async function subsonicExtensions(base: string, auth: SubsonicAuth, signal?: AbortSignal): Promise<string[] | null> {
+  try {
+    const r = await subsonicClient(base, auth, signal)('getOpenSubsonicExtensions');
+    return list(r.openSubsonicExtensions).flatMap((e) => (typeof e?.name === 'string' ? [e.name] : []));
+  } catch (e) {
+    const answered = e instanceof SubsonicError && (e.status === 404 || (e.code !== null && e.code !== 40 && e.code !== 41));
+    return answered ? [] : null;
   }
 }

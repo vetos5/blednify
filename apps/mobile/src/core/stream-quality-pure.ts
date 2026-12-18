@@ -123,12 +123,13 @@ const SUBSONIC_STREAM = /\/rest\/stream(\.view)?\?/;
 
 /**
  * Whether a converted stream of this server can be sought by asking it to start at an offset: Navidrome honours
- * `timeOffset` on `stream.view` for audio (probed on 0.65.0: converted output starts at the offset, docs/MOBILE_ARCH.md),
- * other Subsonic servers may ignore it and play from the start, so only a server that said "navidrome" (ping `type`)
- * counts. `uri` must be a Subsonic stream URL.
+ * `timeOffset` on `stream.view` for audio (probed on 0.65.0: converted output starts at the offset, docs/MOBILE_ARCH.md) and
+ * so does Codetta (probed on 0.22.0); other Subsonic servers may ignore it and play from the start. So only a server that
+ * said "navidrome" (ping `type`) or lists the OpenSubsonic extension `transcodeOffset` counts: `byOffset`, which
+ * subsonic-flavor.ts `subsonicSeeksByOffset` answers (false while that is not known). `uri` must be a Subsonic stream URL.
  */
-export const canSeekByOffset = (server: ServerType, flavor: string | null | undefined, uri: string): boolean =>
-  server === 'subsonic' && (flavor ?? '').toLowerCase() === 'navidrome' && SUBSONIC_STREAM.test(uri);
+export const canSeekByOffset = (server: ServerType, byOffset: boolean, uri: string): boolean =>
+  server === 'subsonic' && byOffset && SUBSONIC_STREAM.test(uri);
 
 /** `uri` (a Subsonic stream URL) asking the server to start `seconds` into the song; 0 = from the start. */
 export function withTimeOffset(uri: string, seconds: number): string {
@@ -146,8 +147,8 @@ export function uriOffsetMs(uri: string): number {
  * Where a (re)load heading for `positionMs` should start the converted stream: at that second (`timeOffset`) when the
  * stream can't be sought and the server can start anywhere; 0 otherwise (a seek on the loaded song does the job).
  */
-export function streamStartMs(positionMs: number, uri: string, t: SourceInfo, server: ServerType, flavor: string | null | undefined): number {
-  if (positionMs <= 1_000 || !canSeekByOffset(server, flavor, uri) || !seekBlockedOnConverted(uri, t, server)) return 0;
+export function streamStartMs(positionMs: number, uri: string, t: SourceInfo, server: ServerType, byOffset: boolean): number {
+  if (positionMs <= 1_000 || !canSeekByOffset(server, byOffset, uri) || !seekBlockedOnConverted(uri, t, server)) return 0;
   return Math.floor(positionMs / 1000) * 1000;
 }
 
@@ -161,22 +162,23 @@ export function streamStartMs(positionMs: number, uri: string, t: SourceInfo, se
 export type SeekRelayItem = { uri: string; durationMs: number; offsetMs: number };
 
 /** The relay entry of song `t` loaded from `uri`; null when ExoPlayer seeks that stream itself. */
-export function seekRelayItem(uri: string, t: SourceInfo, server: ServerType, flavor: string | null | undefined): SeekRelayItem | null {
+export function seekRelayItem(uri: string, t: SourceInfo, server: ServerType, byOffset: boolean): SeekRelayItem | null {
   if (!seekBlockedOnConverted(uri, t, server)) return null;
-  const scrub = canSeekByOffset(server, flavor, uri) && t.durationMs > 0;
+  const scrub = canSeekByOffset(server, byOffset, uri) && t.durationMs > 0;
   return { uri, durationMs: scrub ? Math.round(t.durationMs) : 0, offsetMs: scrub ? uriOffsetMs(uri) : 0 };
 }
 
 /**
  * The sentence the streaming-quality rows add on a server that converts as the song plays: where skipping ahead in a
- * converted song still doesn't work (`seekBlockedOnConverted` with no way round it). Navidrome is started at the second
- * (`canSeekByOffset`) and Jellyfin's HLS streams on Android seek, so they get none. `flavor` is the saved Subsonic
- * server's ping `type`: '' when it answered without one (the guard stays), null while it hasn't been asked yet (no
- * sentence: it may well be Navidrome), undefined when no Subsonic login is saved (nothing is known about it).
+ * converted song still doesn't work (`seekBlockedOnConverted` with no way round it). Navidrome and a server that lists
+ * `transcodeOffset` are started at the second (`canSeekByOffset`) and Jellyfin's HLS streams on Android seek, so they get
+ * none. `flavor` is the saved Subsonic server's ping `type`: '' when it answered without one (the guard stays), null while
+ * it hasn't been asked yet (no sentence: it may well be Navidrome), undefined when no Subsonic login is saved (nothing is
+ * known about it). `byOffset` is what `canSeekByOffset` is given (only a server that is known, so true means a known one).
  */
-export function skipAheadNote(kind: ServerType, android: boolean, flavor: string | null | undefined): string {
+export function skipAheadNote(kind: ServerType, android: boolean, flavor: string | null | undefined, byOffset = false): string {
   if (kind === 'jellyfin') return android ? '' : " Jellyfin converts as the song plays here, so you can't skip ahead in a converted song.";
-  if (kind === 'subsonic' && flavor !== undefined && flavor !== null && flavor !== 'navidrome') {
+  if (kind === 'subsonic' && flavor !== undefined && flavor !== null && flavor !== 'navidrome' && !byOffset) {
     return " This server converts as the song plays and can't start a song part-way, so you can't skip ahead in a converted song.";
   }
   return '';

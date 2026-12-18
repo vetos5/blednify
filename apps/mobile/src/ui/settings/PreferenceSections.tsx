@@ -27,8 +27,9 @@ export function PlaybackSection() {
   const kind = draftKind ?? settings.serverKind;
   // The saved Subsonic server's type, as state: it arrives a moment after Save, when the ping answers.
   const flavor = useStore(flavorStore, (s) => s.flavor);
+  const byOffset = useStore(flavorStore, (s) => s.byOffset);
   // What the saved Subsonic server said it is only describes it while the Navidrome tab shows that server.
-  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? flavor : undefined);
+  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? flavor : undefined, byOffset);
   return (
     <Section title="Playback" icon="play-forward-outline">
       {web ? (
