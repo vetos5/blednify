@@ -1,10 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
-import { useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   player,
+  refreshServerLikes,
   useAllRemoteTracks,
   useLikedTracks,
   useLocalAlbums,
@@ -453,6 +455,8 @@ function SongsList() {
 
 function LikedList() {
   const tracks = useLikedTracks();
+  // A like made on another app of the same server (a star) shows up when this list comes into view (at most once a minute).
+  useFocusEffect(useCallback(() => void refreshServerLikes(), []));
   return (
     <TrackList
       list="liked"

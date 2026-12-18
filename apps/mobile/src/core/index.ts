@@ -227,6 +227,9 @@ export {
 } from './listenbrainz-sync';
 export { LB_TOKEN_URL } from './listenbrainz';
 
+// Likes made on another app of the same server
+export { refreshServerLikes } from './remote-sync';
+
 // Launcher icon
 export { APP_ICONS, appIconById, appIconSupported, setAppIcon, useAppIcon, type AppIconId } from './app-icon';
 
