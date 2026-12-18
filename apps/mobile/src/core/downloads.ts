@@ -8,6 +8,7 @@ import { sizedArtworkUrl, trackArtworkUrl, trackStreamUrl } from './api';
 import { getDb, writeTx } from './db';
 import { libIndex, setDownload, setDownloads, type DownloadEntry } from './lib-index';
 import { classifyDownloadError, errorBodyMessage } from './download-errors';
+import { downloadFileProblem } from './download-integrity';
 import { downloadStem } from './download-names';
 import {
   missingFrom,
@@ -322,6 +323,8 @@ async function run(key: string): Promise<void> {
       const bad = errorBodyMessage(got, track.sizeBytes, await part.text());
       if (bad) throw new Error(bad);
     }
+    // An empty answer is not a song (a server that cut the stream short): retried like a dropped connection.
+    if (got === 0) throw new Error('Download came back empty (connection lost)');
     const final = fileAt(fileRel);
     await part.move(final, { overwrite: true });
     bail();
@@ -542,11 +545,19 @@ export async function resumeDownloads(): Promise<void> {
     kv.remove(QUEUE_KEY_V1);
   }
   // File checks are synchronous native calls: in chunks, yielding between them, so startup stays responsive.
+  // A file that is there but empty or cut short (a crash before the data was flushed) counts as missing too: its row would
+  // otherwise list a song that can't play. Such a file is removed, nothing else uses it.
   const entries = [...libIndex.getState().downloads];
   const missing: string[] = [];
   for (let i = 0; i < entries.length; i += MISSING_CHECK_CHUNK) {
     if (i) await new Promise((r) => setTimeout(r, 0));
-    for (const [k, e] of entries.slice(i, i + MISSING_CHECK_CHUNK)) if (!fileAt(e.file).exists) missing.push(k);
+    for (const [k, e] of entries.slice(i, i + MISSING_CHECK_CHUNK)) {
+      const f = fileAt(e.file);
+      const problem = downloadFileProblem({ onDisk: f.exists ? (f.size ?? 0) : null, recorded: e.size, converted: !!e.served });
+      if (!problem) continue;
+      missing.push(k);
+      if (problem !== 'missing') deleteQuietly(e.file);
+    }
   }
   if (!missing.length) return;
   const db = await getDb();

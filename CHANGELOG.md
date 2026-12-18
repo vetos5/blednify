@@ -41,6 +41,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Empty downloads.** A downloaded song whose file was cut to 0 bytes (or short) by a crash or a full phone no longer
+  counts as downloaded: it is dropped at the next start, so it can be downloaded again, and an empty answer from the
+  server is retried instead of saved.
 - **Likes made elsewhere on Navidrome, Codetta and Jellyfin.** A song starred in another app or on the server's own page now
   shows up in Library → Liked when you open the list (checked at most once a minute), not only after restarting the app.
 - **Artist tiles on Codetta.** Library → Artists said "0 songs" under every Codetta artist (it only counts albums); the tile now
