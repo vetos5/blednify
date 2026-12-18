@@ -161,7 +161,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963ef94862e 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca68416194a1c7f2 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -16,6 +16,13 @@ import java.lang.ref.WeakReference
@@ -224,7 +224,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963
          )
        )
      )
-@@ -190,6 +222,77 @@ class AudioPlaylist(
+@@ -190,6 +222,83 @@ class AudioPlaylist(
      )
    }
  
@@ -279,12 +279,18 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963
 +  // clock and a seek bar (see PlaylistSessionPlayer). Replaced whole, like itemGains.
 +  @Volatile private var seekRelay: Map<String, SeekRelayItem> = emptyMap()
 +
++  // The session player of the lock screen (PlaylistSessionPlayer) listens here, so a relay entry that changes while its
++  // song is already playing (a length learnt late, a reload at another place) reaches the session at once. Any thread.
++  @Volatile var onSeekRelayChanged: (() -> Unit)? = null
++
 +  fun setSeekRelay(uris: List<String>, durationsMs: List<Double>, offsetsMs: List<Double>) {
 +    val items = HashMap<String, SeekRelayItem>()
 +    for (i in uris.indices) {
 +      items[uris[i]] = SeekRelayItem(durationsMs.getOrNull(i)?.toLong() ?: 0L, offsetsMs.getOrNull(i)?.toLong() ?: 0L)
 +    }
++    val changed = items != seekRelay
 +    seekRelay = items
++    if (changed) onSeekRelayChanged?.invoke()
 +  }
 +
 +  /** The song playing now is one JS wants the seeks of (null: it isn't). Main thread (reads the player). */
@@ -302,7 +308,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,7 +300,7 @@ class AudioPlaylist(
+@@ -197,7 +306,7 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -311,16 +317,18 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963
      mediaSession = buildBasicMediaSession(appContext?.reactContext ?: return, ref) { requestPlay() }
    }
  
-@@ -249,7 +352,7 @@ class AudioPlaylist(
+@@ -248,8 +357,9 @@ class AudioPlaylist(
+   }
  
    override fun releasePlayer() {
++    onSeekRelayChanged = null
      serviceConnection.release()
 -    mediaSession.release()
 +    releaseUnlessServiceSession(mediaSession)
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +360,9 @@ class AudioPlaylist(
+@@ -257,3 +367,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -329,7 +337,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..18b6f9a11d2f943a91424208bf607963
 + * Blednify patch: one song of `AudioPlaylist.setSeekRelay`. `durationMs` is the song's length, 0 when JS can't reload the
 + * stream at a place (then the session offers no seeking); `offsetMs` is where in the song the loaded stream starts.
 + */
-+class SeekRelayItem(val durationMs: Long, val offsetMs: Long)
++data class SeekRelayItem(val durationMs: Long, val offsetMs: Long)
 diff --git a/android/src/main/java/expo/modules/audio/AudioUtils.kt b/android/src/main/java/expo/modules/audio/AudioUtils.kt
 index 81819c1d771bdeec093bb35a65a5e1e1af0cf9d7..228797c3ef0ac156463863c7393a54b0286de902 100644
 --- a/android/src/main/java/expo/modules/audio/AudioUtils.kt
@@ -2145,13 +2153,16 @@ index 18203a364d17dcf3de95d22a20175308e3363889..795fa6f44027e28d1670badeeb0eca39
      }
 diff --git a/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..552e11e5b5ec56ee07980b1b409e1eed16abe010
+index 0000000000000000000000000000000000000000..7434cec94b9fdbd12d855e0c84961e35f24e92ba
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,211 @@
 +package expo.modules.audio.service
 +
++import android.os.Handler
++import android.os.Looper
 +import androidx.media3.common.ForwardingPlayer
++import androidx.media3.common.MediaItem
 +import androidx.media3.common.Player
 +import androidx.media3.common.util.UnstableApi
 +import expo.modules.audio.AudioPlaylist
@@ -2173,6 +2184,36 @@ index 0000000000000000000000000000000000000000..552e11e5b5ec56ee07980b1b409e1eed
 +) : ForwardingPlayer(player) {
 +  // Keyed by equality: removeListener may get an equal, not identical, wrapper (see DelegatingPlayerListener).
 +  private val listeners = HashMap<Player.Listener, Player.Listener>()
++  private val mainHandler = Handler(Looper.getMainLooper())
++
++  // What the session was last told about the playing song's relay entry (see refreshSession).
++  private var shownRelay: SeekRelayItem? = null
++
++  init {
++    // A relay entry that changes while its song is already playing (a length learnt late, a reload at another place)
++    // is not an ExoPlayer event, so the session would only notice it with its next unrelated update.
++    playlist.onSeekRelayChanged = { mainHandler.post { refreshSession() } }
++  }
++
++  /**
++   * Tell the session's controllers to read the commands, duration and position again (they follow the relay, see
++   * `scrubbable`), as ExoPlayer would on a change of its own, when the playing song's relay entry is not the one last shown.
++   * Main thread.
++   */
++  private fun refreshSession() {
++    try {
++      val now = playlist.seekRelayItem()
++      if (now == shownRelay) return
++      shownRelay = now
++      val attached = synchronized(listeners) { listeners.keys.toList() }
++      for (l in attached) {
++        l.onAvailableCommandsChanged(availableCommands)
++        l.onMediaMetadataChanged(mediaMetadata)
++      }
++    } catch (_: IllegalStateException) {
++      // The player was released while this was queued.
++    }
++  }
 +
 +  override fun getSeekForwardIncrement(): Long = forwardMs
 +
@@ -2241,14 +2282,18 @@ index 0000000000000000000000000000000000000000..552e11e5b5ec56ee07980b1b409e1eed
 +
 +  override fun getAvailableCommands(): Player.Commands {
 +    val commands = super.getAvailableCommands().buildUpon()
-+    if (isLive) {
-+      commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-+    } else if (scrubbable() != null) {
++    // A song JS can reload at a place (`scrubbable`) is seekable whatever ExoPlayer makes of its stream. `isLive` is what
++    // the playable said when this session player was built: for a converted stream that is a snapshot of ExoPlayer's
++    // "no length, so live" guess, and a player built while such a song was already prepared (after a window edit
++    // following a gapless advance) had it say live and lost the seek commands until the next reload.
++    if (scrubbable() != null) {
 +      commands.addAll(
 +        Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
 +        Player.COMMAND_SEEK_BACK,
 +        Player.COMMAND_SEEK_FORWARD
 +      )
++    } else if (isLive) {
++      commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
 +    }
 +    if (mediaItemCount > 0) {
 +      commands.addAll(
@@ -2307,6 +2352,14 @@ index 0000000000000000000000000000000000000000..552e11e5b5ec56ee07980b1b409e1eed
 +    listener: Player.Listener
 +  ) : DelegatingPlayerListener(this@PlaylistSessionPlayer, listener) {
 +    override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
++      listener.onAvailableCommandsChanged(this@PlaylistSessionPlayer.availableCommands)
++    }
++
++    // ExoPlayer reports no change of commands when a gapless advance lands on another converted song, but ours depend on
++    // the song (`scrubbable`): say so again, now that the new song is the current one.
++    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
++      super.onMediaItemTransition(mediaItem, reason)
++      shownRelay = playlist.seekRelayItem()
 +      listener.onAvailableCommandsChanged(this@PlaylistSessionPlayer.availableCommands)
 +    }
 +

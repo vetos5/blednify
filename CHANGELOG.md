@@ -41,6 +41,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Seek bar on the lock screen after a song follows by itself (Navidrome, Codetta).** A converted song that started on its own
+  after the previous one ended had no working seek bar on the lock screen, notification or in the car (and a seek from there
+  was ignored) until you seeked in the app. It now has one from its first second, and a late-learned song length reaches
+  the lock screen at once.
 - **Long Codetta ids and file names.** A download whose server id is too long for a file name (a long path in a
   non-Latin script) is saved under a short name instead of failing; word-by-word timing tags a server leaves in synced
   lyrics no longer show up in the lines.

@@ -1334,6 +1334,22 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     expect(uris()[nat().currentIndex]).not.toContain('timeOffset');
   });
 
+  test('an auto-advanced song is in native\'s relay with its length while it is current (Codetta/Navidrome seek bar after a gapless advance)', async () => {
+    onNavidrome('navidrome');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1), flac(2), flac(3)]);
+    for (const expected of ['t1', 't2', 't3']) {
+      nat().advance(); // the song ends, native moves to the next slot by itself
+      expect(current()).toBe(expected);
+      // What native has under its current slot is what the session's seek bar is built from.
+      const curUri = uris()[nat().currentIndex]!.split('\n')[0]!;
+      const entry = seekRelayCalls.at(-1)!.find((i) => i.uri === curUri);
+      expect(entry).toBeDefined();
+      expect(entry!.durationMs).toBe(200_000);
+      expect(entry!.offsetMs).toBe(0);
+    }
+  });
+
   const flavorModule = () => import('../src/core/subsonic-flavor');
 
   test('a fresh login: once the server says it is Navidrome the song playing gets its length and seek bar, with no restart', async () => {
