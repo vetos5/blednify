@@ -236,7 +236,7 @@ export { APP_ICONS, appIconById, appIconSupported, setAppIcon, useAppIcon, type 
 
 // Images (adds the access token for server URLs)
 export { fileStorageSupported } from './platform';
-export { NATIVE_SIZED_COVERS, sizedArtworkUrl } from './cover-size';
+export { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl } from './cover-size';
 export { imageSourceFor, useImageSource, type ImageSource } from './auth';
 
 // Utilities

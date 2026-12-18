@@ -7,10 +7,16 @@ import { gradientFor, makeStyles, radius as radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { coverCachePolicy } from './image-policy';
 import { Text } from './Text';
-import { NATIVE_SIZED_COVERS, sizedArtworkUrl, useImageSource } from '@/core';
+import { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl, useImageSource } from '@/core';
 
 /** A blurred cover needs little source detail, even behind a full-screen surface. */
 const BACKDROP_PX = 64;
+/**
+ * On a phone the backdrop is blurred too, but the blur there is kept soft (60-90), so it gets a larger source than the
+ * web's 64 px: a 256 px server cover. Without it a Codetta / Navidrome page blurred the whole 1000+ px original, which
+ * is what the Android emulator's software GPU crashed on (an unsized 1000 px original).
+ */
+const NATIVE_BACKDROP_PX = 256;
 
 export type ArtworkProps = {
   uri: string | null | undefined;
@@ -88,7 +94,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
  */
 export function ArtworkBackdrop({ uri, blurRadius, transition }: { uri: string | null | undefined; blurRadius: number; transition: number }) {
   const web = Platform.OS === 'web';
-  const backdropUri = web && uri ? sizedArtworkUrl(uri, BACKDROP_PX) : uri;
+  const backdropUri = !uri ? uri : web ? sizedArtworkUrl(uri, BACKDROP_PX) : coverUriForWidth(uri, NATIVE_BACKDROP_PX, { web: false, ratio: 1 });
   const source = useImageSource(backdropUri);
   if (!source) return null;
   return (

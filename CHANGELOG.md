@@ -41,6 +41,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Album, artist and mix pages of a Codetta or Navidrome server load a sized cover.** The cover tiles and the blurred
+  glow behind a page asked for the full original (up to 1000+ px on Codetta, several megapixels on Navidrome); they now ask
+  the server for a resize bucket, as for a Blednify server. A server that ignores `size` still sends the original.
 - **Coming back to Navidrome or Codetta.** After switching Settings → Server to another type and back, the Navidrome / Subsonic
   tab shows the address and username you used before (the password is never kept and is typed again). Removing the server
   forgets them; a different type's address never carries over.

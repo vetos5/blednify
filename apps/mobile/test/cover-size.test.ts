@@ -1,5 +1,5 @@
 // Which cover URL a slot asks for (core/cover-size.ts): native asks the Blednify server's resize buckets by default,
-// the web always does, local and Subsonic covers keep their URI on native.
+// the web always does, local covers keep their URI on native.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -56,9 +56,23 @@ describe('native', () => {
     expect(coverUriForWidth(COVER, 48, native(3, false))).toBe(COVER);
   });
 
-  test('local files, downloaded covers and Subsonic covers keep their URI', () => {
-    for (const uri of ['file:///data/user/0/app/files/dl/a.jpg', '/data/user/0/app/files/a.jpg', 'content://media/external/images/1', SUBSONIC])
+  test('local files and downloaded covers keep their URI', () => {
+    for (const uri of ['file:///data/user/0/app/files/dl/a.jpg', '/data/user/0/app/files/a.jpg', 'content://media/external/images/1'])
       expect(coverUriForWidth(uri, 48, native(3))).toBe(uri);
+  });
+
+  test('Subsonic covers (Navidrome, Codetta) are sized on native too, once, with the login kept; the flag turns it off', () => {
+    expect(coverUriForWidth(SUBSONIC, 48, native(3))).toBe(`${SUBSONIC}&size=256`);
+    expect(coverUriForWidth(SUBSONIC, 48, native(3, false))).toBe(SUBSONIC);
+    expect(coverUriForWidth(`${SUBSONIC}&size=64`, 48, native(3))).toBe(`${SUBSONIC}&size=64`);
+    expect(coverUriForWidth(SUBSONIC, undefined, native(3))).toBe(SUBSONIC);
+  });
+
+  test('a page backdrop (blurred, 256 px) gets the 256 bucket, not the original, for every server kind', () => {
+    const backdrop = { web: false, ratio: 1 };
+    expect(coverUriForWidth(SUBSONIC, 256, backdrop)).toBe(`${SUBSONIC}&size=256`);
+    expect(coverUriForWidth(COVER, 256, backdrop)).toBe(`${COVER}?size=256`);
+    expect(coverUriForWidth('file:///data/cover.jpg', 256, backdrop)).toBe('file:///data/cover.jpg');
   });
 
   test('an already sized URL and other server endpoints are not touched', () => {

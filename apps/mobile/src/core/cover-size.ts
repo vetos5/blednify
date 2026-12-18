@@ -32,9 +32,10 @@ const BLEDNIFY_COVER = /\/api\/tracks\/[^/?#]+\/artwork$/;
 
 /**
  * The URL of a cover for a slot `width` points wide, on a screen of `ratio` pixels per point. Unchanged when the slot's
- * size is unknown (the original is the safe answer for a full-size cover). On the web every server cover is sized (Subsonic
- * ones too: browsers decode the full image). On native only Blednify-server and Jellyfin covers are, and only while the flag is
- * on: local files, downloaded songs' covers and a Subsonic server's covers keep their URI.
+ * size is unknown (the original is the safe answer for a full-size cover). On the web every server cover is sized. On native
+ * the covers of a Blednify, Jellyfin or Subsonic server (Navidrome, Codetta) are, and only while the flag is on: a Navidrome
+ * original can be several megapixels and Codetta's mix covers are 1000 px, for a 48 pt row. Local files and downloaded songs'
+ * covers keep their URI. A Subsonic server that ignores `size` just sends the original.
  */
 export function coverUriForWidth(
   uri: string,
@@ -42,6 +43,6 @@ export function coverUriForWidth(
   env: { web: boolean; ratio: number; nativeSized?: boolean },
 ): string {
   if (!width || width <= 0) return uri;
-  if (!env.web && !((env.nativeSized ?? NATIVE_SIZED_COVERS) && (BLEDNIFY_COVER.test(uri) || isJellyfinCoverUrl(uri)))) return uri;
+  if (!env.web && !((env.nativeSized ?? NATIVE_SIZED_COVERS) && (BLEDNIFY_COVER.test(uri) || isJellyfinCoverUrl(uri) || isSubsonicCoverUrl(uri)))) return uri;
   return sizedArtworkUrl(uri, Math.ceil(width * env.ratio));
 }
