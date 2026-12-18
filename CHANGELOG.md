@@ -33,8 +33,17 @@ User-facing changes per release. The newest is first; versions follow the app's 
   through: the app ignores the seek and says "Skipping ahead needs Original quality on this server" (that is why mobile
   data stays on Original there). On Android, converted Jellyfin songs stream as HLS and can be skipped. Backups, sharing
   links and Admin mode still need a Blednify server.
+- **Codetta.** [Codetta](https://github.com/gavndev/codetta) (a self-hosted music library manager with an OpenSubsonic
+  API) works as a Subsonic server: choose Navidrome / Subsonic in Settings → Server and sign in with the **app password**
+  from Codetta's Settings → Music apps (not its own sign-in password). Checked against Codetta 0.22: browsing, search,
+  covers, lyrics, likes as stars, plays, its mixes (they show up as server playlists), and streaming and download
+  quality, including skipping ahead in a converted song. Skipping ahead now works on any Subsonic server that lists the
+  OpenSubsonic `transcodeOffset` extension (asked once per login), not only on Navidrome.
 
 ### Fixed
+- **Long Codetta ids and file names.** A download whose server id is too long for a file name (a long path in a
+  non-Latin script) is saved under a short name instead of failing; word-by-word timing tags a server leaves in synced
+  lyrics no longer show up in the lines.
 - **Skipping ahead in a converted Navidrome song.** At a lower streaming quality Navidrome converts as the song plays, which
   used to make the app refuse the seek. It now asks Navidrome to start the stream at the second you chose (`timeOffset`):
   the bar keeps the song's own position and length, the next song still follows without a gap. Another Subsonic server that

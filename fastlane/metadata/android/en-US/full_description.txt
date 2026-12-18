@@ -12,7 +12,7 @@
 <li>Download your liked songs so they play through power cuts</li>
 <li>Sort and filter your Library</li>
 <li>Encore: your listening year in review, kept on your own devices</li>
-<li>Navidrome, other Subsonic servers and Jellyfin: plays are reported, likes sync, server playlists show up</li>
+<li>Navidrome, Codetta, other Subsonic servers and Jellyfin: plays are reported, likes sync, server playlists show up</li>
 <li>One server for the family: a listen token per person</li>
 <li>ListenBrainz scrobbling, if you want it (off by default)</li>
 <li>No server yet? Import songs from your phone or try the public demo from the welcome screen</li>

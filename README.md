@@ -38,13 +38,13 @@
 - **Streaming quality**: Original, or 256 / 160 / 96 kbps AAC, set separately for Wi-Fi and mobile data (and for
   downloads, on every server; Navidrome and Jellyfin convert a download to MP3 so it skips like any file), so lossless libraries don't eat your data plan. The server converts with ffmpeg once and caches the
   result; Navidrome and Jellyfin convert on their side, as the song plays. Skipping ahead in a converted song works on every
-  server: a Blednify server and the Android app's Jellyfin HLS streams seek natively, and on Navidrome the app asks the server
-  to start the stream at that second (`timeOffset`; checked on Navidrome 0.65), which takes a moment to buffer. Another Subsonic
+  server: a Blednify server and the Android app's Jellyfin HLS streams seek natively, and on Navidrome and Codetta the app asks the server
+  to start the stream at that second (`timeOffset`; checked on Navidrome 0.65 and Codetta 0.22), which takes a moment to buffer. Another Subsonic
   server, or Jellyfin on the iPhone or in the browser, can't start a converted stream part-way: the app ignores the seek and says
   so (Original and downloads always seek), which is why mobile data defaults to Original there.
 - **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
   at the same level, with a Loudness setting (Quiet, Standard, Loud) for how loud.
-- **Navidrome and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.
+- **Navidrome, Codetta and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.
 - **Family**: several listen tokens on one server (`LISTEN_TOKENS`), one per person, each with their own backup of
   playlists and likes.
 - **Made for you mixes** ("On repeat", "Forgotten favorites"), built on the phone from your own plays, so they
@@ -68,8 +68,9 @@
 Blednify is one server and one app, designed together. It's for you if you have a folder of music and want the
 shortest path from that folder to a phone app that feels like the big streaming apps.
 
-**Already on Navidrome or Jellyfin?** Keep your server. The app also connects to Navidrome and other Subsonic servers,
-and to Jellyfin: on the first screen tap **Use Navidrome** or **Use Jellyfin** (or choose the server type at the top of
+**Already on Navidrome or Jellyfin?** Keep your server. The app also connects to Navidrome and other Subsonic servers
+(including [Codetta](https://github.com/gavndev/codetta), checked against 0.22: use its **app password**, not its sign-in
+password; its mixes show up as server playlists), and to Jellyfin: on the first screen tap **Use Navidrome** or **Use Jellyfin** (or choose the server type at the top of
 Settings → Server) and sign in with your username and password. You get the player, lyrics, offline downloads, Android
 Auto, Encore, plays reported to the server, likes synced with its stars or favourites, and the server's playlists
 (read-only on Jellyfin). Only music libraries are shown on Jellyfin. Library backups, sharing links and Admin mode

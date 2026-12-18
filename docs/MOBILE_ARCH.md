@@ -108,7 +108,9 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   curl + ffprobe, `X-Content-Duration` stays the full length): the engine's `streamOffsetMs` is where the loaded stream starts,
   native's clock plus it is the song's position, and the duration shown is the song's own. The window is rebuilt around the
   song, so the next one is still gapless, and what was heard so far carries over. Only a server whose ping `type` is
-  `navidrome` (`subsonic-flavor.ts`, asked once per login) does this; any other converted Navidrome/Jellyfin stream keeps
+  `navidrome`, or whose `getOpenSubsonicExtensions` lists `transcodeOffset` (Codetta 0.22: probed, a converted stream starts
+  at the offset, an unconverted one ignores it), does this (`subsonic-flavor.ts` `subsonicSeeksByOffset`, asked once per login and kept
+  with the type in `flavorStore.byOffset`; a failed ask leaves it unknown, which means no); any other converted Navidrome/Jellyfin stream keeps
   `seekBlockedOnConverted` (the seek is ignored and the UI says why). Downloads are made at "Download quality" on every server (`downloadKbps`). A converted download from Navidrome or Jellyfin is asked for as MP3 (`trackStreamUrl(..., forDownload)`: `format=mp3`, or `audioCodec=mp3&transcodingContainer=mp3`): checked with curl + ffprobe/ffmpeg on Navidrome 0.65 and Jellyfin 12.4, the default (Opus, ADTS AAC) comes out above the asked rate or with a wrong duration (ADTS: 322.6 s for a 308 s song), MP3 comes out at the asked rate with the right length and decodes from any offset; a dropped connection ends the chunked answer in an error (curl exit 18), never in a short file that passes for whole. Downloads record what they are (`downloads.quality`,
   `DownloadEntry.served`), so the About-the-file card and `audioQuality(track, served)` show the copy on the phone.
 - Volume normalisation (Settings → Playback; `normalize-pure.ts`): Off / Song / Album / Auto (default). Linear
@@ -243,6 +245,13 @@ rest: no backup, share, stats upload or admin).
 - The id-shape test (`isSubsonicId`, `coverIdFits`) is a guess, so a Subsonic server's own answers overrule it: when more
   than half of a page of its songs (3 or more) have a Jellyfin or Blednify shape, `id-shapes.ts` turns the test off for that
   address + login (kv `subsonic.idShapesOff`, kept across launches, server queries rebuilt once). It never turns itself on again.
+- Codetta (OpenSubsonic, ping `type` "codetta", probed against 0.22 with `apps/mobile/test/real/subsonic-check.ts`, which also
+  runs on Navidrome): ids are `s-`/`a-`/`r-` plus the base64url of the file path or names (up to ~250 characters for a long
+  non-Latin path) and `mix-…` for mixes, so `cover-ids.ts` knows that shape as a Subsonic one and `downloadStem` (download-names.ts)
+  keeps a long id from becoming a file name over 255 bytes. Mixes are `getPlaylists` entries (`readonly`), so they show as server
+  playlists. Durations are whole seconds, lyrics come as `structuredLyrics` by line only (an enhanced-LRC word tag is left in
+  the text: `stripWordTags`), converted streams are chunked with no length, and `timeOffset` is ignored on an unconverted
+  stream (`seekBlockedOnConverted` is false there, so the app never sends one).
 - After a switch the old server's rows are hidden, not deleted: `onSavedServer` (library.ts) drops the server songs of
   `fetchRecents`, `fetchLikes` and the car's playlist lists whose id `rowFitsServer` (cover-ids.ts) says the saved server
   could not have made, unless they play from the phone (a file or a finished download). The rows stay in SQLite, so
