@@ -45,10 +45,13 @@ export type ServerType = 'blednify' | 'subsonic' | 'jellyfin';
 
 /**
  * What mobile data streams at when the user never chose. A Blednify server keeps converted AAC in its cache, so a
- * converted song seeks like any file. Navidrome and Jellyfin convert on the fly into a stream nobody can seek in
- * (the song would restart), so there seeking beats saving data until the user opts in.
+ * converted song seeks like any file. Navidrome and Codetta convert on the fly but can start the stream at a second
+ * (`timeOffset`, `canSeekByOffset`: `byOffset` is what `subsonicSeeksByOffset` knows about the saved server), so the app skips
+ * ahead in a converted song there too and Normal is safe. Jellyfin and any other Subsonic server convert into a stream
+ * nobody can seek in (the song would restart, or the seek is ignored), so there seeking beats saving data until the user opts in.
  */
-export const defaultMobileQuality = (server: ServerType): StreamQuality => (server === 'blednify' ? 'normal' : 'original');
+export const defaultMobileQuality = (server: ServerType, byOffset = false): StreamQuality =>
+  server === 'blednify' || (server === 'subsonic' && byOffset) ? 'normal' : 'original';
 
 export type NetKind = 'wifi' | 'cellular' | 'unknown';
 

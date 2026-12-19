@@ -6,6 +6,7 @@
 import { Platform } from 'react-native';
 
 import { settingsStore } from './settings';
+import { subsonicSeeksByOffset } from './subsonic-flavor';
 import { defaultMobileQuality, downloadKbps, kbpsOf, pickStreamQuality, type NetKind, type StreamQuality } from './stream-quality-pure';
 
 let kind: NetKind = 'unknown';
@@ -30,7 +31,7 @@ export function onNetKindChange(fn: () => void): () => void {
 export function currentStreamQuality(): StreamQuality {
   const s = settingsStore.getState();
   const web = Platform.OS === 'web';
-  return pickStreamQuality(web ? 'wifi' : currentNetKind(), { wifi: web ? s.streamQualityWeb : s.streamQualityWifi, mobile: s.streamQualityMobile ?? defaultMobileQuality(s.serverKind ?? 'blednify') }, web);
+  return pickStreamQuality(web ? 'wifi' : currentNetKind(), { wifi: web ? s.streamQualityWeb : s.streamQualityWifi, mobile: s.streamQualityMobile ?? defaultMobileQuality(s.serverKind ?? 'blednify', subsonicSeeksByOffset()) }, web);
 }
 
 /** kbps to ask for when streaming now; null = the original file. */

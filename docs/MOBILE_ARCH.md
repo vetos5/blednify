@@ -97,7 +97,9 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   by the server probe.
 
 - Streaming quality (Settings → Playback; `stream-quality-pure.ts` + `stream-quality.ts`): separate Wi-Fi (default
-  Original) and mobile-data (default Normal) choices, one choice on the web; Original / High 256 / Normal 160 / Low
+  Original) and mobile-data choices, one choice on the web (mobile data defaults to Normal on a Blednify server and on a Subsonic server
+  known to start a converted stream at a second, `defaultMobileQuality` with `subsonicSeeksByOffset`; Original on Jellyfin and other
+  Subsonic servers; only while the user never chose); Original / High 256 / Normal 160 / Low
   96 kbps. `trackStreamUrl(base, id, kbps = currentStreamKbps())` is the only place stream URLs are made, so the
   player, downloads and Android Auto agree: `?kbps=` on a Blednify server, `maxBitRate` on Subsonic, `maxStreamingBitrate` +
   AAC on Jellyfin's `/Audio/{id}/universal`, nothing for Original. The network comes from `net-kind.ts` (started by the engine; unknown counts as the lower choice). A

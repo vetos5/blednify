@@ -192,8 +192,15 @@ describe('the quality badge stays true', () => {
 describe('seeking and the defaults per server kind', () => {
   test('mobile data defaults to Normal on a Blednify server (its converted files are cached and seek) and Original elsewhere', () => {
     expect(defaultMobileQuality('blednify')).toBe('normal');
-    expect(defaultMobileQuality('subsonic')).toBe('original');
+    expect(defaultMobileQuality('subsonic')).toBe('original'); // not known to start a converted stream at a place (yet)
     expect(defaultMobileQuality('jellyfin')).toBe('original');
+  });
+
+  test('a Subsonic server that starts a converted stream at a second (Navidrome, Codetta) defaults to Normal; Jellyfin and other servers stay on Original', () => {
+    expect(defaultMobileQuality('subsonic', true)).toBe('normal');
+    expect(defaultMobileQuality('subsonic', false)).toBe('original');
+    expect(defaultMobileQuality('jellyfin', true)).toBe('original'); // `byOffset` only describes a Subsonic server
+    expect(defaultMobileQuality('blednify', true)).toBe('normal');
   });
 
   test('only a converted Navidrome / Jellyfin stream is unseekable', () => {

@@ -50,7 +50,7 @@ export function PlaybackSection() {
           <QualityRow
             title="Streaming quality on mobile data"
             caption={`Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.${note}`}
-            value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind)}
+            value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind, byOffset)}
             onChange={(v) => settings.setQuality('streamQualityMobile', v)}
           />
         </>

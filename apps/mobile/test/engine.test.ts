@@ -1498,4 +1498,31 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     await startPlaying(E, [flac(0)]);
     expect(seekRelayCalls.at(-1) ?? []).toEqual([]);
   });
+
+  test('mobile data the user never chose: Normal on Navidrome once it is known to seek by offset, Original while it isn\'t', async () => {
+    onNavidrome('navidrome');
+    settingsState.streamQualityMobile = null; // never chosen
+    settingsState.streamQualityWifi = 'original';
+    const E = await fresh();
+    const { currentStreamQuality, setNetKind } = await import('../src/core/stream-quality');
+    setNetKind('cellular');
+    try {
+      expect(currentStreamQuality()).toBe('normal');
+      await startPlaying(E, [flac(0), flac(1)]);
+      expect(uris()[0]).toContain('maxBitRate=160'); // and the stream really is asked at it
+      // Another Subsonic server that doesn't say it can start a stream at a second keeps Original.
+      disk.set('subsonic.flavor', JSON.stringify({ base: BASE, user: 'demo', type: 'gonic', ext: [] }));
+      expect(currentStreamQuality()).toBe('original');
+      // Codetta lists the extension.
+      disk.set('subsonic.flavor', JSON.stringify({ base: BASE, user: 'demo', type: 'codetta', ext: ['transcodeOffset'] }));
+      expect(currentStreamQuality()).toBe('normal');
+      // A choice the user made is kept whatever the server.
+      settingsState.streamQualityMobile = 'low';
+      expect(currentStreamQuality()).toBe('low');
+      settingsState.streamQualityMobile = 'original';
+      expect(currentStreamQuality()).toBe('original');
+    } finally {
+      setNetKind('wifi');
+    }
+  });
 });

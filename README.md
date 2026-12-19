@@ -41,7 +41,7 @@
   server: a Blednify server and the Android app's Jellyfin HLS streams seek natively, and on Navidrome and Codetta the app asks the server
   to start the stream at that second (`timeOffset`; checked on Navidrome 0.65 and Codetta 0.22), which takes a moment to buffer. Another Subsonic
   server, or Jellyfin on the iPhone or in the browser, can't start a converted stream part-way: the app ignores the seek and says
-  so (Original and downloads always seek), which is why mobile data defaults to Original there.
+  so (Original and downloads always seek), which is why mobile data defaults to Original there (and to Normal on a Blednify server, Navidrome and Codetta, where skipping ahead works).
 - **Volume normalisation** with ReplayGain tags (Off, Song, Album or Auto), so loud masters and quiet records play
   at the same level, with a Loudness setting (Quiet, Standard, Loud) for how loud.
 - **Navidrome, Codetta and Jellyfin**: use the app with a server you already run; plays, likes and playlists stay in sync with it.

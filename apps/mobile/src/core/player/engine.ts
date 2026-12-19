@@ -2053,7 +2053,11 @@ function pushSeekRelay() {
 }
 
 // The server's type is learnt a moment after a login is saved: until then no song had a length or a seek bar.
-flavorStore.subscribe(() => pushSeekRelay());
+flavorStore.subscribe((s, prev) => {
+  pushSeekRelay();
+  // What mobile data streams at by default depends on it (`defaultMobileQuality`): the songs still to come are planned again.
+  if (s.byOffset !== prev.byOffset) syncWindow();
+});
 
 function pushGain() {
   pushItemGains();

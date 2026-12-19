@@ -6,8 +6,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 - **Streaming quality.** Settings → Playback → Streaming quality has separate Wi-Fi (default Original) and mobile data
-  choices: Original, High (256 kbps), Normal (160), Low (96); mobile data defaults to Normal on a Blednify server and to
-  Original on Navidrome and Jellyfin. Settings → Downloads → Download quality sets what new downloads are made at, on every server (Navidrome and Jellyfin convert a download to MP3, which
+  choices: Original, High (256 kbps), Normal (160), Low (96); mobile data defaults to Normal on a Blednify server, on Navidrome and
+  on Codetta (any server that lists `transcodeOffset`, since skipping ahead works there) and to Original on Jellyfin and other
+  Subsonic servers; a choice you made yourself is never changed. Settings → Downloads → Download quality sets what new downloads are made at, on every server (Navidrome and Jellyfin convert a download to MP3, which
   skips like any file). A
   Blednify server converts lossless files, and lossy ones well above the asked rate, to AAC once with ffmpeg and caches
   the copy (`TRANSCODE=0` turns it off, `TRANSCODE_CACHE_MB` bounds it); Navidrome gets `maxBitRate`. A change applies
