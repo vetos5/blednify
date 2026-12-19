@@ -1,5 +1,8 @@
 // The pure part of the Subsonic sync (core/subsonic-sync.ts): the scrobble queue, the saved star baseline and how a
-// star round settles. No storage, network or native modules here, so it is unit-tested (test/subsonic-queue.test.ts).
+// star round settles. No storage, network or native modules here, so it is unit-tested (test/subsonic-queue.test.ts,
+// test/subsonic-stars.test.ts).
+import { mergeStars } from './star-merge';
+import { isSubsonicId, type SubSong } from './subsonic';
 
 /** A play waiting to be scrobbled: server key (`<base>|<user>`), song id, and when it was played (ms). */
 export type Scrobble = { s: string; id: string; t: number };
@@ -87,4 +90,76 @@ export function settleStars(
   }
   for (const id of unstarred) agreed.delete(id);
   return { agreed, gone };
+}
+
+export type StarIo = {
+  /** `<base>|<user>`: the baseline is only valid for the server and user it was made with. */
+  server: string;
+  /** Every starred song on the server. */
+  list(): Promise<SubSong[]>;
+  /** Star or unstar a song. Rejects when the server refuses (`refused`) or can't be reached. */
+  set(id: string, on: boolean): Promise<void>;
+  refused(e: unknown): boolean;
+  /** The liked server songs of this phone that belong to this server and login: id → when liked. */
+  localLikes(): Promise<Map<string, number>>;
+  /** Songs this device recorded an unlike for (the only ones whose star it may remove, see mergeStars). */
+  unliked(): Promise<Set<string>>;
+  /** The saved baseline for this server, or null (first sync, or another server). */
+  readBase(): { ids: Set<string>; since: number } | null;
+  /** Likes `add` (with when they were starred) and unlikes `remove` on this phone. */
+  apply(add: { song: SubSong; at: number }[], remove: string[]): Promise<void>;
+  writeBase(b: StarBase): void;
+  now(): number;
+};
+
+async function eachLimited<T>(items: readonly T[], limit: number, fn: (t: T) => Promise<void>): Promise<void> {
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) await fn(items[i++]!);
+    }),
+  );
+}
+
+/**
+ * One round of the likes ⇄ stars sync. Throws when the server can't be reached (the phone's side is only touched after the
+ * server's writes went through). The server's own stars are never removed unless this device recorded an unlike for the
+ * song: on a first sync with a server (or the first after switching to it) there is no baseline, so the server's stars win
+ * (they become likes here) and nothing is removed; a baseline with no unlike behind a missing like (a cleared database)
+ * gets the like back instead. A star the server refuses (an id it doesn't have) is not an error: what took is read back
+ * (Navidrome answers ok to an id it doesn't have, see settleStars).
+ */
+export async function starRound(io: StarIo, fanout = 4): Promise<void> {
+  const startedAt = io.now();
+  const starred = await io.list();
+  const byId = new Map(starred.map((s) => [s.id, s]));
+  // Likes of songs from another server (their ids aren't Subsonic's shape) are not this server's to hear about.
+  const local = new Map([...(await io.localLikes())].filter(([id]) => isSubsonicId(id)));
+  const base = io.readBase();
+  const plan = mergeStars(new Set(byId.keys()), local, base, await io.unliked());
+
+  const send = async (id: string, on: boolean) => {
+    try {
+      await io.set(id, on);
+    } catch (e) {
+      if (!io.refused(e)) throw e;
+    }
+  };
+  let readBack = new Set<string>();
+  if (plan.star.length) {
+    await eachLimited(plan.star, fanout, (id) => send(id, true));
+    readBack = new Set((await io.list()).map((s) => s.id));
+  }
+  await eachLimited(plan.unstar, fanout, (id) => send(id, false));
+  const { agreed, gone } = settleStars(byId.keys(), plan.star, readBack, plan.unstar, !!base);
+
+  await io.apply(
+    plan.like.map((id) => {
+      const song = byId.get(id)!;
+      const at = song.starred ? Date.parse(song.starred) : NaN;
+      return { song, at: Number.isFinite(at) ? at : startedAt };
+    }),
+    [...plan.unlike, ...gone],
+  );
+  io.writeBase({ s: io.server, ids: [...agreed], since: base?.since ?? startedAt });
 }

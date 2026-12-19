@@ -8,7 +8,7 @@ import { drainScrobbles, type Scrobble } from '../src/core/subsonic-queue';
 const ID = (n: number) => n.toString(16).padStart(32, '0');
 
 /** A fake Jellyfin favourites set and phone, with the calls recorded. */
-function world(opts: { server?: number[]; local?: Record<string, number>; base?: { ids: string[]; since: number } | null; known?: number[]; fail?: (id: string, on: boolean) => Error | null }) {
+function world(opts: { server?: number[]; local?: Record<string, number>; base?: { ids: string[]; since: number } | null; known?: number[]; unliked?: number[]; fail?: (id: string, on: boolean) => Error | null }) {
   const server = new Set((opts.server ?? []).map(ID));
   const known = new Set((opts.known ?? [...(opts.server ?? []), 1, 2, 3, 4, 5, 6]).map(ID));
   const local = new Map(Object.entries(opts.local ?? {}));
@@ -27,6 +27,7 @@ function world(opts: { server?: number[]; local?: Record<string, number>; base?:
       else server.delete(id);
     },
     localLikes: async () => local,
+    unliked: async () => new Set((opts.unliked ?? []).map(ID)),
     readBase: () => (opts.base ? { ids: new Set(opts.base.ids), since: opts.base.since } : null),
     apply: async (add, remove) => {
       applied.add = add.map((a) => a.item.Id);
@@ -54,7 +55,7 @@ describe('favourite round', () => {
 
   test('later sync: removed on one side is removed on the other, added on one side is added on the other', async () => {
     // base: 1,2,3 agreed at t=100. Since then: 1 un-favourited on the server, 2 unliked on the phone, 4 favourited on the server, 5 liked on the phone.
-    const w = world({ server: [2, 3, 4], local: { [ID(1)]: 50, [ID(3)]: 50, [ID(5)]: 500 }, base: { ids: [ID(1), ID(2), ID(3)], since: 100 } });
+    const w = world({ server: [2, 3, 4], local: { [ID(1)]: 50, [ID(3)]: 50, [ID(5)]: 500 }, base: { ids: [ID(1), ID(2), ID(3)], since: 100 }, unliked: [2] });
     await favouriteRound(w.io);
     expect(w.applied.add).toEqual([ID(4)]); // favourited on the server → liked here
     expect(w.applied.remove).toEqual([ID(1)]); // gone from the server's favourites → unliked here
@@ -87,6 +88,15 @@ describe('favourite round', () => {
     await expect(favouriteRound(w.io)).rejects.toThrow('503');
     expect(w.applied).toEqual({ add: [], remove: [] });
     expect(w.written()).toBeNull();
+  });
+
+  test('a like that is merely missing here (cleared database, saved baseline) gets its favourite back, never removed', async () => {
+    // base: 1,2 agreed; the phone's likes are gone but no unlike was recorded for them.
+    const w = world({ server: [1, 2], local: {}, base: { ids: [ID(1), ID(2)], since: 100 } });
+    await favouriteRound(w.io);
+    expect(w.calls).toEqual([]);
+    expect(w.applied.add.sort()).toEqual([ID(1), ID(2)]);
+    expect(w.server).toEqual(new Set([ID(1), ID(2)]));
   });
 
   test('a set that is already in sync does nothing', async () => {

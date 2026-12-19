@@ -197,6 +197,9 @@ rest: no backup, share, stats upload or admin).
 - ReplayGain comes from `NormalizationGain` (track gain). Lyrics: `/Audio/{id}/Lyrics` (404 = none), then LRCLIB.
 - Likes: `fetchFavourites` + `setFavourite` through the same three-way merge as Subsonic (`mergeStars`, `settleStars`,
   with read-back, `jellyfin-plan.ts`). Playlists are read-only.
+  The merge never removes a server's star or favourite just because a like is missing here: only for a song with an unlike
+  recorded on this device (`fetchUnlikedIds`, the `sync_tombstones` of `toggleLike`), so a fresh login, the first round after a
+  switch (no baseline for that server) or a baseline that outlived a cleared database can't cost the server its data.
 - Plays (`jellyfin-sync.ts`, `remote-sync.ts` picks the kind): `/Sessions/Playing` at the start, `/Progress` every
   30 s, `/Sessions/Playing/Stopped` at the end, only when "Report plays" is on. Jellyfin counts a play at the Start
   (play count + played flag) and a Stopped alone doesn't, so only a play whose Start never arrived is queued

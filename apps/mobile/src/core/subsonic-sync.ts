@@ -1,12 +1,12 @@
 import { AppState } from 'react-native';
 
 import { coalesce } from './coalesce';
-import { applyServerLikes, fetchRemoteLikeTimes } from './library';
+import { applyServerLikes, fetchRemoteLikeTimes, fetchUnlikedIds } from './library';
 import { libIndex } from './lib-index';
+import { subsonicIdentity } from './server-identity';
 import { getServerBase, getSubsonic, kv, settingsStore } from './settings';
-import { isSubsonicId, list, mapSong, subsonicClient, SubsonicError, subsonicIds, type SubsonicFetch } from './subsonic';
-import { mergeStars } from './star-merge';
-import { drainScrobbles, parseScrobbleQueue, parseStarBase, serializeScrobbleQueue, settleStars, type Scrobble, type StarBase } from './subsonic-queue';
+import { isSubsonicId, list, mapSong, subsonicClient, SubsonicError, type SubsonicFetch } from './subsonic';
+import { drainScrobbles, parseScrobbleQueue, parseStarBase, serializeScrobbleQueue, starRound, type Scrobble } from './subsonic-queue';
 import { fromApiTrack } from './tracks';
 import type { AppTrack } from './types';
 import { errorMessage } from './util';
@@ -22,9 +22,8 @@ import { errorMessage } from './util';
 const K_SCROBBLES = 'subsonic.scrobbles';
 const K_STARS = 'subsonic.stars';
 const TIMEOUT_MS = 15_000;
-const FANOUT = 4;
 
-type Conn = { server: string; call: SubsonicFetch; base: string };
+type Conn = { server: string; call: SubsonicFetch; base: string; identity: string };
 
 function conn(): Conn | null {
   const auth = getSubsonic();
@@ -39,7 +38,7 @@ function conn(): Conn | null {
       clearTimeout(t);
     }
   };
-  return { server: `${base}|${auth.user}`, call, base };
+  return { server: `${base}|${auth.user}`, call, base, identity: subsonicIdentity(base, auth.user) };
 }
 
 /** The server answered and refused (as opposed to not answering): retrying won't help. */
@@ -92,63 +91,32 @@ export async function flushScrobbles(): Promise<void> {
 
 const readBase = (server: string) => parseStarBase(kv.getString(K_STARS), server);
 
-async function eachLimited<T>(items: readonly T[], fn: (t: T) => Promise<void>): Promise<void> {
-  let i = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(FANOUT, items.length) }, async () => {
-      while (i < items.length) await fn(items[i++]!);
-    }),
-  );
-}
-
 let applying = false;
 
-/** Merges likes and stars once. Throws when the server can't be reached; nothing is half-applied then. */
+/** Merges likes and stars once (`starRound`). Throws when the server can't be reached; nothing is half-applied then. */
 async function syncStarsOnce(): Promise<void> {
   const c = conn();
   if (!c) return;
-  const startedAt = Date.now();
-  const starred = list((await c.call('getStarred2')).starred2?.song).filter((s) => !s.isDir);
-  const byId = new Map(starred.map((s) => [s.id, s]));
-  // Likes of songs from another server (their ids aren't Subsonic's shape) are not this server's to hear about.
-  const local = new Map([...(await fetchRemoteLikeTimes())].filter(([id]) => subsonicIds([id]).length));
-  const base = readBase(c.server);
-  const plan = mergeStars(new Set(byId.keys()), local, base);
-
-  // Navidrome answers ok to starring an id it doesn't have, so what took is read back (see settleStars).
-  let readBack = new Set<string>();
-  if (plan.star.length) {
-    await eachLimited(plan.star, async (id) => {
+  await starRound({
+    server: c.server,
+    list: async () => list((await c.call('getStarred2')).starred2?.song).filter((s) => !s.isDir),
+    set: async (id, on) => void (await c.call(on ? 'star' : 'unstar', { id })),
+    refused,
+    localLikes: () => fetchRemoteLikeTimes(c.identity),
+    unliked: fetchUnlikedIds,
+    readBase: () => readBase(c.server),
+    apply: async (add, remove) => {
+      applying = true;
       try {
-        await c.call('star', { id });
-      } catch (e) {
-        if (!refused(e)) throw e;
+        // Stamped with the login the answer came from, not the one saved by the time it arrives (a switch can happen meanwhile).
+        await applyServerLikes(add.map(({ song, at }) => ({ track: { ...fromApiTrack(mapSong(song), c.base), srv: c.identity }, at })), remove);
+      } finally {
+        applying = false;
       }
-    });
-    readBack = new Set(list((await c.call('getStarred2')).starred2?.song).map((s) => s.id));
-  }
-  await eachLimited(plan.unstar, async (id) => {
-    try {
-      await c.call('unstar', { id });
-    } catch (e) {
-      if (!refused(e)) throw e;
-    }
+    },
+    writeBase: (b) => kv.set(K_STARS, JSON.stringify(b)),
+    now: Date.now,
   });
-  const { agreed, gone } = settleStars(byId.keys(), plan.star, readBack, plan.unstar, !!base);
-
-  const add = plan.like.map((id) => {
-    const s = byId.get(id)!;
-    const at = s.starred ? Date.parse(s.starred) : NaN;
-    return { track: fromApiTrack(mapSong(s), c.base), at: Number.isFinite(at) ? at : startedAt };
-  });
-  applying = true;
-  try {
-    await applyServerLikes(add, [...plan.unlike, ...gone]);
-  } finally {
-    applying = false;
-  }
-  const next: StarBase = { s: c.server, ids: [...agreed], since: base?.since ?? startedAt };
-  kv.set(K_STARS, JSON.stringify(next));
 }
 
 /** Runs a star sync now, or once more after the one running. */

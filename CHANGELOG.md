@@ -90,6 +90,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   not deleted: switching back shows them again. What you played before this update counts as the server you are signed in to now.
   Songs you downloaded stay playable whichever server they came from. If two users of one server play the same song, it is one
   entry that follows whoever played it last.
+- **Signing in can never remove your stars.** The likes ⇄ stars (Navidrome, Codetta) and favourites (Jellyfin) sync now removes
+  a song's star on the server only for a song you unliked on this phone. A fresh sign-in, the first sync after switching
+  server, or a phone whose likes were lost no longer unstars anything: the server's stars win and come back as likes. Likes of
+  another server or login are not offered to this one.
 - **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
   covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
   until the new library loads.

@@ -34,6 +34,7 @@ if (BASE) {
   mock.module(`${SRC}/stream-quality`, () => ({ currentStreamKbps: () => null, currentDownloadKbps: () => null }));
   mock.module(`${SRC}/library`, () => ({
     fetchRemoteLikeTimes: async () => new Map(likes),
+    fetchUnlikedIds: async () => new Set<string>(),
     applyServerLikes: async (add: { track: any; at: number }[], remove: string[]) => {
       for (const a of add) likes.set(a.track.id, a.at);
       for (const id of remove) likes.delete(id);

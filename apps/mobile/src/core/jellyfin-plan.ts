@@ -13,6 +13,8 @@ export type FavouriteIo = {
   set(id: string, on: boolean): Promise<void>;
   /** The liked server songs of this phone: id → when liked. */
   localLikes(): Promise<Map<string, number>>;
+  /** Songs this device recorded an unlike for (the only ones whose favourite it may remove, see mergeStars). */
+  unliked(): Promise<Set<string>>;
   /** The saved baseline for this server, or null (first sync, or another server). */
   readBase(): { ids: Set<string>; since: number } | null;
   /** Likes `add` (with the time to record) and unlikes `remove` on this phone. */
@@ -42,7 +44,7 @@ export async function favouriteRound(io: FavouriteIo, fanout = 4): Promise<void>
   // Likes of songs from another server (their ids aren't Jellyfin's) are not this server's to hear about.
   const local = new Map([...(await io.localLikes())].filter(([id]) => jellyfinIds([id]).length));
   const base = io.readBase();
-  const plan = mergeStars(new Set(byId.keys()), local, base);
+  const plan = mergeStars(new Set(byId.keys()), local, base, await io.unliked());
 
   let readBack = new Set<string>();
   if (plan.star.length) {

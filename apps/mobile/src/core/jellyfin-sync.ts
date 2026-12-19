@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { coalesce } from './coalesce';
 import { setFavourite, markPlayed, fetchFavourites, isRefusal, jellyfinClient, mapSong, playingBody, stoppedBody, PROGRESS_EVERY_MS, sessionIdOf, type JellyfinCall } from './jellyfin';
 import { favouriteRound } from './jellyfin-plan';
-import { applyServerLikes, fetchRemoteLikeTimes } from './library';
+import { applyServerLikes, fetchRemoteLikeTimes, fetchUnlikedIds } from './library';
 import { libIndex } from './lib-index';
 import { predictServed } from './stream-quality-pure';
 import { currentStreamKbps } from './stream-quality';
@@ -140,7 +140,8 @@ async function syncFavouritesOnce(): Promise<void> {
     server: c.server,
     list: () => fetchFavourites(c.call, c.server, c.userId),
     set: async (id, on) => void (await setFavourite(c.call, c.userId, id, on)),
-    localLikes: fetchRemoteLikeTimes,
+    localLikes: () => fetchRemoteLikeTimes(null),
+    unliked: fetchUnlikedIds,
     readBase: () => readBase(c.server),
     apply: async (add, remove) => {
       applying = true;

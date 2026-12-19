@@ -275,11 +275,28 @@ export async function toggleLike(track: AppTrack): Promise<void> {
   }
 }
 
-/** When each liked server song was liked, by song id (for the Subsonic star sync, core/subsonic-sync.ts). */
-export async function fetchRemoteLikeTimes(): Promise<Map<string, number>> {
+/**
+ * When each liked server song was liked, by song id (for the star sync of a Subsonic or Jellyfin server). `identity` is the
+ * saved Subsonic login's (null on Jellyfin): a like stamped for another login is that login's and is not offered to this
+ * server; one without a stamp counts as this server's.
+ */
+export async function fetchRemoteLikeTimes(identity: string | null): Promise<Map<string, number>> {
   const db = await getDb();
-  const rows = await db.getAllAsync<{ key: string; liked_at: number }>("SELECT key, liked_at FROM likes WHERE key LIKE 'r:%'");
-  return new Map(rows.map((r) => [r.key.slice(2), r.liked_at]));
+  const rows = await db.getAllAsync<{ key: string; liked_at: number; srv: string | null }>(
+    "SELECT key, liked_at, CASE WHEN json_valid(track) THEN json_extract(track, '$.srv') END AS srv FROM likes WHERE key LIKE 'r:%'",
+  );
+  return new Map(rows.filter((r) => !r.srv || r.srv === identity).map((r) => [r.key.slice(2), r.liked_at]));
+}
+
+/**
+ * The server songs this device has an unlike recorded for (made here, and not liked again since). The star sync removes a
+ * server's star only for these: a like that is just missing here (a cleared or restored database, another login's rows) is
+ * not an unlike and must never cost the server its star.
+ */
+export async function fetchUnlikedIds(): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ id: string }>("SELECT id FROM sync_tombstones WHERE kind = 'like' AND id LIKE 'r:%'");
+  return new Set(rows.map((r) => r.id.slice(2)));
 }
 
 /** Applies likes changed on the server: likes `add` (with when they were liked) and unlikes the songs `remove`. */

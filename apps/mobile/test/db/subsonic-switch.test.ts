@@ -22,6 +22,7 @@ const JELLYFIN: Login = { kind: 'jellyfin', base: 'https://jf.example.com', user
 let login: Login = BLEDNIFY;
 const store = new Map<string, string>();
 const downloads = new Map<string, unknown>();
+const liked = new Set<string>(); // what the app's in-memory like index says (toggleLike reads it)
 mock.module('../../src/core/settings', () => ({
   getServerBase: () => login.base,
   getSubsonic: () => (login.kind === 'subsonic' ? { user: login.user, t: 'hash', s: 'salt' } : null),
@@ -40,7 +41,7 @@ mock.module('../../src/core/settings', () => ({
   },
 }));
 mock.module('../../src/core/lib-index', () => ({
-  libIndex: { getState: () => ({ ready: true, liked: new Set(), downloads }), setState: () => {}, subscribe: () => () => {} },
+  libIndex: { getState: () => ({ ready: true, liked, downloads }), setState: () => {}, subscribe: () => () => {} },
 }));
 mock.module('../../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
@@ -53,7 +54,7 @@ mock.module('../../src/core/paths', () => ({
 }));
 
 const { getDb } = await import('../../src/core/db');
-const { claimUnstampedRows, fetchLikes, fetchPlaylist, fetchRecents, onSavedServer, recordRecent, toggleLike, createPlaylist } = await import('../../src/core/library');
+const { applyServerLikes, claimUnstampedRows, fetchLikes, fetchRemoteLikeTimes, fetchUnlikedIds, fetchPlaylist, fetchRecents, onSavedServer, recordRecent, toggleLike, createPlaylist } = await import('../../src/core/library');
 const { serializeTrack } = await import('../../src/core/tracks');
 const { recentAlbums } = await import('../../src/core/auto-tree');
 const { currentSubsonicIdentity } = await import('../../src/core/server-identity');
@@ -80,7 +81,7 @@ async function playAndLike(as: Login, ...songs: AppTrack[]) {
 }
 async function clear() {
   const db = await getDb();
-  for (const t of ['recents', 'likes', 'playlist_tracks', 'playlists']) await db.runAsync(`DELETE FROM ${t}`);
+  for (const t of ['recents', 'likes', 'playlist_tracks', 'playlists', 'sync_tombstones']) await db.runAsync(`DELETE FROM ${t}`);
 }
 const count = async (table: string) => (await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))!.n;
 
@@ -88,6 +89,7 @@ beforeEach(async () => {
   login = BLEDNIFY;
   store.clear();
   downloads.clear();
+  liked.clear();
   await clear();
 });
 
@@ -250,5 +252,48 @@ describe('rows saved before servers were stamped', () => {
     login = BLEDNIFY;
     await seedOld(song(NAV_A));
     expect(await claimUnstampedRows()).toBe(0);
+  });
+});
+
+describe('what the star sync reads from the library', () => {
+  test('only the saved login\'s likes are offered to its server (the other server\'s, though Subsonic-shaped, are not)', async () => {
+    await playAndLike(NAVIDROME, song(NAV_A));
+    await playAndLike(CODETTA, song(COD_A));
+    login = CODETTA;
+    expect([...(await fetchRemoteLikeTimes(currentSubsonicIdentity())).keys()]).toEqual([COD_A]);
+    login = NAVIDROME;
+    expect([...(await fetchRemoteLikeTimes(currentSubsonicIdentity())).keys()]).toEqual([NAV_A]);
+  });
+
+  test('a like with no stamp (saved before) counts as the server\'s; a stamped one never goes to Jellyfin', async () => {
+    login = BLEDNIFY;
+    const db = await getDb();
+    await db.runAsync('INSERT INTO likes (key, track, liked_at) VALUES (?, ?, ?)', `r:${NAV_B}`, serializeTrack(song(NAV_B)), 5);
+    await playAndLike(NAVIDROME, song(NAV_A));
+    login = NAVIDROME;
+    expect([...(await fetchRemoteLikeTimes(currentSubsonicIdentity())).keys()].sort()).toEqual([NAV_A, NAV_B].sort());
+    expect([...(await fetchRemoteLikeTimes(null)).keys()]).toEqual([NAV_B]);
+  });
+
+  test('a song liked from the server\'s star list is stamped with the login that answered', async () => {
+    login = NAVIDROME;
+    await applyServerLikes([{ track: { ...song(NAV_A), srv: currentSubsonicIdentity()! }, at: 7 }], []);
+    login = CODETTA;
+    expect(ids(await fetchLikes())).toEqual([]);
+    login = NAVIDROME;
+    expect(ids(await fetchLikes())).toEqual([NAV_A]);
+  });
+
+  test('only a real unlike is on record: a like that was just never there is not', async () => {
+    await playAndLike(NAVIDROME, song(NAV_A), song(NAV_B));
+    expect([...(await fetchUnlikedIds())]).toEqual([]);
+    liked.add(`r:${NAV_A}`);
+    await toggleLike(song(NAV_A)); // unlike
+    liked.delete(`r:${NAV_A}`);
+    expect([...(await fetchUnlikedIds())]).toEqual([NAV_A]);
+    await toggleLike(song(NAV_A)); // like again: no longer an unlike
+    expect([...(await fetchUnlikedIds())]).toEqual([]);
+    await clear();
+    expect([...(await fetchUnlikedIds())]).toEqual([]);
   });
 });
