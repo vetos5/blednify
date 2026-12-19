@@ -54,6 +54,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   shows up in Library → Liked when you open the list (checked at most once a minute), not only after restarting the app.
 - **Artist tiles on Codetta.** Library → Artists said "0 songs" under every Codetta artist (it only counts albums); the tile now
   shows the album count, or nothing when neither is known, and "Most songs" falls back to albums there.
+  Artists made from songs on the phone (downloads, imports) now say albums there too instead of "1 song" between tiles that say
+  "3 albums", and "Most songs" orders them by albums.
 - **Seek bar on the lock screen after a song follows by itself (Navidrome, Codetta).** A converted song that started on its own
   after the previous one ended had no working seek bar on the lock screen, notification or in the car (and a seek from there
   was ignored) until you seeked in the app. It now has one from its first second, and a late-learned song length reaches

@@ -11,11 +11,23 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`;
 }
 
+/** What the artist tiles of one list count: songs, or albums when the server only counts those (Codetta, some Subsonic servers). */
+export type ArtistUnit = 'songs' | 'albums';
+
 /**
- * What an artist tile says about how much there is: its songs, or its albums when the server doesn't count songs
- * (Codetta lists albums only), or nothing when neither is known. Never "0 songs" for an artist that has albums.
+ * One unit for the whole list, so its tiles are comparable: albums as soon as the server's artists come with albums but no
+ * song counts. Artists made from songs on the phone (downloads, imports) know both counts, but would otherwise say "1 song"
+ * between tiles saying "3 albums".
  */
-export function artistCountLabel(a: { trackCount: number; albumCount: number }): string {
+export const artistUnit = (artists: readonly { origin: string; trackCount: number; albumCount: number }[]): ArtistUnit =>
+  artists.some((a) => a.origin === 'remote' && a.trackCount === 0 && a.albumCount > 0) ? 'albums' : 'songs';
+
+/**
+ * What an artist tile says about how much there is, in the list's `unit`: songs (nothing when the server doesn't count
+ * them and there are no albums either), or albums, or nothing when that count isn't known. Never "0 songs".
+ */
+export function artistCountLabel(a: { trackCount: number; albumCount: number }, unit: ArtistUnit = 'songs'): string {
+  if (unit === 'albums') return a.albumCount > 0 ? plural(a.albumCount, 'album') : '';
   if (a.trackCount > 0) return plural(a.trackCount, 'song');
   if (a.albumCount > 0) return plural(a.albumCount, 'album');
   return '';

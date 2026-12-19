@@ -62,6 +62,11 @@ export function sortAlbums<T extends AlbumLike>(albums: readonly T[], sort: Albu
   return [...albums].sort(by[sort]);
 }
 
-export function sortArtists<T extends ArtistLike>(artists: readonly T[], sort: ArtistSort): readonly T[] {
-  return [...artists].sort(sort === 'songs' ? (a, b) => b.trackCount - a.trackCount || (b.albumCount ?? 0) - (a.albumCount ?? 0) || cmp(a.name, b.name) : (a, b) => cmp(a.name, b.name));
+/** "Most songs" orders by the unit the tiles show (`artistUnit`): albums first when the list counts albums. */
+export function sortArtists<T extends ArtistLike>(artists: readonly T[], sort: ArtistSort, unit: 'songs' | 'albums' = 'songs'): readonly T[] {
+  const bySongs =
+    unit === 'albums'
+      ? (a: T, b: T) => (b.albumCount ?? 0) - (a.albumCount ?? 0) || b.trackCount - a.trackCount || cmp(a.name, b.name)
+      : (a: T, b: T) => b.trackCount - a.trackCount || (b.albumCount ?? 0) - (a.albumCount ?? 0) || cmp(a.name, b.name);
+  return [...artists].sort(sort === 'songs' ? bySongs : (a, b) => cmp(a.name, b.name));
 }

@@ -47,7 +47,7 @@ import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
-import { artistCountLabel, plural } from '@/ui/format';
+import { artistCountLabel, artistUnit, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks, type AlbumSort, type ArtistSort, type TrackSort } from '@/ui/list-sort';
 import { nav } from '@/ui/nav';
@@ -290,10 +290,12 @@ function ArtistsGrid() {
   const [sort, setSort] = useListSort<ArtistSort>('artists', ARTIST_SORTS, 'name');
   const [query, setQuery] = useState('');
   const filtering = artists.length >= FILTER_FROM ? query : '';
+  // One unit for every tile: a server that only counts albums makes the phone's artists say albums too.
+  const unit = useMemo(() => artistUnit(remote), [remote]);
   const shown = useMemo(() => {
     const words = filtering.trim() ? foldName(filtering) : '';
-    return [...sortArtists(words ? artists.filter((a) => foldName(a.name).includes(words)) : artists, sort)];
-  }, [artists, sort, filtering]);
+    return [...sortArtists(words ? artists.filter((a) => foldName(a.name).includes(words)) : artists, sort, unit)];
+  }, [artists, sort, filtering, unit]);
   // An artist both on the server and in imported files shows twice (they open different pages); say which is which.
   const onServer = useMemo(() => new Set(remote.map((a) => foldName(a.name))), [remote]);
   const offlineWithLocal = unreachable && artists.length > 0;
@@ -338,7 +340,7 @@ function ArtistsGrid() {
           <View style={styles.gridCell}>
             <AlbumCard
               title={item.name}
-              subtitle={[artistCountLabel(item), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
+              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
                 .filter(Boolean)
                 .join(' · ')}
               artworkUri={item.artworkUri}

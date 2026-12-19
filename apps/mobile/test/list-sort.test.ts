@@ -1,7 +1,7 @@
 // Library list sorting and filtering (ui/list-sort.ts).
 import { describe, expect, test } from 'bun:test';
 
-import { artistCountLabel } from '../src/ui/format';
+import { artistCountLabel, artistUnit } from '../src/ui/format';
 import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks } from '../src/ui/list-sort';
 
 const t = (title: string, artist: string, album: string, addedAt = '', trackNumber: number | null = null, discNumber: number | null = null) => ({
@@ -65,4 +65,29 @@ describe('artist tile count', () => {
     expect(artistCountLabel({ trackCount: 0, albumCount: 1 })).toBe('1 album');
   });
   test('nothing when neither is known', () => expect(artistCountLabel({ trackCount: 0, albumCount: 0 })).toBe(''));
+
+  test('a server that only counts albums sets the unit for the whole list: the phone\'s artists say albums too (RGTest: "1 album", not "1 song")', () => {
+    const codetta = [{ origin: 'remote', trackCount: 0, albumCount: 3 }];
+    const unit = artistUnit([...codetta, { origin: 'remote', trackCount: 0, albumCount: 0 }]);
+    expect(unit).toBe('albums');
+    expect(artistCountLabel({ trackCount: 1, albumCount: 1 }, unit)).toBe('1 album'); // a downloaded song's artist
+    expect(artistCountLabel({ trackCount: 0, albumCount: 3 }, unit)).toBe('3 albums');
+    expect(artistCountLabel({ trackCount: 0, albumCount: 0 }, unit)).toBe('');
+    expect(artistCountLabel({ trackCount: 5, albumCount: 0 }, unit)).toBe(''); // unknown albums: nothing, not a mix of units
+  });
+
+  test('a server that counts songs keeps songs; phone-only lists and empty lists too', () => {
+    expect(artistUnit([{ origin: 'remote', trackCount: 12, albumCount: 2 }])).toBe('songs');
+    expect(artistUnit([{ origin: 'local', trackCount: 0, albumCount: 2 }])).toBe('songs');
+    expect(artistUnit([])).toBe('songs');
+  });
+
+  test('"Most songs" follows the unit', () => {
+    const list = [
+      { name: 'phone', trackCount: 1, albumCount: 1 },
+      { name: 'big', trackCount: 0, albumCount: 3 },
+    ];
+    expect(sortArtists(list, 'songs').map((a) => a.name)).toEqual(['phone', 'big']);
+    expect(sortArtists(list, 'songs', 'albums').map((a) => a.name)).toEqual(['big', 'phone']);
+  });
 });
