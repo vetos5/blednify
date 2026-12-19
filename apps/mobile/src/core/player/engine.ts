@@ -63,6 +63,7 @@ import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
 import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
+import { identityOfSettings } from '../server-identity';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
@@ -1639,7 +1640,7 @@ export function removeKeysFromQueue(keys: ReadonlySet<string>) {
 }
 
 /**
- * The saved server is another kind now: the queue's server songs belong to the one before (their ids mean nothing
+ * The saved server is another kind now (or another Subsonic login): the queue's server songs belong to the one before (their ids mean nothing
  * here), so they leave it; downloads and on-device songs stay. The song playing counts: its stream was the old server's.
  */
 export function dropServerSongs() {
@@ -1649,7 +1650,8 @@ export function dropServerSongs() {
 }
 
 settingsStore.subscribe((s, prev) => {
-  if (s.serverKind !== prev.serverKind) dropServerSongs();
+  // Another Subsonic server (or login) makes the same kind of ids, so a change of login counts too.
+  if (s.serverKind !== prev.serverKind || identityOfSettings(s) !== identityOfSettings(prev)) dropServerSongs();
 });
 
 /** Replaces the info (title, artist, …) of queued tracks with newer copies; playback is untouched. */

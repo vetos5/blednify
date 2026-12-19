@@ -6,8 +6,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, likePattern, writeTx } from './db';
 import { libIndex, setLiked } from './lib-index';
 import { absUri } from './paths';
-import { rowFitsServer } from './cover-ids';
-import { isBlednifyServer, settingsStore } from './settings';
+import { coverIdFits, rowFitsServer } from './cover-ids';
+import { currentSubsonicIdentity } from './server-identity';
+import { isBlednifyServer, kv, settingsStore } from './settings';
 import { invalidate, libKeys } from './query-client';
 import {
   albumsFromTracks,
@@ -193,13 +194,45 @@ export async function searchLocal(q: string, limit = 50): Promise<AppTrack[]> {
 // Likes
 
 /**
- * The rows that belong to the saved server: a song of the server used before the last switch (a Jellyfin id on Navidrome, ...)
- * would only 404 when played, shown a cover or opened in the car. Dropped when read, so the rows stay in the database
- * and show again when that server is saved again. Songs that play from the phone always stay.
+ * The rows that belong to the saved server: a song of the server used before the last switch (a Jellyfin id on Navidrome, a
+ * Navidrome song on Codetta, ...) would only 404 when played, shown a cover or opened in the car. Dropped when read, so the
+ * rows stay in the database and show again when that server is saved again. Songs that play from the phone always stay.
+ * Between Subsonic servers (and logins) the row's own stamp decides (`rowFitsServer`); other kinds go by the id's shape.
  */
 export function onSavedServer(tracks: AppTrack[]): AppTrack[] {
   const kind = settingsStore.getState().serverKind ?? 'blednify';
-  return tracks.filter((t) => rowFitsServer(kind, t, playsOffline(t)));
+  const identity = currentSubsonicIdentity();
+  return tracks.filter((t) => rowFitsServer(kind, t, playsOffline(t), identity));
+}
+
+const K_ROWS_CLAIMED = 'subsonic.rowsClaimed';
+
+/**
+ * Rows saved before servers were told apart carry no stamp. The ones whose id could be the saved Subsonic server's are taken
+ * to be its: they get its stamp, so after the next switch to another Subsonic server they stay hidden (instead of passing for
+ * that one's by their shape). Nothing is removed or hidden by this; it runs once per login and again after a switch.
+ * Returns how many rows were stamped.
+ */
+export async function claimUnstampedRows(): Promise<number> {
+  const identity = currentSubsonicIdentity();
+  if (!identity || kv.getString(K_ROWS_CLAIMED) === identity) return 0;
+  const n = await writeTx(async (db) => {
+    let stamped = 0;
+    for (const table of ['likes', 'recents', 'playlist_tracks'] as const) {
+      const rows = await db.getAllAsync<{ rid: number; key: string }>(
+        `SELECT rowid AS rid, key FROM ${table} WHERE key LIKE 'r:%' AND CASE WHEN json_valid(track) THEN json_extract(track, '$.srv') IS NULL ELSE 0 END`,
+      );
+      for (const r of rows) {
+        if (!coverIdFits('subsonic', r.key.slice(2))) continue;
+        await db.runAsync(`UPDATE ${table} SET track = json_set(track, '$.srv', ?) WHERE rowid = ?`, identity, r.rid);
+        stamped++;
+      }
+    }
+    return stamped;
+  });
+  // Only when this login is still the saved one: a switch while the rows were read means the next switch claims again.
+  if (currentSubsonicIdentity() === identity) kv.set(K_ROWS_CLAIMED, identity);
+  return n;
 }
 
 export async function fetchLikes(): Promise<AppTrack[]> {

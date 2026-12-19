@@ -78,6 +78,7 @@ import { loadMixes } from './mixes';
 import { player } from './player/engine';
 import { playerStore } from './player/store';
 import { libKeys, onInvalidate } from './query-client';
+import { currentSubsonicIdentity, identityOfSettings } from './server-identity';
 import { fetchServerPlaylist, fetchServerPlaylists } from './server-playlists';
 import { getServerBase, isBlednifyServer, remoteUserOf, settingsStore } from './settings';
 import { startCore, whenCoreReady } from './startup';
@@ -196,7 +197,7 @@ async function buildTree(): Promise<AutoNode[]> {
   }
   const server = !!getServerBase();
   const home: AutoNode[] = [
-    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS, settingsStore.getState().serverKind ?? 'blednify').map((a) => albumNode(a, 'Jump back in')),
+    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS, settingsStore.getState().serverKind ?? 'blednify', currentSubsonicIdentity()).map((a) => albumNode(a, 'Jump back in')),
     ...mixes.map((m) => ({
       id: mixList(m.id),
       title: m.title,
@@ -532,7 +533,7 @@ if (native) {
     listCache.clear();
     serverPlaylistsCache = null;
     // Another kind of server: the folders the car was shown (kept natively) are the old server's lists.
-    if (s.serverKind !== prev.serverKind) native.clearAutoFolders?.();
+    if (s.serverKind !== prev.serverKind || identityOfSettings(s) !== identityOfSettings(prev)) native.clearAutoFolders?.();
     schedulePublish();
   });
 }

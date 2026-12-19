@@ -73,6 +73,12 @@ describe('queue rows', () => {
     expect(fromRow(JSON.parse(JSON.stringify(toRow(remote))), BASE)?.rgTrackGain).toBeUndefined();
   });
 
+  test('the Subsonic login a song came from survives (so a queue of another login can be told apart); none stays none', () => {
+    const stamped = { ...remote, srv: 'login-a' };
+    expect(fromRow(JSON.parse(JSON.stringify(toRow(stamped))), BASE)).toEqual(stamped);
+    expect(fromRow(JSON.parse(JSON.stringify(toRow(remote))), BASE)?.srv).toBeUndefined();
+  });
+
   test('rows that are not rows are dropped, not crashed on', () => {
     for (const r of [null, 5, 'x', [], [1], ['x:bad'], ['zz:abc']]) expect(fromRow(r, BASE)).toBeNull();
   });

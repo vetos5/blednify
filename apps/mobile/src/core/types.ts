@@ -20,6 +20,11 @@ export type AppTrack = {
   streamUri: string; // what the player loads: local file if present, else server stream URL
   localUri: string | null; // file:// when downloaded or imported, else null
   addedAt: string;
+  /**
+   * The Subsonic server and login this song came from (core/server-identity.ts), stamped when a row is saved. Absent on
+   * rows saved before it existed, on songs of a Blednify or Jellyfin server and on-device songs.
+   */
+  srv?: string;
   /** Server track whose info the admin edited (absent on older snapshots). */
   edited?: boolean;
   /** Stream details from the server (absent on older snapshots and on-device files). kbps / Hz. */

@@ -84,6 +84,12 @@ User-facing changes per release. The newest is first; versions follow the app's 
   songs (they could not play, and the car answered "browse failed"). They are hidden, not deleted: switching back shows
   them again. Android Auto also forgets the old server's saved folders, and "Jump back in" leaves out the old server's
   albums even for songs you downloaded (the songs still play offline; their album could not be opened).
+- **Switching between two Navidrome / Codetta servers (or logins).** Home, Library → Recents and Liked and the car no longer show
+  the other server's songs (with placeholder covers) after a switch from one Subsonic server to another, or to another user on
+  the same server: what you play and like is now remembered per server and login (never with the password). They are hidden,
+  not deleted: switching back shows them again. What you played before this update counts as the server you are signed in to now.
+  Songs you downloaded stay playable whichever server they came from. If two users of one server play the same song, it is one
+  entry that follows whoever played it last.
 - **Covers after switching server.** Switching between Blednify, Navidrome and Jellyfin no longer asks the new server for
   covers of the old one's songs, albums and playlists (they showed as errors in its log); those items show their tile
   until the new library loads.

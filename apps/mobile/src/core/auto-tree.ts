@@ -88,14 +88,14 @@ export function artistNode(a: ArtistView): AutoNode {
 
 /**
  * Albums of the recently played songs, most recent first. Given the saved server's `kind`, albums that server can't open
- * (the old server's, kept for a downloaded song) are left out (`albumFitsServer`).
+ * (the old server's, kept for a downloaded song) are left out (`albumFitsServer`); `identity` is the saved Subsonic login's.
  */
-export function recentAlbums(recents: readonly AppTrack[], limit: number, kind?: ServerKind): AlbumView[] {
+export function recentAlbums(recents: readonly AppTrack[], limit: number, kind?: ServerKind, identity: string | null = null): AlbumView[] {
   const seen = new Set<string>();
   const out: AlbumView[] = [];
   for (const t of recents) {
     const key = `${t.origin}:${t.albumId}`;
-    if (!t.albumId || seen.has(key) || (kind && !albumFitsServer(kind, t))) continue;
+    if (!t.albumId || seen.has(key) || (kind && !albumFitsServer(kind, t, identity))) continue;
     seen.add(key);
     out.push({ id: t.albumId, origin: t.origin, title: t.album, artist: t.artist, artistId: t.artistId, year: t.year, trackCount: 0, durationMs: 0, artworkUri: t.artworkUri });
     if (out.length >= limit) break;

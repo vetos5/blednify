@@ -5,6 +5,7 @@ import { resumeDownloads } from './downloads';
 import { resumeImports } from './imports';
 import { setJellyfinClientInfo } from './jellyfin';
 import { loadLibIndex } from './lib-index';
+import { claimUnstampedRows } from './library';
 import { startListenBrainz } from './listenbrainz-sync';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
@@ -33,6 +34,9 @@ const BACKGROUND_START_DELAY_MS = 1_500;
  */
 const afterLaunch = (fn: () => void): void => void setTimeout(fn, BACKGROUND_START_DELAY_MS);
 
+/** Gives the rows saved before servers were told apart the saved Subsonic login's stamp (library.ts `claimUnstampedRows`). */
+const claimRows = (): void => void claimUnstampedRows().catch((e) => console.warn('[core] claiming saved rows failed', errorMessage(e)));
+
 let ready: Promise<void> | null = null;
 const readyListeners: (() => void)[] = [];
 
@@ -56,6 +60,7 @@ export function startCore(): Promise<void> {
   ready = loadLibIndex()
     .then(() => {
       refreshQueueTracks();
+      claimRows();
       startStats();
       startAutoDownloads();
       afterLaunch(() => {
@@ -81,6 +86,7 @@ export function startCore(): Promise<void> {
     }
     // Another kind of server, or another login, at any address: lists and covers built for the old one are stale.
     if (s.serverKind !== prev.serverKind || s.subsonic !== prev.subsonic || s.jellyfin !== prev.jellyfin) resetServerQueries();
+    if (s.subsonic && (s.subsonic !== prev.subsonic || s.serverUrl !== prev.serverUrl)) claimRows();
     if (s.subsonic && (s.subsonic !== prev.subsonic || s.serverUrl !== prev.serverUrl)) void ensureSubsonicFlavor();
   });
   return ready;

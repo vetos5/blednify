@@ -5,7 +5,9 @@ import { trackArtworkUrl, trackStreamUrl, type ApiAlbum, type ApiArtist, type Ap
 import { libIndex, type DownloadEntry } from './lib-index';
 import { absUri, relUri } from './paths';
 import { REMOTE_ART_FLAG } from './url-secrets';
+import { currentSubsonicIdentity } from './server-identity';
 import { getServerBase, useServerBase } from './settings';
+import { isSubsonicId } from './subsonic';
 import type { AlbumView, AppTrack, ArtistView } from './types';
 
 /** Everything needed to turn a stored/remote track into playable URIs. */
@@ -111,13 +113,24 @@ export function fromApiArtist(a: ApiArtist, base: string): ArtistView {
 }
 
 /**
+ * The Subsonic login a server song belongs to, for the row that saves it: the stamp it already has, else the saved login's
+ * when the song's id could be that server's (a song of a Blednify or Jellyfin server in memory is never stamped). Rows are
+ * hidden after a switch by this stamp (cover-ids.ts `rowFitsServer`), so two Subsonic servers can't show each other's.
+ */
+export function serverStampOf(t: AppTrack): string | undefined {
+  if (t.origin !== 'remote') return undefined;
+  return t.srv ?? (isSubsonicId(t.id) ? (currentSubsonicIdentity() ?? undefined) : undefined);
+}
+
+/**
  * Snapshot for persistence: URIs inside the document dir become relative (container path can move). A server song
  * keeps no URL at all (they carry the server login and are rebuilt from the id on every read, `fromStorable`): its
  * `artworkUri` only says whether it has a cover.
  */
 export function toStorable(t: AppTrack): AppTrack {
   if (t.origin === 'remote') {
-    return { ...t, artworkUri: t.artworkUri ? REMOTE_ART_FLAG : null, streamUri: '', localUri: t.localUri && relUri(t.localUri) };
+    const srv = serverStampOf(t);
+    return { ...t, ...(srv ? { srv } : null), artworkUri: t.artworkUri ? REMOTE_ART_FLAG : null, streamUri: '', localUri: t.localUri && relUri(t.localUri) };
   }
   return {
     ...t,

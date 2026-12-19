@@ -191,6 +191,17 @@ describe('recent albums', () => {
     expect(T.recentAlbums(recents, 1, 'subsonic').map((a) => a.title)).toEqual(['Navidrome album']);
   });
 
+  test('between two Subsonic logins a stamped song\'s album is the other login\'s tile, not this one\'s', () => {
+    const nav = 'AbCdEfGhIjKlMnOpQrStUv';
+    const recents = [
+      track('1', { albumId: nav, album: 'Mine', srv: 'login-a' }),
+      track('2', { albumId: 's-QWxidW0', album: 'Other server\'s', srv: 'login-b' }),
+      track('3', { albumId: nav + 'x', album: 'Before stamps' }),
+    ];
+    expect(T.recentAlbums(recents, 10, 'subsonic', 'login-a').map((a) => a.title)).toEqual(['Mine', 'Before stamps']); // no stamp: judged by its id, as before
+    expect(T.recentAlbums(recents, 10, 'subsonic', 'login-b').map((a) => a.title)).toEqual(["Other server's", 'Before stamps']);
+  });
+
   test('the same album id from two origins is two tiles', () => {
     const out = T.recentAlbums([track('1', { albumId: 'a' }), track('2', { albumId: 'a', origin: 'local' })], 5);
     expect(out.map((a) => a.origin)).toEqual(['remote', 'local']);

@@ -257,6 +257,12 @@ rest: no backup, share, stats upload or admin).
   could not have made, unless they play from the phone (a file or a finished download). The rows stay in SQLite, so
   switching back shows them again, and `resetServerQueries` refetches the lists on the switch. In-app playlists still
   list every song they hold: their rows are addressed by position (remove, reorder), which a filtered list would shift.
+  Two Subsonic servers (Navidrome and Codetta, or one server under two users) make ids of the same shape, so a saved
+  server song also carries `srv`, a hash of the normalised address and the username (`server-identity.ts`; never the password or
+  token), stamped by `toStorable`/queue rows when it is saved: `rowFitsServer` then compares it with the saved login's, and a row
+  with no stamp (saved before it existed) is judged by its id's shape. `claimUnstampedRows` (library.ts, run at startup and on a
+  login change, once per login) stamps those old rows with the saved login, so they stay with it after the next switch.
+  The id is the key of `likes` and `recents`, so a song two logins of one server both played is a single row (the last login's).
   The push only reaches browsers that subscribed: media3 1.9.1 keeps the subscriptions of `MediaLibrarySession`, filled by
   `Callback.onSubscribe`, which runs for androidx `MediaBrowserCompat` clients (Android Auto) but never for platform
   `android.media.browse.MediaBrowser` ones. `AudioMediaSessionCallback.onSubscribe` accepts every id for an allowed
