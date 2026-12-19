@@ -68,6 +68,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
   the bar keeps the song's own position and length, the next song still follows without a gap. Another Subsonic server that
   hasn't said it is Navidrome, and Jellyfin outside the Android app, keep the "Skipping ahead needs Original quality" message,
   and the note under Settings → Streaming quality, which said you can't skip ahead on Navidrome, now says so only for them.
+- **Lock-screen clock in the web app after skipping ahead (Navidrome, Codetta).** In the browser or the iPhone app, a converted
+  song that you skipped into showed the stream's clock (starting again at 0:00 and ending at the song's remainder) on the lock
+  screen and Control Center; it now shows the song's own length and position, and a seek from there lands where you point.
 - **Seeks from the lock screen, notification and car on a converted song.** A converted Navidrome song now shows the
   song's own length, a clock and a seek bar there (it used to show none), and a seek takes the same path as the in-app bar:
   the song is reloaded at that second, with no restart and no gap before the next song. A stream that can't be skipped

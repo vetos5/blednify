@@ -20,6 +20,8 @@ import {
   seekBlockedOnConverted,
   seekRelayItem,
   servedFromAnswer,
+  sessionClockIsSong,
+  sessionPosition,
   skipAheadNote,
   servedSampleRate,
   streamStartMs,
@@ -294,5 +296,41 @@ describe('the note under the streaming-quality rows', () => {
 
   test('says "song", never "track"', () => {
     for (const note of [skipAheadNote('jellyfin', false, undefined), skipAheadNote('subsonic', true, 'gonic')]) expect(note).not.toContain('track');
+  });
+});
+
+describe('the browser media session after a reload at an offset (web)', () => {
+  const song = { uri: 'u', durationMs: 240_000, offsetMs: 125_000 };
+
+  test('a stream started part-way shows the song\'s length and clock: the stream start plus the element\'s time', () => {
+    // The element knows nothing of the song: its clock starts at 0 where the stream starts, its length is unknown (chunked).
+    expect(sessionPosition({ currentTime: 12.5, duration: Infinity }, song)).toEqual({ duration: 240, position: 137.5 });
+    expect(sessionPosition({ currentTime: 0, duration: NaN }, song)).toEqual({ duration: 240, position: 125 });
+  });
+
+  test('a stream from the start shows the song\'s clock too, and never past its length', () => {
+    expect(sessionPosition({ currentTime: 30, duration: Infinity }, { ...song, offsetMs: 0 })).toEqual({ duration: 240, position: 30 });
+    expect(sessionPosition({ currentTime: 200, duration: 100 }, song)).toEqual({ duration: 240, position: 240 });
+  });
+
+  test('without a relay entry (the element seeks the stream itself) the element\'s own clock, as before', () => {
+    expect(sessionPosition({ currentTime: 30, duration: 200 }, undefined)).toEqual({ duration: 200, position: 30 });
+    expect(sessionPosition({ currentTime: 300, duration: 200 }, undefined)).toEqual({ duration: 200, position: 200 });
+    expect(sessionPosition({ currentTime: 30, duration: Infinity }, undefined)).toBeNull();
+    // An entry without a length (a server that can't start part-way) is no entry for the clock.
+    expect(sessionPosition({ currentTime: 30, duration: 200 }, { uri: 'u', durationMs: 0, offsetMs: 0 })).toEqual({ duration: 200, position: 30 });
+  });
+
+  test('a seek from the session is a place in the song only when its clock is the song\'s', () => {
+    expect(sessionClockIsSong(song)).toBe(true);
+    expect(sessionClockIsSong({ uri: 'u', durationMs: 0, offsetMs: 0 })).toBe(false);
+    expect(sessionClockIsSong(undefined)).toBe(false);
+  });
+
+  test('the entry comes from the same place as Android\'s: an offset URL of a converted Navidrome song', () => {
+    const nd = 'https://nav.example.com/rest/stream.view?id=abc&u=demo&t=x&s=y&v=1.16.1&c=Blednify&maxBitRate=96&timeOffset=125';
+    const flac = { durationMs: 240_000, sizeBytes: 30_000_000, bitrate: 900, lossless: true };
+    const item = seekRelayItem(nd, flac, 'subsonic', true)!;
+    expect(sessionPosition({ currentTime: 5, duration: Infinity }, item)).toEqual({ duration: 240, position: 130 });
   });
 });

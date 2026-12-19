@@ -169,6 +169,25 @@ export function seekRelayItem(uri: string, t: SourceInfo, server: ServerType, by
 }
 
 /**
+ * What the browser's media session (lock screen, Control Center, media keys) is told about the playing song. A converted
+ * stream started part-way (`timeOffset`) has no length header and its element clock starts at 0 where the stream starts,
+ * so the session would show the stream's clock; with the song's relay entry it is the song's own: its length, and the
+ * stream's start plus the element's time. Without an entry (a stream the element seeks itself) it is the element's own.
+ * null = nothing to show yet (length unknown).
+ */
+export function sessionPosition(el: { currentTime: number; duration: number }, item: SeekRelayItem | undefined): { duration: number; position: number } | null {
+  const time = Number.isFinite(el.currentTime) ? Math.max(0, el.currentTime) : 0;
+  if (item && item.durationMs > 0) {
+    const duration = item.durationMs / 1000;
+    return { duration, position: Math.min(duration, item.offsetMs / 1000 + time) };
+  }
+  return Number.isFinite(el.duration) && el.duration > 0 ? { duration: el.duration, position: Math.min(time, el.duration) } : null;
+}
+
+/** Whether the session's clock for this song is the song's own (`sessionPosition`), so a seek from it is a place in the song. */
+export const sessionClockIsSong = (item: SeekRelayItem | undefined): boolean => !!item && item.durationMs > 0;
+
+/**
  * The sentence the streaming-quality rows add on a server that converts as the song plays: where skipping ahead in a
  * converted song still doesn't work (`seekBlockedOnConverted` with no way round it). Navidrome and a server that lists
  * `transcodeOffset` are started at the second (`canSeekByOffset`) and Jellyfin's HLS streams on Android seek, so they get

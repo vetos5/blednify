@@ -13,7 +13,7 @@
  * Lock screen / Control Center: the Media Session API (metadata, play/pause/next/previous/seek, position).
  */
 import type { AudioMetadata, AudioPlaylist, AudioPlaylistStatus } from 'expo-audio';
-import type { SeekRelayItem } from '../stream-quality-pure';
+import { sessionClockIsSong, sessionPosition, type SeekRelayItem } from '../stream-quality-pure';
 
 import { isCrossOrigin } from '../auth';
 // The engine owns repeat-all and the full queue; read it only when a media button is pressed.
@@ -61,6 +61,8 @@ async function isServerUnavailable(uri: string): Promise<boolean> {
 class WebPlaylist {
   readonly id = `web-playlist-${++seq}`;
   private sources: Source[] = [];
+  /** The song's length and where its stream starts, by stream URL (`setSeekRelay`): what the media session shows. */
+  relay = new Map<string, SeekRelayItem>();
   private index = 0;
   private loaded = -1; // index whose URI is on the element, -1 none
   private loadedUri = '';
@@ -287,7 +289,8 @@ class WebPlaylist {
     handle('previoustrack', () => player.previous());
     // Through the engine, like a seek in the app: a stream that can't be sought is reloaded at the place or the seek ignored.
     handle('seekto', (d) => {
-      if (d.seekTime != null) player.seekFromOutside(d.seekTime * 1000);
+      // The session counts in the song's own clock when the song has a relay entry (`syncMediaSession`), else in the stream's.
+      if (d.seekTime != null) player.seekFromOutside(d.seekTime * 1000, sessionClockIsSong(this.currentRelay()));
     });
     // Without these, iOS shows ±10 s buttons instead of next/previous.
     handle('seekbackward', null as unknown as MediaSessionActionHandler);
@@ -469,14 +472,21 @@ class WebPlaylist {
     const ms = navigator.mediaSession;
     ms.playbackState = s.playing || (this.wantPlay && s.isBuffering) ? 'playing' : 'paused';
     const now = Date.now();
-    if (s.duration > 0 && now - this.lastPositionSync > 1000) {
-      this.lastPositionSync = now;
-      try {
-        ms.setPositionState({ duration: s.duration, position: Math.min(s.currentTime, s.duration), playbackRate: 1 });
-      } catch {
-        // Invalid state during transitions.
-      }
+    if (now - this.lastPositionSync <= 1000) return;
+    const pos = sessionPosition(s, this.currentRelay());
+    if (!pos) return;
+    this.lastPositionSync = now;
+    try {
+      ms.setPositionState({ duration: pos.duration, position: pos.position, playbackRate: 1 });
+    } catch {
+      // Invalid state during transitions.
     }
+  }
+
+  /** The relay entry of the stream loaded now, if it has one. */
+  private currentRelay(): SeekRelayItem | undefined {
+    const uri = this.sources[this.index]?.uri;
+    return uri ? this.relay.get(uri) : undefined;
   }
 }
 
@@ -515,8 +525,13 @@ export function addRemoteSkipListener(_p: AudioPlaylist, _fn: (direction: 'next'
   return { remove: () => undefined };
 }
 
-/** The web player has no native session to relay from: Media Session seeks are handled in `seekto` above. */
-export function setSeekRelay(_p: AudioPlaylist, _items: SeekRelayItem[]): void {}
+/**
+ * The web player has no native session to relay from (Media Session seeks are handled in `seekto` above), but the same
+ * entries tell the media session the song's own length and clock for a stream that starts part-way (`sessionPosition`).
+ */
+export function setSeekRelay(p: AudioPlaylist, items: SeekRelayItem[]): void {
+  (p as unknown as WebPlaylist).relay = new Map(items.map((i) => [i.uri, i]));
+}
 
 export function addRemoteSeekListener(_p: AudioPlaylist, _fn: (positionMs: number) => void): { remove(): void } {
   return { remove: () => undefined };

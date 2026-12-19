@@ -139,8 +139,11 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   command, no scrubber. For the songs JS can reload at a place (Navidrome, length known) `setSeekRelay` also carries the
   song's length and where the loaded stream starts (`offsetMs`, from `timeOffset`); the session player then reports it as
   an ordinary seekable song (not live, `COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM`) with the song's clock (offset + the stream's
-  position, length from JS) and `remoteSeek`'s position is a place in the song. The web's media-session `seekto` goes
-  through `player.seekFromOutside` too, in the stream's clock (the browser's own position state).
+  position, length from JS) and `remoteSeek`'s position is a place in the song. The web gets the same entries
+  (`setSeekRelay` in audio.web.ts keeps them by URL): its media session's `setPositionState` then reports the song's length and
+  clock (`sessionPosition`: the stream's `offsetMs` plus the element's time, since the element's own clock starts where the
+  stream starts and its length is unknown) and its `seekto` is a place in the song (`seekFromOutside(ms, true)`); a song
+  without an entry keeps the element's own clock and `seekto` adds the stream's start.
 
 ### Web app (iPhone via Safari → Add to Home Screen)
 - Same code base, `expo export -p web`, hosted by the server (`WEB_DIR`). Streams only:

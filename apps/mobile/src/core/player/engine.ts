@@ -2030,10 +2030,10 @@ let sentSeekRelay = '';
  * so a seek from the lock screen, notification, Android Auto or a media key on one comes back as `remoteSeek` and takes
  * the in-app path (`seekFromOutside`) instead of restarting the song. For those JS can reload at a place it also hands
  * over the song's length and where its stream starts, so the session shows the song's clock and a seek bar (`seekRelayItem`).
- * Android only (the patch's).
+ * Android's session player (the patch) and, on the web, the browser's media session clock (audio.web.ts).
  */
 function pushSeekRelay() {
-  if (!nat || Platform.OS !== 'android') return;
+  if (!nat || (Platform.OS !== 'android' && Platform.OS !== 'web')) return;
   const server = settingsStore.getState().serverKind ?? 'blednify';
   const byOffset = subsonicSeeksByOffset();
   const items: SeekRelayItem[] = [];
