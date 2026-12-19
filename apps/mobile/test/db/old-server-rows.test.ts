@@ -29,6 +29,13 @@ mock.module('../../src/core/settings', () => ({
 }));
 mock.module('../../src/core/lib-index', () => ({
   libIndex: { getState: () => ({ ready: true, liked: new Set(), downloads }), setState: () => {}, subscribe: () => () => {} },
+  loadLibIndex: async () => {},
+  loadLibIndexAgain: async () => {},
+  setLiked: () => {},
+  setDownload: (key: string, entry: unknown) => void (entry ? downloads.set(key, entry) : downloads.delete(key)),
+  setDownloads: (updates: Iterable<readonly [string, unknown]>) => {
+    for (const [k, e] of updates) e ? downloads.set(k, e) : downloads.delete(k);
+  },
 }));
 mock.module('../../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),

@@ -35,7 +35,11 @@ mock.module('../../src/core/settings', () => ({
 let indexReloads = 0;
 mock.module('../../src/core/lib-index', () => ({
   libIndex: { getState: () => ({ ready: true, liked: new Set(), downloads: new Map() }), setState: () => {}, subscribe: () => () => {} },
+  loadLibIndex: async () => {},
   loadLibIndexAgain: async () => void indexReloads++,
+  setLiked: () => {},
+  setDownload: () => {},
+  setDownloads: () => {},
 }));
 
 const { getDb } = await import('../../src/core/db');
