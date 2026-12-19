@@ -1120,7 +1120,7 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
   const seeks = () => nat().calls.filter((c) => c.startsWith('seekTo:'));
   const uris = () => nat().slots.map((s) => s.uri);
 
-  function onNavidrome(type: string | null, quality: 'original' | 'normal' = 'normal') {
+  function onNavidrome(type: string | null, quality: 'original' | 'high' | 'normal' | 'low' = 'normal') {
     subsonicLogin = login;
     settingsState.serverKind = 'subsonic';
     settingsState.streamQualityWifi = quality;
@@ -1497,6 +1497,50 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
     const E = await fresh();
     await startPlaying(E, [flac(0)]);
     expect(seekRelayCalls.at(-1) ?? []).toEqual([]);
+  });
+
+  // The relay entry of a song that follows by itself must be there while it is current, at every converting quality.
+  for (const quality of ['high', 'normal', 'low'] as const) {
+    test(`${quality} quality: every song that follows by itself is in native's relay with its length while it is current`, async () => {
+      onNavidrome('navidrome', quality);
+      const E = await fresh();
+      await startPlaying(E, [flac(0), flac(1), flac(2)]);
+      for (const expected of ['t0', 't1', 't2']) {
+        expect(current()).toBe(expected);
+        const curUri = uris()[nat().currentIndex]!.split('\n')[0]!;
+        const entry = seekRelayCalls.at(-1)!.find((i) => i.uri === curUri);
+        expect(entry).toMatchObject({ durationMs: 200_000, offsetMs: 0 });
+        if (expected !== 't2') nat().advance();
+      }
+    });
+  }
+
+  test('Original: Navidrome serves a plain range-seekable file, so no song is ever relayed, on a transition or after one, and a seek stays native', async () => {
+    onNavidrome('navidrome', 'original');
+    const E = await fresh();
+    await startPlaying(E, [flac(0), flac(1), flac(2)]);
+    for (const expected of ['t0', 't1', 't2']) {
+      expect(current()).toBe(expected);
+      expect(seekRelayCalls.at(-1) ?? []).toEqual([]); // nothing for native to hand to JS: ExoPlayer's own seek and bar stay
+      expect(uris()[nat().currentIndex]).not.toContain('maxBitRate');
+      if (expected !== 't2') nat().advance();
+    }
+    expect(E.player.seekTo(100_000)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:100']); // native seek, not a reload
+    expect(uris()[nat().currentIndex]).not.toContain('timeOffset');
+  });
+
+  test('Normal: a song already below the cap is served as it is: not relayed (native seek) next to a converted one that is', async () => {
+    onNavidrome('navidrome', 'normal');
+    const E = await fresh();
+    await startPlaying(E, [{ ...remote(0), bitrate: 128, mimeType: 'audio/mpeg' }, flac(1)]);
+    expect(seekRelayCalls.at(-1)!.map((i) => idOf(i.uri))).toEqual(['t1']);
+    expect(E.player.seekTo(60_000)).toBe(true);
+    expect(seeks()).toEqual(['seekTo:60']); // t0 is the plain file
+    nat().advance();
+    expect(current()).toBe('t1');
+    const curUri = uris()[nat().currentIndex]!.split('\n')[0]!;
+    expect(seekRelayCalls.at(-1)!.find((i) => i.uri === curUri)).toMatchObject({ durationMs: 200_000, offsetMs: 0 });
   });
 
   test('mobile data the user never chose: Normal on Navidrome once it is known to seek by offset, Original while it isn\'t', async () => {
