@@ -105,13 +105,16 @@ export function libraryListInset(style: NavStyle, safeBottom: number, hasTrack: 
 /** Height of the selection action bar in the wide layout (a card floating above the player bar). */
 export const WIDE_SELECTION_BAR_HEIGHT = 64;
 
+/** The classic tab bar's own height: its row plus the space above it (components/TabBar.tsx), without the safe-area inset. */
+export const CLASSIC_BAR_HEIGHT = TAB_BAR_HEIGHT + space.xs;
+
 /**
  * Where the selection action bar (components/SelectionBars.tsx) sits, and how tall it is. It takes the place of the
  * navigation: the classic tab bar's strip, or the floating navigation pill's spot. `bottom` is its distance from the
  * screen's bottom, `height` excludes the gesture-bar inset the classic strip adds.
  */
 export function selectionBarBox(style: NavStyle, safeBottom: number): { bottom: number; height: number } {
-  if (style === 'classic') return { bottom: 0, height: TAB_BAR_HEIGHT };
+  if (style === 'classic') return { bottom: 0, height: CLASSIC_BAR_HEIGHT };
   const g = pillGeometryFor(style);
   return { bottom: dockBottom(g, safeBottom), height: g.navHeight };
 }

@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CoreProvider } from '@/core';
 import { perfMark } from '@/core/perf-mark';
+import { ChromeHost } from '@/ui/chrome';
 import { ActionSheetHost } from '@/ui/components/ActionSheet';
 import { SelectionBars } from '@/ui/components/SelectionBars';
 import { ToastHost } from '@/ui/components/Toast';
@@ -59,9 +60,9 @@ export default function RootLayout() {
               <DesktopShell>{stack}</DesktopShell>
             ) : (
               // Web landmark: screen readers can jump straight to the page content.
+              // The stack is the content of a ChromeHost so the selection bars, its overlay, have the page to blur (Glass, Expressive).
               <View role="main" style={styles.root}>
-                {stack}
-                <SelectionBars />
+                <ChromeHost overlay={<SelectionBars />}>{stack}</ChromeHost>
               </View>
             )}
             <ActionSheetHost />

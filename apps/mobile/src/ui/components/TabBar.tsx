@@ -6,6 +6,7 @@ import { create, useStore } from 'zustand';
 
 import { ChromeDock, ChromeSurface, usePillGeometry, type PillGeometry } from '../chrome';
 import { haptics } from '../haptics';
+import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -109,6 +110,9 @@ function indicatorSize(g: PillGeometry): number {
 export function FloatingTabs() {
   // The Library's chip rail floats just above the pills (and a swipe away it is gone: the dock then fades like everywhere else).
   const railAbove = useStore(tabsStore, (s) => s.names[s.index] === 'library');
+  // While songs are being selected the selection bar is the navigation (see SelectionBars): its pill, glass over this one,
+  // must not show through, so the dock gives way entirely and the bar brings its own.
+  if (useIsSelecting()) return null;
   return (
     <ChromeDock railAbove={railAbove}>
       <MiniPlayer />

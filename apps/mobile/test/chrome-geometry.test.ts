@@ -9,7 +9,7 @@ mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, Defaul
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
 const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
-const { MINI_PLAYER_HEIGHT } = await import('../src/ui/theme');
+const { MINI_PLAYER_HEIGHT, space } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
 const MINI = MINI_PLAYER_HEIGHT + CHROME_GAP;
@@ -141,7 +141,7 @@ describe('the selection bar', () => {
   const { TAB_BAR_HEIGHT } = require('../src/ui/theme') as { TAB_BAR_HEIGHT: number };
 
   test('it takes the navigation’s place: the classic tab strip, or the floating pill’s spot and size', () => {
-    expect(selectionBarBox('classic', GESTURE_BAR)).toEqual({ bottom: 0, height: TAB_BAR_HEIGHT });
+    expect(selectionBarBox('classic', GESTURE_BAR)).toEqual({ bottom: 0, height: TAB_BAR_HEIGHT + space.xs });
     for (const style of ['floating', 'glass', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       expect(selectionBarBox(style, GESTURE_BAR)).toEqual({ bottom: dockBottom(g, GESTURE_BAR), height: g.navHeight });
@@ -153,7 +153,7 @@ describe('the selection bar', () => {
   });
 
   test('detail screens clear the bar: they already pad the gesture bar, so only what is above it counts', () => {
-    expect(selectionInset('classic', 'detail', GESTURE_BAR, false)).toBe(TAB_BAR_HEIGHT);
+    expect(selectionInset('classic', 'detail', GESTURE_BAR, false)).toBe(TAB_BAR_HEIGHT + space.xs);
     for (const style of ['floating', 'glass', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       for (const inset of [0, GESTURE_BAR]) {

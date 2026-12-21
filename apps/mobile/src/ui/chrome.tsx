@@ -207,13 +207,29 @@ export function BlursScope({ target, children }: { target: Target; children: Rea
 /**
  * The material of a floating pill: a tonal surface, or glass that blurs the content behind it. `inContent` is glass
  * that lives inside the screen's content (under a `BlursScope`): on Android it casts no shadow there.
+ *
+ * `bar` is the same material as a full-width bar along the top of the screen (the selection bar over a screen's header):
+ * square, no shadow and no sheen, a hairline along its bottom edge, and a stronger tint because text sits right on it.
+ * Where the style has no glass it is the solid header surface.
  */
-export function ChromeSurface({ radius, style, inContent, children }: { radius: number; style?: StyleProp<ViewStyle>; inContent?: boolean; children: ReactNode }) {
+export function ChromeSurface({
+  radius,
+  style,
+  inContent,
+  bar,
+  children,
+}: {
+  radius: number;
+  style?: StyleProp<ViewStyle>;
+  inContent?: boolean;
+  bar?: boolean;
+  children: ReactNode;
+}) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeStyle();
   const target = useContext(BlurTargetContext);
-  if (!blursBehind(chrome)) return <View style={[styles.solid, { borderRadius: radius }, style]}>{children}</View>;
+  if (!blursBehind(chrome)) return <View style={[bar ? styles.solidBar : styles.solid, { borderRadius: radius }, style]}>{children}</View>;
   const round = { borderRadius: radius };
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
   // relies on the clip to cut it to the pill; on the view that also casts the shadow, that clip leaked
@@ -221,7 +237,7 @@ export function ChromeSurface({ radius, style, inContent, children }: { radius: 
   // A surface inside the content Android blurs casts no shadow: on Android a box-shadow is a RenderEffect, and one
   // inside the blur target is redrawn in every blur pass (the emulator's GPU crashed on it).
   return (
-    <View style={[inContent && NATIVE_BLUR ? null : styles.glass, round, style]}>
+    <View style={[bar || (inContent && NATIVE_BLUR) ? null : styles.glass, round, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, round]}>
         {NATIVE_BLUR ? (
           <BlurView
@@ -237,14 +253,16 @@ export function ChromeSurface({ radius, style, inContent, children }: { radius: 
         ) : (
           <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
         )}
-        <View style={[StyleSheet.absoluteFill, styles.glassTint]} />
+        <View style={[StyleSheet.absoluteFill, bar ? styles.glassTintBar : styles.glassTint]} />
         {/* Light catching the top edge. */}
-        <LinearGradient
-          colors={[colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0)']}
-          style={styles.sheen}
-        />
+        {bar ? null : (
+          <LinearGradient
+            colors={[colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0)']}
+            style={styles.sheen}
+          />
+        )}
       </View>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassEdge, round]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, bar ? styles.glassEdgeBar : styles.glassEdge, round]} />
       {children}
     </View>
   );
@@ -293,11 +311,14 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
     boxShadow: colors.isLight ? '0 6px 20px rgba(0,0,0,0.14)' : '0 8px 24px rgba(0,0,0,0.45)',
   },
+  solidBar: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   glass: {
     boxShadow: colors.isLight ? '0 8px 28px rgba(0,0,0,0.16)' : '0 10px 32px rgba(0,0,0,0.5)',
   },
   clip: { overflow: 'hidden' },
   glassEdge: { borderWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
+  glassEdgeBar: { borderBottomWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
+  glassTintBar: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.5 : 0.55) },
   // Keeps text readable over any artwork. Without a working blur the tint has to do it alone.
   glassTint: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.34 : 0.45) },
   sheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
