@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="apps/mobile/assets/brand/blednify-mark.svg" width="60" height="72" alt="Blednify">
-</p>
-
-<h1 align="center">Blednify</h1>
+<h1 align="center">
+  <img src="docs/press/bled/banner.png" width="820" alt="Blednify: your music, your server, no ads">
+</h1>
 
 <p align="center">
   <b>A polished, ad-free player for the music you actually own.</b><br>
@@ -23,6 +21,12 @@
   <img src="docs/press/album.png" width="200" alt="Album">
 </p>
 <p align="center"><img src="docs/press/desktop.png" width="820" alt="Desktop browser"></p>
+
+<p align="center">
+  <img src="docs/press/bled/lighter.gif" width="240" alt="Bled, the Blednify mascot, settling in with her music">
+  <img src="docs/press/bled/sky.gif" width="240" alt="Bled on the balcony at night">
+  <img src="docs/press/bled/mad.gif" width="240" alt="Bled after seeing an ad">
+</p>
 
 ## What you get
 
