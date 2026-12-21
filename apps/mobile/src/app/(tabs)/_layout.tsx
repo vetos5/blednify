@@ -4,6 +4,7 @@ import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 import { ChromeHost, useChromeStyle } from '@/ui/chrome';
 import { FloatingTabs, TabBar, TabBarBridge } from '@/ui/components/TabBar';
 import { useIsWide } from '@/ui/layout';
+import { isIosWeb } from '@/ui/platform';
 import { useColors } from '@/ui/theme';
 
 /** Web: the strip of pages slides on its own GPU layer, so a tab switch moves pixels instead of repainting the pages. */
@@ -18,6 +19,9 @@ export default function TabsLayout() {
   const { width } = useWindowDimensions();
   // Wide layout: the sidebar navigates and the player bar plays, so no tab bar and no swiping between tabs.
   const wide = useIsWide();
+  // iPhone/iPad web: iOS apps switch tabs with the tab bar only, instantly. A swipe there also ran in pager order
+  // (Home -> Search -> Library) while Liquid Glass shows Search apart on the right, and dragged the Library's band.
+  const paged = !wide && !isIosWeb;
   // Floating styles draw their pills over the pager (see ChromeHost); the tab bar slot only reports state.
   const floating = useChromeStyle() !== 'classic';
   return (
@@ -27,7 +31,7 @@ export default function TabsLayout() {
         initialLayout={{ width }}
         pagerStyle={PAGER_STYLE}
         tabBar={wide ? () => null : floating ? (props) => <TabBarBridge {...props} /> : (props) => <TabBar {...props} />}
-        screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: !wide, animationEnabled: !wide }}>
+        screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: paged, animationEnabled: paged }}>
         <TopTabs.Screen name="index" options={{ title: 'Home' }} />
         <TopTabs.Screen name="search" options={{ title: 'Search' }} />
         <TopTabs.Screen name="library" options={{ title: 'Library' }} />
