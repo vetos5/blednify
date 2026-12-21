@@ -117,6 +117,22 @@ const WEB_BLUR = { backdropFilter: 'blur(26px) saturate(170%)' } as ViewStyle;
 /** Expressive's softer frost. */
 const WEB_BLUR_SOFT = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
 
+/** The selection bar's frost: heavy, so the screen's header behind it is a soft wash and not blurred shapes. */
+const WEB_BLUR_BAR = { backdropFilter: 'blur(40px) saturate(150%)' } as ViewStyle;
+/** Android: radius = intensity / reduction factor (3), on a downscaled copy; the regular pills use 16 / 2. */
+const BAR_BLUR = 120;
+/** The selection bar's tint, and the fade below it (see `barTail`). */
+const BAR_TINT = 0.74;
+const BAR_FADE = space.xxl;
+
+/** From the bar's tint to clear, eased, so the bar's bottom has no edge for the eye to catch. */
+function barTail(hex: string) {
+  return {
+    colors: [...EASE].reverse().map((a) => withAlpha(hex, a * BAR_TINT)) as [string, string, ...string[]],
+    locations: [...EASE_AT] as [number, number, ...number[]],
+  };
+}
+
 type Target = RefObject<ComponentRef<typeof View> | null>;
 const BlurTargetContext = createContext<Target | null>(null);
 
@@ -231,7 +247,8 @@ export function BlursScope({ target, children }: { target: Target; children: Rea
  * that lives inside the screen's content (under a `BlursScope`): on Android it casts no shadow there.
  *
  * `bar` is the same material as a full-width bar along the top of the screen (the selection bar over a screen's header):
- * square, no shadow and no sheen, a hairline along its bottom edge, and a stronger tint because text sits right on it.
+ * square, no shadow, sheen or hairline, a heavy blur and a stronger tint because text sits right on it, and a soft fade below it
+ * instead of an edge.
  * Where the style has no glass it is the solid header surface.
  */
 export function ChromeSurface({
@@ -268,13 +285,13 @@ export function ChromeSurface({
             blurMethod="dimezisBlurViewSdk31Plus"
             // Android derives both the blur radius (intensity / reduction) and the opacity of its own
             // tint from intensity, and the radius is applied to a downscaled copy, so a small one goes a long way.
-            intensity={16}
-            blurReductionFactor={2}
+            intensity={bar ? BAR_BLUR : 16}
+            blurReductionFactor={bar ? 3 : 2}
             tint={colors.isLight ? 'light' : 'dark'}
             style={[StyleSheet.absoluteFill, round]}
           />
         ) : (
-          <View style={[StyleSheet.absoluteFill, chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
+          <View style={[StyleSheet.absoluteFill, bar ? WEB_BLUR_BAR : chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
         )}
         <View style={[StyleSheet.absoluteFill, bar ? styles.glassTintBar : styles.glassTint]} />
         {/* Light catching the top edge. */}
@@ -285,7 +302,12 @@ export function ChromeSurface({
           />
         )}
       </View>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, bar ? styles.glassEdgeBar : styles.glassEdge, round]} />
+      {bar ? (
+        // No edge: the bar's bottom melts into the page over an eased fade of its own tint (nothing is blurred in it).
+        <LinearGradient pointerEvents="none" {...barTail(colors.surface)} style={styles.barTail} />
+      ) : (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassEdge, round]} />
+      )}
       {children}
     </View>
   );
@@ -342,8 +364,8 @@ const useStyles = makeStyles((colors) => ({
   },
   clip: { overflow: 'hidden' },
   glassEdge: { borderWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
-  glassEdgeBar: { borderBottomWidth: 1, borderColor: colors.isLight ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.14)' },
-  glassTintBar: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.5 : 0.55) },
+  glassTintBar: { backgroundColor: withAlpha(colors.surface, !CAN_BLUR ? 0.94 : BAR_TINT) },
+  barTail: { position: 'absolute', left: 0, right: 0, bottom: -BAR_FADE, height: BAR_FADE },
   // Keeps text readable over any artwork. Without a working blur the tint has to do it alone.
   glassTint: { backgroundColor: withAlpha(colors.surface2, !CAN_BLUR ? 0.94 : NATIVE_BLUR ? 0.34 : 0.45) },
   sheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
