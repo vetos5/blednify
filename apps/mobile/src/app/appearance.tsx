@@ -16,6 +16,7 @@ import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/compone
 import { haptics } from '@/ui/haptics';
 import { showSheet } from '@/ui/overlay';
 import { useIsWide, useReadableColumn } from '@/ui/layout';
+import { isIosWeb } from '@/ui/platform';
 import {
   ACCENT_SWATCHES,
   BACKGROUND_SWATCHES,
@@ -287,6 +288,8 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
   const colors = useColors();
   const expressive = option.id === 'expressive';
   const glass = option.id === 'glass' || expressive;
+  // On iPhone and iPad the same setting draws Apple's Liquid Glass (ui/liquid.tsx).
+  const name = option.id === 'glass' && isIosWeb ? 'Liquid Glass' : option.name;
   const dots = (
     <>
       {expressive ? (
@@ -307,7 +310,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${option.name} navigation`}
+      accessibilityLabel={`${name} navigation`}
       style={[styles.navCard, selected && { borderColor: colors.accent }]}>
       <View style={styles.navArt}>
         {glass ? <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navArtwork} /> : null}
@@ -322,7 +325,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
       <View style={styles.navFoot}>
         <View style={styles.navName}>
           <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
-            {option.name}
+            {name}
           </Text>
           {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
         </View>

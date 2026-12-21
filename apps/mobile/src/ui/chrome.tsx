@@ -7,11 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type PillGeometry } from './chrome-geometry';
+import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { LiquidSurface, useLiquidBand, useOpaqueGlass } from './liquid';
+import { isIosWeb } from './platform';
 import { useIsSelecting } from './selection';
 import { makeStyles, space, useColors, withAlpha } from './theme';
 
-export { CHROME_GAP, type PillGeometry };
+export { CHROME_GAP, type ChromeLook, type PillGeometry };
 
 /**
  * Bottom chrome of the phone layout: the tab navigation and the mini player.
@@ -28,13 +30,22 @@ export function useChromeStyle(): NavStyle {
   return useIsWide() ? 'classic' : style;
 }
 
+/**
+ * `useChromeStyle`, with Glass told apart as `liquid` on iPhone/iPad web: the same setting renders Apple's Liquid Glass
+ * there (see liquid.tsx), with Apple's proportions. Every other platform and style reports its own style.
+ */
+export function useChromeLook(): ChromeLook {
+  const style = useChromeStyle();
+  return style === 'glass' && isIosWeb ? 'liquid' : style;
+}
+
 export function usePillGeometry(): PillGeometry {
-  return pillGeometryFor(useChromeStyle());
+  return pillGeometryFor(useChromeLook());
 }
 
 /** Styles whose pills are translucent and blur the content behind them. */
-function blursBehind(style: NavStyle): boolean {
-  return style === 'glass' || style === 'expressive';
+function blursBehind(style: ChromeLook): boolean {
+  return style === 'glass' || style === 'expressive' || style === 'liquid';
 }
 /** Height over which rows fade out above the floating pills, and how far they fade. */
 const DOCK_FADE = space.xxl;
@@ -61,7 +72,7 @@ export function easedFade(hex: string): { colors: [string, string, ...string[]];
  * already pad the safe area) only under the mini player.
  */
 export function useChromeInset(kind: 'tabs' | 'detail'): number {
-  const chrome = useChromeStyle();
+  const chrome = useChromeLook();
   const insets = useSafeAreaInsets();
   const hasTrack = useShowsMini();
   return chromeInset(chrome, kind, insets.bottom, hasTrack) + useSelectionInset(kind);
@@ -76,7 +87,7 @@ export function useShowsMini(): boolean {
 
 /** What a list pads further while the selection bar is up (see `selectionInset`); 0 otherwise. */
 export function useSelectionInset(kind: 'tabs' | 'detail'): number {
-  const chrome = useChromeStyle();
+  const chrome = useChromeLook();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const selecting = useIsSelecting();
@@ -139,7 +150,7 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
 export function ChromeDock({ children, railAbove }: { children: ReactNode; railAbove?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
-  const chrome = useChromeStyle();
+  const chrome = useChromeLook();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
   const fade = railAbove ? 0 : PILL_FADE;
@@ -170,6 +181,9 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
 export function GlassBand({ fade, style }: { fade: number; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   const colors = useColors();
+  const liquid = useChromeLook() === 'liquid';
+  const haze = useLiquidBand();
+  const opaque = useOpaqueGlass();
   return (
     <View pointerEvents="none" style={style}>
       {NATIVE_BLUR ? (
@@ -178,7 +192,7 @@ export function GlassBand({ fade, style }: { fade: number; style?: StyleProp<Vie
           <View style={styles.bandSolid} />
         </>
       ) : (
-        <View style={[StyleSheet.absoluteFill, WEB_BAND, webBandMask(fade), styles.bandWeb]} />
+        <View style={[StyleSheet.absoluteFill, webBandMask(fade), liquid ? (opaque ? styles.bandOpaque : haze.band) : [WEB_BAND, styles.bandWeb]]} />
       )}
     </View>
   );
@@ -227,8 +241,9 @@ export function ChromeSurface({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const chrome = useChromeStyle();
+  const chrome = useChromeLook();
   const target = useContext(BlurTargetContext);
+  if (chrome === 'liquid') return <LiquidSurface radius={radius} style={style} bar={bar}>{children}</LiquidSurface>;
   if (!blursBehind(chrome)) return <View style={[bar ? styles.solidBar : styles.solid, { borderRadius: radius }, style]}>{children}</View>;
   const round = { borderRadius: radius };
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
@@ -276,7 +291,8 @@ export function ChromeSurface({
  */
 export function useGlassSurface(): ViewStyle | null {
   const styles = useStyles();
-  return useChromeStyle() === 'glass' ? styles.surfaceGlass : null;
+  // Apple keeps glass for the navigation layer: on iPhone/iPad web the content's own surfaces stay plain.
+  return useChromeLook() === 'glass' ? styles.surfaceGlass : null;
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -304,6 +320,7 @@ const useStyles = makeStyles((colors) => ({
   // background nobody can see: core RN alone would stop at any view.
   touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
   bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },
+  bandOpaque: { backgroundColor: withAlpha(colors.bg, 0.92) },
   scrim: { flex: 1, backgroundColor: withAlpha(colors.bg, SCRIM) },
   solid: {
     backgroundColor: colors.surface2,

@@ -168,3 +168,39 @@ describe('the selection bar', () => {
     expect(selectionInset('classic', 'detail', 0, true)).toBe(selectionInset('classic', 'tabs', 0, true));
   });
 });
+
+describe('liquid (Glass on iPhone/iPad web)', () => {
+  test('has Apple Music proportions; the other styles keep the standard mini player and no round Search button', () => {
+    const liquid = pillGeometryFor('liquid');
+    expect(liquid.navHeight).toBe(64);
+    expect(liquid.miniHeight).toBe(54);
+    expect(liquid.miniRadius).toBe(27);
+    expect(liquid.searchSize).toBe(64);
+    for (const style of ['classic', 'floating', 'glass', 'expressive'] as const) {
+      expect(pillGeometryFor(style).miniHeight).toBe(MINI_PLAYER_HEIGHT);
+      expect(pillGeometryFor(style).searchSize).toBeNull();
+    }
+    expect(pillGeometryFor('glass')).not.toBe(liquid);
+  });
+  test('the capsule floats 22 px above the screen with a home indicator, 8 px without one', () => {
+    const g = pillGeometryFor('liquid');
+    expect(dockBottom(g, 34)).toBe(22);
+    expect(dockBottom(g, 0)).toBe(8);
+  });
+  test('tabs clear the capsule and the 54 px mini player; detail screens only the mini player', () => {
+    expect(chromeInset('liquid', 'tabs', 34, false)).toBe(22 + 64 + CHROME_GAP);
+    expect(chromeInset('liquid', 'tabs', 34, true)).toBe(22 + 64 + CHROME_GAP + 54 + CHROME_GAP);
+    expect(chromeInset('liquid', 'detail', 34, false)).toBe(0);
+    // The screen pads the 34 px itself: mini + the (negative) lift.
+    expect(chromeInset('liquid', 'detail', 34, true)).toBe(54 + CHROME_GAP - 12);
+  });
+  test('the selection bar takes the capsule\'s place and size', () => {
+    expect(selectionBarBox('liquid', 34)).toEqual({ bottom: 22, height: 64 });
+    expect(selectionInset('liquid', 'tabs', 34, false)).toBe(0);
+    expect(selectionInset('liquid', 'detail', 34, false)).toBe(22 + 64 + CHROME_GAP - 34);
+  });
+  test('the Library rail sits just above the capsule and the mini player', () => {
+    expect(libraryRailBottom('liquid', 34, true)).toBe(chromeInset('liquid', 'tabs', 34, true));
+    expect(libraryListInset('liquid', 34, true, true)).toBe(chromeInset('liquid', 'tabs', 34, true) + LIBRARY_RAIL_HEIGHT);
+  });
+});

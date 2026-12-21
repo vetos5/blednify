@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 
 import { fileStorageSupported, libIndex, useSettings, type AppTrack } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeStyle, usePillGeometry } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
 import { selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
 import { plural } from '../format';
 import { haptics } from '../haptics';
@@ -176,6 +176,7 @@ function BarButton({ look, icon, label, short, disabled, onPress }: { look: BarL
   const colors = useColors();
   const g = usePillGeometry();
   const pill = look === 'pill';
+  const liquid = useChromeLook() === 'liquid';
   // The navigation's own sizes: its icon, and (Expressive) its label type; the indicator's height and round ends.
   const indicator = g.navHeight - g.navPad * 2;
   const labelStyle = pill && g.label ? g.label : look === 'strip' ? styles.stripLabel : null;
@@ -198,7 +199,7 @@ function BarButton({ look, icon, label, short, disabled, onPress }: { look: BarL
         pressed && (pill ? styles.pressedTrack : styles.pressed),
       ]}>
       <Icon name={icon} size={look === 'card' ? 22 : pill ? g.tabIcon : 24} color={colors.text} strokeWidth={2} />
-      <Text variant={pill && g.label ? 'bodyStrong' : 'micro'} color={colors.textSecondary} style={labelStyle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+      <Text variant={pill && g.label ? 'bodyStrong' : 'micro'} color={liquid ? colors.text : colors.textSecondary} style={labelStyle} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {short}
       </Text>
       {/* The classic tab bar's dot slot under each tab, so icon and label sit at the same height. */}

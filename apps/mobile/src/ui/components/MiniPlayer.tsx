@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { onProgress, player, usePlayButton, usePlayer } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeStyle, usePillGeometry } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
 import { nowPlayingLabel } from '../now-playing-label';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
@@ -40,7 +40,11 @@ export function MiniPlayer() {
   const selecting = useIsSelecting();
   const { mode, label } = usePlayButton();
   const floating = useChromeStyle() !== 'classic';
-  const pillRadius = usePillGeometry().miniRadius;
+  const geometry = usePillGeometry();
+  const pillRadius = geometry.miniRadius;
+  // Apple's Liquid Glass look (iPhone/iPad web): a slimmer capsule that dips like a pressed glass button.
+  const liquid = useChromeLook() === 'liquid';
+  const [down, setDown] = useState(false);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   /** Axis the drag locked to on activation: 0 horizontal (skip), 1 vertical (open player). */
@@ -87,14 +91,16 @@ export function MiniPlayer() {
       <GestureDetector gesture={pan}>
         {/* The play and next buttons are siblings of the main button, not nested in it: a screen reader on web
             can't reach a button inside a button. */}
-        <View style={floating ? [styles.pill, { borderRadius: pillRadius }] : styles.card}>
+        <View style={floating ? [styles.pill, { borderRadius: pillRadius, height: geometry.miniHeight }] : styles.card}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={nowPlayingLabel(current.title, current.artist, Platform.OS === 'web')}
             onPress={nav.player}
+            onPressIn={liquid ? () => setDown(true) : undefined}
+            onPressOut={liquid ? () => setDown(false) : undefined}
             style={styles.main}>
             <Animated.View style={[styles.content, contentStyle]}>
-              <Artwork uri={current.artworkUri} label={current.album || current.title} size={44} round={floating} recyclingKey={current.key} priority="high" />
+              <Artwork uri={current.artworkUri} label={current.album || current.title} size={liquid ? 40 : 44} round={floating} recyclingKey={current.key} priority="high" />
               <View style={styles.meta}>
                 {/* The bar has a fixed height (screens pad for it), so its two lines stop growing at 1.3x; the full
                     player shows the title at any size. */}
@@ -120,7 +126,17 @@ export function MiniPlayer() {
   );
   return (
     <Animated.View style={[floating ? null : styles.wrap, liftStyle]}>
-      {floating ? <ChromeSurface radius={pillRadius}>{card}</ChromeSurface> : card}
+      {floating ? (
+        liquid ? (
+          <View style={[styles.pressable, down && styles.pressed]}>
+            <ChromeSurface radius={pillRadius}>{card}</ChromeSurface>
+          </View>
+        ) : (
+          <ChromeSurface radius={pillRadius}>{card}</ChromeSurface>
+        )
+      ) : (
+        card
+      )}
     </Animated.View>
   );
 }
@@ -196,6 +212,9 @@ const useStyles = makeStyles((colors) => ({
     paddingRight: space.sm,
     overflow: 'hidden',
   },
+  // Apple's press: the capsule dips and springs back (web only, so CSS does the spring).
+  pressable: { transitionProperty: 'transform', transitionDuration: '380ms', transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' } as ViewStyle,
+  pressed: { transform: [{ scale: 0.97 }] },
   main: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   content: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minWidth: 0 },
   meta: { flex: 1, minWidth: 0 },

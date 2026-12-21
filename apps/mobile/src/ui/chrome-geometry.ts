@@ -5,6 +5,12 @@ import { MINI_PLAYER_HEIGHT, space, TAB_BAR_HEIGHT } from './theme';
 
 // Pure geometry of the phone layout's bottom chrome (see chrome.tsx), kept free of React so it can be tested.
 
+/**
+ * What the bottom chrome looks like: the navigation style, or `liquid`: Glass on iPhone/iPad web, which takes Apple's
+ * Liquid Glass proportions (a taller capsule with icon-over-label tabs, a round Search button, a slimmer mini player).
+ */
+export type ChromeLook = NavStyle | 'liquid';
+
 /** Sizes of the floating pills, which depend on the style. */
 export type PillGeometry = {
   /** Navigation pill height, and its inner inset around the active indicator. */
@@ -16,6 +22,10 @@ export type PillGeometry = {
   /** Active tab label: Expressive sets its own size, the others use the text variant's. */
   label: TextStyle | null;
   miniRadius: number;
+  /** Mini player pill height. */
+  miniHeight: number;
+  /** Diameter of the round Search button beside the navigation capsule, when Search is pulled out of it (liquid). */
+  searchSize: number | null;
   /** Distance from the screen sides. */
   margin: number;
   /** The lowest pill rests `lift` above the gesture bar, or above `bareInset` on a screen without one. */
@@ -30,6 +40,8 @@ const PILLS: PillGeometry = {
   tabIcon: 24,
   label: null,
   miniRadius: MINI_PLAYER_HEIGHT / 2,
+  miniHeight: MINI_PLAYER_HEIGHT,
+  searchSize: null,
   margin: space.md,
   lift: space.sm,
   bareInset: 0,
@@ -43,17 +55,38 @@ const EXPRESSIVE_PILLS: PillGeometry = {
   tabIcon: 22,
   label: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 },
   miniRadius: 28,
+  miniHeight: MINI_PLAYER_HEIGHT,
+  searchSize: null,
   margin: space.lg,
   lift: 6,
   bareInset: space.lg,
 };
 
+/**
+ * Apple Music's iOS 26 tab bar: a 64 px capsule inset 4 px around its droplet indicator, tabs with the icon above a
+ * short label, Search as its own 64 px round button, and a 54 px mini player capsule above. The capsule floats a little
+ * lower than the other styles (it overlaps the home indicator's strip like Apple's), so `lift` is negative: with a
+ * 34 px home indicator the lowest pill rests 22 px above the screen's bottom edge, without one 8 px.
+ */
+const LIQUID_PILLS: PillGeometry = {
+  navHeight: 64,
+  navPad: 4,
+  tabGap: 0,
+  tabIcon: 24,
+  label: null,
+  miniRadius: 27,
+  miniHeight: 54,
+  searchSize: 64,
+  margin: space.lg,
+  lift: -12,
+  bareInset: 20,
+};
 
 /** Space between the floating pills. */
 export const CHROME_GAP = space.sm;
 
-export function pillGeometryFor(style: NavStyle): PillGeometry {
-  return style === 'expressive' ? EXPRESSIVE_PILLS : PILLS;
+export function pillGeometryFor(style: ChromeLook): PillGeometry {
+  return style === 'liquid' ? LIQUID_PILLS : style === 'expressive' ? EXPRESSIVE_PILLS : PILLS;
 }
 
 /** Distance from the screen bottom to the lowest floating pill. `safeBottom` is the gesture-bar / nav-bar inset. */
@@ -66,11 +99,11 @@ export function dockBottom(g: PillGeometry, safeBottom: number): number {
  * classic bar. `tabs` screens sit under the navigation pill and the mini player, `detail` screens (which
  * already pad the safe area) only under the mini player.
  */
-export function chromeInset(style: NavStyle, kind: 'tabs' | 'detail', safeBottom: number, hasTrack: boolean): number {
+export function chromeInset(style: ChromeLook, kind: 'tabs' | 'detail', safeBottom: number, hasTrack: boolean): number {
   if (style === 'classic') return 0;
   const g = pillGeometryFor(style);
   const bottom = dockBottom(g, safeBottom);
-  const mini = hasTrack ? MINI_PLAYER_HEIGHT + CHROME_GAP : 0;
+  const mini = hasTrack ? g.miniHeight + CHROME_GAP : 0;
   // Detail screens pad the safe area themselves.
   return kind === 'tabs' ? bottom + g.navHeight + CHROME_GAP + mini : mini ? mini + bottom - safeBottom : 0;
 }
@@ -89,7 +122,7 @@ export const LIBRARY_TRACK_HEIGHT = CHIP_HEIGHT + LIBRARY_TRACK_PAD * 2;
  * just above the pills (and the mini player, when a track is loaded); the classic bar has it in the page's
  * flow, so it needs no offset.
  */
-export function libraryRailBottom(style: NavStyle, safeBottom: number, hasTrack: boolean): number {
+export function libraryRailBottom(style: ChromeLook, safeBottom: number, hasTrack: boolean): number {
   return chromeInset(style, 'tabs', safeBottom, hasTrack);
 }
 
@@ -97,7 +130,7 @@ export function libraryRailBottom(style: NavStyle, safeBottom: number, hasTrack:
  * Bottom padding for a Library list: the chrome, plus the rail when it floats over the page. With the
  * classic bar the rail is in flow under the list, and without a rail (the wide layout) there is nothing to add.
  */
-export function libraryListInset(style: NavStyle, safeBottom: number, hasTrack: boolean, rail: boolean): number {
+export function libraryListInset(style: ChromeLook, safeBottom: number, hasTrack: boolean, rail: boolean): number {
   const floatingRail = rail && style !== 'classic' ? LIBRARY_RAIL_HEIGHT : 0;
   return chromeInset(style, 'tabs', safeBottom, hasTrack) + floatingRail;
 }
@@ -113,7 +146,7 @@ export const CLASSIC_BAR_HEIGHT = TAB_BAR_HEIGHT + space.xs;
  * navigation: the classic tab bar's strip, or the floating navigation pill's spot. `bottom` is its distance from the
  * screen's bottom, `height` excludes the gesture-bar inset the classic strip adds.
  */
-export function selectionBarBox(style: NavStyle, safeBottom: number): { bottom: number; height: number } {
+export function selectionBarBox(style: ChromeLook, safeBottom: number): { bottom: number; height: number } {
   if (style === 'classic') return { bottom: 0, height: CLASSIC_BAR_HEIGHT };
   const g = pillGeometryFor(style);
   return { bottom: dockBottom(g, safeBottom), height: g.navHeight };
@@ -124,7 +157,7 @@ export function selectionBarBox(style: NavStyle, safeBottom: number): { bottom: 
  * player then). `tabs` screens give way to the bar where the navigation was, so they need nothing; `detail` screens
  * (which pad the safe area themselves) clear the bar. The wide layout's bar floats above the player bar.
  */
-export function selectionInset(style: NavStyle, kind: 'tabs' | 'detail', safeBottom: number, wide: boolean): number {
+export function selectionInset(style: ChromeLook, kind: 'tabs' | 'detail', safeBottom: number, wide: boolean): number {
   if (wide) return WIDE_SELECTION_BAR_HEIGHT + space.lg * 2;
   if (kind === 'tabs') return 0;
   const box = selectionBarBox(style, safeBottom);
