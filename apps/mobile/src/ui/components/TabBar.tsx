@@ -4,12 +4,13 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { create, useStore } from 'zustand';
 
-import { ChromeDock, ChromeSurface, usePillGeometry, type PillGeometry } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, usePillGeometry, type PillGeometry } from '../chrome';
 import { haptics } from '../haptics';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { LiquidTabBar } from './LiquidTabs';
 import { MiniPlayer } from './MiniPlayer';
 import { Text } from './Text';
 
@@ -110,14 +111,47 @@ function indicatorSize(g: PillGeometry): number {
 export function FloatingTabs() {
   // The Library's chip rail floats just above the pills (and a swipe away it is gone: the dock then fades like everywhere else).
   const railAbove = useStore(tabsStore, (s) => s.names[s.index] === 'library');
+  const liquid = useChromeLook() === 'liquid';
   // While songs are being selected the selection bar is the navigation (see SelectionBars): its pill, glass over this one,
   // must not show through, so the dock gives way entirely and the bar brings its own.
   if (useIsSelecting()) return null;
   return (
     <ChromeDock railAbove={railAbove}>
       <MiniPlayer />
-      <FloatingTabBar />
+      {liquid ? <LiquidBar /> : <FloatingTabBar />}
     </ChromeDock>
+  );
+}
+
+/** Glass on iPhone/iPad web (see LiquidTabs.tsx): the pager's position goes into a shared value that drives the droplet. */
+function LiquidBar() {
+  const names = useStore(tabsStore, (s) => s.names);
+  const keys = useStore(tabsStore, (s) => s.keys);
+  const position = useStore(tabsStore, (s) => s.position);
+  const jumpTo = useStore(tabsStore, (s) => s.jumpTo);
+  const focused = useStore(tabsStore, (s) => s.index);
+  const pos = useSharedValue(tabsStore.getState().index);
+  useEffect(() => {
+    pos.set(tabsStore.getState().index);
+    const id = position.addListener(({ value }) => pos.set(value));
+    return () => position.removeListener(id);
+  }, [position, pos]);
+  const styles = useStyles();
+  const tabs = useMemo(() => names.map((name) => (TABS[name] ? { name, ...TABS[name] } : null)), [names]);
+  return (
+    <>
+      {/* JS-driven Animated only notifies listeners of a node some view is bound to (see FloatingTabBar). */}
+      <Animated.View pointerEvents="none" style={[styles.probe, { transform: [{ translateX: position }] }]} />
+      <LiquidTabBar
+        tabs={tabs}
+        focused={focused}
+        pos={pos}
+        onPick={(i) => {
+          const key = keys[i];
+          if (key) jumpTo(key);
+        }}
+      />
+    </>
   );
 }
 
