@@ -92,10 +92,10 @@ export const useLiquidIndicator = makeStyles((colors) => ({
 }));
 
 const useStyles = makeStyles((colors) => ({
-  // Text and glyphs inherit this soft halo (CSS `text-shadow` inherits), which keeps them legible over bright artwork the way
-  // Apple's glass deepens its shadow under text.
+  // Text inherits this soft halo (CSS `text-shadow` inherits), which keeps it legible over bright artwork the way Apple's
+  // glass deepens its shadow under text. Tight, because one-line texts clip their overflow at their own box.
   shadow: {
-    textShadow: colors.isLight ? '0 1px 6px rgba(255,255,255,0.55)' : '0 1px 8px rgba(0,0,0,0.45)',
+    textShadow: colors.isLight ? '0 1px 3px rgba(255,255,255,0.5)' : '0 1px 3px rgba(0,0,0,0.4)',
     boxShadow: colors.isLight
       ? '0 8px 28px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.09)'
       : '0 10px 32px rgba(0,0,0,0.34), 0 2px 8px rgba(0,0,0,0.20)',

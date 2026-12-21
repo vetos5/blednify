@@ -9,7 +9,7 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported } from '@/core';
 import { kv } from '@/core/settings';
 
-import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeLook, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeLook, useChromeMinimized, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
 import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -109,8 +109,9 @@ export function LibrarySectionRail({
   const floating = chrome !== 'classic';
   const pilled = chrome === 'glass' || chrome === 'expressive';
   const look = useChromeLook();
+  const minimized = useChromeMinimized();
   const g = usePillGeometry();
-  const bottomTarget = libraryRailBottom(look, insets.bottom, hasTrack);
+  const bottomTarget = libraryRailBottom(look, insets.bottom, hasTrack, minimized);
   // The mini player coming or going slides the rail instead of jumping it.
   const bottom = useSharedValue(bottomTarget);
   useEffect(() => {

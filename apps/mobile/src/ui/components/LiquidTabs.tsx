@@ -102,6 +102,23 @@ export function LiquidTabBar({
   );
 }
 
+/**
+ * The tab bar folded (see chrome-minimize.ts): the active tab's icon alone in a round glass button. It sits beside the
+ * mini player, which takes the rest of the row; tapping it unfolds the bar.
+ */
+export function MinimizedTab({ tab, onPress }: { tab: LiquidTab; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const g = usePillGeometry();
+  return (
+    <ChromeSurface radius={g.miniHeight / 2} style={{ width: g.miniHeight, height: g.miniHeight }}>
+      <LiquidPress label={`${tab.label}, show all tabs`} selected onPress={onPress} style={[styles.searchButton, { borderRadius: g.miniHeight / 2 }]}>
+        <Icon name={tab.iconActive} size={24} color={colors.accentText} strokeWidth={2.4} />
+      </LiquidPress>
+    </ChromeSurface>
+  );
+}
+
 function Droplet({ style }: { style: unknown }) {
   const styles = useStyles();
   const look = useLiquidIndicator();

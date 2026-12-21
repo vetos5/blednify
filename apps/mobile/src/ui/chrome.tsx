@@ -3,11 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStore } from 'zustand';
 
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface, useLiquidBand, useOpaqueGlass } from './liquid';
 import { isIosWeb } from './platform';
 import { useIsSelecting } from './selection';
@@ -37,6 +39,12 @@ export function useChromeStyle(): NavStyle {
 export function useChromeLook(): ChromeLook {
   const style = useChromeStyle();
   return style === 'glass' && isIosWeb ? 'liquid' : style;
+}
+
+/** Liquid Glass's tab bar is folded into its active tab's button (see chrome-minimize.ts); never on other looks. */
+export function useChromeMinimized(): boolean {
+  const liquid = useChromeLook() === 'liquid';
+  return useStore(minimizeStore, (s) => s.minimized) && liquid;
 }
 
 export function usePillGeometry(): PillGeometry {

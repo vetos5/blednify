@@ -122,7 +122,9 @@ export const LIBRARY_TRACK_HEIGHT = CHIP_HEIGHT + LIBRARY_TRACK_PAD * 2;
  * just above the pills (and the mini player, when a track is loaded); the classic bar has it in the page's
  * flow, so it needs no offset.
  */
-export function libraryRailBottom(style: ChromeLook, safeBottom: number, hasTrack: boolean): number {
+export function libraryRailBottom(style: ChromeLook, safeBottom: number, hasTrack: boolean, minimized = false): number {
+  // Liquid's folded tab bar is one row (the active tab's button beside the mini player), so the rail drops to just above it.
+  if (minimized && style === 'liquid') return dockBottom(pillGeometryFor(style), safeBottom) + pillGeometryFor(style).miniHeight + CHROME_GAP;
   return chromeInset(style, 'tabs', safeBottom, hasTrack);
 }
 

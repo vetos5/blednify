@@ -1,16 +1,18 @@
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { create, useStore } from 'zustand';
 
-import { ChromeDock, ChromeSurface, useChromeLook, usePillGeometry, type PillGeometry } from '../chrome';
+import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
+import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { haptics } from '../haptics';
+import { useRootTop } from '../nav';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { LiquidTabBar } from './LiquidTabs';
+import { LiquidTabBar, MinimizedTab } from './LiquidTabs';
 import { MiniPlayer } from './MiniPlayer';
 import { Text } from './Text';
 
@@ -117,9 +119,48 @@ export function FloatingTabs() {
   if (useIsSelecting()) return null;
   return (
     <ChromeDock railAbove={railAbove}>
-      <MiniPlayer />
-      {liquid ? <LiquidBar /> : <FloatingTabBar />}
+      {liquid ? (
+        <LiquidChrome />
+      ) : (
+        <>
+          <MiniPlayer />
+          <FloatingTabBar />
+        </>
+      )}
     </ChromeDock>
+  );
+}
+
+/**
+ * Glass on iPhone/iPad web: the mini player over the tab bar, or, once the page has been scrolled down, the folded bar
+ * (see chrome-minimize.ts): the active tab's button with the mini player beside it. Unfolds on any scroll up, at the top
+ * of a page, on a tap of the button, and whenever the tab or the page changes.
+ */
+function LiquidChrome() {
+  const styles = useStyles();
+  const minimized = useChromeMinimized();
+  const names = useStore(tabsStore, (s) => s.names);
+  const focused = useStore(tabsStore, (s) => s.index);
+  const rootTop = useRootTop();
+  useEffect(() => trackScrolling(), []);
+  useEffect(() => minimizeStore.getState().set(false), [focused, rootTop]);
+  const name = names[focused];
+  const tab = name ? TABS[name] : undefined;
+  if (minimized && tab) {
+    return (
+      <Reanimated.View key="folded" entering={FadeIn.duration(180)} style={styles.foldedRow}>
+        <MinimizedTab tab={{ name: name as string, ...tab }} onPress={() => minimizeStore.getState().set(false)} />
+        <View style={styles.foldedMini}>
+          <MiniPlayer />
+        </View>
+      </Reanimated.View>
+    );
+  }
+  return (
+    <Reanimated.View key="open" entering={FadeIn.duration(180)} style={styles.open}>
+      <MiniPlayer />
+      <LiquidBar />
+    </Reanimated.View>
   );
 }
 
@@ -342,6 +383,9 @@ function FaceLayout({
 
 const useStyles = makeStyles((colors) => ({
   probe: { position: 'absolute', width: 0, height: 0 },
+  open: { gap: CHROME_GAP },
+  foldedRow: { flexDirection: 'row', alignItems: 'center', gap: CHROME_GAP },
+  foldedMini: { flex: 1, minWidth: 0 },
   pillRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   highlight: { position: 'absolute', backgroundColor: colors.track },
   pillTab: { flex: 1, alignItems: 'center', justifyContent: 'center' },

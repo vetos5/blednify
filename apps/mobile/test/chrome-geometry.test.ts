@@ -199,6 +199,13 @@ describe('liquid (Glass on iPhone/iPad web)', () => {
     expect(selectionInset('liquid', 'tabs', 34, false)).toBe(0);
     expect(selectionInset('liquid', 'detail', 34, false)).toBe(22 + 64 + CHROME_GAP - 34);
   });
+  test('folded, the rail drops to just above the single row of the active tab and the mini player', () => {
+    expect(libraryRailBottom('liquid', 34, true, true)).toBe(22 + 54 + CHROME_GAP);
+    expect(libraryRailBottom('liquid', 34, true, true)).toBeLessThan(libraryRailBottom('liquid', 34, true));
+    // only Liquid Glass folds
+    expect(libraryRailBottom('glass', 34, true, true)).toBe(libraryRailBottom('glass', 34, true));
+    expect(libraryRailBottom('expressive', 0, false, true)).toBe(libraryRailBottom('expressive', 0, false));
+  });
   test('the Library rail sits just above the capsule and the mini player', () => {
     expect(libraryRailBottom('liquid', 34, true)).toBe(chromeInset('liquid', 'tabs', 34, true));
     expect(libraryListInset('liquid', 34, true, true)).toBe(chromeInset('liquid', 'tabs', 34, true) + LIBRARY_RAIL_HEIGHT);
