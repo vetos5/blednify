@@ -8,6 +8,7 @@ import { attempt } from '../actions';
 import { nav } from '../nav';
 import { closeSheet, useOverlay } from '../overlay';
 import { seekPlayer } from '../seek';
+import { exitSelection, isSelecting, toggleSelectAll } from '../selection';
 import { closeNowPlaying, toggleNowPlaying } from './now-playing';
 import { deskStore, requestSearchFocus, setPanel, setShortcutsOpen, togglePanel } from './store';
 
@@ -36,8 +37,16 @@ export const SHORTCUTS: { title: string; items: Shortcut[] }[] = [
       { keys: 'Q', label: 'Queue panel' },
       { keys: 'Y', label: 'Lyrics panel' },
       { keys: 'F', label: 'Now playing view' },
-      { keys: 'Esc', label: 'Close menu, panel or view' },
+      { keys: 'Esc', label: 'Close menu, panel, view or selection' },
       { keys: '?', label: 'This list' },
+    ],
+  },
+  {
+    title: 'Songs',
+    items: [
+      { keys: 'Ctrl click', label: 'Select songs' },
+      { keys: 'Shift click', label: 'Select a range' },
+      { keys: 'Ctrl A', label: 'Select all songs (while selecting)' },
     ],
   },
 ];
@@ -73,9 +82,16 @@ function handle(e: KeyboardEvent): boolean {
   if (e.key === 'Escape') {
     if (useOverlay.getState().sheet) closeSheet();
     else if (deskStore.getState().shortcuts) setShortcutsOpen(false);
+    else if (isSelecting()) exitSelection();
     else if (typeof window !== 'undefined' && window.location.pathname === '/player') closeNowPlaying();
     else if (deskStore.getState().panel) setPanel(null);
     else return false;
+    return true;
+  }
+
+  // While songs are being selected: select them all (the field's own select-all stays with a text field).
+  if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a' && isSelecting() && !isTyping(e.target) && !useOverlay.getState().sheet) {
+    toggleSelectAll();
     return true;
   }
 

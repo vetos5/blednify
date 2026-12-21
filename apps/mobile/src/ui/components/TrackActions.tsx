@@ -37,6 +37,8 @@ export type TrackActionContext = {
   beforeNavigate?: () => void;
   /** Wide layout: open as a context menu at this point (right-click). */
   anchor?: SheetAnchor;
+  /** Starts selecting songs with this one selected (TrackRow passes it when its list can be selected from): adds "Select". */
+  select?: () => void;
 };
 
 /** Open the long-press / "more" action sheet for a track. */
@@ -45,8 +47,8 @@ export function openTrackActions(track: AppTrack, context: TrackActionContext = 
 }
 
 /** Stable `onMore` handler for TrackRow when no extra context is needed. */
-export function onTrackMore(track: AppTrack, _index?: number, anchor?: SheetAnchor) {
-  openTrackActions(track, { anchor });
+export function onTrackMore(track: AppTrack, _index?: number, anchor?: SheetAnchor, select?: () => void) {
+  openTrackActions(track, { anchor, select });
 }
 
 function TrackActions({ track, context }: { track: AppTrack; context: TrackActionContext }) {
@@ -110,6 +112,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
           onPress={() => void removeFromPlaylistWithUndo(playlist.id, playlist.index, track)}
         />
       ) : null}
+      {context.select ? <SheetAction icon="checkmark-circle" label="Select" onPress={context.select} /> : null}
       {!context.hideAlbum && track.album ? (
         <SheetAction icon="disc-outline" label="Go to album" onPress={() => go(() => nav.album(track.albumId, track.origin))} />
       ) : null}

@@ -45,6 +45,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { SectionHeader } from '@/ui/components/SectionHeader';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { artistCountLabel, artistUnit, plural } from '@/ui/format';
@@ -556,6 +557,7 @@ function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SO
     player.playTracks(shown, index);
   };
   return (
+    <SelectionScope tracks={shown}>
     <FlashList
       data={shown}
       keyExtractor={(t) => t.key}
@@ -600,6 +602,7 @@ function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SO
       }
       renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onTrackMore} subtitle="artist-album" />}
     />
+    </SelectionScope>
   );
 }
 

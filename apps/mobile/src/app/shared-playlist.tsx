@@ -17,6 +17,7 @@ import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
 import { openShare } from '@/ui/components/ShareSheet';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -24,7 +25,7 @@ import { nav } from '@/ui/nav';
 import { type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
 
-const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor) => openTrackActions(track, { anchor });
+const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
 
 /** A playlist someone shared as a link: its server songs, playable here and saveable as your own playlist. */
 export default function SharedPlaylistScreen() {
@@ -82,6 +83,7 @@ export default function SharedPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}
         keyExtractor={(t, i) => `${i}:${t.key}`}
@@ -118,6 +120,7 @@ export default function SharedPlaylistScreen() {
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
+      </SelectionScope>
       <FloatingBack />
       <OpenInApp path={path} />
     </ChromeHost>

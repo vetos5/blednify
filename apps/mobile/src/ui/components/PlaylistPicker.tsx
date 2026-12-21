@@ -2,9 +2,9 @@ import { View } from 'react-native';
 
 import { addToPlaylist, createPlaylist, usePlaylists, type AppTrack } from '@/core';
 
-import { attempt } from '../actions';
+import { errorMessage } from '../actions';
 import { haptics } from '../haptics';
-import { closeSheet, showSheet } from '../overlay';
+import { closeSheet, showSheet, showToast } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
 import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
 import { Icon } from './Icon';
@@ -14,8 +14,8 @@ import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
 import { plural } from '@/ui/format';
 
-/** Sheet content: choose (or create) a playlist to add `tracks` to. */
-export function PlaylistPicker({ tracks }: { tracks: AppTrack[] }) {
+/** Sheet content: choose (or create) a playlist to add `tracks` to. `onAdded` runs once they are in (a selection closes itself then). */
+export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdded?: () => void }) {
   const styles = useStyles();
   const colors = useColors();
   const playlists = usePlaylists();
@@ -33,7 +33,7 @@ export function PlaylistPicker({ tracks }: { tracks: AppTrack[] }) {
               title="New playlist"
               placeholder="Playlist name"
               submitLabel="Create"
-              onSubmit={(name) => void createAndAdd(name, tracks)}
+              onSubmit={(name) => void createAndAdd(name, tracks, onAdded)}
             />,
           )
         }
@@ -49,7 +49,7 @@ export function PlaylistPicker({ tracks }: { tracks: AppTrack[] }) {
               onPress={() => {
                 haptics.select();
                 closeSheet();
-                void attempt(addToPlaylist(p.id, tracks), `Added to ${p.name}`);
+                void addAndSay(p.id, p.name, tracks, onAdded);
               }}
             />
           ))}
@@ -64,9 +64,30 @@ export function PlaylistPicker({ tracks }: { tracks: AppTrack[] }) {
   );
 }
 
-async function createAndAdd(name: string, tracks: AppTrack[]) {
-  const id = await attempt(createPlaylist(name));
-  if (id) await attempt(addToPlaylist(id, tracks), `Added to ${name}`);
+/** Adds the songs and says where they went; false when it failed (the error is shown). */
+async function addAndSay(playlistId: string, name: string, tracks: AppTrack[], onAdded?: () => void): Promise<boolean> {
+  try {
+    await addToPlaylist(playlistId, tracks);
+  } catch (e) {
+    haptics.warn();
+    showToast(errorMessage(e), 'error');
+    return false;
+  }
+  onAdded?.();
+  showToast(tracks.length === 1 ? `Added to ${name}` : `Added ${plural(tracks.length, 'song')} to ${name}`, 'success');
+  return true;
+}
+
+async function createAndAdd(name: string, tracks: AppTrack[], onAdded?: () => void) {
+  let id: string;
+  try {
+    id = await createPlaylist(name);
+  } catch (e) {
+    haptics.warn();
+    showToast(errorMessage(e), 'error');
+    return;
+  }
+  await addAndSay(id, name, tracks, onAdded);
 }
 
 const useStyles = makeStyles(() => ({

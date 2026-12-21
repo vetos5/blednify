@@ -276,6 +276,44 @@ export async function toggleLike(track: AppTrack): Promise<void> {
 }
 
 /**
+ * Likes (or unlikes) several songs in one write: one transaction and one index update, however many. Songs already in the
+ * wanted state are left alone.
+ */
+export async function setTracksLiked(tracks: readonly AppTrack[], liked: boolean): Promise<void> {
+  const before = libIndex.getState().liked;
+  const changing = [...new Map(tracks.filter((t) => before.has(t.key) !== liked).map((t) => [t.key, t])).values()];
+  if (!changing.length) return;
+  const flip = (on: boolean) => {
+    const next = new Set(libIndex.getState().liked);
+    for (const t of changing) {
+      if (on) next.add(t.key);
+      else next.delete(t.key);
+    }
+    libIndex.setState({ liked: next });
+  };
+  flip(liked);
+  try {
+    await writeTx(async (db) => {
+      const now = Date.now();
+      for (const t of changing) {
+        if (liked) {
+          await db.runAsync('INSERT OR REPLACE INTO likes (key, track, liked_at) VALUES (?, ?, ?)', t.key, serializeTrack(t), now);
+          await clearTombstone(db, 'like', t.key);
+        } else {
+          await db.runAsync('DELETE FROM likes WHERE key = ?', t.key);
+          await addTombstone(db, 'like', t.key);
+        }
+      }
+    });
+  } catch (e) {
+    flip(!liked);
+    throw e;
+  } finally {
+    invalidate(libKeys.likes);
+  }
+}
+
+/**
  * When each liked server song was liked, by song id (for the star sync of a Subsonic or Jellyfin server). `identity` is the
  * saved Subsonic login's (null on Jellyfin): a like stamped for another login is that login's and is not offered to this
  * server; one without a stamp counts as this server's.
@@ -573,16 +611,25 @@ export async function addToPlaylist(id: string, tracks: AppTrack[]): Promise<voi
   invalidatePlaylist(id);
 }
 
+/** Deletes the song at `index` and closes the gap; false when there is none. */
+async function deleteAt(db: SQLiteDatabase, id: string, index: number): Promise<boolean> {
+  const res = await db.runAsync('DELETE FROM playlist_tracks WHERE playlist_id = ? AND position = ?', id, index);
+  if (!res.changes) return false;
+  await db.runAsync('UPDATE playlist_tracks SET position = position - 1 WHERE playlist_id = ? AND position > ?', id, index);
+  return true;
+}
+
+/** Puts `track` at `index` (clamped to the end), shifting later songs down. */
+async function insertAt(db: SQLiteDatabase, id: string, index: number, track: AppTrack): Promise<void> {
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM playlist_tracks WHERE playlist_id = ?', id);
+  const at = Math.max(0, Math.min(index, row?.n ?? 0));
+  await db.runAsync('UPDATE playlist_tracks SET position = position + 1 WHERE playlist_id = ? AND position >= ?', id, at);
+  await db.runAsync('INSERT INTO playlist_tracks (playlist_id, position, key, track) VALUES (?, ?, ?, ?)', id, at, track.key, serializeTrack(track));
+}
+
 export async function removeFromPlaylist(id: string, index: number): Promise<void> {
   await writeTx(async (db) => {
-    const res = await db.runAsync('DELETE FROM playlist_tracks WHERE playlist_id = ? AND position = ?', id, index);
-    if (!res.changes) return;
-    await db.runAsync(
-      'UPDATE playlist_tracks SET position = position - 1 WHERE playlist_id = ? AND position > ?',
-      id,
-      index,
-    );
-    await touch(db, id);
+    if (await deleteAt(db, id, index)) await touch(db, id);
   });
   invalidatePlaylist(id);
 }
@@ -590,16 +637,30 @@ export async function removeFromPlaylist(id: string, index: number): Promise<voi
 /** Inserts a track at `index` (clamped to the end), shifting later tracks down. Used to undo a removal. */
 export async function insertIntoPlaylist(id: string, index: number, track: AppTrack): Promise<void> {
   await writeTx(async (db) => {
-    const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM playlist_tracks WHERE playlist_id = ?', id);
-    const at = Math.max(0, Math.min(index, row?.n ?? 0));
-    await db.runAsync('UPDATE playlist_tracks SET position = position + 1 WHERE playlist_id = ? AND position >= ?', id, at);
-    await db.runAsync(
-      'INSERT INTO playlist_tracks (playlist_id, position, key, track) VALUES (?, ?, ?, ?)',
-      id,
-      at,
-      track.key,
-      serializeTrack(track),
-    );
+    await insertAt(db, id, index, track);
+    await touch(db, id);
+  });
+  invalidatePlaylist(id);
+}
+
+/** Removes the songs at several positions of a playlist in one write. */
+export async function removeManyFromPlaylist(id: string, indices: readonly number[]): Promise<void> {
+  const unique = [...new Set(indices)].sort((a, b) => b - a); // last first, so the positions still to go don't move
+  if (!unique.length) return;
+  await writeTx(async (db) => {
+    let any = false;
+    for (const i of unique) any = (await deleteAt(db, id, i)) || any;
+    if (any) await touch(db, id);
+  });
+  invalidatePlaylist(id);
+}
+
+/** Puts songs back at the positions `removeManyFromPlaylist` took them from (first to last, so each lands where it sat). */
+export async function insertManyIntoPlaylist(id: string, entries: readonly { index: number; track: AppTrack }[]): Promise<void> {
+  if (!entries.length) return;
+  const ordered = [...entries].sort((a, b) => a.index - b.index);
+  await writeTx(async (db) => {
+    for (const e of ordered) await insertAt(db, id, e.index, e.track);
     await touch(db, id);
   });
   invalidatePlaylist(id);

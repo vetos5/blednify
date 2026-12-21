@@ -6,10 +6,10 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create, useStore } from 'zustand';
 
-import { fileStorageSupported, usePlayer } from '@/core';
+import { fileStorageSupported } from '@/core';
 import { kv } from '@/core/settings';
 
-import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeStyle, usePillGeometry } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
 import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -67,9 +67,9 @@ function useKeyboardOpen(): boolean {
 export function useLibraryInset(): number {
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
-  const hasTrack = usePlayer((s) => s.current !== null);
+  const hasTrack = useShowsMini();
   const rail = !useIsWide();
-  return libraryListInset(chrome, insets.bottom, hasTrack, rail);
+  return libraryListInset(chrome, insets.bottom, hasTrack, rail) + useSelectionInset('tabs');
 }
 
 const MOVE_MS = 240;
@@ -104,7 +104,7 @@ export function LibrarySectionRail({
   const gutter = useGutter();
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
-  const hasTrack = usePlayer((s) => s.current !== null);
+  const hasTrack = useShowsMini();
   const keyboard = useKeyboardOpen();
   const floating = chrome !== 'classic';
   const pilled = chrome === 'glass' || chrome === 'expressive';

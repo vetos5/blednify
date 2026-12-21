@@ -5,6 +5,11 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.2
 
 ### New
+- **Select several songs.** Long-press a song (or choose Select in its menu) to tick songs on the left, tap more to add them,
+  then use the bar at the bottom: add them to a playlist, play them next, add them to the queue, or open More to like,
+  download, remove downloads, remove them from the playlist you are in, delete from the device and (admin) upload or delete
+  from the server. Select all / Deselect all sits in the top bar; Back or ✕ leaves. In the web app's wide layout Ctrl/Cmd-click
+  ticks a song, Shift-click ticks a range, Ctrl/Cmd+A ticks all and Esc leaves.
 - **Streaming quality.** Settings → Playback → Streaming quality has separate Wi-Fi (default Original) and mobile data
   choices: Original, High (256 kbps), Normal (160), Low (96); mobile data defaults to Normal on a Blednify server, on Navidrome and
   on Codetta (any server that lists `transcodeOffset`, since skipping ahead works there) and to Original on Jellyfin and other

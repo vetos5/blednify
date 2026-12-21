@@ -19,6 +19,7 @@ import { FloatingBack } from '@/ui/components/ScreenHeader';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -28,7 +29,7 @@ import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
 
 // Read-only: the songs' own actions, but nothing that edits the playlist (it lives on the server).
-const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor) => openTrackActions(track, { anchor });
+const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
 
 /** A playlist kept on the Subsonic server (Navidrome…): play, shuffle, download, or save a copy on the phone. */
 export default function ServerPlaylistScreen() {
@@ -55,6 +56,7 @@ export default function ServerPlaylistScreen() {
     const meta = count ? [plural(count, 'song'), durationMs > 0 ? humanDuration(durationMs) : null].filter(Boolean).join(' · ') : 'Empty playlist';
     const byOther = playlist.owner && playlist.owner !== subsonic?.user ? `By ${playlist.owner}` : undefined;
     body = (
+      <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
         scrollEventThrottle={16}
@@ -118,6 +120,7 @@ export default function ServerPlaylistScreen() {
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
+      </SelectionScope>
     );
   } else if (isLoading) {
     body = <Loading />;

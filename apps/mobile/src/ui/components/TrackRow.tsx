@@ -1,17 +1,21 @@
-import { memo } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { memo, useContext } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { formatDuration, useIsLiked, usePlayer, type AppTrack } from '@/core';
 
 import { Pressable as WebPressable } from '../desktop/web';
+import { haptics } from '../haptics';
 import { useIsWide, usesFinePointer } from '../layout';
 import { nav } from '../nav';
 import type { SheetAnchor } from '../overlay';
+import { selectRangeTo, SelectionScopeContext, startSelection, toggleSelection, useRowSelection } from '../selection';
 import { makeStyles, space, TRACK_ROW_HEIGHT, useColors } from '../theme';
 import { Artwork } from './Artwork';
 import { Equalizer } from './Equalizer';
 import { Icon } from './Icon';
 import { LikeButton } from './LikeButton';
+import { SelectCheck } from './SelectCheck';
 import { Text } from './Text';
 import { trackRowLabel } from '../now-playing-label';
 
@@ -19,8 +23,11 @@ export type TrackRowProps = {
   track: AppTrack;
   index: number;
   onPress: (index: number) => void;
-  /** `anchor` is set when opened by a right-click in the wide layout. */
-  onMore?: (track: AppTrack, index: number, anchor?: SheetAnchor) => void;
+  /**
+   * `anchor` is set when opened by a right-click in the wide layout. `select` starts selecting songs with this one
+   * selected, when the row's list can be selected from: pass it on to the action sheet's "Select".
+   */
+  onMore?: (track: AppTrack, index: number, anchor?: SheetAnchor, select?: () => void) => void;
   /** `number` shows the album track number instead of artwork. */
   leading?: 'artwork' | 'number';
   subtitle?: 'artist' | 'artist-album';
@@ -39,22 +46,53 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
   // 0 = not current, 1 = current & paused, 2 = current & playing. Primitive selector ⇒ only affected rows re-render.
   const state = usePlayer((s) => (s.current?.key === track.key ? (s.isPlaying ? 2 : 1) : 0));
   const isCurrent = state > 0;
+  // The list this row belongs to may be selected from (null: not selectable). 0: not selecting, 1: selecting, 2: selected.
+  const scope = useContext(SelectionScopeContext);
+  const sel = useRowSelection(scope, track.key);
+  const select = scope === null ? undefined : () => startSelection(scope, track.key);
   const downloaded = track.origin === 'remote' && track.localUri !== null;
   const sub = subtitle === 'artist-album' && track.album ? `${track.artist} · ${track.album}` : track.artist;
 
   return (
     // The "more" button is a sibling of the row's main button, not nested in it: nested buttons are
     // unreachable with a screen reader on web.
-    <View style={styles.row}>
+    <View style={[styles.row, sel === 2 && styles.rowSelected]}>
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={sel > 0 ? 'checkbox' : 'button'}
+      accessibilityState={sel > 0 ? { checked: sel === 2 } : undefined}
       // The playing bars are decorative; the row itself says it is the current song.
       accessibilityLabel={trackRowLabel(track.title, track.artist, state, Platform.OS === 'web')}
-      onPress={() => onPress(index)}
-      onLongPress={onMore ? () => onMore(track, index) : undefined}
+      onPress={() => {
+        if (scope !== null && sel > 0) {
+          haptics.select();
+          toggleSelection(scope, track.key);
+        } else onPress(index);
+      }}
+      // A long-press starts selecting songs (and toggles one while selecting); a list that can't be selected from opens the sheet.
+      onLongPress={
+        scope !== null
+          ? () => {
+              if (sel > 0) {
+                haptics.select();
+                toggleSelection(scope, track.key);
+              } else {
+                haptics.tap();
+                Keyboard.dismiss();
+                startSelection(scope, track.key);
+              }
+            }
+          : onMore
+            ? () => onMore(track, index)
+            : undefined
+      }
       delayLongPress={320}
       android_ripple={{ color: colors.ripple }}
       style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
+      {sel > 0 ? (
+        <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)}>
+          <SelectCheck checked={sel === 2} />
+        </Animated.View>
+      ) : null}
       {leading === 'artwork' ? (
         <View>
           <Artwork uri={track.artworkUri} label={track.album || track.title} size={ARTWORK} recyclingKey={track.key} />
@@ -93,8 +131,8 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
         </Text>
       ) : null}
     </Pressable>
-      {onMore ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => onMore(track, index)} style={styles.more}>
+      {onMore && sel === 0 ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => onMore(track, index, undefined, select)} style={styles.more}>
           <Icon name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
         </Pressable>
       ) : null}
@@ -118,6 +156,10 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
   const isCurrent = state > 0;
   const showAlbum = subtitle === 'artist-album';
   const play = () => onPress(index);
+  // The list may be selected from (null: not). 0: not selecting, 1: selecting, 2: this song is selected.
+  const scope = useContext(SelectionScopeContext);
+  const sel = useRowSelection(scope, track.key);
+  const select = scope === null ? undefined : () => startSelection(scope, track.key);
 
   return (
     <WebPressable
@@ -126,24 +168,43 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
       accessibilityRole="group"
       accessibilityLabel={trackRowLabel(track.title, track.artist, state, false)}
       accessibilityHint="Double-click or press Enter to play"
+      accessibilityState={sel > 0 ? { selected: sel === 2 } : undefined}
       onPress={(e) => {
-        const detail = (e.nativeEvent as unknown as { detail?: number }).detail;
+        const ne = e.nativeEvent as unknown as { detail?: number; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean };
+        if (scope !== null) {
+          // Selecting: a click toggles, Shift-click selects a range. Ctrl/Cmd-click (or Shift-click) starts selecting.
+          if (sel > 0) {
+            if (ne.shiftKey) selectRangeTo(scope, track.key);
+            else toggleSelection(scope, track.key);
+            return;
+          }
+          if (ne.ctrlKey || ne.metaKey || ne.shiftKey) {
+            startSelection(scope, track.key);
+            return;
+          }
+        }
         // Keyboard activation has no click count; touch plays on a single tap.
-        if (detail === undefined || detail >= 2 || !usesFinePointer()) play();
+        if (ne.detail === undefined || ne.detail >= 2 || !usesFinePointer()) play();
       }}
       onContextMenu={
         onMore
           ? (e) => {
               e.preventDefault();
-              onMore(track, index, { x: e.clientX, y: e.clientY });
+              onMore(track, index, { x: e.clientX, y: e.clientY }, sel > 0 ? undefined : select);
             }
           : undefined
       }
-      style={({ hovered, focused }) => [styles.wideRow, hovered && styles.wideHover, focused && styles.wideSelected]}>
+      style={({ hovered, focused }) => [styles.wideRow, hovered && styles.wideHover, focused && styles.wideSelected, sel === 2 && styles.rowSelected]}>
       {({ hovered, focused }) => {
         const active = !!(hovered || focused);
         return (
           <>
+            {sel > 0 ? (
+              // Selecting: the lead column is the checkbox, and a click anywhere on the row toggles it.
+              <View style={styles.wideLead}>
+                <SelectCheck checked={sel === 2} />
+              </View>
+            ) : (
             <WebPressable accessibilityRole="button" accessibilityLabel={leading !== 'artwork' && !hovered && !isCurrent ? `Play ${track.title}, track ${track.trackNumber ?? index + 1}` : `Play ${track.title}`} onPress={play} style={styles.wideLead}>
               {leading === 'artwork' ? (
                 <View>
@@ -168,6 +229,7 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
                 </Text>
               )}
             </WebPressable>
+            )}
             <View style={styles.wideTitle}>
               <Text variant="bodyStrong" numberOfLines={1} color={isCurrent ? colors.accentText : colors.text} style={styles.wideTitleText}>
                 {track.title}
@@ -197,13 +259,14 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
             <Text variant="mono" style={styles.wideDuration}>
               {formatDuration(track.durationMs)}
             </Text>
-            {onMore ? (
+            {onMore && sel > 0 ? <View style={styles.wideMore} /> : null}
+            {onMore && sel === 0 ? (
               <WebPressable
                 accessibilityRole="button"
                 accessibilityLabel="More options"
                 onPress={(e) => {
                   const ne = e.nativeEvent as unknown as { clientX?: number; clientY?: number };
-                  onMore(track, index, ne.clientX !== undefined ? { x: ne.clientX ?? 0, y: ne.clientY ?? 0 } : undefined);
+                  onMore(track, index, ne.clientX !== undefined ? { x: ne.clientX ?? 0, y: ne.clientY ?? 0 } : undefined, select);
                 }}
                 style={({ hovered: h }) => [styles.wideMore, !active && styles.invisible, h && styles.wideHover]}>
                 <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
@@ -259,6 +322,7 @@ const useStyles = makeStyles((colors) => ({
   row: { minHeight: TRACK_ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, gap: space.md },
   main: { flex: 1, minWidth: 0, minHeight: TRACK_ROW_HEIGHT, paddingVertical: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.md, marginLeft: -space.lg, paddingLeft: space.lg },
   pressed: { backgroundColor: colors.pressed },
+  rowSelected: { backgroundColor: colors.accentSoft },
   eqOverlay: {
     ...StyleSheet.absoluteFill,
     borderRadius: 8,

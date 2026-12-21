@@ -1,7 +1,7 @@
 import type { TextStyle } from 'react-native';
 import type { NavStyle } from '@/core';
 
-import { MINI_PLAYER_HEIGHT, space } from './theme';
+import { MINI_PLAYER_HEIGHT, space, TAB_BAR_HEIGHT } from './theme';
 
 // Pure geometry of the phone layout's bottom chrome (see chrome.tsx), kept free of React so it can be tested.
 
@@ -100,4 +100,31 @@ export function libraryRailBottom(style: NavStyle, safeBottom: number, hasTrack:
 export function libraryListInset(style: NavStyle, safeBottom: number, hasTrack: boolean, rail: boolean): number {
   const floatingRail = rail && style !== 'classic' ? LIBRARY_RAIL_HEIGHT : 0;
   return chromeInset(style, 'tabs', safeBottom, hasTrack) + floatingRail;
+}
+
+/** Height of the selection action bar in the wide layout (a card floating above the player bar). */
+export const WIDE_SELECTION_BAR_HEIGHT = 64;
+
+/**
+ * Where the selection action bar (components/SelectionBars.tsx) sits, and how tall it is. It takes the place of the
+ * navigation: the classic tab bar's strip, or the floating navigation pill's spot. `bottom` is its distance from the
+ * screen's bottom, `height` excludes the gesture-bar inset the classic strip adds.
+ */
+export function selectionBarBox(style: NavStyle, safeBottom: number): { bottom: number; height: number } {
+  if (style === 'classic') return { bottom: 0, height: TAB_BAR_HEIGHT };
+  const g = pillGeometryFor(style);
+  return { bottom: dockBottom(g, safeBottom), height: g.navHeight };
+}
+
+/**
+ * Extra bottom padding a list needs while the selection bar is up, on top of `chromeInset` (which already assumes no mini
+ * player then). `tabs` screens give way to the bar where the navigation was, so they need nothing; `detail` screens
+ * (which pad the safe area themselves) clear the bar. The wide layout's bar floats above the player bar.
+ */
+export function selectionInset(style: NavStyle, kind: 'tabs' | 'detail', safeBottom: number, wide: boolean): number {
+  if (wide) return WIDE_SELECTION_BAR_HEIGHT + space.lg * 2;
+  if (kind === 'tabs') return 0;
+  const box = selectionBarBox(style, safeBottom);
+  // The classic strip also covers the safe area, which the screen already pads.
+  return style === 'classic' ? box.height : box.bottom + box.height + CHROME_GAP - safeBottom;
 }

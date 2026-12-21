@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CoreProvider } from '@/core';
 import { perfMark } from '@/core/perf-mark';
 import { ActionSheetHost } from '@/ui/components/ActionSheet';
+import { SelectionBars } from '@/ui/components/SelectionBars';
 import { ToastHost } from '@/ui/components/Toast';
 import { DesktopShell } from '@/ui/desktop/DesktopShell';
 import { useWebChrome } from '@/ui/desktop/web-chrome';
@@ -60,6 +61,7 @@ export default function RootLayout() {
               // Web landmark: screen readers can jump straight to the page content.
               <View role="main" style={styles.root}>
                 {stack}
+                <SelectionBars />
               </View>
             )}
             <ActionSheetHost />

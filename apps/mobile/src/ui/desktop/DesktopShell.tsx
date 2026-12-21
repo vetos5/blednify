@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { SelectionBars } from '../components/SelectionBars';
 import { Text } from '../components/Text';
 import { PANEL_INLINE_MIN_WIDTH, SIDEBAR_FULL_MIN_WIDTH } from '../layout';
 import { makeStyles, radius, space, useColors } from '../theme';
@@ -28,6 +29,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
         <Sidebar rail={width < SIDEBAR_FULL_MIN_WIDTH} />
         <View style={styles.page}>
           {children}
+          <SelectionBars />
           {panelOpen && !panelInline ? (
             <Pressable style={styles.scrim} accessibilityLabel="Close panel" onPress={() => setPanel(null)} />
           ) : null}

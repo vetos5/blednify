@@ -23,6 +23,7 @@ import { FloatingBack } from '@/ui/components/ScreenHeader';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { SectionHeader } from '@/ui/components/SectionHeader';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { TrackRow } from '@/ui/components/TrackRow';
 import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -30,7 +31,7 @@ import { goBack, nav, parseOrigin } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
 import { makeStyles, space } from '@/ui/theme';
 
-const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor) => openTrackActions(track, { hideArtist: true, anchor });
+const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideArtist: true, anchor, select });
 const albumKey = (a: AlbumView) => `${a.origin}:${a.id}`;
 
 export default function ArtistScreen() {
@@ -76,6 +77,7 @@ export default function ArtistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
         scrollEventThrottle={16}
@@ -131,6 +133,7 @@ export default function ArtistScreen() {
         ListEmptyComponent={isLoading ? <Loading /> : null}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} />}
       />
+      </SelectionScope>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={backdrop} offsetY={offsetY} />} />
       <FloatingBack />
       {artist.origin === 'remote' ? <OpenInApp path={`/artist/${params.id}`} /> : null}

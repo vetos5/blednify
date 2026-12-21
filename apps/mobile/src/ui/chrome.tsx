@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, type PillGeometry } from './chrome-geometry';
+import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type PillGeometry } from './chrome-geometry';
+import { useIsSelecting } from './selection';
 import { makeStyles, space, useColors, withAlpha } from './theme';
 
 export { CHROME_GAP, type PillGeometry };
@@ -62,8 +63,24 @@ export function easedFade(hex: string): { colors: [string, string, ...string[]];
 export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const chrome = useChromeStyle();
   const insets = useSafeAreaInsets();
+  const hasTrack = useShowsMini();
+  return chromeInset(chrome, kind, insets.bottom, hasTrack) + useSelectionInset(kind);
+}
+
+/** A song is loaded and the mini player shows: it gives way to the selection bar while songs are being selected. */
+export function useShowsMini(): boolean {
   const hasTrack = usePlayer((s) => s.current !== null);
-  return chromeInset(chrome, kind, insets.bottom, hasTrack);
+  const selecting = useIsSelecting();
+  return hasTrack && !selecting;
+}
+
+/** What a list pads further while the selection bar is up (see `selectionInset`); 0 otherwise. */
+export function useSelectionInset(kind: 'tabs' | 'detail'): number {
+  const chrome = useChromeStyle();
+  const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+  const selecting = useIsSelecting();
+  return selecting ? selectionInset(chrome, kind, insets.bottom, wide) : 0;
 }
 
 /**

@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor } = await import('../src/ui/chrome-geometry');
+const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -134,5 +134,37 @@ describe('library section rail', () => {
   test('concrete numbers: floating, gesture bar, no track', () => {
     expect(libraryRailBottom('floating', GESTURE_BAR, false)).toBe(GESTURE_BAR + 8 + 64 + 8);
     expect(libraryListInset('floating', GESTURE_BAR, false, true)).toBe(GESTURE_BAR + 8 + 64 + 8 + 50);
+  });
+});
+
+describe('the selection bar', () => {
+  const { TAB_BAR_HEIGHT } = require('../src/ui/theme') as { TAB_BAR_HEIGHT: number };
+
+  test('it takes the navigation’s place: the classic tab strip, or the floating pill’s spot and size', () => {
+    expect(selectionBarBox('classic', GESTURE_BAR)).toEqual({ bottom: 0, height: TAB_BAR_HEIGHT });
+    for (const style of ['floating', 'glass', 'expressive'] as const) {
+      const g = pillGeometryFor(style);
+      expect(selectionBarBox(style, GESTURE_BAR)).toEqual({ bottom: dockBottom(g, GESTURE_BAR), height: g.navHeight });
+    }
+  });
+
+  test('tabs screens need nothing extra: the bar sits where the navigation was (the mini player is hidden meanwhile)', () => {
+    for (const style of ['classic', 'floating', 'glass', 'expressive'] as const) expect(selectionInset(style, 'tabs', GESTURE_BAR, false)).toBe(0);
+  });
+
+  test('detail screens clear the bar: they already pad the gesture bar, so only what is above it counts', () => {
+    expect(selectionInset('classic', 'detail', GESTURE_BAR, false)).toBe(TAB_BAR_HEIGHT);
+    for (const style of ['floating', 'glass', 'expressive'] as const) {
+      const g = pillGeometryFor(style);
+      for (const inset of [0, GESTURE_BAR]) {
+        // The padding is `inset` + this, and the bar's top edge is dockBottom + navHeight from the screen's bottom.
+        expect(inset + selectionInset(style, 'detail', inset, false)).toBe(dockBottom(g, inset) + g.navHeight + CHROME_GAP);
+      }
+    }
+  });
+
+  test('the wide layout’s bar floats above the player bar, and pages clear it', () => {
+    expect(selectionInset('classic', 'tabs', 0, true)).toBeGreaterThan(WIDE_SELECTION_BAR_HEIGHT);
+    expect(selectionInset('classic', 'detail', 0, true)).toBe(selectionInset('classic', 'tabs', 0, true));
   });
 });

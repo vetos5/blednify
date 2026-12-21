@@ -17,6 +17,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -56,8 +57,8 @@ export default function PlaylistScreen() {
     haptics.tap();
     player.playTracks(tracks, index);
   };
-  const onMore = (track: AppTrack, index: number, anchor?: SheetAnchor) =>
-    openTrackActions(track, { playlist: { id: playlist.id, index }, anchor });
+  const onMore = (track: AppTrack, index: number, anchor?: SheetAnchor, select?: () => void) =>
+    openTrackActions(track, { playlist: { id: playlist.id, index }, anchor, select });
   const totalMs = tracks.reduce((sum, t) => sum + t.durationMs, 0);
   const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
   const cover = playlist.artworkUris;
@@ -65,6 +66,7 @@ export default function PlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SelectionScope tracks={tracks} playlistId={playlist.id}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
         scrollEventThrottle={16}
@@ -110,6 +112,7 @@ export default function PlaylistScreen() {
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
+      </SelectionScope>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={cover[0]} offsetY={offsetY} />} />
       <FloatingBack />
     </ChromeHost>

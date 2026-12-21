@@ -35,6 +35,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { TrackRow } from '@/ui/components/TrackRow';
 import { haptics } from '@/ui/haptics';
@@ -206,6 +207,7 @@ export default function SearchScreen() {
       ) : items.length === 0 && !isLoading ? (
         <EmptyState icon="search" title={`No results for “${deferred}”`} message="Try a different spelling, or search by artist or album." />
       ) : (
+        <SelectionScope tracks={shownTracks}>
         <FlashList
           data={items}
           keyExtractor={(item) => item.key}
@@ -252,6 +254,7 @@ export default function SearchScreen() {
             }
           }}
         />
+        </SelectionScope>
       )}
     </View>
   );

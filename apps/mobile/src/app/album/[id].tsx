@@ -20,6 +20,7 @@ import { openShare } from '@/ui/components/ShareSheet';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { SelectionScope } from '@/ui/components/SelectionScope';
 import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -28,7 +29,7 @@ import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
 
-const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor) => openTrackActions(track, { hideAlbum: true, anchor });
+const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideAlbum: true, anchor, select });
 
 export default function AlbumScreen() {
   const styles = useStyles();
@@ -54,6 +55,7 @@ export default function AlbumScreen() {
       .filter(Boolean)
       .join(' · ');
     body = (
+      <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
         scrollEventThrottle={16}
@@ -110,6 +112,7 @@ export default function AlbumScreen() {
         ListEmptyComponent={isLoading ? <View style={styles.listLoading}><ActivityIndicator color={colors.accent} /></View> : null}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} leading="number" showDuration />}
       />
+      </SelectionScope>
     );
   } else if (isLoading) {
     body = <Loading />;

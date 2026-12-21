@@ -12,6 +12,7 @@ import { nowPlayingLabel } from '../now-playing-label';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
 import { nav } from '../nav';
+import { useIsSelecting } from '../selection';
 import { makeStyles, MINI_PLAYER_HEIGHT, radius, space, useColors } from '../theme';
 import { Artwork } from './Artwork';
 import { BusyRing } from './BusyRing';
@@ -35,6 +36,8 @@ export function MiniPlayer() {
   const styles = useStyles();
   const colors = useColors();
   const current = usePlayer((s) => s.current);
+  // The selection bar takes the bottom of the screen; the song keeps playing.
+  const selecting = useIsSelecting();
   const { mode, label } = usePlayButton();
   const floating = useChromeStyle() !== 'classic';
   const pillRadius = usePillGeometry().miniRadius;
@@ -78,7 +81,7 @@ export function MiniPlayer() {
     transform: [{ translateY: Math.max(y.get() * 0.4, -24) }],
   }));
 
-  if (!current) return null;
+  if (!current || selecting) return null;
 
   const card = (
       <GestureDetector gesture={pan}>
@@ -126,11 +129,12 @@ export function MiniPlayer() {
 export function DockedMiniPlayer() {
   const styles = useStyles();
   const hasTrack = usePlayer((s) => s.current !== null);
+  const selecting = useIsSelecting();
   const insets = useSafeAreaInsets();
   const chrome = useChromeStyle();
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
-  if (!hasTrack || wide) return null;
+  if (!hasTrack || wide || selecting) return null;
   if (chrome !== 'classic') {
     return (
       <ChromeDock>
