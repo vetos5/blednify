@@ -186,9 +186,12 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
           <LinearGradient colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, SCRIM)]} style={styles.fade} />
           <View style={styles.scrim} />
         </View>
-      ) : blursBehind(chrome) ? (
+      ) : blursBehind(chrome) && !(chrome === 'liquid' && railAbove) ? (
         // Glass pills blur the page itself (Android: the blur target, web: what is behind them), so the page has to be
         // hidden around them rather than under them: a band between and below the pills, drawn behind them.
+        // Liquid Glass over the Library has no band of its own: a backdrop blur only samples what is inside its own box, so
+        // two bands meeting under the chip track left a hard seam where bright artwork smeared into one and not the other.
+        // The rail's band runs down to the screen's bottom instead (see LibrarySectionRail).
         <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
       {chrome === 'classic' ? null : <View style={[styles.band, styles.touchStop, { top: DOCK_FADE }]} />}

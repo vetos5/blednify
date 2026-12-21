@@ -123,7 +123,8 @@ export function LibrarySectionRail({
   // pills still blur the page and no seam shows through them. It is its own layer sized from the screen's bottom (not a
   // child overflowing the rail), so it never leaves a strip of artwork between the chips and the pill.
   // Glass and Expressive have no fade above the track: their band starts at the track's top edge and fades in behind it.
-  const toScreenBottom = chrome === 'floating';
+  // Liquid Glass runs it to the screen's bottom too, as the one band behind the rail, the mini player and the tab bar.
+  const toScreenBottom = chrome === 'floating' || look === 'liquid';
   const backing = useAnimatedStyle(() => {
     const railBottom = bottom.get();
     const base = toScreenBottom ? 0 : railBottom - CHROME_GAP;
