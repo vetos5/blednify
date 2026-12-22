@@ -273,7 +273,7 @@ function Preview({ colors }: { colors: Palette }) {
   );
 }
 
-const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow' };
+const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow', bled: 'Bled' };
 
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },

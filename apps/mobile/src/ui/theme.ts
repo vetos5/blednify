@@ -67,6 +67,8 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     accent: '#DC3135',
     overrides: { surface: '#141418', surface2: '#1C1C22', surface3: '#26262E', accentDeep: '#7A1517' },
   },
+  // The mascot's own look: her hair for the accent, her room at night behind, and a tiny Bled on the mini player.
+  { id: 'bled', name: 'Bled', bg: '#14101C', accent: '#F27DA0', backdrop: 'bled' },
   { id: 'starry', name: 'Starry night', bg: '#060A1A', accent: '#F5C451', backdrop: 'stars' },
   {
     id: 'night',

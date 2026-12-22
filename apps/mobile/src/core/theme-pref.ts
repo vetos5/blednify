@@ -1,7 +1,7 @@
 // Pure theme-preference model: types, storage parsing (with migration) and the share code. No React, no storage.
 
-export type Backdrop = 'none' | 'stars' | 'night' | 'glow';
-export const BACKDROPS: readonly Backdrop[] = ['none', 'stars', 'night', 'glow'];
+export type Backdrop = 'none' | 'stars' | 'night' | 'glow' | 'bled';
+export const BACKDROPS: readonly Backdrop[] = ['none', 'stars', 'night', 'glow', 'bled'];
 export const isBackdrop = (v: unknown): v is Backdrop => typeof v === 'string' && (BACKDROPS as readonly string[]).includes(v);
 
 /** A theme the user saved: just like a preset, a background + accent (everything else is derived) and a backdrop. */

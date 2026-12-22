@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -17,6 +18,7 @@ import { makeStyles, MINI_PLAYER_HEIGHT, radius, space, useColors } from '../the
 import { Artwork } from './Artwork';
 import { BusyRing } from './BusyRing';
 import { IconButton } from './IconButton';
+import { Mascot } from './Mascot';
 import { Text } from './Text';
 
 const SWIPE_THRESHOLD = 72;
@@ -92,6 +94,16 @@ export function MiniPlayer() {
         {/* The play and next buttons are siblings of the main button, not nested in it: a screen reader on web
             can't reach a button inside a button. */}
         <View style={floating ? [styles.pill, { borderRadius: pillRadius, height: geometry.miniHeight }] : styles.card}>
+          {/* The ledge tiny Bled sits on: a lit top edge, so her legs read as hanging over it. */}
+          {colors.backdrop === 'bled' ? (
+            <LinearGradient
+              pointerEvents="none"
+              colors={['transparent', colors.text, 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.ledge, { marginHorizontal: floating ? pillRadius / 2 : 0 }]}
+            />
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={nowPlayingLabel(current.title, current.artist, Platform.OS === 'web')}
@@ -137,6 +149,7 @@ export function MiniPlayer() {
       ) : (
         card
       )}
+      <Mascot playing={mode !== 'play'} />
     </Animated.View>
   );
 }
@@ -192,6 +205,7 @@ const MINI_FONT_MAX = 1.3;
 const useStyles = makeStyles((colors) => ({
   wrap: { paddingHorizontal: space.sm, paddingBottom: space.xs },
   docked: { paddingTop: space.xs, backgroundColor: colors.bg },
+  ledge: { position: 'absolute', left: 0, right: 0, top: 0, height: 1, opacity: 0.55, zIndex: 1 },
   card: {
     height: MINI_PLAYER_HEIGHT,
     flexDirection: 'row',
