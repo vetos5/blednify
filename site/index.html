@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon-16x16.png" type="image/png" sizes="16x16">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="img/bled-sheet.png" as="image">
+<link rel="preload" href="img/bled/deadpan.webp" as="image" type="image/webp">
 <style>
 @font-face{font-family:"Bled Display";font-weight:700;font-display:swap;src:url(fonts/oswald-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Bled Display";font-weight:700;font-display:swap;src:url(fonts/oswald-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -62,24 +62,11 @@ code{font:inherit;background:rgba(22,18,26,.09);padding:0 .3em;border-radius:3px
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:18px;padding-bottom:6px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 32px/1 var(--display);letter-spacing:.01em;text-shadow:2px 2px 0 var(--pink)}
 .logo:hover{background:none}
-.logo img{width:32px;height:32px;image-rendering:pixelated;display:block}
 nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
 nav a{text-decoration:none;padding:2px 0;background:linear-gradient(var(--pink),var(--pink)) 0 100%/0 3px no-repeat;transition:background-size .15s steps(4)}
 nav a:hover{background:linear-gradient(var(--pink),var(--pink)) 0 100%/100% 3px no-repeat}
 nav a.gh{font-weight:700}
 
-/* Bled sprite: 64px frames on a 4x4 sheet; --s is the integer pixel scale */
-.sp{--s:4;--u:calc(64px*var(--s));width:var(--u);height:var(--u);display:block;background:url(img/bled-sheet.png) 0 0/calc(var(--u)*4) calc(var(--u)*4) no-repeat;image-rendering:pixelated;flex:none}
-.sp[data-st=idle]{animation:s-idle 4.6s steps(1,end) infinite}
-.sp[data-st=bang]{background-position:0 calc(var(--u)*-1);animation:s-bang .72s steps(4,end) infinite}
-.sp[data-st=sleep]{background-position:0 calc(var(--u)*-2);animation:s-sleep 3.2s steps(4,end) infinite}
-.sp[data-st=r0]{background-position:0 calc(var(--u)*-3)}
-.sp[data-st=r1]{background-position:calc(var(--u)*-1) calc(var(--u)*-3)}
-.sp[data-st=r2]{background-position:calc(var(--u)*-2) calc(var(--u)*-3)}
-.sp[data-st=r3]{background-position:calc(var(--u)*-3) calc(var(--u)*-3)}
-@keyframes s-idle{0%{background-position:0 0}40%{background-position:calc(var(--u)*-1) 0}78%{background-position:0 0}90%{background-position:calc(var(--u)*-2) 0}94%{background-position:0 0}}
-@keyframes s-bang{from{background-position:0 calc(var(--u)*-1)}to{background-position:calc(var(--u)*-4) calc(var(--u)*-1)}}
-@keyframes s-sleep{from{background-position:0 calc(var(--u)*-2)}to{background-position:calc(var(--u)*-4) calc(var(--u)*-2)}}
 button.bled{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
 button.bled:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 
@@ -106,10 +93,10 @@ h1 mark{background:linear-gradient(transparent 22%,var(--acid) 22% 88%,transpare
 .pills span{border:1.5px dashed var(--ink);padding:3px 10px;border-radius:99px;background:rgba(251,246,238,.6)}
 
 .stage{grid-area:art;position:relative;margin-top:10px;padding-top:34px;min-width:0}
-.panel{position:relative;background:var(--pink);clip-path:var(--torn-both);padding:46px 0 0;display:flex;justify-content:center;align-items:flex-end;min-height:clamp(330px,38vw,470px);overflow:hidden}
-.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(209,47,106,.55) 2.2px,transparent 2.8px) 0 0/9px 9px;-webkit-mask:radial-gradient(circle at 50% 38%,#000 20%,transparent 72%);mask:radial-gradient(circle at 50% 38%,#000 20%,transparent 72%)}
-.panel .bled{position:relative;margin-bottom:-2px}
-.panel .sp{--s:6}
+.panel{position:relative;background:var(--ink);clip-path:var(--torn-both);padding:46px 0 0;display:flex;justify-content:center;align-items:flex-end;min-height:clamp(330px,38vw,470px);overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,79,139,.7) 2.2px,transparent 2.8px) 0 0/9px 9px;-webkit-mask:radial-gradient(circle at 50% 42%,#000 10%,transparent 68%);mask:radial-gradient(circle at 50% 42%,#000 10%,transparent 68%)}
+.panel .bled{position:relative;margin-bottom:-2px;width:min(100%,470px)}
+.panel .bled img{display:block;width:100%;height:auto;aspect-ratio:1/1;transition:opacity .15s}
 .free{position:absolute;left:-4px;top:0;z-index:3;width:104px;height:104px;border-radius:50%;background:var(--acid);border:2px solid var(--ink);display:grid;place-content:center;text-align:center;transform:rotate(-12deg);box-shadow:3px 3px 0 var(--ink);line-height:1}
 .free b{font:700 31px/1 var(--display)}
 .free small{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;line-height:1.25;margin-top:3px}
@@ -186,12 +173,15 @@ h2 span.n{text-shadow:none;display:inline-block;font:700 14px/1 var(--mono);lett
 /* Bled's drawings, die-cut like stickers */
 .sticker{position:absolute;height:auto;pointer-events:none;filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(4px 5px 0 rgba(22,18,26,.85))}
 .rel{position:relative}
-.st-shrug{right:clamp(0px,2vw,30px);top:34px;width:170px;transform:rotate(5deg)}
-.st-hug{right:6px;bottom:-34px;width:150px;transform:rotate(-4deg)}
-.peekart{position:absolute;z-index:2;right:clamp(10px,4%,60px);width:260px;top:calc(260px*-.619);height:auto;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(22,18,26,.35))}
-#honest .page{margin-top:140px}
-@media (max-width:900px){.st-shrug{width:120px;top:20px;opacity:1}}
-@media (max-width:640px){.st-shrug{display:none}.st-hug{position:static;display:block;margin:26px 0 0 auto;width:150px}.peekart{width:190px;top:calc(190px*-.619)}#honest .page{margin-top:110px}}
+.st-shrug{right:clamp(0px,2vw,30px);top:34px;width:128px;transform:rotate(5deg)}
+.st-hug{right:6px;bottom:-34px;width:118px;transform:rotate(-4deg)}
+/* chibi peeking over an edge: the box clips, the image hangs inside */
+.peekc{position:absolute;z-index:2;pointer-events:none;overflow:hidden;width:170px;height:104px;bottom:calc(100% - 2px)}
+.peekc img{display:block;width:170px;height:auto}
+.page .peekc{right:clamp(10px,4%,60px)}
+#honest .page{margin-top:96px}
+@media (max-width:900px){.st-shrug{width:100px;top:20px}}
+@media (max-width:640px){.st-shrug{display:none}.st-hug{position:static;display:block;margin:26px 0 0 auto;width:118px}#honest .page{margin-top:84px}.peekc,.peekc img{width:140px}.peekc{height:86px}}
 
 /* install */
 .dark{background:var(--ink);color:var(--paper);clip-path:var(--torn-both);margin:-6px 0;padding:96px 0 88px}
@@ -208,8 +198,7 @@ h2 span.n{text-shadow:none;display:inline-block;font:700 14px/1 var(--mono);lett
 .term pre{padding:18px 20px;overflow-x:auto;font:13.5px/1.75 var(--mono);color:#EFE6DA;tab-size:2}
 .term pre .c{color:#9A90A4}
 .term pre .p{color:var(--pink)}
-.peek-wrap{position:absolute;right:clamp(14px,6%,90px);bottom:calc(100% + 2px);height:112px;overflow:hidden;pointer-events:none}
-.peek-wrap .sp{--s:2}
+.term .peekc{right:clamp(14px,6%,90px)}
 .margin{position:absolute;left:clamp(14px,3%,40px);top:-48px;transform:rotate(3deg);font:600 24px/1 var(--hand);color:var(--acid);white-space:nowrap;display:none}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 24px;margin-top:40px}
 .dark .card{color:var(--ink)}
@@ -260,13 +249,12 @@ footer .txt{display:grid;gap:10px;font-size:13px;max-width:34em}
 footer a{text-decoration-color:var(--pink)}
 footer a:hover{color:var(--ink)}
 .sleepy{display:flex;align-items:flex-end;gap:6px}
-.sleepy .sp{--s:3}
-.sleepy .bubble{position:relative;right:auto;top:auto;transform:rotate(-2deg);margin-bottom:96px;font-size:21px;box-shadow:3px 3px 0 var(--pink);color:var(--ink)}
+.sleepy img{display:block;width:130px;height:auto;transition:opacity .15s}
+.sleepy .bubble{position:relative;right:auto;top:auto;transform:rotate(-2deg);margin-bottom:90px;font-size:21px;box-shadow:3px 3px 0 var(--pink);color:var(--ink)}
 
-/* the scroll companion */
-.peek{position:fixed;z-index:30;right:max(8px,env(safe-area-inset-right));bottom:0;height:calc(64px*var(--s)*.64);overflow:hidden;pointer-events:none;transform:translateY(110%);transition:transform .3s steps(6,end)}
-.peek .sp{--s:inherit}
-.peek{--s:2}
+/* the scroll companion: a chibi peeking up from the bottom edge */
+.peek{position:fixed;z-index:30;right:max(10px,env(safe-area-inset-right));bottom:0;width:104px;height:66px;overflow:hidden;pointer-events:none;transform:translateY(110%);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.peek img{display:block;width:104px;height:auto}
 .peek.on{transform:none}
 
 @media (max-width:900px){
@@ -288,7 +276,6 @@ footer a:hover{color:var(--ink)}
   .grid{gap:30px}
   .grid .card:nth-child(n){transform:rotate(-.4deg)}
   .grid .card:nth-child(even){transform:rotate(.4deg)}
-  .panel .sp{--s:4}
   .panel{min-height:318px}
   .free{width:88px;height:88px;left:0}
   .free b{font-size:26px}
@@ -298,17 +285,16 @@ footer a:hover{color:var(--ink)}
   .sheet,.dark{padding:78px 0 70px}
   .wallet img{width:168px;height:168px}
   .wide figcaption{position:static;display:block;text-align:right;margin-top:10px;font-size:22px}
-  .peek{--s:1}
-  .sleepy .sp{--s:2}
-  .sleepy .bubble{margin-bottom:64px}
+  .peek,.peek img{width:84px}
+  .peek{height:54px}
+  .sleepy img{width:104px}
+  .sleepy .bubble{margin-bottom:70px}
   .term pre{font-size:12px}
   .page:before{left:30px}
   .btn{padding:13px 15px}
-  .peek-wrap{height:80px}
-  .term{margin-top:100px}
+    .term{margin-top:100px}
 }
 @media (min-width:900px){.margin{display:block}}
-@media (min-width:901px) and (max-width:1100px){.panel .sp{--s:5}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -323,7 +309,7 @@ footer a:hover{color:var(--ink)}
 </div></div>
 
 <header><div class="wrap">
-  <a class="logo" href="./"><img src="favicon-32x32.png" alt="" width="32" height="32">blednify</a>
+  <a class="logo" href="./">blednify</a>
   <nav aria-label="Main">
     <a href="#features" data-uk="що вміє">what it does</a><a href="#install" data-uk="встановити">install</a><a href="#honest" data-uk="чесно">the honest part</a><a href="#support" data-uk="підтримати">support</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a>
   </nav>
@@ -339,7 +325,7 @@ footer a:hover{color:var(--ink)}
   <div class="stage">
     <div class="free" aria-hidden="true"><b>$0.00</b><small data-uk="безкоштовно<br>open source">free &amp;<br>open source</small></div>
     <div class="panel">
-      <button class="bled" id="hero-bled" type="button" aria-label="Bled. Click her and she headbangs." data-uk-label="Bled. Торкнись — і вона хедбенгить."><span class="sp" data-st="idle"></span></button>
+      <button class="bled" id="hero-bled" type="button" aria-label="Bled. Click her and she changes her mind about you." data-uk-label="Bled. Торкнись — і вона змінить думку про тебе."><img id="hero-img" src="img/bled/deadpan.webp" alt="Bled, the Blednify mascot: pink bob, glasses, cream headphones, a Blednify hoodie" data-uk-alt="Bled, маскотка Blednify: рожеве каре, окуляри, кремові навушники, худі з написом Blednify" width="1000" height="1000" fetchpriority="high"></button>
     </div>
     <p class="bubble" id="bubble" aria-live="polite">...it plays your music. what did you expect.</p>
     <a class="shot" href="https://blednify-demo.vetos.site" aria-label="Blednify demo" data-uk-label="Демо Blednify"><span class="tape"></span><img src="img/player.jpg" alt="Blednify now playing screen with synced lyrics" data-uk-alt="Екран відтворення Blednify з текстом пісні у такт" width="390" height="844"></a>
@@ -348,9 +334,9 @@ footer a:hover{color:var(--ink)}
   <div class="hero-bottom">
     <p class="lede" data-uk="<b>Плеєр без реклами для музики, яка справді твоя.</b> Мені набридло орендувати власні пісні. Тому так: крихітний сервер дивиться на твою теку з музикою, а на телефоні швидкий застосунок із текстами в такт, Android Auto та офлайн-завантаженнями. Без акаунтів. Без трекінгу."><b>A polished, ad-free player for the music you actually own.</b> I got tired of renting my own songs. So: a tiny server you point at your music folder, and a fast app on your phone with synced lyrics, Android Auto and offline downloads. No accounts. No tracking.</p>
     <div class="cta">
-      <a class="btn primary" href="https://blednify-demo.vetos.site"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h3v1h1v1h1v1h1v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H3z"/></svg><span data-uk="спробувати демо">try the live demo</span></a>
+      <a class="btn primary" href="https://blednify-demo.vetos.site"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg><span data-uk="спробувати демо">try the live demo</span></a>
       <a class="btn" href="https://github.com/vetos5/blednify/releases/latest">Android APK</a>
-      <a class="btn" href="https://github.com/vetos5/blednify"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 1h2v4h1v1h5v2h-1v1h-1v1h-1v1h1v3h1v2h-3v-1h-1v-1H9v-1H7v1H6v1H5v1H2v-2h1v-3h1v-1H3V9H2V8H1V6h5V5h1z"/></svg>GitHub</a>
+      <a class="btn" href="https://github.com/vetos5/blednify"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l2 4.3 4.7.6-3.4 3.2.9 4.7L8 11.7 3.8 14l.9-4.7L1.3 6.1 6 5.5z" fill="currentColor"/></svg>GitHub</a>
     </div>
     <div class="pills"><span data-uk="Безкоштовний, відкритий код (AGPL-3.0)">Free &amp; open source (AGPL-3.0)</span><span data-uk="Android · iPhone · веб на комп’ютері">Android · iPhone · desktop web</span><span data-uk="Один docker compose">One docker compose</span></div>
   </div>
@@ -393,7 +379,7 @@ footer a:hover{color:var(--ink)}
 
 <section id="yours" class="sheet">
 <div class="wrap rel">
-  <img class="sticker st-shrug" src="img/art/art-shrug.webp" alt="" width="460" height="460" loading="lazy">
+  <img class="sticker st-shrug" src="img/chibi/curious.webp" alt="" width="300" height="420" loading="lazy">
   <div class="sec-head">
     <h2><span class="n">02</span><span data-uk="зроби під себе">make it yours</span></h2>
     <p class="note-h" data-uk="(воно не мусить виглядати як моя кімната)">(it doesn't have to look like my room)</p>
@@ -419,7 +405,7 @@ footer a:hover{color:var(--ink)}
   </div>
   <p class="sub" data-uk="Сервер на Bun + SQLite в одному контейнері. Індексує твою теку, стрімить із range-запитами й сам віддає веб-застосунок.">A Bun + SQLite server in one container. It indexes your folder, streams with range requests, and serves the web app.</p>
   <div class="term">
-    <div class="peek-wrap" aria-hidden="true"><span class="sp" data-st="idle"></span></div>
+    <div class="peekc" aria-hidden="true"><img id="term-peek" src="img/chibi/curious.webp" alt="" width="300" height="420" loading="lazy"></div>
     <span class="margin" aria-hidden="true" data-uk="(це все. серйозно.)">(that's it. really.)</span>
     <div class="bar"><i></i><i></i><i></i><em>bash</em></div>
 <pre><span class="c"># on the box with your music</span>
@@ -443,7 +429,7 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel for
     <p class="note-h" data-uk="(сторінка щоденника, яку я не вирвала)">(a diary page i didn't tear out)</p>
   </div>
   <div class="page">
-    <img class="peekart" src="img/art/art-peek.webp" alt="Bled peeking over the page" data-uk-alt="Bled визирає з-за сторінки" width="640" height="456" loading="lazy">
+    <div class="peekc" aria-hidden="true"><img src="img/chibi/curious.webp" alt="" width="300" height="420" loading="lazy"></div>
     <i class="punch" style="top:18%"></i><i class="punch" style="top:50%"></i><i class="punch" style="top:82%"></i>
     <div class="note"><h3 data-uk="Уже на Navidrome чи Jellyfin?">Already on Navidrome or Jellyfin?</h3><p data-uk="Залишай свій сервер. Застосунок підключається також до Navidrome, інших Subsonic-серверів і Jellyfin за логіном і паролем: плеєр, тексти, офлайн-завантаження, Android Auto та Encore працюють.">Keep your server. The app also connects to Navidrome, other Subsonic servers and Jellyfin with your username and password: player, lyrics, offline downloads, Android Auto and Encore all work.</p><p data-uk="Посилання для поширення, резервні копії бібліотеки й режим Admin потребують сервера Blednify.">Sharing links, library backups and Admin mode need a Blednify server.</p></div>
     <div class="note"><h3 data-uk="Зроблено з ШІ, і ми кажемо про це одразу">Built with AI, said up front</h3><p data-uk="Одна людина проєктує, тестує на власному телефоні й користується щодня. Більшість коду написана з ШІ-агентами для кодування. Малюнки Bled теж зроблені за допомогою ШІ.">One person designs it, tests it on their own phone and uses it daily. Most of the code is written with AI coding agents. Bled's artwork is AI-assisted too.</p><p data-uk="CI ганяє перевірку типів, лінт і тести на кожен пуш; сервер без токенів відмовляє за замовчуванням і обмежує підбір токенів.">CI runs typechecks, lint and test suites on every push; the server fails closed without tokens and rate-limits token guessing.</p></div>
@@ -486,7 +472,7 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel for
     </div>
   </div>
   <p class="fine" data-uk="Надсилай лише в тій мережі, що вказана на картці; монети, надіслані в іншій мережі, можуть бути втрачені. Не про крипту? Зірка на GitHub, звіт про помилку чи допис про Blednify допомагають так само.">Send only on the network named on each card; coins sent on another network may be lost. Not into crypto? A star on GitHub, a bug report or a post about Blednify helps just as much.</p>
-  <img class="sticker st-hug" src="img/art/art-hugpc.webp" alt="Bled hugging a tiny server" data-uk-alt="Bled обіймає крихітний сервер" width="460" height="460" loading="lazy">
+  <img class="sticker st-hug" src="img/chibi/awake.webp" alt="" width="300" height="420" loading="lazy">
 </div>
 </section>
 </main>
@@ -499,12 +485,12 @@ docker compose up -d            <span class="c"># optional Cloudflare Tunnel for
   </div>
   <div class="sleepy">
     <p class="bubble" id="zzz" aria-live="polite">zzz... five more minutes.</p>
-    <button class="bled" id="foot-bled" type="button" aria-label="Sleeping Bled. Poke her." data-uk-label="Bled спить. Штовхни її."><span class="sp" data-st="sleep"></span></button>
+    <button class="bled" id="foot-bled" type="button" aria-label="Sleeping Bled. Poke her." data-uk-label="Bled спить. Штовхни її."><img id="foot-img" src="img/chibi/sleep.webp" alt="" width="300" height="420" loading="lazy"></button>
   </div>
 </div>
 </footer>
 
-<div class="peek" id="peek" aria-hidden="true"><span class="sp" data-st="idle"></span></div>
+<div class="peek" id="peek" aria-hidden="true"><img id="peek-img" src="img/chibi/awake.webp" alt="" width="300" height="420"></div>
 
 <script>
 (()=>{
@@ -540,26 +526,33 @@ const lines={
   uk:["...вона грає твою музику. а що ти чекав.","♪ без реклами. без акаунтів. без трекінгу.","волосся не чіпай.","так, я втомилась. так, зараз третя ночі.","мій сервер аптаймить краще, ніж я.","хмара — це чужий комп’ютер. цей — мій.","підписки? не знаю такого."]};
 let li=0; const bub=$('#bubble');
 function say(i,keep){ if(i!==null) li=i; if(!keep||i===null){ bub.textContent=lines[lang][li%lines[lang].length] } }
-const hero=$('#hero-bled'), hsp=$('.sp',hero); let heroT=0;
-function heroBang(ms=3200){ clearTimeout(heroT); hsp.dataset.st=reduce.matches?'r1':'bang'; heroT=setTimeout(()=>hsp.dataset.st='idle',ms) }
-hero.addEventListener('click',()=>{ li=(li+1)%lines[lang].length; bub.textContent=lines[lang][li]; heroBang() });
-hero.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') heroBang(1600) });
+const A='img/', pre=new Set(); const warm=u=>{ if(pre.has(u)) return; pre.add(u); const i=new Image(); i.src=u };
+const heroImg=$('#hero-img'), hero=$('#hero-bled'); let hi=0, heroT=0;
+const poses=['bled/deadpan','bled/music','bled/wink'];
+function heroPose(n,ms){ clearTimeout(heroT); heroImg.src=A+poses[n]+'.webp'; if(ms) heroT=setTimeout(()=>{ hi=0; heroImg.src=A+poses[0]+'.webp' },ms) }
+hero.addEventListener('click',()=>{ li=(li+1)%lines[lang].length; bub.textContent=lines[lang][li]; hi=hi%2+1; heroPose(hi,3400) });
+hero.addEventListener('pointerenter',e=>{ warm(A+poses[1]+'.webp'); warm(A+poses[2]+'.webp'); if(e.pointerType==='mouse'&&hi===0) heroPose(1,1800) });
+hero.addEventListener('focus',()=>{ warm(A+poses[1]+'.webp'); warm(A+poses[2]+'.webp') });
 
-const foot=$('#foot-bled'), fsp=$('.sp',foot), zz=$('#zzz'); let footT=0;
+const foot=$('#foot-bled'), fimg=$('#foot-img'), zz=$('#zzz'); let footT=0;
 const zl={en:["zzz... five more minutes.","...who woke me. is the power back.","ow. i was dreaming of lossless.","zzz..."],uk:["zzz... іще п’ять хвилин.","...хто мене розбудив. світло дали?","ай. мені снився lossless.","zzz..."]};
+const fp=['sleep','drowsy','angry','ouch'];
 let zi=0;
-foot.addEventListener('click',()=>{ zi=(zi+1)%zl.en.length; zz.textContent=zl[lang][zi]; clearTimeout(footT); fsp.dataset.st=zi%2?'r0':'r3'; footT=setTimeout(()=>{fsp.dataset.st='sleep';zz.textContent=zl[lang][0];zi=0},2600) });
+foot.addEventListener('click',()=>{ zi=(zi+1)%zl.en.length; zz.textContent=zl[lang][zi]; clearTimeout(footT); fimg.src=A+'chibi/'+fp[zi]+'.webp'; footT=setTimeout(()=>{fimg.src=A+'chibi/sleep.webp';zz.textContent=zl[lang][0];zi=0},2600) });
+foot.addEventListener('pointerenter',()=>fp.forEach(n=>warm(A+'chibi/'+n+'.webp')),{once:true});
 
-/* ---- the scroll companion: peeks in on first scroll, headbangs while you scroll, naps at the footer ---- */
-const peek=$('#peek'), psp=$('.sp',peek), footer=$('footer'); let scrollT=0, atFoot=false;
+/* ---- the scroll companion: a chibi peeks up after the first scroll, listens while you scroll, hides at the footer ---- */
+const peek=$('#peek'), pimg=$('#peek-img'), footer=$('footer'); let scrollT=0, atFoot=false;
 function onScroll(){
   const y=scrollY; peek.classList.toggle('on',y>240&&!atFoot);
   if(reduce.matches) return;
-  psp.dataset.st='bang'; clearTimeout(scrollT); scrollT=setTimeout(()=>psp.dataset.st='idle',650);
+  warm(A+'chibi/listen.webp'); pimg.src=A+'chibi/listen.webp'; clearTimeout(scrollT); scrollT=setTimeout(()=>pimg.src=A+'chibi/awake.webp',700);
 }
 let ticking=false;
 addEventListener('scroll',()=>{ if(ticking) return; ticking=true; requestAnimationFrame(()=>{ticking=false;onScroll()}) },{passive:true});
 if('IntersectionObserver' in window) new IntersectionObserver(es=>{ atFoot=es[0].isIntersecting; peek.classList.toggle('on',scrollY>240&&!atFoot) }).observe(footer);
+/* blink now and then on the idle peekers */
+if(!reduce.matches) setInterval(()=>{ if(!peek.classList.contains('on')||pimg.src.includes('listen')) return; pimg.src=A+'chibi/blink.webp'; setTimeout(()=>{ if(pimg.src.includes('blink')) pimg.src=A+'chibi/awake.webp' },160) },4200);
 
 /* ---- init ---- */
 let want='en';
