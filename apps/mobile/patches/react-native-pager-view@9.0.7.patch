@@ -1,8 +1,21 @@
 diff --git a/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt b/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
-index 5eaa6069324f5a0be08e5adfc24ed5f877929465..caffe6be796ab36aafe5cbc05d81683469f6949f 100644
+index 5eaa6069324f5a0be08e5adfc24ed5f877929465..7305a1d22ca35ce6e29b67eb2814280dca64b592 100644
 --- a/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
 +++ b/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
-@@ -64,6 +64,9 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+@@ -7,9 +7,12 @@ import android.view.ViewConfiguration
+ import android.view.ViewGroup
+ import android.widget.FrameLayout
+ import androidx.compose.foundation.ExperimentalFoundationApi
++import androidx.compose.animation.core.Spring
++import androidx.compose.animation.core.spring
+ import androidx.compose.foundation.LocalOverscrollConfiguration
+ import androidx.compose.foundation.interaction.DragInteraction
+ import androidx.compose.foundation.pager.HorizontalPager
++import androidx.compose.foundation.pager.PagerDefaults
+ import androidx.compose.foundation.pager.VerticalPager
+ import androidx.compose.foundation.pager.rememberPagerState
+ import androidx.compose.runtime.Composable
+@@ -64,6 +67,9 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
    private val offscreenPageLimitState = mutableStateOf(DEFAULT_OFFSCREEN_PAGE_LIMIT)
    private val overScrollModeState = mutableStateOf(OverScrollMode.Auto)
    private val sameOrientationChildGestureState = mutableStateOf(false)
@@ -12,7 +25,7 @@ index 5eaa6069324f5a0be08e5adfc24ed5f877929465..caffe6be796ab36aafe5cbc05d816834
    private var initialPage = 0
    private var didEmitInitialPage = false
    private var currentPage = 0
-@@ -144,17 +147,53 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+@@ -144,17 +150,53 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
          initialTouchY = event.y
          didDelegateGestureToAncestor = false
          updateSameOrientationAncestorsGestureState(true)
@@ -66,7 +79,7 @@ index 5eaa6069324f5a0be08e5adfc24ed5f877929465..caffe6be796ab36aafe5cbc05d816834
    override fun canScrollHorizontally(direction: Int): Boolean {
      if (orientationState.value != Orientation.Horizontal) {
        return false
-@@ -261,6 +300,7 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+@@ -261,6 +303,7 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
      lastEmittedPageSelected = null
      didDelegateGestureToAncestor = false
      sameOrientationChildGestureState.value = false
@@ -74,8 +87,26 @@ index 5eaa6069324f5a0be08e5adfc24ed5f877929465..caffe6be796ab36aafe5cbc05d816834
    }
  
    fun setInitialPage(value: Int) {
-@@ -547,7 +587,9 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+@@ -492,7 +535,7 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+         if (command.page != pagerState.currentPage) {
+           dispatchScrollState("settling")
+         }
+-        pagerState.animateScrollToPage(command.page)
++        pagerState.animateScrollToPage(command.page, animationSpec = SNAP_SPEC)
+       } else {
+         pagerState.scrollToPage(command.page)
+       }
+@@ -545,9 +588,18 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+       }
+     }
  
++    // Blednify patch: a slow swipe turns the page from a quarter of the width (Compose: half, so a
++    // short drag that stopped before lifting bounced back), and the page settles about twice as fast.
++    val flingBehavior = PagerDefaults.flingBehavior(
++      state = pagerState,
++      snapAnimationSpec = SNAP_SPEC,
++      snapPositionalThreshold = SNAP_THRESHOLD
++    )
      val pageSpacing = pageMarginState.value.dp
      val beyondViewportPageCount = getBeyondViewportPageCount()
 -    val userScrollEnabled = scrollEnabledState.value && !sameOrientationChildGestureState.value
@@ -85,3 +116,29 @@ index 5eaa6069324f5a0be08e5adfc24ed5f877929465..caffe6be796ab36aafe5cbc05d816834
      val overscrollConfiguration = if (overScrollModeState.value == OverScrollMode.Never) {
        null
      } else {
+@@ -558,6 +610,7 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+       if (orientationState.value == Orientation.Vertical) {
+         VerticalPager(
+           state = pagerState,
++          flingBehavior = flingBehavior,
+           modifier = Modifier.fillMaxSize(),
+           pageSpacing = pageSpacing,
+           userScrollEnabled = userScrollEnabled,
+@@ -569,6 +622,7 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+       } else {
+         HorizontalPager(
+           state = pagerState,
++          flingBehavior = flingBehavior,
+           modifier = Modifier.fillMaxSize(),
+           pageSpacing = pageSpacing,
+           userScrollEnabled = userScrollEnabled,
+@@ -643,6 +697,9 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+   )
+ 
+   private companion object {
++    private const val SNAP_THRESHOLD = 0.25f
++    // Visibility threshold of one pixel, as in Compose's own default, so the spring has no long tail.
++    private val SNAP_SPEC = spring(stiffness = Spring.StiffnessMedium, visibilityThreshold = 1f)
+     const val DEFAULT_OFFSCREEN_PAGE_LIMIT = -1
+     const val DEFAULT_BEYOND_VIEWPORT_PAGE_COUNT = 1
+   }
