@@ -2,7 +2,7 @@ import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { create, useStore } from 'zustand';
+import { useStore } from 'zustand';
 
 import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
@@ -10,6 +10,7 @@ import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
+import { tabsStore, type TabPosition as Position } from '../tab-position';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { LiquidTabBar, MinimizedTab } from './LiquidTabs';
@@ -68,32 +69,6 @@ export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTab
 
 // ---------------------------------------------------------------------------------------------
 // Floating navigation
-
-/**
- * The floating pills are drawn over the pager from outside it (glass has to be a sibling of what it
- * blurs), so the navigator hands its state across: `TabBarBridge` sits in the `tabBar` slot and publishes.
- * `position` is the pager's live scroll position (driven natively), so the pill follows the finger
- * mid-swipe instead of waiting for the page to settle.
- */
-type Position = Animated.AnimatedInterpolation<number>;
-const tabsStore = create<{ names: readonly string[]; keys: readonly string[]; position: Position; index: number; jumpTo: (key: string) => void }>(() => ({
-  names: [],
-  keys: [],
-  position: new Animated.Value(0).interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
-  index: 0,
-  jumpTo: () => {},
-}));
-
-/**
- * The pager's live position and where the tab `name` sits in it (-1 before the pager has published, or with no such
- * tab), for page content that has to track a swipe as it happens; `focused` once the pager has settled on it.
- */
-export function useTabPosition(name: string): { position: Position; index: number; focused: boolean } {
-  const position = useStore(tabsStore, (s) => s.position);
-  const index = useStore(tabsStore, (s) => s.names.indexOf(name));
-  const focused = useStore(tabsStore, (s) => s.names[s.index] === name);
-  return { position, index, focused };
-}
 
 export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps) {
   const { routes } = state;

@@ -23,6 +23,9 @@ import { useMascot } from '@/core';
 import { useChromeStyle } from '../chrome';
 import { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
 import { haptics } from '../haptics';
+import { useIsWide } from '../layout';
+import { isIosWeb } from '../platform';
+import { useTabPosition } from '../tab-position';
 import { space } from '../theme';
 
 // Every picture stays mounted and the one shown is picked on the UI thread (a shared value), so changing her
@@ -66,7 +69,8 @@ const OUCH_MS = 1500;
 
 /** How much of the top of her shows over the Library's chips (down to just under the eyes), and how long she takes. */
 const PEEK = 55;
-const AWAY_MS = 420;
+const AWAY_MS = 260;
+const TAB_PATHS = ['/', '/search', '/library'];
 
 const SETTLE = { damping: 26, stiffness: 240, overshootClamping: true };
 
@@ -136,7 +140,13 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   const enabled = useMascot();
   const floating = useChromeStyle() !== 'classic';
   // The Library's section chips sit where her legs would hang, so there she only peeks over them.
-  const onLibrary = usePathname() === '/library';
+  const pathname = usePathname();
+  const onLibrary = pathname === '/library';
+  // The route only changes once a page has landed, so over the tab pager she follows its live position instead and
+  // moves with the swipe. Elsewhere (stack screens, classic and wide layouts, the unpaged iOS web) the route drives her.
+  const { position, index: libraryTab } = useTabPosition('library');
+  const wide = useIsWide();
+  const follows = floating && !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
   const active = useAppActive();
   const visible = enabled && !onLibrary;
   /** 0 sitting on the player, 1 gone behind the Library's chips. */
@@ -144,6 +154,11 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   useEffect(() => {
     away.set(withTiming(onLibrary ? 1 : 0, { duration: AWAY_MS, easing: Easing.inOut(Easing.cubic) }));
   }, [away, onLibrary]);
+  useEffect(() => {
+    if (!follows) return;
+    const id = position.addListener(({ value }) => away.set(Math.max(0, 1 - Math.abs(value - libraryTab))));
+    return () => position.removeListener(id);
+  }, [away, follows, position, libraryTab]);
   const sink = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, away.get() * 1.6), transform: [{ translateY: away.get() * 24 }] }));
 
   const x = useSharedValue(0);

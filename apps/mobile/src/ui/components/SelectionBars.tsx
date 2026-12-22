@@ -31,7 +31,7 @@ import { SheetAction, SheetHeader } from './ActionSheet';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { PlaylistPicker } from './PlaylistPicker';
-import { useTabPosition } from './TabBar';
+import { useTabPosition } from '../tab-position';
 import { Text } from './Text';
 
 /**

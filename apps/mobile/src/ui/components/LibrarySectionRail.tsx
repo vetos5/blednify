@@ -15,7 +15,7 @@ import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type Libra
 import { useGutter, useIsWide } from '../layout';
 import { makeStyles, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
-import { useTabPosition } from './TabBar';
+import { useTabPosition } from '../tab-position';
 
 /** The last Library section, kept across launches (`library.section`). */
 const remembered = create<{ section: string | undefined }>(() => ({ section: kv.getString(LIBRARY_SECTION_KEY) }));
