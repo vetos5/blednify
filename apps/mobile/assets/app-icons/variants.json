@@ -1,7 +1,11 @@
 [
   {
     "id": "neon",
-    "name": "Neon"
+    "name": "Bled"
+  },
+  {
+    "id": "note",
+    "name": "Neon note"
   },
   {
     "id": "sunset",

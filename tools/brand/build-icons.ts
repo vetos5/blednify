@@ -1,5 +1,7 @@
 // Regenerates every Blednify icon asset from vector sources (1024 grid): a single rounded eighth note, drawn in
-// one of several launcher icon variants that the app lets the user pick (Settings → App icon).
+// one of several launcher icon variants that the app lets the user pick (Settings → App icon). The default variant
+// (id `neon`, shown as "Bled") is the neon note with chibi Bled peeking out from under it; its raw render is
+// tools/brand/bled/bled-head.png (rendered from the mascot model, which is not in the repo). `note` is the plain neon note.
 // Needs @resvg/resvg-js, which is not a repo dependency:
 //   T=$(mktemp -d) && (cd $T && bun add @resvg/resvg-js) && cp tools/brand/build-icons.ts $T && bun $T/build-icons.ts
 // Run from the repo root. Pass `--8k` to also write an 8192 px render of the default icon to /tmp/blednify-icon-8k.png.
@@ -26,6 +28,10 @@ type Variant = {
   bg: string;
   /** Foreground layer content at 1:1; it is scaled into the safe zone. */
   fg: string;
+  /** One-colour silhouette for the themed (monochrome) icon; defaults to the plain note. */
+  mono?: string;
+  /** Square viewBox of the splash image (the glowing foreground alone); defaults to the plain note's. */
+  splashBox?: string;
 };
 
 const sparkle = (x: number, y: number, r: number, fill: string, o = 1) =>
@@ -42,14 +48,45 @@ const SOFT_SHADOW = `<filter id="shadow" x="-50%" y="-50%" width="200%" height="
 const GLOW = (sd: number) => `<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}"/></filter>`;
 const SHEEN = `<linearGradient id="sheen" x1="0" y1="230" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.45" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 
+
+// ---- Bled: chibi head peeking out from under the notehead (the note is drawn in front and stays the hero) ----
+const BLED_HEAD = `data:image/png;base64,${Buffer.from(await Bun.file('tools/brand/bled/bled-head.png').arrayBuffer()).toString('base64')}`;
+const HEAD = { w: 392, h: (392 * 600) / 574, cx: 478, cy: 790 };
+const SHIFT = 'translate(-10 -105)';
+const headImg = (extra = 'filter="url(#pop)"') => `<image href="${BLED_HEAD}" x="${HEAD.cx - HEAD.w / 2}" y="${HEAD.cy - HEAD.h / 2}" width="${HEAD.w}" height="${HEAD.h}" ${extra}/>`;
+const noteShadow = `<g filter="url(#rimshadow)" opacity="0.55" transform="translate(0 20)">${NOTE('fill="#12001f"')}</g>`;
+// eyes of the head render, as fractions of the image, for the holes in the themed silhouette
+const eyeHoles = [0.426, 0.562]
+  .map((f) => {
+    const x = HEAD.cx - HEAD.w / 2 + f * HEAD.w, y = HEAD.cy - HEAD.h / 2 + 0.61 * HEAD.h;
+    return `<ellipse cx="${x}" cy="${y}" rx="8" ry="11" fill="#000"/><circle cx="${x}" cy="${y}" r="27" fill="none" stroke="#000" stroke-width="8"/>`; // eye + glasses rim
+  })
+  .join('');
+const BLED_MONO = `<defs><filter id="white"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${NOTE('fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round"')}${eyeHoles}</mask></defs>
+  <g transform="${SHIFT}"><g mask="url(#gap)">${headImg('filter="url(#white)"')}</g>${NOTE('fill="#fff"')}</g>`;
+
+const NEON_DEFS = `${lin('bg', ['#1A1726', '#08080D'], 0, 0, 0, 1024)}${lin('note', ['#FF2BD6', '#9B4DFF', '#2E8BFF'], 320, 820, 740, 250)}${GLOW(40)}${SHEEN}
+      <radialGradient id="bloom" cx="512" cy="540" r="460" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7A2CFF" stop-opacity="0.38"/><stop offset="1" stop-color="#7A2CFF" stop-opacity="0"/></radialGradient>`;
+const NEON_BG = `<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#bloom)"/>`;
+const NEON_NOTE = `<g filter="url(#glow)" opacity="0.8">${NOTE('fill="url(#note)"')}</g>${NOTE('fill="url(#note)"')}${NOTE('fill="url(#sheen)"')}`;
+
 const VARIANTS: Variant[] = [
   {
     id: 'neon',
-    name: 'Neon',
-    defs: `${lin('bg', ['#1A1726', '#08080D'], 0, 0, 0, 1024)}${lin('note', ['#FF2BD6', '#9B4DFF', '#2E8BFF'], 320, 820, 740, 250)}${GLOW(40)}${SHEEN}
-      <radialGradient id="bloom" cx="512" cy="540" r="460" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7A2CFF" stop-opacity="0.38"/><stop offset="1" stop-color="#7A2CFF" stop-opacity="0"/></radialGradient>`,
-    bg: `<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#bloom)"/>`,
-    fg: `<g filter="url(#glow)" opacity="0.8">${NOTE('fill="url(#note)"')}</g>${NOTE('fill="url(#note)"')}${NOTE('fill="url(#sheen)"')}`,
+    name: 'Bled',
+    defs: `${NEON_DEFS}<filter id="pop"><feColorMatrix type="saturate" values="1.35"/><feComponentTransfer><feFuncR type="linear" slope="1.1"/><feFuncG type="linear" slope="1.1"/><feFuncB type="linear" slope="1.1"/></feComponentTransfer></filter><filter id="rimshadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>`,
+    bg: NEON_BG,
+    fg: `<g transform="${SHIFT}">${headImg()}${noteShadow}</g><g transform="${SHIFT}">${NEON_NOTE}</g>`,
+    mono: BLED_MONO,
+    splashBox: '65 68 850 850',
+  },
+  {
+    id: 'note',
+    name: 'Neon note',
+    defs: NEON_DEFS,
+    bg: NEON_BG,
+    fg: NEON_NOTE,
   },
   {
     id: 'sunset',
@@ -155,16 +192,16 @@ for (const v of VARIANTS) {
 }
 
 const main = VARIANTS[0];
-const silhouette = (s: number) => scaled(s, NOTE('fill="#fff"'));
+const silhouette = (s: number) => scaled(s, main.mono ?? NOTE('fill="#fff"'));
 await Bun.write('assets/icon.svg', composite(main));
 await Bun.write('apps/mobile/assets/images/icon.png', png(composite(main), 1024));
 await Bun.write('apps/mobile/assets/images/android-icon-background.png', png(svg(main.defs ?? '', main.bg), 1024));
 await Bun.write('apps/mobile/assets/images/android-icon-foreground.png', png(svg(main.defs ?? '', fgLayer(main)), 1024));
 await Bun.write('apps/mobile/assets/images/android-icon-monochrome.png', png(svg('', silhouette(FG_SCALE * 0.92)), 1024));
 // Splash (on #0A0A0C): the glowing note alone.
-await Bun.write('apps/mobile/assets/images/splash-icon.png', png(svg(main.defs ?? '', main.fg, '232 192 560 640'), 456));
-// iOS 26 icon composer layer: the glyph alone; icon.json supplies the dark fill and the glass effects.
-await Bun.write('apps/mobile/assets/expo.icon/Assets/blednify-glyph.png', png(svg('', silhouette(0.86)), 1024));
+await Bun.write('apps/mobile/assets/images/splash-icon.png', png(svg(main.defs ?? '', main.fg, main.splashBox ?? '232 192 560 640'), 456));
+// iOS 26 icon composer layer: the glyph alone (note and Bled, no background); icon.json supplies the dark fill and the glass effects.
+await Bun.write('apps/mobile/assets/expo.icon/Assets/blednify-glyph.png', png(svg(main.defs ?? '', scaled(0.86, main.fg)), 1024));
 // Web app (Home Screen on iOS, PWA manifest). iOS masks the apple-touch-icon itself; "maskable" keeps the whole
 // adaptive canvas so the note stays inside the manifest's 80% safe circle.
 const WEB = 'apps/mobile/public/icons';
