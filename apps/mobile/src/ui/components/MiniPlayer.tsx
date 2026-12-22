@@ -51,6 +51,8 @@ export function MiniPlayer() {
   const y = useSharedValue(0);
   /** Axis the drag locked to on activation: 0 horizontal (skip), 1 vertical (open player). */
   const axis = useSharedValue(0);
+  /** The jolt (dp, vertical) when tiny Bled lands hard on her backside. */
+  const bump = useSharedValue(0);
 
   const pan = usePanGesture({
     activeOffsetX: [-14, 14],
@@ -84,7 +86,7 @@ export function MiniPlayer() {
     opacity: interpolate(Math.abs(x.get()), [0, 160], [1, 0.4], 'clamp'),
   }));
   const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(y.get() * 0.4, -24) }],
+    transform: [{ translateY: Math.max(y.get() * 0.4, -24) + bump.get() }],
   }));
 
   if (!current || selecting) return null;
@@ -149,7 +151,7 @@ export function MiniPlayer() {
       ) : (
         card
       )}
-      <Mascot playing={mode !== 'play'} />
+      <Mascot playing={mode !== 'play'} bump={bump} />
     </Animated.View>
   );
 }
