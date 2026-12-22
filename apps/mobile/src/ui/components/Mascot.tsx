@@ -18,8 +18,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useMascot } from '@/core';
+
+import { useChromeStyle } from '../chrome';
+import { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
 import { haptics } from '../haptics';
-import { useColors } from '../theme';
+import { space } from '../theme';
 
 // Every picture stays mounted and the one shown is picked on the UI thread (a shared value), so changing her
 // expression - the kick while she dangles, a blink - never re-renders React.
@@ -59,6 +63,10 @@ const SETTLE_LIFT = 20;
 const OUCH_LIFT = 70;
 const MAX_LIFT = 300;
 const OUCH_MS = 1500;
+
+/** How much of the top of her shows over the Library's chips (down to just under the eyes), and how long she takes. */
+const PEEK = 55;
+const AWAY_MS = 420;
 
 const SETTLE = { damping: 26, stiffness: 240, overshootClamping: true };
 
@@ -116,19 +124,27 @@ function useAppActive() {
 }
 
 /**
- * Tiny Bled sitting on the mini player with her legs over the edge (Bled backdrop only): eyes closed with the
+ * Tiny Bled sitting on the mini player with her legs over the edge (a setting, with any theme): eyes closed with the
  * music; while it is paused she dozes, wakes, blinks and looks curiously at you; cross if you poke her. Pick her up
  * and she kicks; let go of a small lift and she settles back, let go from high up and she falls, lands on her
  * backside (the mini player jolts) and sulks for a moment. All motion runs on the UI thread. Decoration, so
- * screen readers skip her. Absent from the Library, whose chips she would cover.
+ * screen readers skip her. In the Library, where her
+ * legs would cover the section chips, she sinks away and peeks over them instead: hair and eyes.
  * `bump` is the mini player's jolt (dp, vertical) when she lands hard.
  */
 export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<number> }) {
-  const colors = useColors();
-  // The Library's section chips sit where her legs would hang, so she stays out of their way there.
+  const enabled = useMascot();
+  const floating = useChromeStyle() !== 'classic';
+  // The Library's section chips sit where her legs would hang, so there she only peeks over them.
   const onLibrary = usePathname() === '/library';
   const active = useAppActive();
-  const visible = colors.backdrop === 'bled' && !onLibrary;
+  const visible = enabled && !onLibrary;
+  /** 0 sitting on the player, 1 gone behind the Library's chips. */
+  const away = useSharedValue(onLibrary ? 1 : 0);
+  useEffect(() => {
+    away.set(withTiming(onLibrary ? 1 : 0, { duration: AWAY_MS, easing: Easing.inOut(Easing.cubic) }));
+  }, [away, onLibrary]);
+  const sink = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, away.get() * 1.6), transform: [{ translateY: away.get() * 24 }] }));
 
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -284,10 +300,20 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   // Her legs only cast on the glass while they hang against it (not flopped out after a fall).
   const legShadow = useAnimatedStyle(() => ({ opacity: dangling.get() > 0.5 || ouch.get() > 0.5 ? 0 : 1 }));
 
-  if (!visible) return null;
+  if (!enabled) return null;
+
+  // The chips' top edge above the mini player: their pill track floats a gap above it; the classic row lies right on it.
+  const chipsTop = floating ? CHROME_GAP + LIBRARY_TRACK_HEIGHT : LIBRARY_RAIL_HEIGHT - space.sm;
 
   return (
-    <View pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={styles.seat}>
+    <>
+    <Peek shown={onLibrary && active} away={away} chipsTop={chipsTop} />
+    <Animated.View
+      pointerEvents={onLibrary ? 'none' : 'box-none'}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      style={[styles.seat, sink]}>
       <Animated.View pointerEvents="none" style={[styles.shadow, shadow]}>
         <Image source={SHADOW} style={styles.frame} contentFit="contain" />
         <Animated.View style={[styles.frame, legShadow]}>
@@ -305,6 +331,38 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
           </Animated.View>
         </Animated.View>
       </GestureDetector>
+    </Animated.View>
+    </>
+  );
+}
+
+/** Her hair and eyes over the top edge of the Library's chips, rising from behind them, with a blink now and then. */
+function Peek({ shown, away, chipsTop }: { shown: boolean; away: SharedValue<number>; chipsTop: number }) {
+  const blink = useSharedValue(0);
+  useEffect(() => {
+    if (!shown) return;
+    blink.set(
+      withRepeat(withSequence(withDelay(3200, withTiming(1, { duration: 0 })), withDelay(150, withTiming(0, { duration: 0 }))), -1),
+    );
+    return () => {
+      cancelAnimation(blink);
+      blink.set(0);
+    };
+  }, [blink, shown]);
+  // Rises in the second half of the way, once the sitting figure has faded.
+  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - Math.max(0, away.get() * 2 - 1)) * PEEK }] }));
+  const shut = useAnimatedStyle(() => ({ opacity: blink.get() }));
+  const open = useAnimatedStyle(() => ({ opacity: 1 - blink.get() }));
+  return (
+    <View pointerEvents="none" aria-hidden style={[styles.peek, { top: -(chipsTop + PEEK) }]}>
+      <Animated.View style={[styles.art, rise]}>
+        <Animated.View style={[styles.frame, open]}>
+          <Image source={ART.awake} style={styles.frame} contentFit="contain" />
+        </Animated.View>
+        <Animated.View style={[styles.frame, shut]}>
+          <Image source={ART.blink} style={styles.frame} contentFit="contain" />
+        </Animated.View>
+      </Animated.View>
     </View>
   );
 }
@@ -322,6 +380,7 @@ function Frame({ source, index, look }: { source: number; index: number; look: S
 const styles = StyleSheet.create({
   // Left of the play button, where a title rarely reaches, so her legs cover neither text nor controls.
   seat: { position: 'absolute', right: 96, top: -SEAT, width: WIDTH, height: HEIGHT, zIndex: 1 },
+  peek: { position: 'absolute', right: 96, width: WIDTH, height: PEEK, overflow: 'hidden' },
   shadow: { ...StyleSheet.absoluteFill, transformOrigin: '50% 73%' },
   // Squashes around the line she sits on.
   art: { width: WIDTH, height: HEIGHT, transformOrigin: '50% 73%' },

@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setNavStyle, setThemePref, updateUserTheme, useNavStyle, useThemePref, type NavStyle, type UserTheme } from '@/core';
+import { setMascot, setNavStyle, setThemePref, updateUserTheme, useMascot, useNavStyle, useThemePref, type NavStyle, type UserTheme } from '@/core';
 import { BACKDROPS } from '@/core/theme-pref';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Chip } from '@/ui/components/Chip';
@@ -16,6 +16,7 @@ import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/compone
 import { haptics } from '@/ui/haptics';
 import { showSheet } from '@/ui/overlay';
 import { useIsWide, useReadableColumn } from '@/ui/layout';
+import { Section, ToggleRow } from '@/ui/settings/parts';
 import { isIosWeb } from '@/ui/platform';
 import {
   ACCENT_SWATCHES,
@@ -45,6 +46,7 @@ export default function AppearanceScreen() {
   const userThemes = pref.custom ?? [];
   const activeUserTheme = userThemes.find((t) => t.id === pref.preset) ?? null;
   const navStyle = useNavStyle();
+  const mascot = useMascot();
   // The wide layout navigates from a sidebar; these styles only change the phone layout.
   const wide = useIsWide();
 
@@ -201,6 +203,9 @@ export default function AppearanceScreen() {
 
         {wide ? null : (
           <>
+            <Section title="Mascot" icon="heart-outline">
+              <ToggleRow title="Tiny Bled" caption="Sits on the mini player, with any theme. Pick her up or poke her." value={mascot} onChange={setMascot} />
+            </Section>
             <Text variant="micro" style={styles.label}>
               NAVIGATION
             </Text>
@@ -273,7 +278,7 @@ function Preview({ colors }: { colors: Palette }) {
   );
 }
 
-const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow', bled: 'Bled' };
+const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow' };
 
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },

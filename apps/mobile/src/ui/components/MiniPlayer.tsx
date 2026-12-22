@@ -6,7 +6,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withSp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { onProgress, player, usePlayButton, usePlayer } from '@/core';
+import { onProgress, player, useMascot, usePlayButton, usePlayer } from '@/core';
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
 import { nowPlayingLabel } from '../now-playing-label';
@@ -37,6 +37,7 @@ function skip(dir: 1 | -1) {
 export function MiniPlayer() {
   const styles = useStyles();
   const colors = useColors();
+  const mascot = useMascot();
   const current = usePlayer((s) => s.current);
   // The selection bar takes the bottom of the screen; the song keeps playing.
   const selecting = useIsSelecting();
@@ -97,7 +98,7 @@ export function MiniPlayer() {
             can't reach a button inside a button. */}
         <View style={floating ? [styles.pill, { borderRadius: pillRadius, height: geometry.miniHeight }] : styles.card}>
           {/* The ledge tiny Bled sits on: a lit top edge, so her legs read as hanging over it. */}
-          {colors.backdrop === 'bled' ? (
+          {mascot ? (
             <LinearGradient
               pointerEvents="none"
               colors={['transparent', colors.text, 'transparent']}

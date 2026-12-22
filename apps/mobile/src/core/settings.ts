@@ -360,3 +360,22 @@ export function setNavStyle(style: NavStyle): void {
 export function useNavStyle(): NavStyle {
   return useStore(navStyleStore, (s) => s.style);
 }
+
+/** Tiny Bled on the mini player, with any theme. Until chosen, on for those who picked the Bled theme. */
+const K_MASCOT = 'settings.mascot.v1';
+
+function readMascot(): boolean {
+  const raw = kv.getString(K_MASCOT);
+  return raw ? raw === '1' : themeStore.getState().preset === 'bled';
+}
+
+export const mascotStore = create<{ on: boolean }>(() => ({ on: readMascot() }));
+
+export function setMascot(on: boolean): void {
+  kv.set(K_MASCOT, on ? '1' : '0');
+  mascotStore.setState({ on });
+}
+
+export function useMascot(): boolean {
+  return useStore(mascotStore, (s) => s.on);
+}

@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions, View, type ImageStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -285,143 +284,6 @@ function NightSky({ colors, motion }: { colors: Palette; motion: Motion }) {
   );
 }
 
-/*
- * Bled's night: a few skyscrapers under air defence, drawn as one still picture. The tracer bursts, the flash of an
- * interception and its falling wreckage are pre-rendered layers (see tools in blednify-launch/reels/banner3d/sky_still.py);
- * the only thing that ever changes is the opacity of four of them, on the UI thread, so they blink on and fade.
- */
-
-/**
- * The skyline: one long panorama of towers, cut into square tiles. A phone only reaches the first; wider
- * screens see further along it.
- */
-const CITY = [
-  require('../../../assets/sky/skyline-0.png'),
-  require('../../../assets/sky/skyline-1.png'),
-  require('../../../assets/sky/skyline-2.png'),
-  require('../../../assets/sky/skyline-3.png'),
-  require('../../../assets/sky/skyline-4.png'),
-  require('../../../assets/sky/skyline-5.png'),
-];
-const SKY = {
-  burstA: require('../../../assets/sky/burst-a.png'),
-  burstB: require('../../../assets/sky/burst-b.png'),
-  burstC: require('../../../assets/sky/burst-c.png'),
-  hit: require('../../../assets/sky/hit.png'),
-};
-
-/** Bled's own cycle: four blinks (each a few seconds long) and a dark gap, then again. */
-const BLED_CYCLE_MS = 12_000;
-
-/** Opacity keyframes, each `[duration ms, value]` from 0 (a tracer burst: two pulses of the guns, then it burns out). */
-const BURST_KEYS: readonly Key[] = [
-  [90, 1],
-  [140, 0.45],
-  [90, 1],
-  [300, 0.8],
-  [1500, 0],
-];
-/** An interception: a flash, a flicker of the wreckage burning, then the glow dims away. */
-const HIT_KEYS: readonly Key[] = [
-  [70, 1],
-  [260, 0.55],
-  [120, 0.95],
-  [600, 0.45],
-  [1900, 0],
-];
-type Key = readonly [number, number];
-
-type Blink = { art: keyof typeof SKY; delay: number; keys: readonly Key[]; still: number };
-/** Moments in the cycle when each layer lights up; `still` is how bright it sits when nothing moves. */
-const TRACERS: readonly (Blink & { gun: number; art: 'burstA' | 'burstB' | 'burstC' })[] = [
-  { art: 'burstA', gun: 0.18, delay: 400, keys: BURST_KEYS, still: 0.75 },
-  { art: 'burstB', gun: 0.84, delay: 3400, keys: BURST_KEYS, still: 0.4 },
-  { art: 'burstC', gun: 0.52, delay: 8200, keys: BURST_KEYS, still: 0 },
-];
-const HIT: Blink = { art: 'hit', delay: 4600, keys: HIT_KEYS, still: 0.6 };
-/** Where the interception happens, as a fraction of the screen, and where that point sits inside hit.png. */
-const HIT_AT = { x: 0.6, y: 0.3 };
-const HIT_ANCHOR = { x: 384 / 768, y: 280 / 768 };
-
-/** Where everything stands on this screen. The guns are on the ground, below the bottom edge. */
-function useScene() {
-  const { width, height } = useWindowDimensions();
-  const city = Math.min(height * 0.47, width);
-  const burstH = height * 0.9;
-  const side = Math.min(width * 0.8, height * 0.5);
-  return {
-    width,
-    height,
-    city,
-    tiles: Math.ceil(width / city - 0.01),
-    burstH,
-    burstW: burstH / 2,
-    side,
-    hitLeft: width * HIT_AT.x - side * HIT_ANCHOR.x,
-    hitTop: height * HIT_AT.y - side * HIT_ANCHOR.y,
-  };
-}
-
-const AnimatedImage = Animated.Image;
-
-/** A pre-rendered layer that blinks: opacity only. With motion off it holds `still`. */
-function Flash({ blink, animate, style }: { blink: Blink; animate: boolean; style: ImageStyle }) {
-  const o = useSharedValue(blink.still);
-  useEffect(() => {
-    if (!animate) {
-      o.set(blink.still);
-      return;
-    }
-    const steps = blink.keys.map(([duration, value]) => withTiming(value, { duration, easing: Easing.out(Easing.quad) }));
-    const lit = blink.keys.reduce((sum, [duration]) => sum + duration, 0);
-    o.set(0);
-    o.set(
-      withDelay(
-        blink.delay,
-        withRepeat(withSequence(...steps, withDelay(BLED_CYCLE_MS - lit, withTiming(0, { duration: 0 }))), -1),
-      ),
-    );
-    return () => cancelAnimation(o);
-  }, [o, animate, blink]);
-  const fade = useAnimatedStyle(() => ({ opacity: o.get() }));
-  if (!animate && blink.still === 0) return null;
-  return <AnimatedImage source={SKY[blink.art]} resizeMode="stretch" fadeDuration={0} style={[styles.abs, style, fade]} />;
-}
-
-/** The guns' own city, along the bottom of the screen. */
-function City() {
-  const { city, tiles } = useScene();
-  return (
-    <View style={{ position: 'absolute', left: 0, bottom: 0, flexDirection: 'row' }}>
-      {Array.from({ length: tiles }, (_, i) => (
-        <Image key={i} source={CITY[i % CITY.length]} style={{ width: city, height: city }} contentFit="fill" />
-      ))}
-    </View>
-  );
-}
-
-function BledSky({ colors, motion }: { colors: Palette; motion: Motion }) {
-  const { height, width, burstH, burstW, side, hitLeft, hitTop } = useScene();
-  return (
-    <>
-      <LinearGradient colors={['#0A1030', 'transparent', colors.accentSoft]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { opacity: 0.4 }]}>
-        <StarDots tint="#D8E2FF" />
-      </View>
-      <Flash blink={HIT} animate={motion.animate} style={{ left: hitLeft, top: hitTop, width: side, height: side }} />
-      {TRACERS.map((t) => (
-        <Flash
-          key={t.art}
-          blink={t}
-          animate={motion.animate}
-          style={{ left: t.gun * width - burstW / 2, top: height + 12 - burstH, width: burstW, height: burstH }}
-        />
-      ))}
-      <City />
-    </>
-  );
-}
-
 /**
  * Theme decoration behind a screen's content (star skies, a soft accent glow). Render it as the first child of
  * a screen's root view; it draws nothing for themes without a backdrop. Animates only on the focused screen and
@@ -441,8 +303,6 @@ export function Backdrop({ still = false }: { still?: boolean }) {
         <Stars colors={colors} motion={motion} />
       ) : colors.backdrop === 'night' ? (
         <NightSky colors={colors} motion={motion} />
-      ) : colors.backdrop === 'bled' ? (
-        <BledSky colors={colors} motion={motion} />
       ) : (
         <LinearGradient
           colors={[colors.accentSoft, 'transparent']}
