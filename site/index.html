@@ -3,161 +3,568 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blednify: a polished, ad-free player for the music you own</title>
-<meta name="description" content="Self-hosted music: your files on your server, a fast app on your phone. Synced lyrics, Android Auto, offline downloads, iPhone web app. Ad-free, no accounts, no tracking. AGPL-3.0.">
+<title data-uk="Blednify: плеєр без реклами для музики, яка справді твоя">Blednify: a polished, ad-free player for the music you own</title>
+<meta name="description" content="Self-hosted music: your files on your server, a fast app on your phone. Synced lyrics, Android Auto, offline downloads, iPhone web app. Ad-free, no accounts, no tracking. AGPL-3.0. Drawn by Bled, who is tired.">
+<meta name="theme-color" content="#EFE6DA">
 <meta property="og:title" content="Blednify">
-<meta property="og:description" content="A polished, ad-free player for the music you actually own. Self-hosted, no accounts, no tracking.">
+<meta property="og:description" content="A polished, ad-free player for the music you actually own. Self-hosted, no accounts, no tracking. Meet Bled.">
 <meta property="og:image" content="https://vetos5.github.io/blednify/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32x32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-16x16.png" type="image/png" sizes="16x16">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="img/bled-sheet.png" as="image">
 <style>
-:root{--bg:#0A0A0C;--s1:#141418;--s2:#1C1C22;--line:#26262E;--ink:#F4F4F6;--mute:#A0A0AB;--red:#DC3135;--red2:#F0484B;--deep:#7A1517}
+@font-face{font-family:"Bled Display";font-weight:700;font-display:swap;src:url(fonts/oswald-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bled Display";font-weight:700;font-display:swap;src:url(fonts/oswald-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Bled Mono";font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bled Mono";font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Bled Mono";font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bled Mono";font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Bled Hand";font-weight:600;font-display:swap;src:url(fonts/caveat-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bled Hand";font-weight:600;font-display:swap;src:url(fonts/caveat-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+
+:root{
+  --paper:#EFE6DA;--paper2:#E6D9C6;--card:#FBF6EE;--ink:#16121A;--mute:#5A5060;
+  --pink:#FF4F8B;--pink-d:#D12F6A;--pink-l:#FFD3E2;--acid:#C8FF3D;--tape:rgba(233,214,150,.82);
+  --display:"Bled Display","Arial Narrow",Impact,"Helvetica Neue",sans-serif;
+  --mono:"Bled Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --hand:"Bled Hand","Segoe Print","Comic Sans MS",cursive;
+  --torn-top:polygon(0.00% 0.0px,2.17% 6.4px,4.35% 2.0px,6.52% 1.5px,8.70% 5.1px,10.87% 3.7px,13.04% 2.3px,15.22% 5.3px,17.39% 5.3px,19.57% 3.8px,21.74% 4.8px,23.91% 4.5px,26.09% 5.7px,28.26% 1.7px,30.43% 2.6px,32.61% 5.0px,34.78% 4.9px,36.96% 0.4px,39.13% 4.8px,41.30% 3.3px,43.48% 6.5px,45.65% 5.7px,47.83% 0.9px,50.00% 3.6px,52.17% 6.5px,54.35% 4.8px,56.52% 4.5px,58.70% 4.0px,60.87% 6.4px,63.04% 6.4px,65.22% 2.6px,67.39% 2.3px,69.57% 5.9px,71.74% 2.3px,73.91% 1.1px,76.09% 2.1px,78.26% 3.0px,80.43% 2.1px,82.61% 6.6px,84.78% 3.9px,86.96% 5.1px,89.13% 6.1px,91.30% 0.4px,93.48% 1.9px,95.65% 3.9px,97.83% 3.6px,100.00% 3.0px,100% 100%,0 100%);
+  --torn-both:polygon(0.00% 0.0px,2.17% 6.4px,4.35% 2.0px,6.52% 1.5px,8.70% 5.1px,10.87% 3.7px,13.04% 2.3px,15.22% 5.3px,17.39% 5.3px,19.57% 3.8px,21.74% 4.8px,23.91% 4.5px,26.09% 5.7px,28.26% 1.7px,30.43% 2.6px,32.61% 5.0px,34.78% 4.9px,36.96% 0.4px,39.13% 4.8px,41.30% 3.3px,43.48% 6.5px,45.65% 5.7px,47.83% 0.9px,50.00% 3.6px,52.17% 6.5px,54.35% 4.8px,56.52% 4.5px,58.70% 4.0px,60.87% 6.4px,63.04% 6.4px,65.22% 2.6px,67.39% 2.3px,69.57% 5.9px,71.74% 2.3px,73.91% 1.1px,76.09% 2.1px,78.26% 3.0px,80.43% 2.1px,82.61% 6.6px,84.78% 3.9px,86.96% 5.1px,89.13% 6.1px,91.30% 0.4px,93.48% 1.9px,95.65% 3.9px,97.83% 3.6px,100.00% 3.0px,100.00% calc(100% - 4.2px),97.83% calc(100% - 3.2px),95.65% calc(100% - 1.0px),93.48% calc(100% - 4.4px),91.30% calc(100% - 1.5px),89.13% calc(100% - 7.0px),86.96% calc(100% - 0.5px),84.78% calc(100% - 1.1px),82.61% calc(100% - 2.8px),80.43% calc(100% - 0.5px),78.26% calc(100% - 5.7px),76.09% calc(100% - 0.8px),73.91% calc(100% - 6.1px),71.74% calc(100% - 5.6px),69.57% calc(100% - 2.7px),67.39% calc(100% - 2.3px),65.22% calc(100% - 2.5px),63.04% calc(100% - 4.1px),60.87% calc(100% - 1.8px),58.70% calc(100% - 5.0px),56.52% calc(100% - 2.8px),54.35% calc(100% - 6.6px),52.17% calc(100% - 4.8px),50.00% calc(100% - 3.5px),47.83% calc(100% - 3.6px),45.65% calc(100% - 4.4px),43.48% calc(100% - 4.4px),41.30% calc(100% - 6.0px),39.13% calc(100% - 3.2px),36.96% calc(100% - 6.3px),34.78% calc(100% - 1.6px),32.61% calc(100% - 4.3px),30.43% calc(100% - 3.7px),28.26% calc(100% - 2.3px),26.09% calc(100% - 3.0px),23.91% calc(100% - 2.6px),21.74% calc(100% - 2.0px),19.57% calc(100% - 2.8px),17.39% calc(100% - 1.2px),15.22% calc(100% - 3.6px),13.04% calc(100% - 6.5px),10.87% calc(100% - 4.7px),8.70% calc(100% - 2.4px),6.52% calc(100% - 2.6px),4.35% calc(100% - 0.4px),2.17% calc(100% - 6.4px),0.00% calc(100% - 1.4px));
+  --torn-small:polygon(0.00% 0.7px,3.33% 4.6px,6.67% 4.4px,10.00% 4.5px,13.33% 4.4px,16.67% 4.5px,20.00% 3.8px,23.33% 1.4px,26.67% 0.1px,30.00% 1.2px,33.33% 0.4px,36.67% 0.0px,40.00% 3.1px,43.33% 1.2px,46.67% 3.7px,50.00% 2.4px,53.33% 3.4px,56.67% 1.2px,60.00% 4.4px,63.33% 1.2px,66.67% 1.9px,70.00% 4.5px,73.33% 0.6px,76.67% 2.4px,80.00% 0.0px,83.33% 4.6px,86.67% 3.2px,90.00% 4.6px,93.33% 0.1px,96.67% 4.5px,100.00% 0.9px,100.00% calc(100% - 2.0px),96.67% calc(100% - 1.2px),93.33% calc(100% - 2.0px),90.00% calc(100% - 4.4px),86.67% calc(100% - 3.6px),83.33% calc(100% - 1.2px),80.00% calc(100% - 2.1px),76.67% calc(100% - 3.8px),73.33% calc(100% - 4.8px),70.00% calc(100% - 5.0px),66.67% calc(100% - 4.3px),63.33% calc(100% - 4.4px),60.00% calc(100% - 0.2px),56.67% calc(100% - 4.5px),53.33% calc(100% - 3.4px),50.00% calc(100% - 0.7px),46.67% calc(100% - 4.6px),43.33% calc(100% - 0.6px),40.00% calc(100% - 0.2px),36.67% calc(100% - 2.5px),33.33% calc(100% - 3.6px),30.00% calc(100% - 3.5px),26.67% calc(100% - 3.8px),23.33% calc(100% - 0.3px),20.00% calc(100% - 2.8px),16.67% calc(100% - 1.0px),13.33% calc(100% - 1.1px),10.00% calc(100% - 1.3px),6.67% calc(100% - 3.4px),3.33% calc(100% - 2.8px),0.00% calc(100% - 4.8px));
+}
 *{box-sizing:border-box;margin:0}
-html{background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
-.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.3px;text-decoration:none}
-.logo img{width:auto;height:30px}
-nav a{color:var(--mute);text-decoration:none;margin-left:22px;font-size:15px}
-nav a:hover{color:var(--ink)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:56px 0 72px}
-.kicker{color:var(--red2);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-h1{font-size:clamp(40px,6vw,68px);line-height:1.02;letter-spacing:-.035em;font-weight:900;margin:14px 0 20px}
-h1 em{font-style:normal;color:var(--red2)}
-.lede{font-size:19px;color:var(--mute);max-width:34em}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 18px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--s1)}
-.btn:hover{background:var(--s2)}
-.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
-.btn.primary:hover{background:var(--red2)}
-.pills{display:flex;flex-wrap:wrap;gap:8px;color:var(--mute);font-size:14px}
-.pills span{padding:4px 12px;border:1px solid var(--line);border-radius:999px}
-.phone{justify-self:center;width:min(340px,100%);aspect-ratio:390/844;border-radius:44px;padding:10px;background:linear-gradient(160deg,#2a2a33,#101014);box-shadow:0 40px 120px -30px rgba(220,49,53,.45),0 0 0 1px #2c2c35}
-.phone img{width:100%;height:100%;object-fit:cover;border-radius:35px;display:block}
-section{padding:72px 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.025em;line-height:1.1;font-weight:850;margin-bottom:14px}
-.sub{color:var(--mute);font-size:18px;max-width:40em}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:24px}
-.card h3{font-size:18px;margin-bottom:6px;letter-spacing:-.01em}
-.card p{color:var(--mute);font-size:15px}
-.shots{display:flex;gap:20px;overflow-x:auto;padding:36px 0 8px;scroll-snap-type:x mandatory}
-.shots figure{flex:0 0 auto;width:240px;scroll-snap-align:start}
-.shots img{width:100%;border-radius:24px;border:1px solid var(--line);display:block}
-.shots figcaption{color:var(--mute);font-size:14px;margin-top:10px;text-align:center}
-.wide{margin-top:36px;border-radius:16px;border:1px solid var(--line);width:100%;display:block}
-pre{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px 22px;overflow-x:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6e6ea;margin-top:28px}
-pre .c{color:#7d7d88}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
-.two .card p+p{margin-top:10px}
-.wallets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
-.wallet{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px}
-.wallet h3{font-size:17px}
-.wallet h3 small{color:var(--mute);font-weight:500;font-size:14px;margin-left:6px}
-.wallet img{width:148px;height:148px;border-radius:12px;background:#fff;align-self:center}
-.wallet code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:#e6e6ea;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.wallet button{font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer}
-.wallet button:hover{border-color:var(--mute)}
-.note{color:var(--mute);font-size:14px;margin-top:20px;max-width:46em}
-footer{border-top:1px solid var(--line);padding:36px 0 56px;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
-footer a{color:var(--mute)}
-@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:24px}.grid,.two,.wallets{grid-template-columns:1fr}nav a:not(.gh){display:none}}
+html{background:var(--paper);color:var(--ink);font:15px/1.7 var(--mono);-webkit-font-smoothing:antialiased;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");overflow-x:hidden}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--pink)}
+a:hover{text-decoration-color:var(--ink);background:var(--acid)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--acid)}
+code{font:inherit;background:rgba(22,18,26,.09);padding:0 .3em;border-radius:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.hand{font-family:var(--hand);font-weight:600;line-height:1.1}
+.disp{font-family:var(--display);font-weight:700}
+.halftone{background-image:radial-gradient(circle,rgba(22,18,26,.2) 1.3px,transparent 1.8px);background-size:7px 7px}
+
+/* ticker + header */
+.ticker{background:var(--ink);color:var(--acid);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ticker .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px}
+.ticker span.long{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang{display:flex;gap:2px;flex:none}
+.lang button{font:inherit;letter-spacing:.1em;color:var(--acid);background:none;border:1px solid transparent;border-radius:3px;padding:2px 7px;cursor:pointer;text-transform:uppercase}
+.lang button[aria-pressed=true]{background:var(--acid);color:var(--ink)}
+.lang button:hover{border-color:var(--acid)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:18px;padding-bottom:6px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 32px/1 var(--display);letter-spacing:.01em;text-shadow:2px 2px 0 var(--pink)}
+.logo:hover{background:none}
+.logo img{width:32px;height:32px;image-rendering:pixelated;display:block}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
+nav a{text-decoration:none;padding:2px 0;background:linear-gradient(var(--pink),var(--pink)) 0 100%/0 3px no-repeat;transition:background-size .15s steps(4)}
+nav a:hover{background:linear-gradient(var(--pink),var(--pink)) 0 100%/100% 3px no-repeat}
+nav a.gh{font-weight:700}
+
+/* Bled sprite: 64px frames on a 4x4 sheet; --s is the integer pixel scale */
+.sp{--s:4;--u:calc(64px*var(--s));width:var(--u);height:var(--u);display:block;background:url(img/bled-sheet.png) 0 0/calc(var(--u)*4) calc(var(--u)*4) no-repeat;image-rendering:pixelated;flex:none}
+.sp[data-st=idle]{animation:s-idle 4.6s steps(1,end) infinite}
+.sp[data-st=bang]{background-position:0 calc(var(--u)*-1);animation:s-bang .72s steps(4,end) infinite}
+.sp[data-st=sleep]{background-position:0 calc(var(--u)*-2);animation:s-sleep 3.2s steps(4,end) infinite}
+.sp[data-st=r0]{background-position:0 calc(var(--u)*-3)}
+.sp[data-st=r1]{background-position:calc(var(--u)*-1) calc(var(--u)*-3)}
+.sp[data-st=r2]{background-position:calc(var(--u)*-2) calc(var(--u)*-3)}
+.sp[data-st=r3]{background-position:calc(var(--u)*-3) calc(var(--u)*-3)}
+@keyframes s-idle{0%{background-position:0 0}40%{background-position:calc(var(--u)*-1) 0}78%{background-position:0 0}90%{background-position:calc(var(--u)*-2) 0}94%{background-position:0 0}}
+@keyframes s-bang{from{background-position:0 calc(var(--u)*-1)}to{background-position:calc(var(--u)*-4) calc(var(--u)*-1)}}
+@keyframes s-sleep{from{background-position:0 calc(var(--u)*-2)}to{background-position:calc(var(--u)*-4) calc(var(--u)*-2)}}
+button.bled{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+button.bled:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-areas:"top art" "bottom art";column-gap:clamp(24px,4vw,56px);padding-top:34px;padding-bottom:64px;align-items:start}
+.hero-top{grid-area:top;align-self:end}
+.hero-bottom{grid-area:bottom}
+.stamp{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;border:2px solid var(--ink);padding:3px 10px;transform:rotate(-2deg);background:var(--card)}
+h1{font:700 clamp(46px,8.4vw,112px)/1 var(--display);letter-spacing:-.01em;margin:20px 0 26px;text-wrap:balance}
+h1 .l{display:block}
+h1 mark{background:linear-gradient(transparent 22%,var(--acid) 22% 88%,transparent 88%);color:inherit;padding:0 .08em;margin:0 -.08em;text-shadow:3px 3px 0 var(--pink);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lede{font-size:clamp(15px,1.6vw,17.5px);max-width:35em}
+.lede b{background:linear-gradient(transparent 62%,var(--pink-l) 62%)}
+.cta{display:flex;flex-wrap:wrap;gap:14px 14px;margin:30px 0 22px}
+.btn{display:inline-flex;align-items:center;gap:9px;font:700 14px/1 var(--mono);text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:14px 18px;box-shadow:4px 4px 0 var(--ink);transition:transform .1s steps(2),box-shadow .1s steps(2)}
+.btn:hover{background:var(--card);transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--acid)}
+.btn.primary:hover{background:var(--acid)}
+.btn:nth-child(2){transform:rotate(.6deg)}
+.btn:nth-child(2):hover{transform:translate(2px,2px)}
+.btn svg{width:16px;height:16px;flex:none}
+.pills{display:flex;flex-wrap:wrap;gap:8px 8px;font-size:12.5px}
+.pills span{border:1.5px dashed var(--ink);padding:3px 10px;border-radius:99px;background:rgba(251,246,238,.6)}
+
+.stage{grid-area:art;position:relative;margin-top:10px;padding-top:34px;min-width:0}
+.panel{position:relative;background:var(--pink);clip-path:var(--torn-both);padding:46px 0 0;display:flex;justify-content:center;align-items:flex-end;min-height:clamp(330px,38vw,470px);overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(209,47,106,.55) 2.2px,transparent 2.8px) 0 0/9px 9px;-webkit-mask:radial-gradient(circle at 50% 38%,#000 20%,transparent 72%);mask:radial-gradient(circle at 50% 38%,#000 20%,transparent 72%)}
+.panel .bled{position:relative;margin-bottom:-2px}
+.panel .sp{--s:6}
+.free{position:absolute;left:-4px;top:0;z-index:3;width:104px;height:104px;border-radius:50%;background:var(--acid);border:2px solid var(--ink);display:grid;place-content:center;text-align:center;transform:rotate(-12deg);box-shadow:3px 3px 0 var(--ink);line-height:1}
+.free b{font:700 31px/1 var(--display)}
+.free small{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;line-height:1.25;margin-top:3px}
+.bubble{position:absolute;z-index:3;right:-6px;top:6px;max-width:210px;background:var(--card);border:2px solid var(--ink);border-radius:14px 14px 14px 2px;padding:10px 14px;font:600 22px/1.05 var(--hand);transform:rotate(2deg);box-shadow:3px 3px 0 var(--ink)}
+.bubble:after{content:"";position:absolute;left:14px;bottom:-14px;border:8px solid transparent;border-top:12px solid var(--ink);border-bottom:0;border-left-width:2px;border-right-width:14px}
+.shot{position:absolute;z-index:4;right:-10px;bottom:-34px;width:clamp(118px,15vw,168px);transform:rotate(4deg);background:var(--card);padding:6px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:390/844;object-fit:cover}
+.tape{position:absolute;z-index:5;width:78px;height:22px;background:var(--tape);clip-path:polygon(0 8%,3% 0,6% 10%,9% 0,100% 6%,98% 30%,100% 55%,97% 80%,100% 100%,6% 94%,3% 100%,0 88%,2% 60%,0 35%);transform:rotate(-5deg);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.shot .tape{left:50%;top:-14px;margin-left:-39px;transform:rotate(3deg)}
+
+.ribwrap{overflow:hidden;padding:10px 0}
+.ribbon{background:var(--ink);color:var(--acid);transform:rotate(-1.2deg);margin:0 -10px;padding:12px 14px;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.ribbon div{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}
+.ribbon i{color:var(--pink);font-style:normal}
+
+/* sections */
+section{padding:84px 0 72px;position:relative}
+.sheet{background:var(--paper2);clip-path:var(--torn-both);margin:-6px 0;padding:92px 0 84px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 28px;margin-bottom:34px}
+h2{font:700 clamp(40px,6.2vw,78px)/.92 var(--display);letter-spacing:-.005em}
+h2 span.n{text-shadow:none;display:inline-block;font:700 14px/1 var(--mono);letter-spacing:.12em;background:var(--ink);color:var(--acid);padding:5px 8px;vertical-align:top;margin-right:10px;transform:rotate(-3deg);position:relative;top:6px}
+.note-h{font:600 clamp(22px,2.4vw,28px)/1.05 var(--hand);color:var(--pink-d);transform:rotate(-2deg);max-width:17em}
+.sub{max-width:40em;margin-bottom:6px}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px;margin-top:40px}
+.card{position:relative;background:var(--card);border:2px solid var(--ink);padding:22px 20px 20px;box-shadow:5px 5px 0 var(--ink)}
+.card h3{font:700 25px/1 var(--display);letter-spacing:.01em;margin-bottom:10px}
+.card p{font-size:14px;line-height:1.62}
+.card p+p{margin-top:10px}
+.card .no{position:absolute;top:-13px;left:14px;font:700 11px/1 var(--mono);letter-spacing:.1em;background:var(--ink);color:var(--card);padding:4px 7px}
+.grid .card:nth-child(4n+1){transform:rotate(-.7deg)}
+.grid .card:nth-child(4n+2){transform:rotate(.6deg) translateY(10px);background:var(--pink-l)}
+.grid .card:nth-child(4n+3){transform:rotate(-.4deg)}
+.grid .card:nth-child(4n){transform:rotate(.9deg) translateY(-6px);background:var(--acid)}
+.grid .card:nth-child(6){background:var(--ink);color:var(--paper)}
+.grid .card:nth-child(6) code{background:rgba(255,255,255,.14)}
+.grid .card:nth-child(6) .no{background:var(--acid);color:var(--ink)}
+.grid .card:nth-child(3n)::after{content:"";position:absolute;top:-11px;right:26px;width:62px;height:20px;background:var(--tape);transform:rotate(4deg);clip-path:polygon(0 12%,4% 0,8% 14%,100% 4%,97% 40%,100% 70%,96% 100%,6% 92%,0 70%,3% 40%)}
+
+.shots{display:flex;gap:26px;overflow-x:auto;padding:52px 6px 30px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.shots figure{flex:0 0 auto;width:min(230px,62vw);scroll-snap-align:center;background:var(--card);padding:8px 8px 12px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative}
+.shots figure:nth-child(odd){transform:rotate(-1.6deg)}
+.shots figure:nth-child(even){transform:rotate(1.4deg) translateY(12px)}
+.shots figure:nth-child(3){transform:rotate(-.5deg)}
+.shots img{width:100%;height:auto;display:block;background:var(--ink);aspect-ratio:390/844;object-fit:cover}
+.shots figcaption{font:600 22px/1 var(--hand);text-align:center;margin-top:8px}
+.shots .tape{left:50%;top:-12px;margin-left:-39px}
+.shots figure:nth-child(even) .tape{transform:rotate(4deg)}
+.wide{position:relative;margin:26px auto 0;max-width:1000px;background:var(--card);padding:10px;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(.4deg)}
+.wide img{display:block;width:100%;height:auto}
+.wide .tape{left:8%;top:-12px}
+.wide .tape.r{left:auto;right:8%;transform:rotate(5deg)}
+.wide figcaption{position:absolute;right:20px;bottom:-34px;font:600 25px/1 var(--hand);color:var(--pink-d);transform:rotate(-2deg)}
+
+
+/* make it yours: themes and navigation styles from the public demo */
+.lab{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;display:inline-block;background:var(--ink);color:var(--acid);padding:6px 10px;transform:rotate(-1.5deg);margin:44px 0 0}
+.lab small{font:inherit;color:var(--paper);opacity:.75;letter-spacing:.06em;text-transform:none;margin-left:8px}
+.shots figcaption small{display:block;font:400 11px/1.3 var(--mono);color:var(--mute);margin-top:3px;letter-spacing:0}
+.shots.fan{padding-top:46px}
+.desk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 22px;margin-top:46px}
+.desk figure{position:relative;background:var(--card);padding:8px 8px 12px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.desk figure:nth-child(1){transform:rotate(-.7deg)}.desk figure:nth-child(2){transform:rotate(.5deg) translateY(8px)}.desk figure:nth-child(3){transform:rotate(-.3deg)}
+.desk img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
+.desk figcaption{font:600 22px/1 var(--hand);text-align:center;margin-top:8px}
+.desk .tape{left:50%;top:-12px;margin-left:-39px}
+.mynote{font:600 24px/1.1 var(--hand);color:var(--pink-d);margin-top:30px;transform:rotate(-1deg);max-width:30em}
+.shots.crop img{aspect-ratio:390/430;object-position:50% 100%}
+@media (min-width:901px){.shots.fan.crop figure{width:252px}}
+@media (min-width:901px){.shots.fan{flex-wrap:wrap;justify-content:center;overflow:visible}.shots.fan figure{width:224px}}
+@media (max-width:900px){.desk{grid-template-columns:1fr;max-width:560px;margin-left:auto;margin-right:auto}}
+
+
+/* Bled's drawings, die-cut like stickers */
+.sticker{position:absolute;height:auto;pointer-events:none;filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(4px 5px 0 rgba(22,18,26,.85))}
+.rel{position:relative}
+.st-shrug{right:clamp(0px,2vw,30px);top:34px;width:170px;transform:rotate(5deg)}
+.st-hug{right:6px;bottom:-34px;width:150px;transform:rotate(-4deg)}
+.peekart{position:absolute;z-index:2;right:clamp(10px,4%,60px);width:260px;top:calc(260px*-.619);height:auto;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(22,18,26,.35))}
+#honest .page{margin-top:140px}
+@media (max-width:900px){.st-shrug{width:120px;top:20px;opacity:1}}
+@media (max-width:640px){.st-shrug{display:none}.st-hug{position:static;display:block;margin:26px 0 0 auto;width:150px}.peekart{width:190px;top:calc(190px*-.619)}#honest .page{margin-top:110px}}
+
+/* install */
+.dark{background:var(--ink);color:var(--paper);clip-path:var(--torn-both);margin:-6px 0;padding:96px 0 88px}
+.dark h2{color:var(--paper);text-shadow:3px 3px 0 var(--pink)}
+.dark h2 span.n{background:var(--acid);color:var(--ink)}
+.dark .note-h{color:var(--acid)}
+.dark a{text-decoration-color:var(--acid)}
+.dark a:hover{background:var(--acid);color:var(--ink)}
+.dark code{background:rgba(255,255,255,.14)}
+.term{position:relative;margin-top:62px;background:#0B090E;border:2px solid var(--acid);box-shadow:6px 6px 0 var(--pink)}
+.term .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--acid);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acid)}
+.term .bar i{width:10px;height:10px;border:2px solid var(--acid);border-radius:50%}
+.term .bar em{margin-left:auto;font-style:normal;opacity:.8}
+.term pre{padding:18px 20px;overflow-x:auto;font:13.5px/1.75 var(--mono);color:#EFE6DA;tab-size:2}
+.term pre .c{color:#9A90A4}
+.term pre .p{color:var(--pink)}
+.peek-wrap{position:absolute;right:clamp(14px,6%,90px);bottom:calc(100% + 2px);height:112px;overflow:hidden;pointer-events:none}
+.peek-wrap .sp{--s:2}
+.margin{position:absolute;left:clamp(14px,3%,40px);top:-48px;transform:rotate(3deg);font:600 24px/1 var(--hand);color:var(--acid);white-space:nowrap;display:none}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 24px;margin-top:40px}
+.dark .card{color:var(--ink)}
+.dark .card a:hover{color:var(--ink)}
+.dark .card a{text-decoration-color:var(--pink)}
+.dark .card code{background:rgba(22,18,26,.09)}
+.dark .two .card:nth-child(1){transform:rotate(-.6deg)}
+.dark .two .card:nth-child(2){transform:rotate(.5deg);background:var(--pink-l)}
+.dark .card{box-shadow:5px 5px 0 var(--acid)}
+
+/* honest part: notebook page */
+.page{position:relative;background:var(--card) repeating-linear-gradient(transparent 0 31px,rgba(255,79,139,.28) 31px 32px);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:clamp(18px,3vw,36px);margin-top:36px}
+.page:before{content:"";position:absolute;left:clamp(34px,5vw,56px);top:0;bottom:0;width:2px;background:rgba(255,79,139,.5)}
+.page .note{position:relative;padding-left:clamp(26px,4vw,44px)}
+.page .note+.note{margin-top:30px}
+.page .note h3{font:700 28px/1.05 var(--display);margin-bottom:8px;display:inline;background:linear-gradient(transparent 58%,var(--acid) 58%)}
+.page .note p{margin-top:10px;max-width:46em}
+.page .note p+p{margin-top:8px}
+.page .note .hand{color:var(--pink-d);font-size:23px}
+.punch{position:absolute;left:12px;width:16px;height:16px;border-radius:50%;background:var(--paper2);border:2px solid var(--ink)}
+
+/* support: receipt + wallets */
+.sup{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:start;margin-top:34px}
+.receipt{position:relative;background:#fff;color:var(--ink);padding:26px 24px 34px;font-size:13px;line-height:1.75;transform:rotate(-1.4deg);box-shadow:5px 6px 0 rgba(22,18,26,.85);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px))}
+.receipt h3{font:700 30px/1 var(--display);text-align:center;letter-spacing:.04em}
+.receipt .c{text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.receipt hr{border:0;border-top:2px dashed var(--ink);margin:12px 0}
+.receipt .r{display:flex;gap:8px}
+.receipt .r span:nth-child(2){flex:1;border-bottom:2px dotted rgba(22,18,26,.45);transform:translateY(-6px)}
+.receipt .tot{font:700 26px/1 var(--display);letter-spacing:.04em;margin-top:2px}
+.receipt .stamp2{position:absolute;right:10px;top:10px;font:700 16px/1 var(--display);color:var(--pink);border:3px solid var(--pink);padding:5px 10px;transform:rotate(14deg);letter-spacing:.06em;opacity:.9;background:rgba(255,255,255,.5)}
+.wallets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.wallet{background:var(--card);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:12px}
+.wallet:nth-child(2){transform:rotate(.8deg)}
+.wallet:nth-child(3){transform:rotate(-.6deg)}
+.wallet h3{font:700 24px/1 var(--display)}
+.wallet h3 small{font:400 11px/1.3 var(--mono);color:var(--mute);margin-left:6px;letter-spacing:.02em}
+.wallet img{width:148px;height:148px;max-width:100%;align-self:center;background:#fff;border:2px solid var(--ink);padding:4px;image-rendering:pixelated}
+.wallet code{font:12px/1.5 var(--mono);word-break:break-all;background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;padding:8px 9px;display:block}
+.wallet button{font:700 12.5px/1 var(--mono);color:var(--ink);background:var(--acid);border:2px solid var(--ink);border-radius:3px;padding:10px 12px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.wallet button:hover{background:var(--pink-l)}
+.wallet button:active{transform:translate(2px,2px);box-shadow:none}
+.fine{font-size:13px;color:var(--mute);margin-top:30px;max-width:48em}
+
+footer{background:var(--ink);color:var(--paper);padding:70px 0 40px;margin-top:-6px;position:relative;clip-path:var(--torn-top)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;justify-content:space-between;align-items:flex-end}
+footer .txt{display:grid;gap:10px;font-size:13px;max-width:34em}
+footer a{text-decoration-color:var(--pink)}
+footer a:hover{color:var(--ink)}
+.sleepy{display:flex;align-items:flex-end;gap:6px}
+.sleepy .sp{--s:3}
+.sleepy .bubble{position:relative;right:auto;top:auto;transform:rotate(-2deg);margin-bottom:96px;font-size:21px;box-shadow:3px 3px 0 var(--pink);color:var(--ink)}
+
+/* the scroll companion */
+.peek{position:fixed;z-index:30;right:max(8px,env(safe-area-inset-right));bottom:0;height:calc(64px*var(--s)*.64);overflow:hidden;pointer-events:none;transform:translateY(110%);transition:transform .3s steps(6,end)}
+.peek .sp{--s:inherit}
+.peek{--s:2}
+.peek.on{transform:none}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;grid-template-areas:"top" "art" "bottom";padding-bottom:40px}
+  .hero-top{align-self:start}
+  .stage{margin-top:8px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sup{grid-template-columns:1fr}
+  .receipt{max-width:420px;margin:0 auto;width:100%}
+}
+@media (max-width:640px){
+  html{font-size:14.5px}
+  .ticker span.long{font-size:10px;letter-spacing:.08em}
+  .logo{font-size:28px}
+  header .wrap{padding-top:12px}
+  nav{font-size:12.5px;gap:2px 14px}
+  .grid,.two,.wallets{grid-template-columns:1fr}
+  .grid{gap:30px}
+  .grid .card:nth-child(n){transform:rotate(-.4deg)}
+  .grid .card:nth-child(even){transform:rotate(.4deg)}
+  .panel .sp{--s:4}
+  .panel{min-height:318px}
+  .free{width:88px;height:88px;left:0}
+  .free b{font-size:26px}
+  .bubble{font-size:19px;max-width:170px;right:0}
+  .shot{width:98px;right:-6px;bottom:-40px}
+  section{padding:70px 0 56px}
+  .sheet,.dark{padding:78px 0 70px}
+  .wallet img{width:168px;height:168px}
+  .wide figcaption{position:static;display:block;text-align:right;margin-top:10px;font-size:22px}
+  .peek{--s:1}
+  .sleepy .sp{--s:2}
+  .sleepy .bubble{margin-bottom:64px}
+  .term pre{font-size:12px}
+  .page:before{left:30px}
+  .btn{padding:13px 15px}
+  .peek-wrap{height:80px}
+  .term{margin-top:100px}
+}
+@media (min-width:900px){.margin{display:block}}
+@media (min-width:901px) and (max-width:1100px){.panel .sp{--s:5}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="logo" href="./"><img src="img/logo.svg" alt="">Blednify</a>
-    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#honest">FAQ</a><a href="#support">Support</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a></nav>
-  </header>
 
-  <div class="hero">
-    <div>
-      <div class="kicker">Self-hosted music</div>
-      <h1>A polished, ad-free player for the music you <em>actually own</em>.</h1>
-      <p class="lede">Point a tiny server at your music folder. Get a fast, polished app on your phone, with synced lyrics, Android Auto and offline downloads. No accounts, no tracking.</p>
-      <div class="cta">
-        <a class="btn primary" href="https://blednify-demo.vetos.site">Try the live demo</a>
-        <a class="btn" href="https://github.com/vetos5/blednify/releases/latest">Android APK</a>
-        <a class="btn" href="https://github.com/vetos5/blednify">★ GitHub</a>
-      </div>
-      <div class="pills"><span>Free &amp; open source (AGPL-3.0)</span><span>Android · iPhone · desktop web</span><span>One docker compose</span></div>
-    </div>
-    <div class="phone"><img src="img/player.jpg" alt="Blednify now playing screen with synced lyrics"></div>
+<div class="ticker"><div class="wrap">
+  <span class="long" data-uk="зін blednify №1 · безкоштовно · відксерено о третій ночі · зроблено в україні">blednify zine no.1 · free · photocopied at 3am · made in ukraine</span>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">en</button><button type="button" data-lang="uk" aria-pressed="false">укр</button></div>
+</div></div>
+
+<header><div class="wrap">
+  <a class="logo" href="./"><img src="favicon-32x32.png" alt="" width="32" height="32">blednify</a>
+  <nav aria-label="Main">
+    <a href="#features" data-uk="що вміє">what it does</a><a href="#install" data-uk="встановити">install</a><a href="#honest" data-uk="чесно">the honest part</a><a href="#support" data-uk="підтримати">support</a><a class="gh" href="https://github.com/vetos5/blednify">GitHub</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div class="hero-top">
+    <span class="stamp" data-uk="випуск 01 · музика на власному сервері">issue 01 · self-hosted music</span>
+    <h1 data-uk='<span class="l">твоя музика.</span><span class="l">твій сервер.</span><span class="l"><mark>більше нічого.</mark></span>'><span class="l">your music.</span><span class="l">your server.</span><span class="l"><mark>nothing else.</mark></span></h1>
   </div>
 
-  <section id="features">
-    <h2>Everything you missed from the big apps</h2>
-    <p class="sub">Self-hosted music has great servers. Blednify is about the part you touch every day: the player.</p>
-    <div class="grid">
-      <div class="card"><h3>Synced lyrics</h3><p>Lines follow the song; tap one to jump. From <code>.lrc</code> files, embedded tags or LRCLIB.</p></div>
-      <div class="card"><h3>Android Auto</h3><p>Albums, artists, playlists and search on the car screen, with covers. A Like heart in the notification, on the lock screen and in the car.</p></div>
-      <div class="card"><h3>iPhone, no App Store</h3><p>The server hosts the app as a web app. Add it to the home screen; it plays with the screen locked.</p></div>
-      <div class="card"><h3>Offline downloads</h3><p>Download albums and playlists for the plane, or keep every liked song offline automatically. Wi-Fi only by default. Gapless playback.</p></div>
-      <div class="card"><h3>Encore, privately</h3><p>Your year in music as an animated story. Computed on the phone; the backup is encrypted with a key your server never sees.</p></div>
-      <div class="card"><h3>Made for you</h3><p>"On repeat" and "Forgotten favorites" mixes, built on your phone from what you play. A sleep timer that fades out, and Library sort and filter.</p></div>
-      <div class="card"><h3>Streaming quality</h3><p>Original, or 256 / 160 / 96 kbps AAC, set apart for Wi-Fi, mobile data and downloads. Your server converts lossless files once and keeps the copy, so a big library doesn't eat your data plan.</p></div>
-      <div class="card"><h3>Even volume</h3><p>Normalisation from the ReplayGain tags in your files, per song or per album, with a Loudness setting so it doesn't sound quiet. Nothing is amplified and nothing clips.</p></div>
-      <div class="card"><h3>Family</h3><p>One server, one library, a token for each person. Everyone keeps their own playlists, likes and backup.</p></div>
-      <div class="card"><h3>Navidrome, Codetta and Jellyfin</h3><p>Already run Navidrome, Codetta or Jellyfin? Sign in with your username and password: plays are reported, likes sync, server playlists show up.</p></div>
-      <div class="card"><h3>Scrobbling, if you want it</h3><p>Send your plays to your own ListenBrainz account, queued while you're offline. Off until you connect one.</p></div>
-      <div class="card"><h3>Make it yours</h3><p>Build your own theme with a live preview, save it and share it as a short code. Four navigation styles including frosted glass, twelve launcher icons.</p></div>
+  <div class="stage">
+    <div class="free" aria-hidden="true"><b>$0.00</b><small data-uk="безкоштовно<br>open source">free &amp;<br>open source</small></div>
+    <div class="panel">
+      <button class="bled" id="hero-bled" type="button" aria-label="Bled. Click her and she headbangs." data-uk-label="Bled. Торкнись — і вона хедбенгить."><span class="sp" data-st="idle"></span></button>
     </div>
-    <div class="shots">
-      <figure><img src="img/home.jpg" alt="Home screen" loading="lazy"><figcaption>Home</figcaption></figure>
-      <figure><img src="img/album.jpg" alt="Album page" loading="lazy"><figcaption>Albums</figcaption></figure>
-      <figure><img src="img/lyrics.jpg" alt="Synced lyrics" loading="lazy"><figcaption>Lyrics</figcaption></figure>
-      <figure><img src="img/search.jpg" alt="Search" loading="lazy"><figcaption>Instant search</figcaption></figure>
-      <figure><img src="img/library.jpg" alt="Library" loading="lazy"><figcaption>Library</figcaption></figure>
-    </div>
-    <img class="wide" src="img/desktop.jpg" alt="Blednify in a desktop browser" loading="lazy">
-  </section>
+    <p class="bubble" id="bubble" aria-live="polite">...it plays your music. what did you expect.</p>
+    <a class="shot" href="https://blednify-demo.vetos.site" aria-label="Blednify demo" data-uk-label="Демо Blednify"><span class="tape"></span><img src="img/player.jpg" alt="Blednify now playing screen with synced lyrics" data-uk-alt="Екран відтворення Blednify з текстом пісні у такт" width="390" height="844"></a>
+  </div>
 
-  <section id="install">
-    <h2>Up in two minutes</h2>
-    <p class="sub">A Bun + SQLite server in one container. It indexes your folder, streams with range requests, and serves the web app.</p>
+  <div class="hero-bottom">
+    <p class="lede" data-uk="<b>Плеєр без реклами для музики, яка справді твоя.</b> Мені набридло орендувати власні пісні. Тому так: крихітний сервер дивиться на твою теку з музикою, а на телефоні швидкий застосунок із текстами в такт, Android Auto та офлайн-завантаженнями. Без акаунтів. Без трекінгу."><b>A polished, ad-free player for the music you actually own.</b> I got tired of renting my own songs. So: a tiny server you point at your music folder, and a fast app on your phone with synced lyrics, Android Auto and offline downloads. No accounts. No tracking.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://blednify-demo.vetos.site"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h3v1h1v1h1v1h1v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H3z"/></svg><span data-uk="спробувати демо">try the live demo</span></a>
+      <a class="btn" href="https://github.com/vetos5/blednify/releases/latest">Android APK</a>
+      <a class="btn" href="https://github.com/vetos5/blednify"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 1h2v4h1v1h5v2h-1v1h-1v1h-1v1h1v3h1v2h-3v-1h-1v-1H9v-1H7v1H6v1H5v1H2v-2h1v-3h1v-1H3V9H2V8H1V6h5V5h1z"/></svg>GitHub</a>
+    </div>
+    <div class="pills"><span data-uk="Безкоштовний, відкритий код (AGPL-3.0)">Free &amp; open source (AGPL-3.0)</span><span data-uk="Android · iPhone · веб на комп’ютері">Android · iPhone · desktop web</span><span data-uk="Один docker compose">One docker compose</span></div>
+  </div>
+</div>
+
+<div class="ribwrap" aria-hidden="true"><div class="ribbon"><div><span data-uk="без реклами">no ads</span><i>✱</i><span data-uk="без акаунтів">no accounts</span><i>✱</i><span data-uk="без трекінгу">no tracking</span><i>✱</i><span data-uk="без підписок">no subscription</span><i>✱</i><span>agpl-3.0</span></div></div></div>
+
+<section id="features">
+<div class="wrap">
+  <div class="sec-head">
+    <h2><span class="n">01</span><span data-uk="що вміє">what it does</span></h2>
+    <p class="note-h" data-uk="(усе, чого мені бракувало у великих застосунках, мінус оренда)">(everything i missed in the big apps, minus the rent)</p>
+  </div>
+  <p class="sub" data-uk="Для self-hosted музики вже є чудові сервери. Blednify — про те, чого торкаєшся щодня: про плеєр.">Self-hosted music has great servers. Blednify is about the part you touch every day: the player.</p>
+  <div class="grid">
+    <div class="card"><span class="no">01</span><h3 data-uk="Тексти в такт">Synced lyrics</h3><p data-uk="Рядки йдуть за піснею; торкнись будь-якого — і перемотає. З файлів <code>.lrc</code>, вбудованих тегів або LRCLIB.">Lines follow the song; tap one to jump. From <code>.lrc</code> files, embedded tags or LRCLIB.</p></div>
+    <div class="card"><span class="no">02</span><h3>Android Auto</h3><p data-uk="Альбоми, виконавці, плейлисти й пошук на екрані авто, з обкладинками. Серце «Подобається» у сповіщенні, на екрані блокування й в авто.">Albums, artists, playlists and search on the car screen, with covers. A Like heart in the notification, on the lock screen and in the car.</p></div>
+    <div class="card"><span class="no">03</span><h3 data-uk="iPhone без App Store">iPhone, no App Store</h3><p data-uk="Сервер сам віддає застосунок як веб-додаток. Додай його на головний екран — і він грає із заблокованим екраном.">The server hosts the app as a web app. Add it to the home screen; it plays with the screen locked.</p></div>
+    <div class="card"><span class="no">04</span><h3 data-uk="Офлайн-завантаження">Offline downloads</h3><p data-uk="Завантажуй альбоми й плейлисти в літак або автоматично тримай офлайн усі вподобані пісні. За замовчуванням лише через Wi-Fi. Відтворення без пауз.">Download albums and playlists for the plane, or keep every liked song offline automatically. Wi-Fi only by default. Gapless playback.</p></div>
+    <div class="card"><span class="no">05</span><h3 data-uk="Encore, приватно">Encore, privately</h3><p data-uk="Твій рік у музиці як анімована історія. Рахується на телефоні; резервна копія зашифрована ключем, якого сервер ніколи не бачить.">Your year in music as an animated story. Computed on the phone; the backup is encrypted with a key your server never sees.</p></div>
+    <div class="card"><span class="no">06</span><h3 data-uk="Зроблено для тебе">Made for you</h3><p data-uk="Добірки «На повторі» та «Забуті улюблені» збираються на телефоні з того, що ти слухаєш. Таймер сну з плавним затуханням, сортування й фільтри в Бібліотеці.">"On repeat" and "Forgotten favorites" mixes, built on your phone from what you play. A sleep timer that fades out, and Library sort and filter.</p></div>
+    <div class="card"><span class="no">07</span><h3 data-uk="Якість стрімінгу">Streaming quality</h3><p data-uk="Оригінал або AAC 256 / 160 / 96 кбіт/с — окремо для Wi-Fi, мобільного інтернету й завантажень. Сервер конвертує lossless один раз і зберігає копію, тож велика бібліотека не з’їсть твій трафік.">Original, or 256 / 160 / 96 kbps AAC, set apart for Wi-Fi, mobile data and downloads. Your server converts lossless files once and keeps the copy, so a big library doesn't eat your data plan.</p></div>
+    <div class="card"><span class="no">08</span><h3 data-uk="Рівна гучність">Even volume</h3><p data-uk="Нормалізація за тегами ReplayGain у твоїх файлах — для пісні або для альбому, з налаштуванням «Гучність», щоб не звучало тихо. Нічого не підсилюється й нічого не спотворюється.">Normalisation from the ReplayGain tags in your files, per song or per album, with a Loudness setting so it doesn't sound quiet. Nothing is amplified and nothing clips.</p></div>
+    <div class="card"><span class="no">09</span><h3 data-uk="Сім’я">Family</h3><p data-uk="Один сервер, одна бібліотека, окремий токен для кожного. У кожного свої плейлисти, вподобання й резервна копія.">One server, one library, a token for each person. Everyone keeps their own playlists, likes and backup.</p></div>
+    <div class="card"><span class="no">10</span><h3 data-uk="Navidrome, Codetta і Jellyfin">Navidrome, Codetta and Jellyfin</h3><p data-uk="Уже маєш Navidrome, Codetta або Jellyfin? Увійди з логіном і паролем: прослуховування зараховуються, вподобання синхронізуються, серверні плейлисти з’являються.">Already run Navidrome, Codetta or Jellyfin? Sign in with your username and password: plays are reported, likes sync, server playlists show up.</p></div>
+    <div class="card"><span class="no">11</span><h3 data-uk="Скробблінг, якщо хочеш">Scrobbling, if you want it</h3><p data-uk="Надсилай прослуховування на власний акаунт ListenBrainz; поки ти офлайн, вони стоять у черзі. Вимкнено, доки не під’єднаєш.">Send your plays to your own ListenBrainz account, queued while you're offline. Off until you connect one.</p></div>
+    <div class="card"><span class="no">12</span><h3 data-uk="Зроби під себе">Make it yours</h3><p data-uk="Створи власну тему з живим попереглядом, збережи й поділись нею коротким кодом. Чотири стилі навігації, зокрема матове скло, дванадцять іконок застосунку.">Build your own theme with a live preview, save it and share it as a short code. Four navigation styles including frosted glass, twelve launcher icons.</p></div>
+  </div>
+
+  <div class="shots" tabindex="0" aria-label="Screenshots" data-uk-label="Скріншоти">
+    <figure><span class="tape"></span><img src="img/home.jpg" alt="Home screen" data-uk-alt="Головний екран" loading="lazy" width="390" height="844"><figcaption data-uk="Головна">Home</figcaption></figure>
+    <figure><span class="tape"></span><img src="img/album.jpg" alt="Album page" data-uk-alt="Сторінка альбому" loading="lazy" width="390" height="844"><figcaption data-uk="Альбоми">Albums</figcaption></figure>
+    <figure><span class="tape"></span><img src="img/lyrics.jpg" alt="Synced lyrics" data-uk-alt="Текст пісні у такт" loading="lazy" width="390" height="844"><figcaption data-uk="Тексти">Lyrics</figcaption></figure>
+    <figure><span class="tape"></span><img src="img/search.jpg" alt="Search" data-uk-alt="Пошук" loading="lazy" width="390" height="844"><figcaption data-uk="Миттєвий пошук">Instant search</figcaption></figure>
+    <figure><span class="tape"></span><img src="img/library.jpg" alt="Library" data-uk-alt="Бібліотека" loading="lazy" width="390" height="844"><figcaption data-uk="Бібліотека">Library</figcaption></figure>
+  </div>
+  <figure class="wide"><span class="tape"></span><span class="tape r"></span><img src="img/desktop.jpg" alt="Blednify in a desktop browser" data-uk-alt="Blednify у браузері на комп’ютері" loading="lazy" width="1080" height="675"><figcaption data-uk="(і на ноутбуці теж. шок.)">(also on a laptop. shocking.)</figcaption></figure>
+</div>
+</section>
+
+<section id="yours" class="sheet">
+<div class="wrap rel">
+  <img class="sticker st-shrug" src="img/art/art-shrug.webp" alt="" width="460" height="460" loading="lazy">
+  <div class="sec-head">
+    <h2><span class="n">02</span><span data-uk="зроби під себе">make it yours</span></h2>
+    <p class="note-h" data-uk="(воно не мусить виглядати як моя кімната)">(it doesn't have to look like my room)</p>
+  </div>
+  <p class="sub" data-uk="Обери тему або зроби власну: будь-який акцент, будь-який фон. Чотири стилі навігації. Усе нижче — живе публічне демо; змінено лише налаштування Appearance.">Pick a theme or build your own: any accent, any background. Four navigation styles. Everything below is the live public demo with only the Appearance settings changed.</p>
+
+  <p class="lab"><span data-uk="теми">themes</span><small data-uk="світлі, темні, будь-який акцент">light, dark, any accent</small></p>
+  <div class="shots fan" tabindex="0" aria-label="Themes" data-uk-label="Теми"><figure><span class="tape"></span><img src="img/themes/theme-light.jpg" alt="Blednify Home screen in the Daylight light theme with a red accent" data-uk-alt="Головний екран Blednify у світлій темі Daylight із червоним акцентом" loading="lazy" width="390" height="844"><figcaption data-uk="Daylight<small>світла · червоний акцент</small>">Daylight<small>light · red accent</small></figcaption></figure><figure><span class="tape"></span><img src="img/themes/theme-aurora.jpg" alt="Blednify Home screen in the Aurora theme, mint accent on near-black green" data-uk-alt="Головний екран Blednify у темі Aurora з м’ятним акцентом" loading="lazy" width="390" height="844"><figcaption data-uk="Aurora<small>темна · м’ятний акцент</small>">Aurora<small>dark · mint accent</small></figcaption></figure><figure><span class="tape"></span><img src="img/themes/theme-ember.jpg" alt="Blednify Home screen in the Ember theme, orange accent on warm black" data-uk-alt="Головний екран Blednify у темі Ember з помаранчевим акцентом" loading="lazy" width="390" height="844"><figcaption data-uk="Ember<small>темна · помаранчевий акцент</small>">Ember<small>dark · orange accent</small></figcaption></figure><figure><span class="tape"></span><img src="img/themes/theme-amethyst.jpg" alt="Blednify Home screen in the Amethyst theme, violet accent" data-uk-alt="Головний екран Blednify у темі Amethyst із фіолетовим акцентом" loading="lazy" width="390" height="844"><figcaption data-uk="Amethyst<small>темна · фіолетовий акцент</small>">Amethyst<small>dark · violet accent</small></figcaption></figure><figure><span class="tape"></span><img src="img/themes/theme-night.jpg" alt="Blednify Home screen in the Stars at night theme with a starry backdrop" data-uk-alt="Головний екран Blednify у темі Stars at night із зоряним тлом" loading="lazy" width="390" height="844"><figcaption data-uk="Stars at night<small>темна · зоряне тло</small>">Stars at night<small>dark · starry backdrop</small></figcaption></figure><figure><span class="tape"></span><img src="img/themes/theme-indigo.jpg" alt="Blednify Home screen in the Daylight theme with a custom indigo accent" data-uk-alt="Головний екран Blednify у темі Daylight із власним індиго-акцентом" loading="lazy" width="390" height="844"><figcaption data-uk="Daylight + власний акцент<small>світла · будь-який hex-колір</small>">Daylight + your own accent<small>light · any hex colour</small></figcaption></figure></div>
+
+  <p class="lab"><span data-uk="стилі навігації">navigation styles</span><small data-uk="той самий екран, чотири панелі">same screen, four bars</small></p>
+  <div class="shots fan crop" tabindex="0" aria-label="Navigation styles" data-uk-label="Стилі навігації"><figure><span class="tape"></span><img src="img/themes/nav-classic.jpg" alt="Library in Deep ocean with the classic navigation: a bar docked under the content" data-uk-alt="Бібліотека в темі Deep ocean з класичною навигацією: панель знизу під вмістом" loading="lazy" width="390" height="844"><figcaption data-uk="Classic">Classic</figcaption></figure><figure><span class="tape"></span><img src="img/themes/nav-floating.jpg" alt="Library in Deep ocean with the floating navigation: pills hovering over the content" data-uk-alt="Бібліотека в темі Deep ocean з плаваючою навігацією: пілюлі над вмістом" loading="lazy" width="390" height="844"><figcaption data-uk="Floating">Floating</figcaption></figure><figure><span class="tape"></span><img src="img/themes/nav-glass.jpg" alt="Library in Deep ocean with the glass navigation: frosted pills over the album grid" data-uk-alt="Бібліотека в темі Deep ocean зі скляною навігацією: матові пілюлі над сіткою альбомів" loading="lazy" width="390" height="844"><figcaption data-uk="Glass">Glass</figcaption></figure><figure><span class="tape"></span><img src="img/themes/nav-expressive.jpg" alt="Library in Deep ocean with the expressive navigation: wide pills with a lit tab" data-uk-alt="Бібліотека в темі Deep ocean з виразною навігацією: широкі пілюлі з підсвіченою вкладкою" loading="lazy" width="390" height="844"><figcaption data-uk="Expressive">Expressive</figcaption></figure></div>
+
+  <p class="lab"><span data-uk="на комп’ютері">on a computer</span><small data-uk="бічна панель і плеєр знизу">sidebar and player bar</small></p>
+  <div class="desk"><figure><span class="tape"></span><img src="img/themes/desk-light.jpg" alt="Blednify on a computer in the Daylight theme" data-uk-alt="Blednify на комп’ютері у темі Daylight" loading="lazy" width="1280" height="800"><figcaption>Daylight</figcaption></figure><figure><span class="tape"></span><img src="img/themes/desk-aurora.jpg" alt="Blednify on a computer in the Aurora theme" data-uk-alt="Blednify на комп’ютері у темі Aurora" loading="lazy" width="1280" height="800"><figcaption>Aurora</figcaption></figure><figure><span class="tape"></span><img src="img/themes/desk-ember.jpg" alt="Blednify on a computer in the Ember theme" data-uk-alt="Blednify на комп’ютері у темі Ember" loading="lazy" width="1280" height="800"><figcaption>Ember</figcaption></figure></div>
+  <p class="mynote" data-uk="(стилі навігації — для телефона; на комп’ютері застосунок має бічну панель.)">(navigation styles are for phones; on a computer the app has a sidebar.)</p>
+</div>
+</section>
+
+<section id="install" class="dark">
+<div class="wrap">
+  <div class="sec-head">
+    <h2><span class="n">03</span><span data-uk="піднімається за дві хвилини">up in two minutes</span></h2>
+  </div>
+  <p class="sub" data-uk="Сервер на Bun + SQLite в одному контейнері. Індексує твою теку, стрімить із range-запитами й сам віддає веб-застосунок.">A Bun + SQLite server in one container. It indexes your folder, streams with range requests, and serves the web app.</p>
+  <div class="term">
+    <div class="peek-wrap" aria-hidden="true"><span class="sp" data-st="idle"></span></div>
+    <span class="margin" aria-hidden="true" data-uk="(це все. серйозно.)">(that's it. really.)</span>
+    <div class="bar"><i></i><i></i><i></i><em>bash</em></div>
 <pre><span class="c"># on the box with your music</span>
-git clone https://github.com/vetos5/blednify && cd blednify/apps/server
+git clone https://github.com/vetos5/blednify &amp;&amp; cd blednify/apps/server
 cp .env.example .env            <span class="c"># set LISTEN_TOKEN and ADMIN_TOKEN (openssl rand -base64 32)</span>
 mkdir -p music &amp;&amp; sudo chown 1000:1000 music   <span class="c"># or mount your library here</span>
 echo BIND=0.0.0.0 &gt;&gt; .env           <span class="c"># for a phone on your Wi-Fi (default: this machine only)</span>
 docker compose up -d            <span class="c"># optional Cloudflare Tunnel for https, see the README</span></pre>
-    <div class="two">
-      <div class="card"><h3>Android</h3><p>Get the APK from <a href="https://github.com/vetos5/blednify/releases/latest">Releases</a>. For automatic updates, add <code>github.com/vetos5/blednify</code> to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.</p><p>On the first screen tap Connect server, Use Navidrome, or Try the demo. Or import music from the phone, no server needed.</p></div>
-      <div class="card"><h3>iPhone &amp; desktop</h3><p>Unzip <code>blednify-web.zip</code> from the release into your server's <code>web</code> folder, open its https address in Safari, enter the token, then Share → Add to Home Screen. On a computer, just use the browser.</p><p>iOS 17 or later.</p></div>
-    </div>
-  </section>
-
-  <section id="honest">
-    <h2>The honest part</h2>
-    <div class="two">
-      <div class="card"><h3>Already on Navidrome or Jellyfin?</h3><p>Keep your server. The app also connects to Navidrome, other Subsonic servers and Jellyfin with your username and password: player, lyrics, offline downloads, Android Auto and Encore all work.</p><p>Sharing links, library backups and Admin mode need a Blednify server.</p></div>
-      <div class="card"><h3>Built with AI, said up front</h3><p>One person designs it, tests it on their own phone and uses it daily. Most of the code is written with AI coding agents.</p><p>CI runs typechecks, lint and test suites on every push; the server fails closed without tokens and rate-limits token guessing.</p></div>
-      <div class="card"><h3>What leaves your server</h3><p>Nothing about you. The app has no analytics and the server keeps no play history. Optional lyrics lookups send artist, title, album and duration to LRCLIB; turn them off with one variable.</p><p>ListenBrainz scrobbling is off until you connect your own account; then the app sends what you play straight to it.</p></div>
-      <div class="card"><h3>Why "between blackouts"?</h3><p>It was built in Ukraine through a winter of power cuts. So it resumes a song paused by an outage, survives a server that vanished mid-stream, and keeps your downloads playing offline.</p></div>
-    </div>
-  </section>
-
-  <section id="support">
-    <h2>Support Blednify</h2>
-    <p class="sub">Blednify is free and stays free: no paid tier, no ads, no tracking. If it replaced a subscription for you, a donation keeps it going.</p>
-    <div class="wallets">
-      <div class="wallet"><h3>USDT<small>TRON (TRC-20)</small></h3><img src="img/qr-usdt.svg" alt="USDT address QR code"><code>TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR</code><button type="button" data-copy="TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR">Copy address</button></div>
-      <div class="wallet"><h3>Bitcoin<small>BTC</small></h3><img src="img/qr-btc.svg" alt="Bitcoin address QR code"><code>bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6</code><button type="button" data-copy="bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6">Copy address</button></div>
-      <div class="wallet"><h3>EVM<small>HyperEVM</small></h3><img src="img/qr-evm.svg" alt="EVM address QR code"><code>0x8675120Ac8344e320dA62f7AfF897897456D1131</code><button type="button" data-copy="0x8675120Ac8344e320dA62f7AfF897897456D1131">Copy address</button></div>
-    </div>
-    <p class="note">Send only on the network named on each card; coins sent on another network may be lost. Not into crypto? A star on GitHub, a bug report or a post about Blednify helps just as much.</p>
-  </section>
-
-  <footer>
-    <span>Blednify · AGPL-3.0 · made in Ukraine, between blackouts</span>
-    <span><a href="https://github.com/vetos5/blednify">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="#support">Donate</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md">Demo music credits</a></span>
-  </footer>
+  </div>
+  <div class="two">
+    <div class="card"><h3>Android</h3><p data-uk="Візьми APK у <a href='https://github.com/vetos5/blednify/releases/latest'>Releases</a>. Для автооновлень додай <code>github.com/vetos5/blednify</code> в <a href='https://github.com/ImranR98/Obtainium'>Obtainium</a>.">Get the APK from <a href="https://github.com/vetos5/blednify/releases/latest">Releases</a>. For automatic updates, add <code>github.com/vetos5/blednify</code> to <a href="https://github.com/ImranR98/Obtainium">Obtainium</a>.</p><p data-uk="На першому екрані торкнись Connect server, Use Navidrome або Try the demo. Або імпортуй музику з телефона — сервер не потрібен.">On the first screen tap Connect server, Use Navidrome, or Try the demo. Or import music from the phone, no server needed.</p></div>
+    <div class="card"><h3 data-uk="iPhone і комп’ютер">iPhone &amp; desktop</h3><p data-uk="Розпакуй <code>blednify-web.zip</code> з релізу в папку <code>web</code> свого сервера, відкрий його https-адресу в Safari, введи токен, потім Поділитися → На початковий екран. На комп’ютері просто користуйся браузером.">Unzip <code>blednify-web.zip</code> from the release into your server's <code>web</code> folder, open its https address in Safari, enter the token, then Share → Add to Home Screen. On a computer, just use the browser.</p><p data-uk="iOS 17 або новіша.">iOS 17 or later.</p></div>
+  </div>
 </div>
+</section>
+
+<section id="honest" class="sheet">
+<div class="wrap">
+  <div class="sec-head">
+    <h2><span class="n">04</span><span data-uk="чесна частина">the honest part</span></h2>
+    <p class="note-h" data-uk="(сторінка щоденника, яку я не вирвала)">(a diary page i didn't tear out)</p>
+  </div>
+  <div class="page">
+    <img class="peekart" src="img/art/art-peek.webp" alt="Bled peeking over the page" data-uk-alt="Bled визирає з-за сторінки" width="640" height="456" loading="lazy">
+    <i class="punch" style="top:18%"></i><i class="punch" style="top:50%"></i><i class="punch" style="top:82%"></i>
+    <div class="note"><h3 data-uk="Уже на Navidrome чи Jellyfin?">Already on Navidrome or Jellyfin?</h3><p data-uk="Залишай свій сервер. Застосунок підключається також до Navidrome, інших Subsonic-серверів і Jellyfin за логіном і паролем: плеєр, тексти, офлайн-завантаження, Android Auto та Encore працюють.">Keep your server. The app also connects to Navidrome, other Subsonic servers and Jellyfin with your username and password: player, lyrics, offline downloads, Android Auto and Encore all work.</p><p data-uk="Посилання для поширення, резервні копії бібліотеки й режим Admin потребують сервера Blednify.">Sharing links, library backups and Admin mode need a Blednify server.</p></div>
+    <div class="note"><h3 data-uk="Зроблено з ШІ, і ми кажемо про це одразу">Built with AI, said up front</h3><p data-uk="Одна людина проєктує, тестує на власному телефоні й користується щодня. Більшість коду написана з ШІ-агентами для кодування. Малюнки Bled теж зроблені за допомогою ШІ.">One person designs it, tests it on their own phone and uses it daily. Most of the code is written with AI coding agents. Bled's artwork is AI-assisted too.</p><p data-uk="CI ганяє перевірку типів, лінт і тести на кожен пуш; сервер без токенів відмовляє за замовчуванням і обмежує підбір токенів.">CI runs typechecks, lint and test suites on every push; the server fails closed without tokens and rate-limits token guessing.</p></div>
+    <div class="note"><h3 data-uk="Що залишає твій сервер">What leaves your server</h3><p data-uk="Нічого про тебе. У застосунку немає аналітики, а сервер не зберігає історію прослуховувань. Необов’язкові пошуки текстів надсилають виконавця, назву, альбом і тривалість до LRCLIB; вимикаються однією змінною.">Nothing about you. The app has no analytics and the server keeps no play history. Optional lyrics lookups send artist, title, album and duration to LRCLIB; turn them off with one variable.</p><p data-uk="Скробблінг у ListenBrainz вимкнений, доки не під’єднаєш власний акаунт; тоді застосунок надсилає те, що ти слухаєш, просто туди.">ListenBrainz scrobbling is off until you connect your own account; then the app sends what you play straight to it.</p></div>
+    <div class="note"><h3 data-uk="Чому «між блекаутами»?">Why "between blackouts"?</h3><p data-uk="Його зробили в Україні за зиму відключень світла. Тому він продовжує пісню, яку зупинив блекаут, переживає сервер, що зник посеред стріму, і грає твої завантаження офлайн.">It was built in Ukraine through a winter of power cuts. So it resumes a song paused by an outage, survives a server that vanished mid-stream, and keeps your downloads playing offline.</p><p class="hand" data-uk="(я теж між блекаутами: дрімаю внизу сторінки.)">(i'm between blackouts too. napping at the bottom of the page.)</p></div>
+  </div>
+</div>
+</section>
+
+<section id="support">
+<div class="wrap rel">
+  <div class="sec-head">
+    <h2><span class="n">05</span><span data-uk="підтримати Blednify">support Blednify</span></h2>
+    <p class="note-h" data-uk="(тримаємо чек. він красивий.)">(keeping the receipt. it looks nice.)</p>
+  </div>
+  <p class="sub" data-uk="Blednify безкоштовний і лишиться таким: без платного тарифу, реклами й трекінгу. Якщо він замінив тобі підписку — донат допоможе проєкту жити.">Blednify is free and stays free: no paid tier, no ads, no tracking. If it replaced a subscription for you, a donation keeps it going.</p>
+  <div class="sup">
+    <div class="receipt" role="img" aria-label="Receipt: music player 0.00, total 0.00 dollars" data-uk-label="Чек: плеєр 0,00, всього 0,00 доларів">
+      <h3>BLEDNIFY</h3>
+      <p class="c" data-uk="чек №0001 · самообслуговування">receipt no.0001 · self-service</p>
+      <hr>
+      <div class="r"><span data-uk="музичний плеєр">music player</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="android-застосунок">android app</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="iphone веб-застосунок">iphone web app</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="тексти в такт">synced lyrics</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="реклама">ads</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="трекінг">tracking</span><span></span><span>0.00</span></div>
+      <div class="r"><span data-uk="підписка">subscription</span><span></span><span>0.00</span></div>
+      <hr>
+      <div class="r tot"><span data-uk="РАЗОМ">TOTAL</span><span></span><span>$0.00</span></div>
+      <hr>
+      <p class="c" data-uk="сплачено: власними файлами">paid with: your own files</p>
+      <p class="c" data-uk="дякуємо. приходь ще (не доведеться).">thank you. come again (you won't need to).</p>
+      <div class="stamp2" aria-hidden="true" data-uk="ОПЛАЧЕНО">PAID</div>
+    </div>
+    <div class="wallets">
+      <div class="wallet"><h3>USDT<small>TRON (TRC-20)</small></h3><img src="img/qr-usdt.svg" alt="USDT address QR code" data-uk-alt="QR-код адреси USDT" width="148" height="148" loading="lazy"><code>TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR</code><button type="button" data-copy="TNbr3MT2Lbkc4nWYxNzvguHJ3g7dfZMyBR" data-uk="Скопіювати адресу">Copy address</button></div>
+      <div class="wallet"><h3>Bitcoin<small>BTC</small></h3><img src="img/qr-btc.svg" alt="Bitcoin address QR code" data-uk-alt="QR-код адреси Bitcoin" width="148" height="148" loading="lazy"><code>bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6</code><button type="button" data-copy="bc1qvy8jgk4zuqdllydstw7hvymqz475d9ljdjger6" data-uk="Скопіювати адресу">Copy address</button></div>
+      <div class="wallet"><h3>EVM<small>HyperEVM</small></h3><img src="img/qr-evm.svg" alt="EVM address QR code" data-uk-alt="QR-код адреси EVM" width="148" height="148" loading="lazy"><code>0x8675120Ac8344e320dA62f7AfF897897456D1131</code><button type="button" data-copy="0x8675120Ac8344e320dA62f7AfF897897456D1131" data-uk="Скопіювати адресу">Copy address</button></div>
+    </div>
+  </div>
+  <p class="fine" data-uk="Надсилай лише в тій мережі, що вказана на картці; монети, надіслані в іншій мережі, можуть бути втрачені. Не про крипту? Зірка на GitHub, звіт про помилку чи допис про Blednify допомагають так само.">Send only on the network named on each card; coins sent on another network may be lost. Not into crypto? A star on GitHub, a bug report or a post about Blednify helps just as much.</p>
+  <img class="sticker st-hug" src="img/art/art-hugpc.webp" alt="Bled hugging a tiny server" data-uk-alt="Bled обіймає крихітний сервер" width="460" height="460" loading="lazy">
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+  <div class="txt">
+    <span data-uk="Blednify · AGPL-3.0 · зроблено в Україні, між блекаутами">Blednify · AGPL-3.0 · made in Ukraine, between blackouts</span>
+    <span><a href="https://github.com/vetos5/blednify" data-uk="Код">Source</a> · <a href="https://github.com/vetos5/blednify/issues">Issues</a> · <a href="#support" data-uk="Підтримати">Donate</a> · <a href="https://github.com/vetos5/blednify/blob/main/docs/demo/CREDITS.md" data-uk="Подяки за музику в демо">Demo music credits</a></span>
+  </div>
+  <div class="sleepy">
+    <p class="bubble" id="zzz" aria-live="polite">zzz... five more minutes.</p>
+    <button class="bled" id="foot-bled" type="button" aria-label="Sleeping Bled. Poke her." data-uk-label="Bled спить. Штовхни її."><span class="sp" data-st="sleep"></span></button>
+  </div>
+</div>
+</footer>
+
+<div class="peek" id="peek" aria-hidden="true"><span class="sp" data-st="idle"></span></div>
+
 <script>
-document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{b.textContent='Select and copy the address above'}setTimeout(()=>b.textContent='Copy address',2000)}))
+(()=>{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let lang='en';
+
+/* ---- language: English in the HTML, Ukrainian in data-uk (swapped in place) ---- */
+const swap=(el,uk,attr)=>{ if(attr){ const k='en'+attr; if(el.dataset[k]===undefined) el.dataset[k]=el.getAttribute(attr); el.setAttribute(attr, uk?el.dataset['uk'+attr]:el.dataset[k]) }
+  else { if(el.dataset.en===undefined) el.dataset.en=el.innerHTML; el.innerHTML=uk?el.dataset.uk:el.dataset.en } };
+function setLang(l,save){
+  lang=l; const uk=l==='uk';
+  document.documentElement.lang=l;
+  $$('[data-uk]').forEach(el=>{ if(el.tagName==='TITLE'){ if(el.dataset.en===undefined) el.dataset.en=el.textContent; el.textContent=uk?el.dataset.uk:el.dataset.en } else swap(el,uk) });
+  $$('[data-uk-alt]').forEach(el=>{ if(el.dataset.enalt===undefined) el.dataset.enalt=el.alt; el.alt=uk?el.dataset.ukAlt:el.dataset.enalt });
+  $$('[data-uk-label]').forEach(el=>{ if(el.dataset.enlabel===undefined) el.dataset.enlabel=el.getAttribute('aria-label'); el.setAttribute('aria-label',uk?el.dataset.ukLabel:el.dataset.enlabel) });
+  $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===l)));
+  say(null,true); if(typeof zz!=='undefined') zz.textContent=zl[lang][zi];
+  if(save){ try{localStorage.setItem('bled-lang',l)}catch{} }
+}
+$$('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang,true)));
+
+/* ---- copy buttons ---- */
+$$('[data-copy]').forEach(b=>b.dataset.en=b.textContent);
+$$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const uk=lang==='uk';
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent=uk?'Скопійовано':'Copied'}catch{b.textContent=uk?'Виділи й скопіюй адресу вище':'Select and copy the address above'}
+  setTimeout(()=>b.textContent=lang==='uk'?b.dataset.uk:b.dataset.en,2000)}));
+
+/* ---- Bled ---- */
+const lines={
+  en:["...it plays your music. what did you expect.","♪ no ads. no accounts. no tracking.","don't touch the hair.","yes, i'm tired. yes, it's 3am.","my server has better uptime than i do.","the cloud is someone else's computer. this one's mine.","subscriptions? couldn't relate."],
+  uk:["...вона грає твою музику. а що ти чекав.","♪ без реклами. без акаунтів. без трекінгу.","волосся не чіпай.","так, я втомилась. так, зараз третя ночі.","мій сервер аптаймить краще, ніж я.","хмара — це чужий комп’ютер. цей — мій.","підписки? не знаю такого."]};
+let li=0; const bub=$('#bubble');
+function say(i,keep){ if(i!==null) li=i; if(!keep||i===null){ bub.textContent=lines[lang][li%lines[lang].length] } }
+const hero=$('#hero-bled'), hsp=$('.sp',hero); let heroT=0;
+function heroBang(ms=3200){ clearTimeout(heroT); hsp.dataset.st=reduce.matches?'r1':'bang'; heroT=setTimeout(()=>hsp.dataset.st='idle',ms) }
+hero.addEventListener('click',()=>{ li=(li+1)%lines[lang].length; bub.textContent=lines[lang][li]; heroBang() });
+hero.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') heroBang(1600) });
+
+const foot=$('#foot-bled'), fsp=$('.sp',foot), zz=$('#zzz'); let footT=0;
+const zl={en:["zzz... five more minutes.","...who woke me. is the power back.","ow. i was dreaming of lossless.","zzz..."],uk:["zzz... іще п’ять хвилин.","...хто мене розбудив. світло дали?","ай. мені снився lossless.","zzz..."]};
+let zi=0;
+foot.addEventListener('click',()=>{ zi=(zi+1)%zl.en.length; zz.textContent=zl[lang][zi]; clearTimeout(footT); fsp.dataset.st=zi%2?'r0':'r3'; footT=setTimeout(()=>{fsp.dataset.st='sleep';zz.textContent=zl[lang][0];zi=0},2600) });
+
+/* ---- the scroll companion: peeks in on first scroll, headbangs while you scroll, naps at the footer ---- */
+const peek=$('#peek'), psp=$('.sp',peek), footer=$('footer'); let scrollT=0, atFoot=false;
+function onScroll(){
+  const y=scrollY; peek.classList.toggle('on',y>240&&!atFoot);
+  if(reduce.matches) return;
+  psp.dataset.st='bang'; clearTimeout(scrollT); scrollT=setTimeout(()=>psp.dataset.st='idle',650);
+}
+let ticking=false;
+addEventListener('scroll',()=>{ if(ticking) return; ticking=true; requestAnimationFrame(()=>{ticking=false;onScroll()}) },{passive:true});
+if('IntersectionObserver' in window) new IntersectionObserver(es=>{ atFoot=es[0].isIntersecting; peek.classList.toggle('on',scrollY>240&&!atFoot) }).observe(footer);
+
+/* ---- init ---- */
+let want='en';
+try{ const q=new URLSearchParams(location.search).get('lang'); if(q==='uk'||q==='en') want=q; else { const s=localStorage.getItem('bled-lang'); if(s==='uk'||s==='en') want=s; else if((navigator.language||'').toLowerCase().startsWith('uk')) want='uk' } }catch{}
+if(want==='uk') setLang('uk',false);
+})();
 </script>
 </body>
 </html>
