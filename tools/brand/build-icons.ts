@@ -51,15 +51,15 @@ const SHEEN = `<linearGradient id="sheen" x1="0" y1="230" x2="0" y2="820" gradie
 
 // ---- Bled: chibi head peeking out from under the notehead (the note is drawn in front and stays the hero) ----
 const BLED_HEAD = `data:image/png;base64,${Buffer.from(await Bun.file('tools/brand/bled/bled-head.png').arrayBuffer()).toString('base64')}`;
-const HEAD = { w: 392, h: (392 * 600) / 574, cx: 478, cy: 790 };
+const HEAD = { w: 470, h: (470 * 640) / 756, cx: 478, cy: 782 };
 const SHIFT = 'translate(-10 -105)';
 const headImg = (extra = 'filter="url(#pop)"') => `<image href="${BLED_HEAD}" x="${HEAD.cx - HEAD.w / 2}" y="${HEAD.cy - HEAD.h / 2}" width="${HEAD.w}" height="${HEAD.h}" ${extra}/>`;
 const noteShadow = `<g filter="url(#rimshadow)" opacity="0.55" transform="translate(0 20)">${NOTE('fill="#12001f"')}</g>`;
 // eyes of the head render, as fractions of the image, for the holes in the themed silhouette
-const eyeHoles = [0.426, 0.562]
+const eyeHoles = [0.377, 0.628]
   .map((f) => {
-    const x = HEAD.cx - HEAD.w / 2 + f * HEAD.w, y = HEAD.cy - HEAD.h / 2 + 0.61 * HEAD.h;
-    return `<ellipse cx="${x}" cy="${y}" rx="8" ry="11" fill="#000"/><circle cx="${x}" cy="${y}" r="27" fill="none" stroke="#000" stroke-width="8"/>`; // eye + glasses rim
+    const x = HEAD.cx - HEAD.w / 2 + f * HEAD.w, y = HEAD.cy - HEAD.h / 2 + 0.67 * HEAD.h;
+    return `<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="#000"/><circle cx="${x}" cy="${y}" r="35" fill="none" stroke="#000" stroke-width="9"/>`; // eye + glasses rim
   })
   .join('');
 const BLED_MONO = `<defs><filter id="white"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
