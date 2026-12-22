@@ -55,16 +55,12 @@ const HEAD = { w: 470, h: (470 * 640) / 756, cx: 478, cy: 782 };
 const SHIFT = 'translate(-10 -105)';
 const headImg = (extra = 'filter="url(#pop)"') => `<image href="${BLED_HEAD}" x="${HEAD.cx - HEAD.w / 2}" y="${HEAD.cy - HEAD.h / 2}" width="${HEAD.w}" height="${HEAD.h}" ${extra}/>`;
 const noteShadow = `<g filter="url(#rimshadow)" opacity="0.55" transform="translate(0 20)">${NOTE('fill="#12001f"')}</g>`;
-// eyes of the head render, as fractions of the image, for the holes in the themed silhouette
-const eyeHoles = [0.377, 0.628]
-  .map((f) => {
-    const x = HEAD.cx - HEAD.w / 2 + f * HEAD.w, y = HEAD.cy - HEAD.h / 2 + 0.67 * HEAD.h;
-    return `<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="#000"/><circle cx="${x}" cy="${y}" r="35" fill="none" stroke="#000" stroke-width="9"/>`; // eye + glasses rim
-  })
-  .join('');
-const BLED_MONO = `<defs><filter id="white"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
-  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${NOTE('fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round"')}${eyeHoles}</mask></defs>
-  <g transform="${SHIFT}"><g mask="url(#gap)">${headImg('filter="url(#white)"')}</g>${NOTE('fill="#fff"')}</g>`;
+// themed (monochrome) head: hair and headphones solid, a gap between them, the face a hole with solid glasses rings and eyes, clips punched out
+const BLED_HEAD_MONO = `data:image/png;base64,${Buffer.from(await Bun.file('tools/brand/bled/bled-head-mono.png').arrayBuffer()).toString('base64')}`;
+const monoHead = `<image href="${BLED_HEAD_MONO}" x="${HEAD.cx - HEAD.w / 2}" y="${HEAD.cy - HEAD.h / 2}" width="${HEAD.w}" height="${HEAD.h}"/>`;
+const BLED_MONO = `<defs>
+  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${NOTE('fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round"')}</mask></defs>
+  <g transform="${SHIFT}"><g mask="url(#gap)">${monoHead}</g>${NOTE('fill="#fff"')}</g>`;
 
 const NEON_DEFS = `${lin('bg', ['#1A1726', '#08080D'], 0, 0, 0, 1024)}${lin('note', ['#FF2BD6', '#9B4DFF', '#2E8BFF'], 320, 820, 740, 250)}${GLOW(40)}${SHEEN}
       <radialGradient id="bloom" cx="512" cy="540" r="460" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7A2CFF" stop-opacity="0.38"/><stop offset="1" stop-color="#7A2CFF" stop-opacity="0"/></radialGradient>`;
