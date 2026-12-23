@@ -148,7 +148,7 @@ describe("library backup", () => {
     } finally {
       s.close();
     }
-  });
+  }, 60_000); // The filler is a real 256 MiB write: 3-4 s on a normal CI runner, far more on a slow disk.
 
   test("the raw key is never stored; the id is its sha256", () => {
     const hash = createHash("sha256").update(KEY).digest("hex");
