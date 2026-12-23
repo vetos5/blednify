@@ -18,7 +18,7 @@ import { nowPlayingLabel } from '../now-playing-label';
 import { useIsSelecting } from '../selection';
 import { shouldJumpToTab } from '../tab-focus';
 import { TABS } from '../tabs';
-import type { TabPosition } from '../tab-position';
+import { usePublishTabs, type TabPosition } from '../tab-position';
 import { gradientFill, makeStyles, useColors } from '../theme';
 import { BusyRing } from './BusyRing';
 import { LcdPanel, LcdReadout, LcdTitle } from './deck/Lcd';
@@ -33,7 +33,8 @@ import { Text } from './Text';
  * metal buttons, the open one lit like the LCD. Docked in the layout flow like Classic, so nothing is blurred and no
  * page draws under it; while a song plays it redraws once per playback tick (about 4 a second), never in between.
  */
-export function DeckTabBar({ state, position, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {
+export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {
+  usePublishTabs({ state, position, jumpTo });
   const styles = useStyles();
   const shows = useShownTrack();
   // One tick per tab change, whether it came from a tap or a swipe of the pager.

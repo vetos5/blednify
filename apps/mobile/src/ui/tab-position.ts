@@ -1,3 +1,5 @@
+import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
+import { useEffect } from 'react';
 import { Animated } from 'react-native';
 import { create, useStore } from 'zustand';
 
@@ -15,6 +17,14 @@ export const tabsStore = create<{ names: readonly string[]; keys: readonly strin
   index: 0,
   jumpTo: () => {},
 }));
+
+/** Hands the navigator's state to `tabsStore`. Every tab bar calls it, docked ones too: tiny Bled follows the swipe with it. */
+export function usePublishTabs({ state, position, jumpTo }: Pick<MaterialTopTabBarProps, 'state' | 'position' | 'jumpTo'>): void {
+  const { routes, index } = state;
+  useEffect(() => {
+    tabsStore.setState({ names: routes.map((r) => r.name), keys: routes.map((r) => r.key), position, jumpTo, index });
+  }, [routes, position, jumpTo, index]);
+}
 
 /**
  * The pager's live position and where the tab `name` sits in it (-1 before the pager has published, or with no such

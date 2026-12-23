@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { Animated as RNAnimated, AppState, StyleSheet, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -146,10 +146,10 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   const pathname = usePathname();
   const onLibrary = pathname === '/library';
   // The route only changes once a page has landed, so over the tab pager she follows its live position instead and
-  // moves with the swipe. Elsewhere (stack screens, classic and wide layouts, the unpaged iOS web) the route drives her.
+  // moves with the swipe. Elsewhere (stack screens, the wide layout, the unpaged iOS web) the route drives her.
   const { position, index: libraryTab } = useTabPosition('library');
   const wide = useIsWide();
-  const follows = floating && !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
+  const follows = !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
   const active = useAppActive();
   const visible = enabled && !onLibrary;
   /** 0 sitting on the player, 1 gone behind the Library's chips. */
@@ -327,6 +327,8 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
 
   return (
     <>
+    {/* Animated only notifies listeners of a node some view is bound to, and not every tab bar binds the position. */}
+    {follows ? <RNAnimated.View pointerEvents="none" style={[styles.probe, { transform: [{ translateX: position }] }]} /> : null}
     <Peek shown={onLibrary && active} away={away} chipsTop={chipsTop} height={framed ? PEEK_FRAME : PEEK} />
     <Animated.View
       pointerEvents={onLibrary ? 'none' : 'box-none'}
@@ -400,6 +402,7 @@ function Frame({ source, index, look }: { source: number; index: number; look: S
 const styles = StyleSheet.create({
   // Left of the play button, where a title rarely reaches, so her legs cover neither text nor controls.
   seat: { position: 'absolute', right: 96, top: -SEAT, width: WIDTH, height: HEIGHT, zIndex: 1 },
+  probe: { position: 'absolute', width: 0, height: 0 },
   peek: { position: 'absolute', right: 96, width: WIDTH, overflow: 'hidden' },
   shadow: { ...StyleSheet.absoluteFill, transformOrigin: '50% 73%' },
   // Squashes around the line she sits on.

@@ -11,7 +11,7 @@ import { useRootTop } from '../nav';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
 import { TABS } from '../tabs';
-import { tabsStore, type TabPosition as Position } from '../tab-position';
+import { tabsStore, usePublishTabs, type TabPosition as Position } from '../tab-position';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
 import { Icon } from './Icon';
 import { LiquidTabBar, MinimizedTab } from './LiquidTabs';
@@ -19,7 +19,8 @@ import { MiniPlayer } from './MiniPlayer';
 import { Text } from './Text';
 
 /** Custom bottom tab bar for the tab pager, with the MiniPlayer docked on top. Rendered in-flow so screens never sit under it. */
-export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {
+export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {
+  usePublishTabs({ state, position, jumpTo });
   const styles = useStyles();
   const colors = useColors();
   // One tick per tab change, whether it came from a tap or a swipe of the pager.
@@ -65,12 +66,8 @@ export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTab
 // ---------------------------------------------------------------------------------------------
 // Floating navigation
 
-export function TabBarBridge({ state, position, jumpTo }: MaterialTopTabBarProps) {
-  const { routes } = state;
-  const { index } = state;
-  useEffect(() => {
-    tabsStore.setState({ names: routes.map((r) => r.name), keys: routes.map((r) => r.key), position, jumpTo, index });
-  }, [routes, position, jumpTo, index]);
+export function TabBarBridge(props: MaterialTopTabBarProps) {
+  usePublishTabs(props);
   return null;
 }
 
