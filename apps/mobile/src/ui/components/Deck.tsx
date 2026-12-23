@@ -262,7 +262,7 @@ const useStyles = makeStyles((colors) => {
       ...gradientFill([d.m1, d.m2]),
     },
     tab: { flex: 1 },
-    tabRing: { height: 36, borderRadius: 18, padding: 1.5, backgroundColor: d.m4 },
+    tabRing: { height: 36, borderRadius: 18, padding: 1.5, backgroundColor: d.ring },
     tabFace: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
     tabLit: { position: 'absolute', top: 1.5, left: 1.5, right: 1.5, bottom: 1.5 },
     webFade: { transitionProperty: 'opacity', transitionDuration: '160ms' } as ViewStyle,

@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { deckPalette } from '../../deck-palette';
 import { haptics } from '../../haptics';
 import { useSeek } from '../../seek-gesture';
-import { gradientFill, makeStyles, useColors } from '../../theme';
+import { gradientFill, makeStyles, METAL_FRAME_ANGLE, useColors } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { Text } from '../Text';
@@ -175,7 +175,7 @@ export function MetalFrame({ pad, style, children }: { pad: number; style?: Styl
 
 const useStyles = makeStyles((colors) => {
   const d = deckPalette(colors);
-  const metal = { backgroundColor: d.m2, ...gradientFill([d.m1, d.m2]) };
+  const metal = { backgroundColor: d.m2, ...gradientFill(d.pill) };
   return {
     titleBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, backgroundColor: d.t2, ...gradientFill([d.t1, `${d.t2} 40%`, d.t3]) },
     titleRound: { borderTopWidth: EDGE, borderColor: d.edge, borderTopLeftRadius: 9, borderTopRightRadius: 9 },
@@ -183,7 +183,7 @@ const useStyles = makeStyles((colors) => {
     groove: { flex: 1, height: 3, borderRadius: 1.5, backgroundColor: d.title, opacity: 0.5 },
     titleText: { color: d.title, fontWeight: '700', letterSpacing: 1.1, textTransform: 'uppercase', includeFontPadding: false },
     titleAction: { color: '#FFFFFF' },
-    ring: { borderRadius: 999, padding: RING, backgroundColor: d.m4 },
+    ring: { borderRadius: 999, padding: RING, backgroundColor: d.ring },
     cap: {
       borderRadius: 999,
       borderWidth: 1.5,
@@ -191,7 +191,7 @@ const useStyles = makeStyles((colors) => {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: d.m2,
-      ...gradientFill([d.m1, `${d.m2} 55%`, d.m1]),
+      ...gradientFill(d.cap),
     },
     ledBox: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
     ledGlow: { position: 'absolute', top: 0, left: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: d.ledGlow },
@@ -205,6 +205,6 @@ const useStyles = makeStyles((colors) => {
     track: { height: 5, borderRadius: 2.5, borderWidth: StyleSheet.hairlineWidth, borderColor: d.edge, backgroundColor: d.m4, overflow: 'hidden' },
     fill: { width: '100%', height: '100%', backgroundColor: d.glyph, transformOrigin: 'left' },
     thumb: { position: 'absolute', left: 0, top: 2, width: THUMB_W, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: d.edge, ...metal },
-    frame: { borderRadius: 7, borderWidth: 1.5, borderColor: d.edge, backgroundColor: d.m2, ...gradientFill([d.m1, `${d.m3} 60%`, d.m2], 135) },
+    frame: { borderRadius: 7, borderWidth: 1.5, borderColor: d.edge, backgroundColor: d.m2, ...gradientFill(d.frame, METAL_FRAME_ANGLE) },
   };
 });

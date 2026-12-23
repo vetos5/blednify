@@ -7,6 +7,11 @@ export type DeckPalette = {
   m2: string;
   m3: string;
   m4: string;
+  /** The ring a button sits in, and the polish (gradient stops) of round caps, pills and the cover's frame. */
+  ring: string;
+  cap: readonly string[];
+  pill: readonly string[];
+  frame: readonly string[];
   /** The dark outline around every part. */
   edge: string;
   /** Print on metal, and lit symbols on metal (play, Queue). */
@@ -32,11 +37,17 @@ export type DeckPalette = {
 
 const LED = { ledOn: '#3DF06B', ledGlow: 'rgba(61,240,107,0.38)', ledOff: '#3C5244' };
 
+/** The usual polish of a metal: caps lit at both ends, pills from above, in a ring of its shade. */
+const polish = (m: Pick<DeckPalette, 'm1' | 'm2' | 'm3' | 'm4'>) => ({
+  ...m,
+  ring: m.m4,
+  cap: [m.m1, `${m.m2} 55%`, m.m1],
+  pill: [m.m1, m.m2],
+  frame: [m.m1, `${m.m3} 60%`, m.m2],
+});
+
 const SILVER: DeckPalette = {
-  m1: '#F4F5F7',
-  m2: '#D3D7DE',
-  m3: '#A4ABB8',
-  m4: '#7D8594',
+  ...polish({ m1: '#F4F5F7', m2: '#D3D7DE', m3: '#A4ABB8', m4: '#7D8594' }),
   edge: '#10182C',
   ink: '#141A28',
   glyph: '#2450A6',
@@ -52,12 +63,19 @@ const SILVER: DeckPalette = {
   ...LED,
 };
 
-/** Silver's dark twin: gunmetal, and the LCD with its backlight turned down. */
+/**
+ * Silver's dark twin: gunmetal, and the LCD with its backlight turned down. Dark metal only looks like chrome with a hard
+ * shine, so its buttons are bright at the rims, in a light ring, and no lighter than `m1` where their symbols are.
+ */
 const GRAPHITE: DeckPalette = {
   m1: '#4B515D',
   m2: '#393E49',
   m3: '#272B33',
   m4: '#14161B',
+  ring: '#7D8594',
+  cap: ['#9AA2B1', '#4A505C 30%', '#2C3039 58%', '#6E7685'],
+  pill: ['#8A92A1', '#434955 32%', '#2F333C 70%', '#5A616F'],
+  frame: ['#8D95A5', '#3A3F4A 60%', '#626A79'],
   edge: '#06080D',
   ink: '#F2F5FB',
   glyph: '#A9CBFF',
@@ -110,18 +128,15 @@ function derive(p: Palette): DeckPalette {
   const l3 = blend(l1, '#000000', 0.66);
   const lcd = { l1, l2, l3, lit: reach(blend(p.accent, '#FFFFFF', 0.82), '#FFFFFF', [l1, l2, l3]), ghost: 'rgba(255,255,255,0.08)' };
   if (p.isLight) {
-    const m = { m1: SILVER.m1, m2: SILVER.m2, m3: SILVER.m3 };
+    const m = [SILVER.m1, SILVER.m2, SILVER.m3];
     const t2 = blend(l2, '#1A1A22', 0.45);
-    return { ...SILVER, ...lcd, edge: '#17171C', glyph: reach(p.accent, '#000000', Object.values(m)), t1: blend(t2, '#FFFFFF', 0.3), t2, t3: blend(t2, '#FFFFFF', 0.12) };
+    return { ...SILVER, ...lcd, edge: '#17171C', glyph: reach(p.accent, '#000000', m), t1: blend(t2, '#FFFFFF', 0.3), t2, t3: blend(t2, '#FFFFFF', 0.12) };
   }
   // Dark themes: gunmetal with a little of the background's own hue in it.
   const metal = (hex: string) => blend(hex, p.bg, 0.25);
   const m1 = metal('#64656F');
   return {
-    m1,
-    m2: metal('#43444D'),
-    m3: metal('#2C2D34'),
-    m4: metal('#17181C'),
+    ...polish({ m1, m2: metal('#43444D'), m3: metal('#2C2D34'), m4: metal('#17181C') }),
     edge: '#000000',
     ink: '#FFFFFF',
     glyph: reach(p.accent, '#FFFFFF', [m1]),
