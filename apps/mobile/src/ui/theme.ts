@@ -60,6 +60,12 @@ export type Palette = {
    * LCD panel (`LcdScope`), a metal player.
    */
   silver: boolean;
+  /** Which metal: of the look itself, and on its LCD panels of the frame they are set in. Null in every other look. */
+  metal: 'silver' | 'graphite' | null;
+  /** The metal looks' picked LCD color (`#RRGGBB`); null is their own blue. */
+  backlight: string | null;
+  /** The inside of an LCD panel. */
+  lcd: boolean;
 };
 
 /** A preset is a background + accent; everything else is derived so custom colors stay coherent. */
@@ -116,6 +122,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     backdrop: 'metal',
     overrides: {
       silver: true,
+      metal: 'silver',
       surface: '#F1F2F5',
       surface2: '#D3D7DF',
       surface3: '#C6CBD5',
@@ -139,6 +146,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     backdrop: 'metal',
     overrides: {
       silver: true,
+      metal: 'graphite',
       surface: '#2B2F38',
       surface2: '#393E49',
       surface3: '#414651',
@@ -352,6 +360,9 @@ function derivePalette(bgHex: string, accentHex: string, backdrop: Backdrop): Pa
     isLight,
     backdrop,
     silver: false,
+    metal: null,
+    backlight: null,
+    lcd: false,
   };
   return { ...p, accentText: accentTextFor(p) };
 }
@@ -389,13 +400,41 @@ export function themeWarnings(bgHex: string, accentHex: string): string[] {
   return out;
 }
 
+/**
+ * The metal preset a look is made of: itself, or for a saved theme the one whose background it kept. Backgrounds are what
+ * tells them apart, so saved themes and share codes need no field for it.
+ */
+function metalPresetOf(preset: ThemePreset): ThemePreset | undefined {
+  return THEME_PRESETS.find((p) => p.overrides?.silver && (p.id === preset.id || (preset.id.startsWith(USER_THEME_PREFIX) && p.bg === preset.bg)));
+}
+
+/**
+ * A metal look lit in `color`: the metal stays, and its lit buttons run from a deeper shade up to the color. Their lettering
+ * has to read on both ends, so the color gives way a little and a bright one, lettered in black, is only shaded slightly.
+ */
+function withBacklight(p: Palette, color: string): Palette {
+  const white = p.onAccent === '#FFFFFF';
+  const [ink, away] = [parseHex(p.onAccent) ?? WHITE, white ? BLACK : WHITE];
+  const accent = readableTint(parseHex(color) ?? WHITE, away, [ink]);
+  let deep = mix(accent, BLACK, 0.5);
+  for (let t = 0.3; !white && t >= 0; t -= 0.05) {
+    deep = mix(accent, BLACK, t);
+    if (contrast(deep, ink) >= AA) break;
+  }
+  const lit = { ...p, backlight: color, accent: toHex(accent), accentPressed: toHex(mix(accent, BLACK, 0.16)), accentDeep: toHex(deep), accentSoft: rgba(accent, 0.16) };
+  return { ...lit, accentText: accentTextFor(lit) };
+}
+
 export function paletteFor(pref: ThemePref): Palette {
-  const preset = resolvePreset(pref);
+  let preset = resolvePreset(pref);
   // #E5383B was the brand red before 2026-11-16; white on it was 4.2:1, so saved picks map to the darker red.
   const picked = pref.accent && normalizeHex(pref.accent);
   const accent = (picked && picked.toUpperCase() === '#E5383B' ? '#DC3135' : picked) || preset.accent;
   const bg = (pref.background && normalizeHex(pref.background)) || preset.bg;
   const base = derivePalette(bg, accent, pref.backdrop ?? preset.backdrop ?? 'none');
+  const metal = metalPresetOf(preset);
+  if (metal && bg === metal.bg && accent !== metal.accent) return withBacklight({ ...base, ...metal.overrides }, accent);
+  if (metal && bg === metal.bg) preset = metal;
   // Hand-tuned values only apply while the preset's own colors are in use.
   if (!preset.overrides || accent !== preset.accent || bg !== preset.bg) return base;
   const merged = { ...base, ...preset.overrides };
@@ -424,10 +463,12 @@ const darkVariants = new WeakMap<Palette, Palette>();
 
 type LcdGlass = Pick<Palette, 'bg' | 'surface' | 'surface2' | 'surface3' | 'accentDeep'>;
 
-function lcdPalette(glass: LcdGlass): Palette {
+function lcdPalette(metal: Palette['metal'], glass: LcdGlass): Palette {
   const p: Palette = {
     ...derivePalette(glass.bg, '#8FC0FF', 'none'),
     ...glass,
+    metal,
+    lcd: true,
     border: 'rgba(219,231,255,0.14)',
     borderStrong: 'rgba(219,231,255,0.26)',
     text: '#EAF1FF',
@@ -441,21 +482,57 @@ function lcdPalette(glass: LcdGlass): Palette {
 }
 
 /** Silver's LCD: light blue text on a lit blue panel. Lists sit on it, and it is that theme's palette for immersive screens. */
-export const LCD_PALETTE = lcdPalette({ bg: '#1B3B7A', surface: '#21427F', surface2: '#14306A', surface3: '#2E5296', accentDeep: '#0A2A6B' });
+export const LCD_PALETTE = lcdPalette('silver', { bg: '#1B3B7A', surface: '#21427F', surface2: '#14306A', surface3: '#2E5296', accentDeep: '#0A2A6B' });
 
 /** Graphite's LCD: the same panel with its backlight turned down. */
-export const NIGHT_LCD_PALETTE = lcdPalette({ bg: '#0E2147', surface: '#142B5A', surface2: '#0A1836', surface3: '#1D3A75', accentDeep: '#081C49' });
+export const NIGHT_LCD_PALETTE = lcdPalette('graphite', { bg: '#0E2147', surface: '#142B5A', surface2: '#0A1836', surface3: '#1D3A75', accentDeep: '#081C49' });
+
+/** `color` shaded (or lifted, when it is too dark) to exactly as bright as white lettering at `ratio`:1 needs. */
+export function shadeTo(color: string, ratio: number): string {
+  const c = parseHex(color) ?? BLACK;
+  const end = contrast(c, WHITE) < ratio ? BLACK : WHITE;
+  let [lo, hi] = [0, 1];
+  for (let i = 0; i < 12; i++) {
+    const t = (lo + hi) / 2;
+    if (contrast(mix(c, end, t), WHITE) < ratio === (end === BLACK)) lo = t;
+    else hi = t;
+  }
+  return toHex(mix(c, end, (lo + hi) / 2));
+}
+
+/** How dark each part of an LCD palette is, as white's contrast on it: measured on the blue panels above. */
+const GLASS = {
+  silver: { bg: 10.9, surface: 9.8, surface2: 12.7, surface3: 7.7, accentDeep: 13.7 },
+  graphite: { bg: 15.8, surface: 13.8, surface2: 17.4, surface3: 11, accentDeep: 16.4 },
+} as const;
+
+/** The LCD of a metal look whose backlight was picked: the same panel in that color, with lettering tinted to match. */
+function litLcdPalette(metal: 'silver' | 'graphite', color: string): Palette {
+  const g = GLASS[metal];
+  const glass = {
+    bg: shadeTo(color, g.bg),
+    surface: shadeTo(color, g.surface),
+    surface2: shadeTo(color, g.surface2),
+    surface3: shadeTo(color, g.surface3),
+    accentDeep: shadeTo(color, g.accentDeep),
+  };
+  const grounds = [glass.bg, glass.surface, glass.surface2].map((h) => parseHex(h) ?? BLACK);
+  const ink = (t: number) => toHex(readableTint(parseHex(blend(color, '#FFFFFF', t)) ?? WHITE, WHITE, grounds));
+  const { accentPressed, accentSoft, onAccent } = derivePalette(glass.bg, ink(0.1), 'none');
+  const p = { ...lcdPalette(metal, glass), backlight: color, accent: ink(0.1), accentPressed, accentSoft, onAccent, text: ink(0.88), textSecondary: ink(0.68), textTertiary: ink(0.6) };
+  return { ...p, accentText: accentTextFor(p) };
+}
 
 /** Whether `p` is the inside of an LCD panel. */
-export const isLcd = (p: Palette): boolean => p === LCD_PALETTE || p === NIGHT_LCD_PALETTE;
+export const isLcd = (p: Palette): boolean => p.lcd;
 
 /** Same accent on a dark background (the LCD in the metal themes); for immersive screens drawn over artwork (player, lyrics). */
 export function darkVariantOf(p: Palette): Palette {
-  if (p.silver) return p.isLight ? LCD_PALETTE : NIGHT_LCD_PALETTE;
-  if (!p.isLight) return p;
+  if (p.silver && !p.backlight) return p.metal === 'graphite' ? NIGHT_LCD_PALETTE : LCD_PALETTE;
+  if (!p.isLight && !p.silver) return p;
   let dark = darkVariants.get(p);
   if (!dark) {
-    dark = derivePalette('#0A0A0C', p.accent, 'none');
+    dark = p.metal && p.backlight ? litLcdPalette(p.metal, p.backlight) : derivePalette('#0A0A0C', p.accent, 'none');
     darkVariants.set(p, dark);
   }
   return dark;
@@ -481,7 +558,7 @@ const SILVER_METAL: Metal = { edge: '#10182C', plate: ['#FBFBFC', '#E6E8ED'], fr
 const GRAPHITE_METAL: Metal = { edge: '#06080D', plate: ['#3D424E', '#2B2F38'], frame: ['#8D95A5', '#3A3F4A 60%', '#626A79'] };
 
 /** The metal of the Silver theme or, in the dark, of Graphite; an LCD panel has the metal it is set in. */
-export const metalOf = (colors: Palette): Metal => (colors.isLight || colors === LCD_PALETTE ? SILVER_METAL : GRAPHITE_METAL);
+export const metalOf = (colors: Palette): Metal => (colors.metal === 'graphite' ? GRAPHITE_METAL : SILVER_METAL);
 
 /** The metal backdrop's shade at the bottom of the screen. */
 export const metalShade = ({ bg, isLight }: Palette): string => blend(bg, '#000000', isLight ? 0.08 : 0.3);

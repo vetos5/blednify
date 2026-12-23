@@ -24,8 +24,10 @@ import {
   BACKGROUND_SWATCHES,
   SWATCH_NAMES,
   cardEdge,
+  LcdScope,
   makeStyles,
   metalOf,
+  silverEdge,
   paletteFor,
   resolvePreset,
   radius,
@@ -34,7 +36,6 @@ import {
   themeWarnings,
   useColors,
   type Backdrop as BackdropKind,
-  type Palette,
   type ThemePreset,
 } from '@/ui/theme';
 
@@ -45,6 +46,9 @@ export default function AppearanceScreen() {
   const readable = useReadableColumn();
   const pref = useThemePref();
   const preset = resolvePreset(pref);
+  // In the metal looks the accent is the color their LCDs are lit in.
+  const metal = colors.silver;
+  const accentName = metal ? 'Backlight' : 'Accent';
   const customized = pref.accent !== null || pref.background !== null || (pref.backdrop ?? null) !== null;
   const userThemes = pref.custom ?? [];
   const activeUserTheme = userThemes.find((t) => t.id === pref.preset) ?? null;
@@ -81,13 +85,15 @@ export default function AppearanceScreen() {
   const pickColor = (kind: 'accent' | 'background', current: string, swatches: readonly string[], apply: (hex: string) => void) =>
     showSheet(
       <ColorPickerSheet
-        title={kind === 'accent' ? 'Accent color' : 'Background color'}
+        title={kind === 'accent' ? `${accentName} color` : 'Background color'}
         initial={current}
         swatches={swatches}
         // The live preview and the notes are what the app would look like with this one pick, the other color as it is now.
         paletteFor={(hex) => paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex })}
         warnings={(hex) => {
           const next = paletteFor({ ...pref, [kind === 'accent' ? 'accent' : 'background']: hex });
+          // Metal buttons have a dark outline, so any backlight shows on them.
+          if (next.silver) return [];
           return themeWarnings(kind === 'accent' ? next.bg : hex, next.accent);
         }}
         onApply={apply}
@@ -99,7 +105,14 @@ export default function AppearanceScreen() {
       <Backdrop />
       <ScreenHeader title="Appearance" />
       <ScrollView contentContainerStyle={[styles.content, readable, { paddingBottom: insets.bottom + space.xxl }]}>
-        <Preview colors={colors} />
+        {/* In the metal looks the card is one of their LCDs, so it shows the backlight. */}
+        {colors.silver ? (
+          <LcdScope>
+            <Preview />
+          </LcdScope>
+        ) : (
+          <Preview />
+        )}
 
         <Text variant="micro" style={styles.label}>
           THEME
@@ -151,20 +164,21 @@ export default function AppearanceScreen() {
         </View>
 
         <Text variant="micro" style={styles.label}>
-          ACCENT
+          {metal ? 'BACKLIGHT' : 'ACCENT'}
         </Text>
         <View style={styles.swatches}>
-          <Swatch color={preset.accent} selected={pref.accent === null} label="Accent: Theme default" onPress={() => pickAccent(null)} badge="T" />
+          <Swatch color={preset.accent} selected={pref.accent === null} label={`${accentName}: Theme default`} onPress={() => pickAccent(null)} badge="T" />
           {ACCENT_SWATCHES.filter((c) => c !== preset.accent).map((c) => (
-            <Swatch key={c} color={c} selected={pref.accent === c} label={`Accent: ${SWATCH_NAMES[c] ?? c}`} onPress={() => pickAccent(c)} />
+            <Swatch key={c} color={c} selected={pref.accent === c} label={`${accentName}: ${SWATCH_NAMES[c] ?? c}`} onPress={() => pickAccent(c)} />
           ))}
           <CustomSwatch
             active={pref.accent !== null && !(ACCENT_SWATCHES as readonly string[]).includes(pref.accent)}
             color={pref.accent}
-            label="Custom accent"
+            label={`Custom ${accentName.toLowerCase()}`}
             onPress={() => pickColor('accent', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
           />
         </View>
+        {metal ? <Text variant="caption">Lights the LCDs, the title bars and the selected buttons.</Text> : null}
 
         <Text variant="micro" style={styles.label}>
           BACKGROUND
@@ -181,7 +195,7 @@ export default function AppearanceScreen() {
             onPress={() => pickColor('background', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
           />
         </View>
-        <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.</Text>
+        <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.{metal ? ' Another background leaves the metal look.' : ''}</Text>
 
         <Text variant="micro" style={styles.label}>
           BACKDROP
@@ -233,8 +247,9 @@ export default function AppearanceScreen() {
 }
 
 /** A miniature of the app in the active palette: a track row and the mini player. */
-function Preview({ colors }: { colors: Palette }) {
+function Preview() {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.preview}>
       <Backdrop />
@@ -487,6 +502,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.lg,
     backgroundColor: colors.bg,
     ...cardEdge(colors),
+    ...silverEdge(colors),
     padding: space.lg,
     gap: space.md,
     overflow: 'hidden',

@@ -1,4 +1,4 @@
-import { blend, contrastRatio, type Palette } from './theme';
+import { blend, contrastRatio, shadeTo, type Palette } from './theme';
 
 /** Colors of the Deck (components/Deck.tsx) and of the Silver theme's hardware parts. */
 export type DeckPalette = {
@@ -80,8 +80,29 @@ function reach(color: string, to: string, grounds: readonly string[], min = 4.5)
   return c;
 }
 
+/** A metal set with its LCD, title bars and lit symbols in the picked backlight `color`, each as dark as the blue ones. */
+function lit(set: DeckPalette, color: string | null): DeckPalette {
+  if (!color) return set;
+  const as = (own: string) => shadeTo(color, contrastRatio(own, '#FFFFFF'));
+  const [l1, l2, l3] = [as(set.l1), as(set.l2), as(set.l3)];
+  // Title bars are greyer than the glass, so they stay part of the metal.
+  const [t1, t2, t3] = [set.t1, set.t2, set.t3].map((t) => shadeTo(blend(as(t), '#5A5F6B', 0.3), contrastRatio(t, '#FFFFFF')));
+  return {
+    ...set,
+    l1,
+    l2,
+    l3,
+    lit: reach(blend(color, '#FFFFFF', 0.72), '#FFFFFF', [l1, l2, l3]),
+    t1,
+    t2,
+    t3,
+    title: reach(blend(color, '#D5D8E0', 0.75), '#FFFFFF', [t2, t3]),
+    glyph: reach(color, contrastRatio(set.m1, '#FFFFFF') > 4.5 ? '#FFFFFF' : '#000000', [set.m1, set.m2]),
+  };
+}
+
 function derive(p: Palette): DeckPalette {
-  if (p.silver) return p.isLight ? SILVER : GRAPHITE;
+  if (p.silver) return lit(p.metal === 'graphite' ? GRAPHITE : SILVER, p.backlight);
   // The LCD glows in the theme's accent; dark enough that light lettering always reads on it.
   let l1 = blend(p.accent, '#000000', 0.45);
   while (contrastRatio(l1, '#FFFFFF') < 6) l1 = blend(l1, '#000000', 0.12);

@@ -20,10 +20,9 @@ describe('Silver 2000s and Graphite 2000s', () => {
     { id: 'graphite', isLight: false, lcd: NIGHT_LCD_PALETTE, grounds: ['#3B3D43'] },
   ].map((t) => ({ ...t, p: paletteFor({ preset: t.id, accent: null, background: null }) }));
 
-  test('are the only metal looks, and custom colors on top of them go back to a plain theme', () => {
+  test('are the only metal looks, and a custom background goes back to a plain theme', () => {
     for (const { id, isLight, p } of twins) {
       expect({ id, silver: p.silver, isLight: p.isLight }).toEqual({ id, silver: true, isLight });
-      expect(paletteFor({ preset: id, accent: '#DC3135', background: null }).silver).toBe(false);
       expect(paletteFor({ preset: id, accent: null, background: '#101010' }).silver).toBe(false);
     }
     const ids = twins.map((t) => t.id);
@@ -47,6 +46,58 @@ describe('Silver 2000s and Graphite 2000s', () => {
         for (const ink of ['text', 'textSecondary', 'textTertiary', 'accentText', 'danger'] as const)
           expect({ id, ground, ink, ok: reads(lcd[ink], lcd[ground]) }).toEqual({ id, ground, ink, ok: true });
     }
+  });
+});
+
+describe('backlight', () => {
+  const metals = THEME_PRESETS.filter((p) => p.overrides?.silver);
+  const picks = [...ACCENT_SWATCHES, '#000000', '#FFFFFF', '#0000FF', '#00FF00', '#808080'];
+  const looks = metals.flatMap((m) => picks.map((accent) => ({ m, accent, p: paletteFor({ preset: m.id, accent, background: null }) })));
+
+  test('an accent picked in a metal look lights its LCDs and keeps the metal', () => {
+    for (const { m, accent, p } of looks) {
+      const plain = paletteFor({ preset: m.id, accent: null, background: null });
+      expect(p).toMatchObject({ silver: true, metal: plain.metal, backlight: accent, bg: plain.bg, surface: plain.surface, text: plain.text });
+      const lcd = darkVariantOf(p);
+      expect(darkVariantOf(p)).toBe(lcd);
+      expect(lcd).toMatchObject({ lcd: true, silver: false, metal: plain.metal });
+      expect(lcd.bg).not.toBe(darkVariantOf(plain).bg);
+    }
+  });
+
+  test('a panel is as dark as the blue one, whatever the color', () => {
+    for (const { m, p } of looks) {
+      const own = darkVariantOf(paletteFor({ preset: m.id, accent: null, background: null }));
+      expect(Math.abs(contrastRatio(darkVariantOf(p).bg, '#FFFFFF') - contrastRatio(own.bg, '#FFFFFF'))).toBeLessThan(0.4);
+    }
+  });
+
+  test('everything on it still reads', () => {
+    for (const { m, accent, p } of looks) {
+      const lcd = darkVariantOf(p);
+      const d = deckPalette(p);
+      const bad = [
+        ...[p.accent, p.accentDeep].filter((g) => !reads(p.onAccent, g)).map((g) => `onAccent on ${g}`),
+        ...[p.bg, p.surface, p.surface2].filter((g) => !reads(p.accentText, g)).map((g) => `accentText on ${g}`),
+        ...(reads(lcd.onAccent, lcd.accent) ? [] : ['LCD onAccent']),
+        ...(['bg', 'surface', 'surface2'] as const).flatMap((g) =>
+          (['text', 'textSecondary', 'textTertiary', 'accentText', 'danger'] as const).filter((ink) => !reads(lcd[ink], lcd[g])).map((ink) => `LCD ${ink} on ${g}`),
+        ),
+        ...[d.m1, d.m2].filter((g) => !reads(d.glyph, g)).map((g) => `glyph on ${g}`),
+        ...[d.l1, d.l2, d.l3].filter((g) => !reads(d.lit, g)).map((g) => `lit on ${g}`),
+        ...(reads(d.title, d.t2) ? [] : ['title']),
+      ];
+      expect({ theme: m.id, accent, bad }).toEqual({ theme: m.id, accent, bad: [] });
+    }
+  });
+
+  test('a saved copy of a metal look is still metal, in its own color', () => {
+    for (const m of metals)
+      for (const accent of [m.accent, '#2EE6A6']) {
+        const mine = { id: 'user:abc123', name: 'Mine', bg: m.bg, accent, backdrop: 'metal' as const };
+        const saved = paletteFor({ preset: mine.id, accent: null, background: null, custom: [mine] });
+        expect(saved).toEqual(paletteFor({ preset: m.id, accent: accent === m.accent ? null : accent, background: null }));
+      }
   });
 });
 
