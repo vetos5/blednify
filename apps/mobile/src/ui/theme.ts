@@ -435,6 +435,22 @@ export function ForceDark({ children }: { children: ReactNode }) {
   return createElement(ForceDarkContext.Provider, { value: true }, children);
 }
 
+/** The dark outline around every metal part of the Silver theme. */
+export const SILVER_EDGE = '#10182C';
+export const SILVER_EDGE_WIDTH = 1.5;
+
+/** The edge of a card: a hairline, or in Silver the dark outline its other parts have. */
+export function cardEdge(colors: Palette): ViewStyle {
+  return colors.silver
+    ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE }
+    : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border };
+}
+
+/** The dark outline for a part that has no edge in other looks (fields, tiles): on Silver's metal and on its LCD panels. */
+export function silverEdge(colors: Palette): ViewStyle | null {
+  return colors.silver || colors === LCD_PALETTE ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE } : null;
+}
+
 /** The inside of an LCD panel. Only the Silver theme draws panels, and there its dark palette is the LCD's. */
 export const LcdScope = ForceDark;
 

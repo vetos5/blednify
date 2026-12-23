@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
@@ -20,15 +20,36 @@ const RING = 2;
  * A window's title bar: engraved lettering between two grooves. With `round` it is the window's top edge, outlined and with
  * round corners: the window itself then needs no rounded clip, which would cost on every frame of a list scrolling in it.
  */
-export function MetalTitleBar({ title, height = 15, round }: { title: string; height?: number; round?: 'sides' | 'top' }) {
+export function MetalTitleBar({
+  title,
+  height = 15,
+  round,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  height?: number;
+  round?: 'sides' | 'top';
+  /** A link at the right end. */
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   const styles = useStyles();
+  const type = { fontSize: height > 16 ? 11 : 9.5, lineHeight: round ? height - EDGE : height };
   return (
     <View style={[styles.titleBar, { height }, round && styles.titleRound, round === 'sides' && styles.titleSides]}>
       <View style={styles.groove} />
-      <Text style={[styles.titleText, { fontSize: height > 16 ? 11 : 9.5, lineHeight: round ? height - EDGE : height }]} numberOfLines={1} maxFontSizeMultiplier={1}>
+      <Text style={[styles.titleText, type]} numberOfLines={1} maxFontSizeMultiplier={1}>
         {title}
       </Text>
       <View style={styles.groove} />
+      {actionLabel && onAction ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${actionLabel}, ${title}`} hitSlop={14} onPress={onAction}>
+          <Text style={[styles.titleText, type, styles.titleAction]} numberOfLines={1} maxFontSizeMultiplier={1}>
+            {`${actionLabel} ›`}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -161,6 +182,7 @@ const useStyles = makeStyles((colors) => {
     titleSides: { borderLeftWidth: EDGE, borderRightWidth: EDGE },
     groove: { flex: 1, height: 3, borderRadius: 1.5, backgroundColor: d.title, opacity: 0.5 },
     titleText: { color: d.title, fontWeight: '700', letterSpacing: 1.1, textTransform: 'uppercase', includeFontPadding: false },
+    titleAction: { color: '#FFFFFF' },
     ring: { borderRadius: 999, padding: RING, backgroundColor: d.m4 },
     cap: {
       borderRadius: 999,

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '../desktop/web';
 import { useGutter, useIsWide } from '../layout';
-import { makeStyles, radius, space, useColors, withAlpha } from '../theme';
+import { LCD_PALETTE, makeStyles, radius, space, useColors, withAlpha } from '../theme';
 import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
 import { PrimaryButton } from './PrimaryButton';
@@ -52,6 +52,7 @@ export function DetailHeader({
   const gutter = useGutter();
   const art = wide ? 232 : Math.min(240, Math.round(width * 0.6));
   const disabled = !onPlay;
+  const inWindow = colors === LCD_PALETTE;
 
   const backdrop = <DetailGlow uri={backdropUri} />;
 
@@ -123,10 +124,11 @@ export function DetailHeader({
           </Text>
         ) : null}
       </View>
-      <View style={styles.buttons}>
-        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.flex} />
-        {onShuffle === null ? null : <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.flex} />}
-        {actions}
+      {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. */}
+      <View style={[styles.buttons, inWindow && styles.buttonsWrap]}>
+        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : styles.flex} />
+        {onShuffle === null ? null : <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={inWindow ? styles.half : styles.flex} />}
+        {inWindow && actions ? <View style={styles.actionsRow}>{actions}</View> : actions}
       </View>
       {children}
     </View>
@@ -204,6 +206,9 @@ const useStyles = makeStyles((colors) => ({
   text: { gap: space.xs },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
+  buttonsWrap: { flexWrap: 'wrap' },
+  actionsRow: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: space.md },
+  half: { flexGrow: 1, flexBasis: '40%' },
   rootWithTable: { paddingBottom: 0 },
   wideRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xl },
   wideArt: { alignSelf: 'auto' },

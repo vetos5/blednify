@@ -45,6 +45,7 @@ import { ArtistCard } from '@/ui/components/player/ArtistCard';
 import { FileInfoCard } from '@/ui/components/player/FileInfoCard';
 import { LyricsCard } from '@/ui/components/player/LyricsCard';
 import { SilverPage } from '@/ui/components/player/SilverPage';
+import { useSilverWindows } from '@/ui/components/SilverWindow';
 import { SleepTimerButton } from '@/ui/components/player/SleepTimer';
 import { UpNextCard } from '@/ui/components/player/UpNextCard';
 import { PressableScale } from '@/ui/components/PressableScale';
@@ -281,6 +282,7 @@ function NowPlaying({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const silver = colors.silver;
+  const windows = useSilverWindows();
   const isPlaying = usePlayer((s) => s.isPlaying);
   const { lyrics } = useLyrics(track);
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
@@ -403,6 +405,7 @@ function NowPlaying({
       <View
         style={[
           styles.cardsSection,
+          windows && styles.cardsInWindows,
           {
             paddingBottom: insets.bottom + space.xxl,
           },
@@ -630,6 +633,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'space-between',
     marginHorizontal: -space.md,
   },
+  cardsInWindows: { paddingHorizontal: 0 },
   cardsSection: {
     paddingHorizontal: space.lg,
     paddingTop: space.lg,

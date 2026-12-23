@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { downloadTracks, fileStorageSupported, player, useServerPlaylist, useSettings, type AppTrack } from '@/core';
@@ -16,6 +16,7 @@ import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
@@ -25,7 +26,7 @@ import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { goBack } from '@/ui/nav';
 import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
-import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { makeStyles, radius, space } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
 
 // Read-only: the songs' own actions, but nothing that edits the playlist (it lives on the server).
@@ -34,7 +35,6 @@ const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () =
 /** A playlist kept on the Subsonic server (Navidrome…): play, shuffle, download, or save a copy on the phone. */
 export default function ServerPlaylistScreen() {
   const styles = useStyles();
-  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(DETAIL_GLOW_HEIGHT);
@@ -110,7 +110,7 @@ export default function ServerPlaylistScreen() {
         ListEmptyComponent={
           isLoading ? (
             <View style={styles.listLoading}>
-              <ActivityIndicator color={colors.accent} />
+              <Loading />
             </View>
           ) : unreachable ? (
             <ServerUnreachable reason={unreachable} message="Its songs show up once the server is back. Downloaded songs play offline." retry={retry} />
@@ -143,9 +143,11 @@ export default function ServerPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Playlist">
       {body}
       <StatusBarScrim scrollY={scrollY} surface={playlist ? <DetailGlowSurface uri={cover[0]} offsetY={offsetY} /> : undefined} />
       <FloatingBack />
+      </SilverPageWindow>
     </ChromeHost>
   );
 }

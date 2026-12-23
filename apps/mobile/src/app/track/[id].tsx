@@ -14,6 +14,7 @@ import { DockedMiniPlayer } from '@/ui/components/MiniPlayer';
 import { OpenInApp, SharedNotFound } from '@/ui/components/OpenInApp';
 import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { openShare } from '@/ui/components/ShareSheet';
 import { openTrackActions } from '@/ui/components/TrackActions';
 import { haptics } from '@/ui/haptics';
@@ -52,6 +53,7 @@ export default function TrackScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Song">
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}>
         <DetailHeader
           renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}
@@ -94,6 +96,7 @@ export default function TrackScreen() {
         ) : null}
       </ScrollView>
       <FloatingBack />
+      </SilverPageWindow>
       <OpenInApp path={path} />
     </ChromeHost>
   );

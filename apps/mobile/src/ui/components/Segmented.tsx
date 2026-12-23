@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { haptics } from '../haptics';
-import { makeStyles, radius, space, useColors } from '../theme';
+import { cardEdge, makeStyles, radius, space, useColors } from '../theme';
 import { Text } from './Text';
 
 /**
@@ -55,8 +55,7 @@ const useStyles = makeStyles((colors) => ({
     gap: 3,
     borderRadius: radius.pill,
     backgroundColor: colors.surface2,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   segment: {
     flex: 1,

@@ -24,7 +24,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
-import { makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
 
 function statusLabel(item: ActiveDownload, progress: number) {
   if (item.status === 'queued') return 'Waiting…';
@@ -168,8 +168,7 @@ const useStyles = makeStyles((colors) => ({
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   stat: { flex: 1, gap: 2 },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.borderStrong, marginHorizontal: space.lg },

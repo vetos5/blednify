@@ -6,7 +6,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
-  a silver full player. Settings → Appearance → Theme.
+  a silver full player. On phones every section sits in its own framed window: Home, Search, the Library, album and playlist
+  pages, the queue, stats and the cards under the player. Settings → Appearance → Theme.
 - **Deck navigation.** A fifth navigation style, for any theme (it takes the theme's colors): the mini player is a small hi-fi
   deck with an LCD (time, bitrate, format, a spectrum and the title), a seek slider, previous / play / next, and shuffle and
   repeat with green lamps. The spectrum is decoration, it does not analyse the sound. Drag the slider to seek, swipe the

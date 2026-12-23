@@ -15,6 +15,7 @@ import { DockedMiniPlayer } from '@/ui/components/MiniPlayer';
 import { OpenInApp, SharedNotFound } from '@/ui/components/OpenInApp';
 import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { openShare } from '@/ui/components/ShareSheet';
 import { openTrackActions } from '@/ui/components/TrackActions';
 import { SelectionScope } from '@/ui/components/SelectionScope';
@@ -83,6 +84,7 @@ export default function SharedPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Shared playlist">
       <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}
@@ -122,6 +124,7 @@ export default function SharedPlaylistScreen() {
       />
       </SelectionScope>
       <FloatingBack />
+      </SilverPageWindow>
       <OpenInApp path={path} />
     </ChromeHost>
   );

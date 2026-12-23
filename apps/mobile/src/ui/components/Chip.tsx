@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { haptics } from '../haptics';
 import { useChromeLook, useGlassSurface } from '../chrome';
-import { gradientFill, makeStyles, radius, space, useColors, withAlpha } from '../theme';
+import { gradientFill, makeStyles, radius, SILVER_EDGE, space, useColors, withAlpha } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -51,7 +51,7 @@ const useStyles = makeStyles((colors) => ({
   inTrack: { backgroundColor: 'transparent', borderColor: 'transparent' },
   // Silver: the selected chip is lit like an LCD (its own fill has to cover the metal's).
   selected: colors.silver
-    ? { backgroundColor: colors.accent, borderColor: colors.accentDeep, ...gradientFill([colors.accentDeep, colors.accent]) }
+    ? { backgroundColor: colors.accent, borderColor: SILVER_EDGE, ...gradientFill([colors.accentDeep, colors.accent]) }
     : { backgroundColor: colors.accent, borderColor: colors.accent },
   label: { fontWeight: '600' },
 }));

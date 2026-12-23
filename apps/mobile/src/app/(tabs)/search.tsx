@@ -33,6 +33,7 @@ import { ListRow } from '@/ui/components/ListRow';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
+import { MetalCard, SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { SelectionScope } from '@/ui/components/SelectionScope';
@@ -43,7 +44,7 @@ import { nav, type LibraryFilter } from '@/ui/nav';
 import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useGlassSurface } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
-import { makeStyles, radius, space, useColors, withAlpha } from '@/ui/theme';
+import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -62,6 +63,7 @@ export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const wide = useIsWide();
+  const windows = useSilverWindows();
   const gutter = useGutter();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   // Wide layout: Ctrl+K, "/" and the sidebar's Search item focus the field.
@@ -134,13 +136,8 @@ export default function SearchScreen() {
     }
   };
 
-  return (
-    <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
-      <Backdrop />
-      <Text variant="display" style={[styles.title, { paddingHorizontal: gutter }]}>
-        Search
-      </Text>
-      <View style={[styles.field, glass, { marginHorizontal: gutter }, wide && styles.fieldWide]}>
+  const field = (
+      <View style={[styles.field, windows ? styles.fieldFramed : [glass, { marginHorizontal: gutter }], wide && styles.fieldWide]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
           ref={input}
@@ -172,6 +169,15 @@ export default function SearchScreen() {
           </Pressable>
         ) : null}
       </View>
+  );
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
+      <Backdrop />
+      <Text variant="display" style={[styles.title, { paddingHorizontal: gutter }]}>
+        Search
+      </Text>
+      {windows ? <MetalCard style={styles.fieldFrame}>{field}</MetalCard> : field}
 
       {!deferred ? (
         <ScrollView
@@ -180,10 +186,13 @@ export default function SearchScreen() {
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled">
           {history.length > 0 ? (
-            <View style={styles.recentSection}>
-              <View style={styles.recentHeader}>
-                <Text variant="subheading">Recent searches</Text>
-              </View>
+            <SilverWindow title="Recent searches" style={styles.window}>
+            <View style={[styles.recentSection, windows && styles.recentInWindow]}>
+              {windows ? null : (
+                <View style={styles.recentHeader}>
+                  <Text variant="subheading">Recent searches</Text>
+                </View>
+              )}
               {(isFocused ? history : history.slice(0, 5)).map((entry) => (
                 <RecentHistoryRow
                   key={entry.id}
@@ -198,6 +207,7 @@ export default function SearchScreen() {
                 </View>
               ) : null}
             </View>
+            </SilverWindow>
           ) : null}
           {!isFocused || history.length === 0 ? <BrowseGrid /> : null}
         </ScrollView>
@@ -207,6 +217,7 @@ export default function SearchScreen() {
       ) : items.length === 0 && !isLoading ? (
         <EmptyState icon="search" title={`No results for “${deferred}”`} message="Try a different spelling, or search by artist or album." />
       ) : (
+        <SilverWindow title="Results" fill style={styles.results}>
         <SelectionScope tracks={shownTracks}>
         <FlashList
           data={items}
@@ -255,6 +266,7 @@ export default function SearchScreen() {
           }}
         />
         </SelectionScope>
+        </SilverWindow>
       )}
     </View>
   );
@@ -344,11 +356,15 @@ function BrowseGrid() {
   const [from, to] = colors.isLight ? [0.26, 0.08] : [0.42, 0.1];
   const wide = useIsWide();
   const gutter = useGutter();
+  const windows = useSilverWindows();
   return (
-    <View style={[styles.browse, { paddingHorizontal: gutter }]}>
-      <Text variant="subheading" style={styles.browseTitle}>
-        Browse your library
-      </Text>
+    <SilverWindow title="Browse your library" body="plate" style={styles.window}>
+    <View style={[styles.browse, windows ? styles.browseInWindow : { paddingHorizontal: gutter }]}>
+      {windows ? null : (
+        <Text variant="subheading" style={styles.browseTitle}>
+          Browse your library
+        </Text>
+      )}
       <View style={styles.grid}>
         {BROWSE.map((b) => (
           <PressableScale
@@ -375,6 +391,7 @@ function BrowseGrid() {
         ))}
       </View>
     </View>
+    </SilverWindow>
   );
 }
 
@@ -395,17 +412,24 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
   },
+  // Silver: the frame around it is the field's edge and fill.
+  fieldFrame: { marginHorizontal: space.sm, marginBottom: space.md },
+  fieldFramed: { marginBottom: 0, borderRadius: 0, backgroundColor: 'transparent' },
+  window: { marginBottom: space.lg },
+  results: { marginBottom: space.sm },
   fieldWide: { maxWidth: 560, marginBottom: space.lg },
   // The browser's focus ring is web-only; Android can't parse `outlineStyle: none` and logs an error for every render.
   input: { flex: 1, height: '100%', color: colors.text, fontSize: 16, fontWeight: '500', ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null) } as object,
   section: { paddingTop: space.lg, paddingBottom: space.sm },
   recentSection: { paddingBottom: space.md },
+  recentInWindow: { paddingBottom: 0 },
   recentHeader: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs },
   queryIconContainer: {
     width: 48,
     height: 48,
     borderRadius: radius.sm,
     backgroundColor: colors.surface2,
+    ...silverEdge(colors),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -414,9 +438,10 @@ const useStyles = makeStyles((colors) => ({
     paddingTop: space.md,
   },
   browse: { paddingTop: space.md },
+  browseInWindow: { padding: space.md },
   browseTitle: { marginBottom: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  tile: { width: '47.5%', flexGrow: 1, minHeight: 96, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface2 },
+  tile: { width: '47.5%', flexGrow: 1, minHeight: 96, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface2, ...silverEdge(colors) },
   tileWide: { width: '23%', flexGrow: 0, minHeight: 120 },
   tileFill: { flex: 1, padding: space.md, paddingBottom: space.xl + space.md },
   tileIcon: { position: 'absolute', right: -4, bottom: -6, transform: [{ rotate: '-14deg' }] },

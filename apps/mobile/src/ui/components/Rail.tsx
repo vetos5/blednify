@@ -6,6 +6,7 @@ import { useGutter, useIsWide } from '../layout';
 import { makeStyles, space } from '../theme';
 import { IconButton } from './IconButton';
 import { SectionHeader } from './SectionHeader';
+import { SilverWindow, useSilverWindows } from './SilverWindow';
 
 export const RAIL_CARD_WIDTH = 148;
 const WIDE_RAIL_CARD_WIDTH = 176;
@@ -36,6 +37,7 @@ export function Rail<T>({
 }) {
   const styles = useStyles();
   const wide = useIsWide();
+  const windows = useSilverWindows();
   const gutter = useGutter();
   // Only the desktop arrows consume scroll position. Phone rails (native and web) scroll without re-rendering
   // the whole FlashList on every scroll event.
@@ -64,9 +66,7 @@ export function Rail<T>({
       </View>
     ) : null;
 
-  return (
-    <View style={styles.section}>
-      <SectionHeader title={title} actionLabel={actionLabel} onAction={onAction} extra={arrows} />
+  const row = (
       <FlashList
         ref={list}
         horizontal
@@ -74,7 +74,7 @@ export function Rail<T>({
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: gutter }}
+        contentContainerStyle={{ paddingHorizontal: windows ? space.md : gutter }}
         ItemSeparatorComponent={Gap}
         scrollEventThrottle={64}
         onScroll={trackScroll ? (e) => {
@@ -87,6 +87,17 @@ export function Rail<T>({
           setScroll((s) => ({ ...s, viewport, max: s.max + s.viewport - viewport }));
         } : undefined}
       />
+  );
+  if (windows)
+    return (
+      <SilverWindow title={title} actionLabel={actionLabel} onAction={onAction} body="plate" style={styles.window} bodyStyle={styles.windowBody}>
+        {row}
+      </SilverWindow>
+    );
+  return (
+    <View style={styles.section}>
+      <SectionHeader title={title} actionLabel={actionLabel} onAction={onAction} extra={arrows} />
+      {row}
     </View>
   );
 }
@@ -99,6 +110,8 @@ function Gap() {
 
 const useStyles = makeStyles(() => ({
   section: { marginBottom: space.xxl },
+  window: { marginBottom: space.lg },
+  windowBody: { paddingVertical: space.md },
   gap: { width: space.md },
   gapWide: { width: space.lg + 4 },
   arrows: { flexDirection: 'row', gap: space.sm },

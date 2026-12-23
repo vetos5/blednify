@@ -26,7 +26,7 @@ import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
 import { isIosWeb } from '../platform';
 import { useTabPosition } from '../tab-position';
-import { space } from '../theme';
+import { space, useColors } from '../theme';
 
 // Every picture stays mounted and the one shown is picked on the UI thread (a shared value), so changing her
 // expression - the kick while she dangles, a blink - never re-renders React.
@@ -69,6 +69,8 @@ const OUCH_MS = 1500;
 
 /** How much of the top of her shows over the Library's chips (down to just under the eyes), and how long she takes. */
 const PEEK = 55;
+/** In the Silver theme she stands behind the metal frame of the docked chips: her whole face and shoulders. */
+const PEEK_FRAME = 76;
 const AWAY_MS = 260;
 const TAB_PATHS = ['/', '/search', '/library'];
 
@@ -139,6 +141,7 @@ function useAppActive() {
 export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<number> }) {
   const enabled = useMascot();
   const floating = !isDocked(useChromeStyle());
+  const silver = useColors().silver;
   // The Library's section chips sit where her legs would hang, so there she only peeks over them.
   const pathname = usePathname();
   const onLibrary = pathname === '/library';
@@ -318,11 +321,13 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   if (!enabled) return null;
 
   // The chips' top edge above the mini player: their pill track floats a gap above it; the classic row lies right on it.
-  const chipsTop = floating ? CHROME_GAP + LIBRARY_TRACK_HEIGHT : LIBRARY_RAIL_HEIGHT - space.sm;
+  // Silver's docked row is a framed plate, so there she looks over the frame's own top edge.
+  const framed = silver && !floating;
+  const chipsTop = floating ? CHROME_GAP + LIBRARY_TRACK_HEIGHT : framed ? LIBRARY_RAIL_HEIGHT : LIBRARY_RAIL_HEIGHT - space.sm;
 
   return (
     <>
-    <Peek shown={onLibrary && active} away={away} chipsTop={chipsTop} />
+    <Peek shown={onLibrary && active} away={away} chipsTop={chipsTop} height={framed ? PEEK_FRAME : PEEK} />
     <Animated.View
       pointerEvents={onLibrary ? 'none' : 'box-none'}
       accessibilityElementsHidden
@@ -352,7 +357,7 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
 }
 
 /** Her hair and eyes over the top edge of the Library's chips, rising from behind them, with a blink now and then. */
-function Peek({ shown, away, chipsTop }: { shown: boolean; away: SharedValue<number>; chipsTop: number }) {
+function Peek({ shown, away, chipsTop, height }: { shown: boolean; away: SharedValue<number>; chipsTop: number; height: number }) {
   const blink = useSharedValue(0);
   useEffect(() => {
     if (!shown) return;
@@ -365,11 +370,11 @@ function Peek({ shown, away, chipsTop }: { shown: boolean; away: SharedValue<num
     };
   }, [blink, shown]);
   // Rises in the second half of the way, once the sitting figure has faded.
-  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - Math.max(0, away.get() * 2 - 1)) * PEEK }] }));
+  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - Math.max(0, away.get() * 2 - 1)) * height }] }));
   const shut = useAnimatedStyle(() => ({ opacity: blink.get() }));
   const open = useAnimatedStyle(() => ({ opacity: 1 - blink.get() }));
   return (
-    <View pointerEvents="none" aria-hidden style={[styles.peek, { top: -(chipsTop + PEEK) }]}>
+    <View pointerEvents="none" aria-hidden style={[styles.peek, { top: -(chipsTop + height), height }]}>
       <Animated.View style={[styles.art, rise]}>
         <Animated.View style={[styles.frame, open]}>
           <Image source={ART.awake} style={styles.frame} contentFit="contain" />
@@ -395,7 +400,7 @@ function Frame({ source, index, look }: { source: number; index: number; look: S
 const styles = StyleSheet.create({
   // Left of the play button, where a title rarely reaches, so her legs cover neither text nor controls.
   seat: { position: 'absolute', right: 96, top: -SEAT, width: WIDTH, height: HEIGHT, zIndex: 1 },
-  peek: { position: 'absolute', right: 96, width: WIDTH, height: PEEK, overflow: 'hidden' },
+  peek: { position: 'absolute', right: 96, width: WIDTH, overflow: 'hidden' },
   shadow: { ...StyleSheet.absoluteFill, transformOrigin: '50% 73%' },
   // Squashes around the line she sits on.
   art: { width: WIDTH, height: HEIGHT, transformOrigin: '50% 73%' },

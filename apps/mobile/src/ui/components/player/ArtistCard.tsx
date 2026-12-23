@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useArtist, useImageSource, type AppTrack } from '@/core';
 import { Icon } from '@/ui/components/Icon';
+import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
@@ -17,6 +18,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
   const styles = useStyles();
   const glass = useGlassSurface();
   const colors = useColors();
+  const windows = useSilverWindows();
   const { artist } = useArtist(track.artistId, track.origin);
   const imageUri = artist?.artworkUri ?? track.artworkUri;
   // The card spans the screen.
@@ -33,11 +35,12 @@ export function ArtistCard({ track }: { track: AppTrack }) {
     : 'Artist';
 
   return (
+    <SilverWindow title="About the artist">
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={spokenLabel(`About ${track.artist}, tap to view artist`)}
-      style={({ pressed }) => [styles.card, glass, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, windows ? styles.inWindow : glass, pressed && styles.pressed]}>
       {imageUri ? (
         <Image
           source={source}
@@ -57,10 +60,13 @@ export function ArtistCard({ track }: { track: AppTrack }) {
       />
 
       <View style={styles.content}>
-        <View style={styles.topBadge}>
-          <Text variant="micro" color="rgba(255,255,255,0.85)">
-            ABOUT THE ARTIST
-          </Text>
+        {/* An empty slot when the window's title says it, so the name stays at the bottom. */}
+        <View style={!windows && styles.topBadge}>
+          {windows ? null : (
+            <Text variant="micro" color="rgba(255,255,255,0.85)">
+              ABOUT THE ARTIST
+            </Text>
+          )}
         </View>
 
         <View style={styles.bottomInfo}>
@@ -78,6 +84,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
         </View>
       </View>
     </Pressable>
+    </SilverWindow>
   );
 }
 
@@ -90,6 +97,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  inWindow: { borderRadius: 0, borderWidth: 0 },
   pressed: {
     opacity: 0.9,
   },

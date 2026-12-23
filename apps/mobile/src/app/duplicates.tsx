@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dismissMergeSuggestion, useMergeSuggestions, useSettings, type ArtistPair, type ArtistView } from '@/core';
@@ -14,7 +14,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { useReadableColumn } from '@/ui/layout';
 import { nav } from '@/ui/nav';
-import { makeStyles, radius, space } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, space } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
 
@@ -109,8 +109,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   pair: { flexDirection: 'row', gap: space.md },
   side: { flex: 1, alignItems: 'center', gap: space.xs },

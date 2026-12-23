@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -26,6 +26,7 @@ import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { SectionHeader } from '@/ui/components/SectionHeader';
+import { MetalCard, SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { onTrackMore } from '@/ui/components/TrackActions';
 import { BarChart, type Bar } from '@/ui/components/stats/BarChart';
@@ -35,7 +36,7 @@ import { haptics } from '@/ui/haptics';
 import { useReadableColumn } from '@/ui/layout';
 import { nav } from '@/ui/nav';
 import { hourLabel, listenTime, longDay, minutesOf, presetRange, rangeTitle, shortDay, WEEKDAYS, type RangePreset } from '@/ui/stats-range';
-import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 
 const TOP = 10;
 
@@ -121,16 +122,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
   const persona = personaOf(s);
   const playable = tracks.filter((t) => !!t.streamUri);
 
-  return (
-    <>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={`Play your ${title} Encore`}
-        onPress={() => {
-          haptics.press();
-          nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
-        }}
-        style={styles.heroWrap}>
+  const hero = (
         <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.flex}>
             <Text variant="micro" color={colors.onAccent} style={styles.heroKicker}>
@@ -147,6 +139,19 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
             <Icon name="play" size={22} color={colors.accentDeep} />
           </View>
         </LinearGradient>
+  );
+
+  return (
+    <>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`Play your ${title} Encore`}
+        onPress={() => {
+          haptics.press();
+          nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
+        }}
+        style={colors.silver ? styles.heroSilver : styles.heroWrap}>
+        {colors.silver ? <MetalCard>{hero}</MetalCard> : hero}
       </PressableScale>
 
       <View style={styles.tiles}>
@@ -155,12 +160,10 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
         <Tile value={s.activeDays.toLocaleString()} label={s.activeDays === 1 ? 'day listening' : 'days listening'} />
       </View>
 
-      <View>
-        <SectionHeader
-          title="Top songs"
-          actionLabel={playable.length ? 'Play all' : undefined}
-          onAction={playable.length ? () => player.playTracks(playable, 0, { shuffle: false }) : undefined}
-        />
+      <Section
+        title="Top songs"
+        actionLabel={playable.length ? 'Play all' : undefined}
+        onAction={playable.length ? () => player.playTracks(playable, 0, { shuffle: false }) : undefined}>
         {top.map((t, i) => (
           <TopTrackRow
             key={t.key}
@@ -173,11 +176,10 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
             }}
           />
         ))}
-      </View>
+      </Section>
 
       {s.artists.length ? (
-        <View>
-          <SectionHeader title="Top artists" />
+        <Section title="Top artists">
           {s.artists.slice(0, 5).map((a, i) => (
             <ListRow
               key={a.name}
@@ -193,7 +195,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
               subtitle={`${listenTime(a.ms)} · ${plural(a.plays, 'play')} · ${plural(a.tracks, 'song')}`}
             />
           ))}
-        </View>
+        </Section>
       ) : null}
 
       {s.albums.length ? <TopAlbums summary={s} /> : null}
@@ -274,8 +276,7 @@ function TopAlbums({ summary: s }: { summary: Summary }) {
   const albums = s.albums.slice(0, 8);
   const art = useStatTracks(useMemo(() => albums.map((a) => ({ key: a.topTrack, info: findInfo(s, a.topTrack) })), [albums, s]));
   return (
-    <View>
-      <SectionHeader title="Top albums" />
+    <Section title="Top albums" body="plate">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRail}>
         {albums.map((a, i) => {
           const t = art[i];
@@ -293,6 +294,23 @@ function TopAlbums({ summary: s }: { summary: Summary }) {
           );
         })}
       </ScrollView>
+    </Section>
+  );
+}
+
+/** A titled part of the page: a metal window in the Silver theme, a heading over its content in every other. */
+function Section({ title, actionLabel, onAction, body, children }: { title: string; actionLabel?: string; onAction?: () => void; body?: 'lcd' | 'plate'; children: ReactNode }) {
+  const styles = useStyles();
+  if (useSilverWindows())
+    return (
+      <SilverWindow title={title} actionLabel={actionLabel} onAction={onAction} body={body} bodyStyle={body === 'plate' && styles.plateBody}>
+        {children}
+      </SilverWindow>
+    );
+  return (
+    <View>
+      <SectionHeader title={title} actionLabel={actionLabel} onAction={onAction} />
+      {children}
     </View>
   );
 }
@@ -381,6 +399,8 @@ const useStyles = makeStyles((colors) => ({
   chips: { gap: space.sm, paddingBottom: space.md },
   content: { gap: space.xl, paddingTop: space.xs },
   heroWrap: { marginHorizontal: space.lg, borderRadius: radius.xl, overflow: 'hidden' },
+  heroSilver: { marginHorizontal: space.sm },
+  plateBody: { paddingVertical: space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.xl, minHeight: 132 },
   heroKicker: { opacity: 0.85, marginBottom: space.xs },
   playDisc: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
@@ -390,8 +410,7 @@ const useStyles = makeStyles((colors) => ({
     padding: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   rankLead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rank: { width: 22, textAlign: 'right' },
@@ -403,8 +422,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   highlights: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginHorizontal: space.lg },
   highlight: {
@@ -414,8 +432,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.xxs,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   privacy: { flexDirection: 'row', gap: space.sm, marginHorizontal: space.lg, alignItems: 'flex-start' },
 }));

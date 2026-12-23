@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,6 +37,7 @@ import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Rail, useRailCardWidth } from '@/ui/components/Rail';
 import { WrappedBanner } from '@/ui/components/stats/WrappedBanner';
+import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { StatusBarScrim } from '@/ui/components/StatusBarScrim';
 import { Text } from '@/ui/components/Text';
 import { openTrackActions } from '@/ui/components/TrackActions';
@@ -46,7 +47,7 @@ import { nav } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
 import { useChromeInset , useGlassSurface } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
-import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
 
@@ -334,10 +335,12 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
   const wide = useIsWide();
   const gutter = useGutter();
   const hasLiked = likedCount > 0;
+  const windows = useSilverWindows();
   const gridRecents = recent.slice(0, hasLiked ? 7 : 8);
   if (gridRecents.length === 0 && !hasLiked) return null;
   return (
-    <View style={[styles.grid, { paddingHorizontal: gutter }, wide && styles.gridWide]}>
+    <SilverWindow title="Quick play" style={styles.gridWindow}>
+    <View style={[styles.grid, windows ? styles.gridInWindow : { paddingHorizontal: gutter }, wide && styles.gridWide]}>
       {hasLiked ? (
         <QuickTile
           title="Liked songs"
@@ -362,6 +365,7 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
         />
       ))}
     </View>
+    </SilverWindow>
   );
 }
 
@@ -444,6 +448,8 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   gridWide: { gap: space.md },
+  gridWindow: { marginBottom: space.lg },
+  gridInWindow: { padding: space.sm, marginBottom: 0 },
   tileWide: { width: '23.5%', flexGrow: 0, height: 64 },
   tileHover: { backgroundColor: colors.surface3 },
   tileText: { flex: 1, minWidth: 0, paddingHorizontal: space.sm + 2 },
@@ -458,8 +464,7 @@ const useStyles = makeStyles((colors) => ({
     paddingLeft: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   noticeText: { flex: 1, gap: 2 },
 }));

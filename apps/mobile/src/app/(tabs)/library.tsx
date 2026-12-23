@@ -33,7 +33,6 @@ import { BlurScope } from '@/ui/chrome';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
 import { Chip } from '@/ui/components/Chip';
-import { MetalTitleBar } from '@/ui/components/deck/parts';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { Icon } from '@/ui/components/Icon';
 import { IconButton } from '@/ui/components/IconButton';
@@ -45,6 +44,7 @@ import { openPlaylistActions, openServerPlaylistActions, promptNewPlaylist, serv
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { SectionHeader } from '@/ui/components/SectionHeader';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
+import { SilverWindow } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { SelectionScope } from '@/ui/components/SelectionScope';
 import { onTrackMore } from '@/ui/components/TrackActions';
@@ -56,7 +56,7 @@ import { nav } from '@/ui/nav';
 import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
 import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide } from '@/ui/layout';
-import { LCD_PALETTE, LcdScope, makeStyles, radius, space, useColors } from '@/ui/theme';
+import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -92,7 +92,8 @@ export default function LibraryScreen() {
             ))}
           </ScrollView>
         ) : null}
-        <LibraryPanel title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'}>
+        {/* Silver on a phone: an LCD in a metal window, like a player's playlist editor; the chips close it. */}
+        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open bodyStyle={styles.windowBody}>
         {filter === 'playlists' ? <PlaylistsList /> : null}
         {filter === 'recents' ? <RecentsList /> : null}
         {filter === 'albums' ? <AlbumsGrid /> : null}
@@ -101,29 +102,9 @@ export default function LibraryScreen() {
         {filter === 'liked' ? <LikedList /> : null}
         {filter === 'downloaded' ? <DownloadedList /> : null}
         {filter === 'device' ? <DeviceList /> : null}
-        </LibraryPanel>
+        </SilverWindow>
       </BlurScope>
       {wide ? null : <LibrarySectionRail section={filter} onSelect={select} blurTarget={listTarget} />}
-    </View>
-  );
-}
-
-/** Silver on a phone: the list is an LCD in a metal window, like a player's playlist editor. Every other look: just the list. */
-function LibraryPanel({ title, children }: { title: string; children: ReactNode }) {
-  const styles = useStyles();
-  const silver = useColors().silver;
-  const wide = useIsWide();
-  if (!silver || wide) return children;
-  return (
-    <View style={styles.window}>
-      <MetalTitleBar title={title} round="sides" />
-      <View style={styles.windowEdge}>
-        <View style={styles.windowMetal}>
-          <View style={styles.lcd}>
-            <LcdScope>{children}</LcdScope>
-          </View>
-        </View>
-      </View>
     </View>
   );
 }
@@ -658,11 +639,7 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },
-  // Frames drawn as borders, never as fills under the list: it covers the page, and each fill under it is paid per frame.
-  window: { flex: 1, marginHorizontal: space.sm },
-  windowEdge: { flex: 1, borderColor: '#10182C', borderLeftWidth: 1.5, borderRightWidth: 1.5 },
-  windowMetal: { flex: 1, borderColor: colors.surface2, borderTopWidth: 5, borderLeftWidth: 5, borderRightWidth: 5 },
-  lcd: { flex: 1, borderWidth: 1.5, borderBottomWidth: 0, borderColor: '#10182C', paddingTop: space.sm, backgroundColor: LCD_PALETTE.bg },
+  windowBody: { paddingTop: space.sm },
   chipsScroll: { flexGrow: 0 },
   chips: { gap: space.sm, paddingBottom: space.md },
   gridCell: { flex: 1, paddingHorizontal: space.xs + 2, paddingBottom: space.lg },
@@ -685,6 +662,7 @@ const useStyles = makeStyles((colors) => ({
     marginBottom: space.sm,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
+    ...silverEdge(colors),
   },
   gridTools: { paddingBottom: space.sm },
   gridToolsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs + 2, paddingBottom: space.sm },
@@ -701,5 +679,6 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
     borderStyle: 'dashed',
+    ...silverEdge(colors),
   },
 }));

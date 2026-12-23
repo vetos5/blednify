@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -22,7 +22,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { nav } from '@/ui/nav';
-import { makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
 
 export default function UploadScreen() {
   const styles = useStyles();
@@ -152,8 +152,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   warn: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   section: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.sm },

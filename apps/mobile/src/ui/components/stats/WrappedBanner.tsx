@@ -11,6 +11,7 @@ import { minutesOf } from '../../stats-range';
 import { makeStyles, radius, space, useColors } from '../../theme';
 import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
+import { MetalCard } from '../SilverWindow';
 import { Text } from '../Text';
 
 /** Wrapped season: December shows this year's, the first half of January last year's. */
@@ -35,15 +36,7 @@ function Banner({ year }: { year: number }) {
   const range = useMemo<DayRange>(() => ({ from: `${year}-01-01`, to: `${year}-12-31` }), [year]);
   const { summary } = useListeningSummary(range);
   if (!summary || summary.plays < 10) return null;
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`Play your ${year} Encore`}
-      onPress={() => {
-        haptics.press();
-        nav.wrapped(range.from, range.to);
-      }}
-      style={[styles.wrap, { marginHorizontal: gutter }]}>
+  const card = (
       <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.flex}>
           <Text variant="heading" color={colors.onAccent}>
@@ -55,12 +48,24 @@ function Banner({ year }: { year: number }) {
         </View>
         <Icon name="play" size={22} color={colors.onAccent} />
       </LinearGradient>
+  );
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Play your ${year} Encore`}
+      onPress={() => {
+        haptics.press();
+        nav.wrapped(range.from, range.to);
+      }}
+      style={colors.silver ? styles.wrapSilver : [styles.wrap, { marginHorizontal: gutter }]}>
+      {colors.silver ? <MetalCard>{card}</MetalCard> : card}
     </PressableScale>
   );
 }
 
 const useStyles = makeStyles(() => ({
   wrap: { borderRadius: radius.lg, overflow: 'hidden', marginTop: space.lg, marginBottom: space.xl },
+  wrapSilver: { marginHorizontal: space.sm, marginBottom: space.lg },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   flex: { flex: 1 },
 }));

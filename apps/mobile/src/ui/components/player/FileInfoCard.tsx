@@ -8,6 +8,7 @@ import {
   type QualityLevel,
 } from '@/core';
 import { Icon, type IconName } from '@/ui/components/Icon';
+import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { usePlayingQuality } from '@/ui/playing-quality';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
@@ -30,6 +31,15 @@ const LEVEL_ICON: Record<QualityLevel, IconName> = {
 
 /** Player card: audio format, bitrate (amber when low for its format), sample rate and the song's tags. */
 export function FileInfoCard({ track }: { track: AppTrack }) {
+  return (
+    <SilverWindow title="About the file">
+      <FileInfo track={track} inWindow={useSilverWindows()} />
+    </SilverWindow>
+  );
+}
+
+/** `inWindow`: the Silver window around it draws the card and the title. */
+function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const styles = useStyles();
   const glass = useGlassSurface();
   const colors = useColors();
@@ -51,8 +61,8 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
   if (t.trackNumber) rows.push(['Track', t.discNumber ? `${t.trackNumber} · disc ${t.discNumber}` : String(t.trackNumber)]);
 
   return (
-    <View style={[styles.card, glass]}>
-      <Text variant="subheading">About the file</Text>
+    <View style={inWindow ? styles.inWindow : [styles.card, glass]}>
+      {inWindow ? null : <Text variant="subheading">About the file</Text>}
       <View style={styles.hero}>
         <Text variant="heading" color={low ? colors.warning : colors.text} style={styles.flex} numberOfLines={1}>
           {[q.format, bitrate].filter(Boolean).join(' · ')}
@@ -101,6 +111,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  inWindow: { padding: space.md, gap: space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1, minWidth: 0 },
   pill: {

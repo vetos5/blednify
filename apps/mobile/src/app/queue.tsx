@@ -22,6 +22,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { Equalizer } from '@/ui/components/Equalizer';
 import { Icon } from '@/ui/components/Icon';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
+import { SilverWindow } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { useWideRedirect } from '@/ui/desktop/redirect';
 import { removeFromQueueWithUndo } from '@/ui/actions';
@@ -64,6 +65,19 @@ export default function QueueScreen() {
 }
 
 function QueueScreenContent() {
+  const styles = useStyles();
+  return (
+    <View style={styles.root}>
+      <Backdrop />
+      <ScreenHeader title="Queue" backIcon="chevron-down" />
+      <SilverWindow title="Play queue" fill open>
+        <QueueList />
+      </SilverWindow>
+    </View>
+  );
+}
+
+function QueueList() {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -158,10 +172,6 @@ function QueueScreenContent() {
   const ghost = dragging !== null ? upNext[dragging] : undefined;
 
   return (
-    <View style={styles.root}>
-      {/* The rows are opaque (Remove shows behind a swiped one), so on Silver's metal gradient they would read as a patch. */}
-      {colors.silver ? null : <Backdrop />}
-      <ScreenHeader title="Queue" backIcon="chevron-down" />
       <Animated.View
         ref={container}
         style={styles.flex}
@@ -235,7 +245,6 @@ function QueueScreenContent() {
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>
-    </View>
   );
 }
 

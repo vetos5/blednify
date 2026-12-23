@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { nextUp, player, usePlayer } from '@/core';
 import { Artwork } from '@/ui/components/Artwork';
 import { Icon } from '@/ui/components/Icon';
+import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
@@ -11,6 +12,15 @@ import { useGlassSurface } from '../../chrome';
 import { spokenLabel } from '../../a11y';
 
 export function UpNextCard() {
+  return (
+    <SilverWindow title="Up next">
+      <UpNext inWindow={useSilverWindows()} />
+    </SilverWindow>
+  );
+}
+
+/** `inWindow`: the Silver window around it draws the card and the title. */
+function UpNext({ inWindow }: { inWindow: boolean }) {
   const styles = useStyles();
   const glass = useGlassSurface();
   const colors = useColors();
@@ -32,15 +42,18 @@ export function UpNextCard() {
   };
 
   return (
-    <View style={[styles.card, glass]}>
+    <View style={inWindow ? styles.inWindow : [styles.card, glass]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text variant="subheading" style={styles.title}>
-            Up next
-          </Text>
+          {inWindow ? null : (
+            <Text variant="subheading" style={styles.title}>
+              Up next
+            </Text>
+          )}
           {upNext.length > 0 ? (
             <Text variant="caption" color={colors.textSecondary}>
-              · {repeatAll ? `${queue.length - 1} on repeat` : `${queue.length - 1 - index} in queue`}
+              {inWindow ? '' : '· '}
+              {repeatAll ? `${queue.length - 1} on repeat` : `${queue.length - 1 - index} in queue`}
             </Text>
           ) : null}
         </View>
@@ -119,6 +132,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  inWindow: { padding: space.md, gap: space.md },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

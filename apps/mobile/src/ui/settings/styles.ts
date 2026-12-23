@@ -1,6 +1,6 @@
-import { Platform, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 
-import { makeStyles, radius, space } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, silverEdge, space } from '@/ui/theme';
 
 /** Styles shared by every section of the Settings screen (cards, inputs, result lines, rows). */
 export const useSettingsStyles = makeStyles((colors) => ({
@@ -8,8 +8,7 @@ export const useSettingsStyles = makeStyles((colors) => ({
   card: {
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
     overflow: 'hidden',
   },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg },
@@ -24,6 +23,7 @@ export const useSettingsStyles = makeStyles((colors) => ({
     color: colors.text,
     fontSize: Platform.OS === 'web' ? 16 : 15,
     fontWeight: '500',
+    ...silverEdge(colors),
   },
   result: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },

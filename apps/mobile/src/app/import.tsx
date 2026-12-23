@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -31,7 +31,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { nav } from '@/ui/nav';
 import { useReadableColumn } from '@/ui/layout';
-import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { cardEdge, makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 
 const SOURCE_LABEL = { spotify: 'Spotify', soundcloud: 'SoundCloud', youtube: 'YouTube' } as const;
@@ -329,8 +329,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...cardEdge(colors),
   },
   input: {
     height: 48,
@@ -340,6 +339,7 @@ const useStyles = makeStyles((colors) => ({
     color: colors.text,
     fontSize: Platform.OS === 'web' ? 16 : 15,
     fontWeight: '500',
+    ...silverEdge(colors),
   },
   warn: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   options: { gap: space.sm },

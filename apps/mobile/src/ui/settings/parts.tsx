@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, Switch, View } from 'react-native';
 
 import { Icon, type IconName } from '@/ui/components/Icon';
+import { MetalCard } from '@/ui/components/SilverWindow';
 import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
@@ -14,6 +15,7 @@ import { useSettingsStyles } from './styles';
 export function SettingsCard({ children }: { children: ReactNode }) {
   const styles = useSettingsStyles();
   const glass = useGlassSurface();
+  if (useColors().silver) return <MetalCard>{children}</MetalCard>;
   return <View style={[styles.card, glass]}>{children}</View>;
 }
 

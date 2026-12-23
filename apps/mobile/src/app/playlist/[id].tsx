@@ -15,6 +15,7 @@ import { openPlaylistActions } from '@/ui/components/PlaylistActions';
 import { PlaylistArtwork } from '@/ui/components/PlaylistArtwork';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
 import { SelectionScope } from '@/ui/components/SelectionScope';
@@ -66,6 +67,7 @@ export default function PlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Playlist">
       <SelectionScope tracks={tracks} playlistId={playlist.id}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -115,6 +117,7 @@ export default function PlaylistScreen() {
       </SelectionScope>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={cover[0]} offsetY={offsetY} />} />
       <FloatingBack />
+      </SilverPageWindow>
     </ChromeHost>
   );
 }

@@ -23,10 +23,12 @@ import {
   ACCENT_SWATCHES,
   BACKGROUND_SWATCHES,
   SWATCH_NAMES,
+  cardEdge,
   makeStyles,
   paletteFor,
   resolvePreset,
   radius,
+  SILVER_EDGE,
   space,
   THEME_PRESETS,
   themeWarnings,
@@ -401,7 +403,7 @@ function UserThemeCard({ theme, selected, onPress, onMenu }: { theme: UserTheme;
   const colors = useColors();
   const p = paletteFor({ preset: theme.id, accent: null, background: null, custom: [theme] });
   return (
-    <View style={[styles.presetCard, { borderColor: selected ? colors.accent : colors.borderStrong }]}>
+    <View style={[styles.presetCard, { borderColor: selected ? colors.accent : colors.silver ? SILVER_EDGE : colors.borderStrong }]}>
       <PressableScale onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={theme.name}>
         {/* A hairline keeps the swatch visible when the saved theme's background equals the screen's. */}
         <View style={[styles.presetSwatch, { backgroundColor: p.bg }]}>
@@ -484,8 +486,7 @@ const useStyles = makeStyles((colors) => ({
   preview: {
     borderRadius: radius.lg,
     backgroundColor: colors.bg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    ...cardEdge(colors),
     padding: space.lg,
     gap: space.md,
     overflow: 'hidden',
@@ -511,7 +512,7 @@ const useStyles = makeStyles((colors) => ({
     flexGrow: 1,
     borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: colors.silver ? SILVER_EDGE : colors.border,
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
@@ -529,7 +530,7 @@ const useStyles = makeStyles((colors) => ({
     flexBasis: '40%',
     borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: colors.silver ? SILVER_EDGE : colors.border,
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },

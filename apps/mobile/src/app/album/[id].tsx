@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { downloadTracks, player, useAlbum, type AppTrack, fileStorageSupported } from '@/core';
@@ -18,6 +18,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { openShare } from '@/ui/components/ShareSheet';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { openTrackActions } from '@/ui/components/TrackActions';
 import { SelectionScope } from '@/ui/components/SelectionScope';
@@ -26,14 +27,13 @@ import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { goBack, nav, parseOrigin } from '@/ui/nav';
 import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
-import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { makeStyles, radius, space } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideAlbum: true, anchor, select });
 
 export default function AlbumScreen() {
   const styles = useStyles();
-  const colors = useColors();
   const params = useLocalSearchParams<{ id: string; origin?: string }>();
   const origin = parseOrigin(params.origin);
   const insets = useSafeAreaInsets();
@@ -109,7 +109,7 @@ export default function AlbumScreen() {
             {tracks.length ? <TrackTableHeader /> : null}
           </DetailHeader>
         }
-        ListEmptyComponent={isLoading ? <View style={styles.listLoading}><ActivityIndicator color={colors.accent} /></View> : null}
+        ListEmptyComponent={isLoading ? <View style={styles.listLoading}><Loading /></View> : null}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} leading="number" showDuration />}
       />
       </SelectionScope>
@@ -136,9 +136,11 @@ export default function AlbumScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Album">
       {body}
       <StatusBarScrim scrollY={scrollY} surface={album ? <DetailGlowSurface uri={album.artworkUri} offsetY={offsetY} /> : undefined} />
       <FloatingBack />
+      </SilverPageWindow>
       {origin === 'remote' && album ? <OpenInApp path={`/album/${params.id}`} /> : null}
     </ChromeHost>
   );

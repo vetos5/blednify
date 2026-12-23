@@ -20,6 +20,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { Rail, useRailCardWidth } from '@/ui/components/Rail';
 import { FloatingBack } from '@/ui/components/ScreenHeader';
+import { SilverPageWindow } from '@/ui/components/SilverWindow';
 import { StatusBarScrim, useScrimScroll } from '@/ui/components/StatusBarScrim';
 import { SectionHeader } from '@/ui/components/SectionHeader';
 import { openTrackActions } from '@/ui/components/TrackActions';
@@ -77,6 +78,7 @@ export default function ArtistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
+      <SilverPageWindow title="Artist">
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -136,6 +138,7 @@ export default function ArtistScreen() {
       </SelectionScope>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={backdrop} offsetY={offsetY} />} />
       <FloatingBack />
+      </SilverPageWindow>
       {artist.origin === 'remote' ? <OpenInApp path={`/artist/${params.id}`} /> : null}
     </ChromeHost>
   );
