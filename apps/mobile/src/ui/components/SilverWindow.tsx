@@ -3,7 +3,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsWide } from '../layout';
-import { gradientFill, LCD_PALETTE, LcdScope, makeStyles, SILVER_EDGE, SILVER_EDGE_WIDTH, space, useColors } from '../theme';
+import { darkVariantOf, gradientFill, LcdScope, makeStyles, METAL_FRAME_ANGLE, metalOf, SILVER_EDGE_WIDTH, space, useColors } from '../theme';
 import { MetalTitleBar } from './deck/parts';
 
 /** Height of a window's title bar. */
@@ -20,7 +20,7 @@ type WindowProps = {
   /** A link at the title bar's right end ("See all"). */
   actionLabel?: string;
   onAction?: () => void;
-  /** What the window holds: a lit LCD (lists, readouts) or a light metal plate (covers, tiles). */
+  /** What the window holds: a lit LCD (lists, readouts) or a metal plate (covers, tiles). */
   body?: 'lcd' | 'plate';
   /** Takes the height left on the screen, for a list that scrolls inside. */
   fill?: boolean;
@@ -34,7 +34,7 @@ type WindowProps = {
 };
 
 /**
- * Silver on a phone: a section as a window of an early-2000s player, with a title bar and a silver frame between two dark
+ * Silver on a phone: a section as a window of an early-2000s player, with a title bar and a metal frame between two dark
  * edges. Every other look gets just the children, so callers draw their usual heading themselves (`useSilverWindows`).
  *
  * The frames are borders, never fills under the content: a list covers them, and each fill under it is paid per frame.
@@ -71,7 +71,7 @@ export function SilverPageWindow({ title, children }: { title: string; children:
   );
 }
 
-/** Silver: a plate of light metal in the windows' frame, without a title bar (cards, the search field). */
+/** Silver: a plate of metal in the windows' frame, without a title bar (cards, the search field). */
 export function MetalCard({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const styles = useStyles();
   return (
@@ -86,12 +86,12 @@ const FRAME = 5;
 const useStyles = makeStyles((colors) => ({
   window: { marginHorizontal: space.sm },
   fill: { flex: 1 },
-  edge: { borderColor: SILVER_EDGE, borderWidth: SILVER_EDGE_WIDTH, borderTopWidth: 0 },
+  edge: { borderColor: metalOf(colors).edge, borderWidth: SILVER_EDGE_WIDTH, borderTopWidth: 0 },
   metal: { borderColor: colors.surface2, borderWidth: FRAME },
-  body: { borderColor: SILVER_EDGE, borderWidth: SILVER_EDGE_WIDTH },
+  body: { borderColor: metalOf(colors).edge, borderWidth: SILVER_EDGE_WIDTH },
   open: { borderBottomWidth: 0 },
-  lcd: { backgroundColor: LCD_PALETTE.bg },
-  plate: gradientFill(['#FBFBFC', '#E6E8ED']),
-  card: { borderRadius: 10, borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE, padding: FRAME - 1, ...gradientFill(['#FFFFFF', '#A4ABB8 60%', '#E3E6EB'], 135) },
-  cardPlate: { borderRadius: 5, borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE, overflow: 'hidden', ...gradientFill(['#FBFBFC', '#E6E8ED']) },
+  lcd: { backgroundColor: darkVariantOf(colors).bg },
+  plate: gradientFill(metalOf(colors).plate),
+  card: { borderRadius: 10, borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge, padding: FRAME - 1, ...gradientFill(metalOf(colors).frame, METAL_FRAME_ANGLE) },
+  cardPlate: { borderRadius: 5, borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge, overflow: 'hidden', ...gradientFill(metalOf(colors).plate) },
 }));

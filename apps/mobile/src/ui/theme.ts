@@ -55,7 +55,10 @@ export type Palette = {
   isLight: boolean;
   /** Decoration drawn behind screen content (see components/Backdrop). */
   backdrop: Backdrop;
-  /** The Silver 2000s hardware look: metal surfaces and frames, lists on an LCD panel (`LcdScope`), a silver player. */
+  /**
+   * The hardware look of Silver 2000s and its dark twin Graphite 2000s: metal surfaces and frames (`metalOf`), lists on an
+   * LCD panel (`LcdScope`), a metal player.
+   */
   silver: boolean;
 };
 
@@ -125,6 +128,29 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       danger: '#A8161B',
       success: '#0F6338',
       warning: '#7A4604',
+    },
+  },
+  // The same player in gunmetal, its LCDs turned down for the night (see NIGHT_LCD_PALETTE).
+  {
+    id: 'graphite',
+    name: 'Graphite 2000s',
+    bg: '#20232A',
+    accent: '#3D6FD0',
+    backdrop: 'metal',
+    overrides: {
+      silver: true,
+      surface: '#2B2F38',
+      surface2: '#393E49',
+      surface3: '#414651',
+      border: 'rgba(226,234,250,0.12)',
+      borderStrong: 'rgba(226,234,250,0.24)',
+      text: '#EEF1F7',
+      textSecondary: '#C3CAD8',
+      textTertiary: '#B4BBCA',
+      accentDeep: '#143A85',
+      danger: '#FFA3A6',
+      success: '#6FE3A1',
+      warning: '#F7C766',
     },
   },
 ];
@@ -396,30 +422,37 @@ export const getPalette = (): Palette => paletteOf(themeStore.getState());
 
 const darkVariants = new WeakMap<Palette, Palette>();
 
-/** The Silver theme's LCD: light blue text on a lit blue panel. Lists sit on it, and it is that theme's dark palette. */
-export const LCD_PALETTE: Palette = (() => {
+type LcdGlass = Pick<Palette, 'bg' | 'surface' | 'surface2' | 'surface3' | 'accentDeep'>;
+
+function lcdPalette(glass: LcdGlass): Palette {
   const p: Palette = {
-    ...derivePalette('#1B3B7A', '#8FC0FF', 'none'),
-    surface: '#21427F',
-    surface2: '#14306A',
-    surface3: '#2E5296',
+    ...derivePalette(glass.bg, '#8FC0FF', 'none'),
+    ...glass,
     border: 'rgba(219,231,255,0.14)',
     borderStrong: 'rgba(219,231,255,0.26)',
     text: '#EAF1FF',
     textSecondary: '#BFD0F5',
     textTertiary: '#AEC2EE',
-    accentDeep: '#0A2A6B',
     danger: '#FFB3B5',
     success: '#7DF0A8',
     warning: '#FFD27A',
   };
   return { ...p, accentText: accentTextFor(p) };
-})();
+}
 
-/** Same accent on a dark background; for immersive screens drawn over artwork (player, lyrics). */
+/** Silver's LCD: light blue text on a lit blue panel. Lists sit on it, and it is that theme's palette for immersive screens. */
+export const LCD_PALETTE = lcdPalette({ bg: '#1B3B7A', surface: '#21427F', surface2: '#14306A', surface3: '#2E5296', accentDeep: '#0A2A6B' });
+
+/** Graphite's LCD: the same panel with its backlight turned down. */
+export const NIGHT_LCD_PALETTE = lcdPalette({ bg: '#0E2147', surface: '#142B5A', surface2: '#0A1836', surface3: '#1D3A75', accentDeep: '#081C49' });
+
+/** Whether `p` is the inside of an LCD panel. */
+export const isLcd = (p: Palette): boolean => p === LCD_PALETTE || p === NIGHT_LCD_PALETTE;
+
+/** Same accent on a dark background (the LCD in the metal themes); for immersive screens drawn over artwork (player, lyrics). */
 export function darkVariantOf(p: Palette): Palette {
+  if (p.silver) return p.isLight ? LCD_PALETTE : NIGHT_LCD_PALETTE;
   if (!p.isLight) return p;
-  if (p.silver) return LCD_PALETTE;
   let dark = darkVariants.get(p);
   if (!dark) {
     dark = derivePalette('#0A0A0C', p.accent, 'none');
@@ -430,28 +463,45 @@ export function darkVariantOf(p: Palette): Palette {
 
 const ForceDarkContext = createContext(false);
 
-/** Children render with a dark palette even when the theme is light. */
+/** Children render with a dark palette even when the theme is light, and on the LCD's in the metal themes. */
 export function ForceDark({ children }: { children: ReactNode }) {
   return createElement(ForceDarkContext.Provider, { value: true }, children);
 }
 
-/** The dark outline around every metal part of the Silver theme. */
-export const SILVER_EDGE = '#10182C';
+export type Metal = {
+  /** The dark outline around every part. */
+  edge: string;
+  /** A plate, top to bottom: cards, tiles, buttons. */
+  plate: readonly [string, string];
+  /** The bevelled frame around a plate or a cover, corner to corner (`METAL_FRAME_ANGLE`). */
+  frame: readonly [string, string, string];
+};
+
+const SILVER_METAL: Metal = { edge: '#10182C', plate: ['#FBFBFC', '#E6E8ED'], frame: ['#FFFFFF', '#A4ABB8 60%', '#E3E6EB'] };
+const GRAPHITE_METAL: Metal = { edge: '#06080D', plate: ['#3D424E', '#2B2F38'], frame: ['#8D95A5', '#3A3F4A 60%', '#626A79'] };
+
+/** The metal of the Silver theme or, in the dark, of Graphite; an LCD panel has the metal it is set in. */
+export const metalOf = (colors: Palette): Metal => (colors.isLight || colors === LCD_PALETTE ? SILVER_METAL : GRAPHITE_METAL);
+
+/** The metal backdrop's shade at the bottom of the screen. */
+export const metalShade = ({ bg, isLight }: Palette): string => blend(bg, '#000000', isLight ? 0.08 : 0.3);
+
+export const METAL_FRAME_ANGLE = 135;
 export const SILVER_EDGE_WIDTH = 1.5;
 
 /** The edge of a card: a hairline, or in Silver the dark outline its other parts have. */
 export function cardEdge(colors: Palette): ViewStyle {
   return colors.silver
-    ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE }
+    ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge }
     : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border };
 }
 
 /** The dark outline for a part that has no edge in other looks (fields, tiles): on Silver's metal and on its LCD panels. */
 export function silverEdge(colors: Palette): ViewStyle | null {
-  return colors.silver || colors === LCD_PALETTE ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE } : null;
+  return colors.silver || isLcd(colors) ? { borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge } : null;
 }
 
-/** The inside of an LCD panel. Only the Silver theme draws panels, and there its dark palette is the LCD's. */
+/** The inside of an LCD panel. Only the metal themes draw panels, and there the dark palette is the LCD's. */
 export const LcdScope = ForceDark;
 
 export function useColors(): Palette {

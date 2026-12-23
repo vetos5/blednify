@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { blend, gradientFill, useColors, type Palette } from '../theme';
+import { blend, gradientFill, metalShade, useColors, type Palette } from '../theme';
 
 /** Deterministic PRNG so every screen draws the same sky (no jump when navigating). */
 function rng(seed: number) {
@@ -285,8 +285,9 @@ function NightSky({ colors, motion }: { colors: Palette; motion: Motion }) {
 }
 
 /** Metal: lit from above and shaded towards the bottom. Still, and one fill, so it costs nothing while content scrolls. */
-function metalFill({ bg, isLight }: Palette) {
-  return gradientFill([blend(bg, '#FFFFFF', isLight ? 0.6 : 0.12), `${bg} 46%`, blend(bg, '#000000', isLight ? 0.08 : 0.3)]);
+function metalFill(colors: Palette) {
+  const { bg, isLight } = colors;
+  return gradientFill([blend(bg, '#FFFFFF', isLight ? 0.6 : 0.12), `${bg} 46%`, metalShade(colors)]);
 }
 
 /**

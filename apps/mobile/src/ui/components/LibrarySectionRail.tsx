@@ -13,7 +13,7 @@ import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE,
 import { isDocked, libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
-import { makeStyles, space, useColors, withAlpha } from '../theme';
+import { makeStyles, metalOf, metalShade, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
 import { useTabPosition } from '../tab-position';
 
@@ -281,9 +281,9 @@ const useStyles = makeStyles((c) => ({
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
-  metalRow: { borderWidth: 1.5, borderColor: '#10182C', borderBottomWidth: 0, marginHorizontal: space.sm, backgroundColor: c.surface3 },
+  metalRow: { borderWidth: 1.5, borderColor: metalOf(c).edge, borderBottomWidth: 0, marginHorizontal: space.sm, backgroundColor: c.surface3 },
   // Carries the metal backdrop's bottom shade on past the page, which ends above this row.
-  metalFoot: { backgroundColor: c.surface3 },
+  metalFoot: { backgroundColor: metalShade(c) },
   chips: { gap: space.sm, alignItems: 'center', height: LIBRARY_RAIL_HEIGHT },
   // The track sits at the rail's bottom, so the pill below is a `CHROME_GAP` away, as between the pills themselves.
   trackRow: { height: LIBRARY_RAIL_HEIGHT, justifyContent: 'flex-end' },

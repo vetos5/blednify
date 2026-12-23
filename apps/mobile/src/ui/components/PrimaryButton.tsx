@@ -2,7 +2,7 @@ import { ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native'
 
 import { haptics } from '../haptics';
 import { useGlassSurface } from '../chrome';
-import { gradientFill, makeStyles, radius, SILVER_EDGE, SILVER_EDGE_WIDTH, space, useColors } from '../theme';
+import { gradientFill, makeStyles, metalOf, radius, SILVER_EDGE_WIDTH, space, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -51,7 +51,7 @@ const useStyles = makeStyles((colors) => ({
   lg: { height: 52, paddingHorizontal: space.xl },
   // Silver: lit like an LCD, in the dark outline of the metal buttons.
   accent: colors.silver
-    ? { ...gradientFill([colors.accentDeep, colors.accent]), borderWidth: SILVER_EDGE_WIDTH, borderColor: SILVER_EDGE }
+    ? { ...gradientFill([colors.accentDeep, colors.accent]), borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge }
     : { backgroundColor: colors.accent },
   danger: { backgroundColor: colors.danger },
   surface: { backgroundColor: colors.surface2 },

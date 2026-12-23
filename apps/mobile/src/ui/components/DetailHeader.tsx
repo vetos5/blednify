@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '../desktop/web';
 import { useGutter, useIsWide } from '../layout';
-import { LCD_PALETTE, makeStyles, radius, space, useColors, withAlpha } from '../theme';
+import { isLcd, makeStyles, radius, space, useColors, withAlpha } from '../theme';
 import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
 import { PrimaryButton } from './PrimaryButton';
@@ -52,7 +52,7 @@ export function DetailHeader({
   const gutter = useGutter();
   const art = wide ? 232 : Math.min(240, Math.round(width * 0.6));
   const disabled = !onPlay;
-  const inWindow = colors === LCD_PALETTE;
+  const inWindow = isLcd(colors);
 
   const backdrop = <DetailGlow uri={backdropUri} />;
 

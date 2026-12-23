@@ -7,34 +7,46 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { ACCENT_SWATCHES, BACKGROUND_SWATCHES, contrastRatio, darkVariantOf, LCD_PALETTE, paletteFor, THEME_PRESETS } = await import('../src/ui/theme');
+const { ACCENT_SWATCHES, BACKGROUND_SWATCHES, contrastRatio, darkVariantOf, isLcd, LCD_PALETTE, metalOf, NIGHT_LCD_PALETTE, paletteFor, THEME_PRESETS } = await import('../src/ui/theme');
 const { deckPalette } = await import('../src/ui/deck-palette');
 const { nextFrame, segmentsOf, SPECTRUM_FRAMES, spectrumStrip, spectrumWidth } = await import('../src/ui/lcd-pure');
 
 const reads = (fg: string, bg: string, min = 4.5) => contrastRatio(fg, bg) >= min;
 
-describe('Silver 2000s', () => {
-  const silver = paletteFor({ preset: 'silver', accent: null, background: null });
+describe('Silver 2000s and Graphite 2000s', () => {
+  const twins = [
+    // `grounds`: the end of the metal backdrop nearest to the ink (Silver's shaded bottom, Graphite's lit top).
+    { id: 'silver', isLight: true, lcd: LCD_PALETTE, grounds: ['#C7CAD0'] },
+    { id: 'graphite', isLight: false, lcd: NIGHT_LCD_PALETTE, grounds: ['#3B3D43'] },
+  ].map((t) => ({ ...t, p: paletteFor({ preset: t.id, accent: null, background: null }) }));
 
-  test('is the only silver look, and custom colors on top of it go back to a plain theme', () => {
-    expect(silver.silver).toBe(true);
-    expect(silver.isLight).toBe(true);
-    for (const p of THEME_PRESETS.filter((x) => x.id !== 'silver')) expect(paletteFor({ preset: p.id, accent: null, background: null }).silver).toBe(false);
-    expect(paletteFor({ preset: 'silver', accent: '#DC3135', background: null }).silver).toBe(false);
-    expect(paletteFor({ preset: 'silver', accent: null, background: '#101010' }).silver).toBe(false);
+  test('are the only metal looks, and custom colors on top of them go back to a plain theme', () => {
+    for (const { id, isLight, p } of twins) {
+      expect({ id, silver: p.silver, isLight: p.isLight }).toEqual({ id, silver: true, isLight });
+      expect(paletteFor({ preset: id, accent: '#DC3135', background: null }).silver).toBe(false);
+      expect(paletteFor({ preset: id, accent: null, background: '#101010' }).silver).toBe(false);
+    }
+    const ids = twins.map((t) => t.id);
+    for (const p of THEME_PRESETS.filter((x) => !ids.includes(x.id))) expect(paletteFor({ preset: p.id, accent: null, background: null }).silver).toBe(false);
   });
 
-  test('text reads on every silver surface and down to the shaded end of the metal', () => {
-    for (const ground of [silver.bg, silver.surface, silver.surface2, silver.surface3, '#C7CAD0'])
-      for (const ink of ['text', 'textSecondary', 'textTertiary', 'danger'] as const) expect({ ground, ink, ok: reads(silver[ink], ground) }).toEqual({ ground, ink, ok: true });
-    expect(reads(silver.onAccent, silver.accent)).toBe(true);
+  test('text reads on every metal surface, plate and end of the backdrop', () => {
+    for (const { id, p, grounds } of twins) {
+      for (const ground of [p.bg, p.surface, p.surface2, p.surface3, ...metalOf(p).plate, ...grounds])
+        for (const ink of ['text', 'textSecondary', 'textTertiary', 'danger'] as const) expect({ id, ground, ink, ok: reads(p[ink], ground) }).toEqual({ id, ground, ink, ok: true });
+      for (const fill of [p.accent, p.accentDeep]) expect({ id, fill, ok: reads(p.onAccent, fill) }).toEqual({ id, fill, ok: true });
+    }
   });
 
-  test('its dark palette is the LCD, and text reads on it', () => {
-    expect(darkVariantOf(silver)).toBe(LCD_PALETTE);
-    for (const ground of ['bg', 'surface', 'surface2'] as const)
-      for (const ink of ['text', 'textSecondary', 'textTertiary', 'accentText', 'danger'] as const)
-        expect({ ground, ink, ok: reads(LCD_PALETTE[ink], LCD_PALETTE[ground]) }).toEqual({ ground, ink, ok: true });
+  test('their dark palette is the LCD, and text reads on it', () => {
+    for (const { id, p, lcd } of twins) {
+      expect(darkVariantOf(p)).toBe(lcd);
+      expect(isLcd(lcd)).toBe(true);
+      expect(metalOf(lcd)).toBe(metalOf(p));
+      for (const ground of ['bg', 'surface', 'surface2'] as const)
+        for (const ink of ['text', 'textSecondary', 'textTertiary', 'accentText', 'danger'] as const)
+          expect({ id, ground, ink, ok: reads(lcd[ink], lcd[ground]) }).toEqual({ id, ground, ink, ok: true });
+    }
   });
 });
 

@@ -52,6 +52,27 @@ const SILVER: DeckPalette = {
   ...LED,
 };
 
+/** Silver's dark twin: gunmetal, and the LCD with its backlight turned down. */
+const GRAPHITE: DeckPalette = {
+  m1: '#4B515D',
+  m2: '#393E49',
+  m3: '#272B33',
+  m4: '#14161B',
+  edge: '#06080D',
+  ink: '#F2F5FB',
+  glyph: '#A9CBFF',
+  t1: '#3E5286',
+  t2: '#111C3A',
+  t3: '#1F2D54',
+  title: '#B9C5E0',
+  l1: '#24458A',
+  l2: '#0E2147',
+  l3: '#06122E',
+  lit: '#CFE0FF',
+  ghost: 'rgba(255,255,255,0.07)',
+  ...LED,
+};
+
 /** `color` moved towards `to` until it reads at `min`:1 on every one of `grounds`. */
 function reach(color: string, to: string, grounds: readonly string[], min = 4.5): string {
   let c = color;
@@ -60,7 +81,7 @@ function reach(color: string, to: string, grounds: readonly string[], min = 4.5)
 }
 
 function derive(p: Palette): DeckPalette {
-  if (p.silver) return SILVER;
+  if (p.silver) return p.isLight ? SILVER : GRAPHITE;
   // The LCD glows in the theme's accent; dark enough that light lettering always reads on it.
   let l1 = blend(p.accent, '#000000', 0.45);
   while (contrastRatio(l1, '#FFFFFF') < 6) l1 = blend(l1, '#000000', 0.12);
@@ -94,7 +115,7 @@ function derive(p: Palette): DeckPalette {
 
 const cache = new WeakMap<Palette, DeckPalette>();
 
-/** The Deck's metal and LCD in the active theme: silver and blue in Silver 2000s, else the theme's own colors. */
+/** The Deck's metal and LCD in the active theme: silver or gunmetal with a blue LCD in the metal themes, else the theme's own colors. */
 export function deckPalette(p: Palette): DeckPalette {
   let d = cache.get(p);
   if (!d) {

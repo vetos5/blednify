@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { contextMenu } from '../desktop/web';
 import type { SheetAnchor } from '../overlay';
-import { gradientFill, makeStyles, radius, space, useColors } from '../theme';
+import { gradientFill, makeStyles, METAL_FRAME_ANGLE, metalOf, radius, space, useColors } from '../theme';
 import { Icon } from './Icon';
 import { Artwork } from './Artwork';
 import { PressableScale } from './PressableScale';
@@ -84,7 +84,7 @@ const useStyles = makeStyles((colors) => ({
   card: { gap: space.sm },
   // Web hover: the cover lifts a little (transition is a no-op on native, where hover never fires).
   art: { borderRadius: radius.md, transitionProperty: 'transform, box-shadow', transitionDuration: '180ms' } as object,
-  framed: { padding: FRAME_PAD, borderWidth: FRAME_EDGE, borderRadius: 6, borderColor: '#10182C', backgroundColor: '#C9CED7', ...gradientFill(['#FFFFFF', '#A4ABB8 60%', '#E3E6EB'], 135) },
+  framed: { padding: FRAME_PAD, borderWidth: FRAME_EDGE, borderRadius: 6, borderColor: metalOf(colors).edge, ...gradientFill(metalOf(colors).frame, METAL_FRAME_ANGLE) },
   round: { borderRadius: 999 },
   artHover: {
     transform: [{ translateY: -3 }],
