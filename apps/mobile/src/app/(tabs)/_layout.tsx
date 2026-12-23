@@ -2,7 +2,9 @@ import { TopTabs } from 'expo-router/js-top-tabs';
 import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { ChromeHost, useChromeStyle } from '@/ui/chrome';
+import { DeckTabBar } from '@/ui/components/Deck';
 import { FloatingTabs, TabBar, TabBarBridge } from '@/ui/components/TabBar';
+import { isDocked } from '@/ui/chrome-geometry';
 import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { useColors } from '@/ui/theme';
@@ -23,14 +25,15 @@ export default function TabsLayout() {
   // (Home -> Search -> Library) while Liquid Glass shows Search apart on the right, and dragged the Library's band.
   const paged = !wide && !isIosWeb;
   // Floating styles draw their pills over the pager (see ChromeHost); the tab bar slot only reports state.
-  const floating = useChromeStyle() !== 'classic';
+  const chrome = useChromeStyle();
+  const floating = !isDocked(chrome);
   return (
     <ChromeHost overlay={floating ? <FloatingTabs /> : null}>
       <TopTabs
         tabBarPosition="bottom"
         initialLayout={{ width }}
         pagerStyle={PAGER_STYLE}
-        tabBar={wide ? () => null : floating ? (props) => <TabBarBridge {...props} /> : (props) => <TabBar {...props} />}
+        tabBar={wide ? () => null : floating ? (props) => <TabBarBridge {...props} /> : chrome === 'deck' ? (props) => <DeckTabBar {...props} /> : (props) => <TabBar {...props} />}
         screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: paged, animationEnabled: paged }}>
         <TopTabs.Screen name="index" options={{ title: 'Home' }} />
         <TopTabs.Screen name="search" options={{ title: 'Search' }} />

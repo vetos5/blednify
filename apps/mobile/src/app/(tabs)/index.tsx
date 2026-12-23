@@ -165,7 +165,7 @@ export default function HomeScreen() {
           </View>
           {fileStorageSupported ? <IconButton icon="arrow-down-circle-outline" label="Downloads" onPress={nav.downloads} /> : null}
           {/* The wide layout's sidebar has Settings. */}
-          {wide ? null : <IconButton icon="settings-outline" label="Settings" onPress={nav.settings} />}
+          {wide ? null : <IconButton icon="settings-outline" label="Settings" variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
         </View>
 
         {showWelcome ? (

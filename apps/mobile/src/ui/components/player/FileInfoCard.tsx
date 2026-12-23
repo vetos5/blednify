@@ -1,22 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useStore } from 'zustand';
-
 import {
-  audioQuality,
-  currentStreamKbps,
   formatSampleRate,
-  libIndex,
-  predictServed,
   servedSampleRate,
-  startedKbps,
-  useServerKind,
   useServerTrack,
   type AppTrack,
   type QualityLevel,
 } from '@/core';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Text } from '@/ui/components/Text';
+import { usePlayingQuality } from '@/ui/playing-quality';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useGlassSurface } from '../../chrome';
 
@@ -43,18 +36,7 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
   // Stored copies (likes, queue) may predate the server's stream details: ask for the current ones.
   const { track: fresh } = useServerTrack(track.origin === 'remote' ? track.id : '');
   const t = fresh ?? track;
-  // The copy on the phone, or what streaming at the current quality gives: not always the server's file.
-  const download = useStore(libIndex, (s) => s.downloads.get(track.key));
-  const kind = useServerKind();
-  // What the song started with (its stream's URL), not the setting as it is now: a change applies from the next song.
-  const started = track.origin === 'remote' ? startedKbps(track.key) : undefined;
-  const served = download
-    ? (download.served ?? null)
-    : track.origin === 'remote'
-      ? predictServed(t, started === undefined ? currentStreamKbps() : started, kind)
-      : null;
-  const original = audioQuality(t);
-  const q = audioQuality(t, served);
+  const { download, kind, original, served, q } = usePlayingQuality(t);
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 

@@ -10,7 +10,7 @@ import { fileStorageSupported } from '@/core';
 import { kv } from '@/core/settings';
 
 import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeLook, useChromeMinimized, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
-import { libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
+import { isDocked, libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
 import { makeStyles, space, useColors, withAlpha } from '../theme';
@@ -106,7 +106,7 @@ export function LibrarySectionRail({
   const insets = useSafeAreaInsets();
   const hasTrack = useShowsMini();
   const keyboard = useKeyboardOpen();
-  const floating = chrome !== 'classic';
+  const floating = !isDocked(chrome);
   const pilled = chrome === 'glass' || chrome === 'expressive';
   const look = useChromeLook();
   const minimized = useChromeMinimized();
@@ -187,11 +187,14 @@ export function LibrarySectionRail({
   // The edge fades match the page the chips scroll over. The glass track has none: its round ends clip the chips.
   const fadeLeft = !pilled && more && offset > 4;
   const fadeRight = !pilled && more && offset < content - viewport - 4;
-  const edgeSolid = withAlpha(colors.bg, 1);
-  const edgeClear = withAlpha(colors.bg, 0);
+  // Silver, docked: the row is the bottom edge of the metal window the list sits in.
+  const metal = colors.silver && !floating;
+  const edge = metal ? colors.surface3 : colors.bg;
+  const edgeSolid = withAlpha(edge, 1);
+  const edgeClear = withAlpha(edge, 0);
 
   const row = (
-    <View style={pilled ? styles.trackClip : styles.row}>
+    <View style={pilled ? styles.trackClip : [styles.row, metal && styles.metalRow]}>
       <ScrollView
         ref={scroller}
         horizontal
@@ -239,7 +242,7 @@ export function LibrarySectionRail({
   );
 
   // With the keyboard up the page is the filter box's. The row stays mounted (collapsed, or see-through) so its scroll position survives.
-  if (!floating) return <View style={keyboard ? styles.collapsed : null}>{row}</View>;
+  if (!floating) return <View style={keyboard ? styles.collapsed : metal ? styles.metalFoot : null}>{row}</View>;
   return (
     <>
       {/* Glass and Expressive: the band hides the rows beside and under the track, so it stops touches too (like the dock),
@@ -278,6 +281,9 @@ const useStyles = makeStyles((c) => ({
   hidden: { opacity: 0 },
   collapsed: { height: 0, overflow: 'hidden' },
   row: { height: LIBRARY_RAIL_HEIGHT },
+  metalRow: { borderWidth: 1.5, borderColor: '#10182C', borderBottomWidth: 0, marginHorizontal: space.sm, backgroundColor: c.surface3 },
+  // Carries the metal backdrop's bottom shade on past the page, which ends above this row.
+  metalFoot: { backgroundColor: c.surface3 },
   chips: { gap: space.sm, alignItems: 'center', height: LIBRARY_RAIL_HEIGHT },
   // The track sits at the rail's bottom, so the pill below is a `CHROME_GAP` away, as between the pills themselves.
   trackRow: { height: LIBRARY_RAIL_HEIGHT, justifyContent: 'flex-end' },

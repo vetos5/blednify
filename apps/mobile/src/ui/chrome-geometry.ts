@@ -82,6 +82,15 @@ const LIQUID_PILLS: PillGeometry = {
   bareInset: 20,
 };
 
+/** Styles that sit in the layout flow, so content ends above them instead of scrolling underneath. */
+export function isDocked(style: ChromeLook): boolean {
+  return style === 'classic' || style === 'deck';
+}
+
+/** Parts of the Deck (components/Deck.tsx): its title bar, and the row of tab buttons with the space around it. */
+export const DECK_TITLE_HEIGHT = 15;
+export const DECK_TABS_HEIGHT = 47;
+
 /** Space between the floating pills. */
 export const CHROME_GAP = space.sm;
 
@@ -100,7 +109,7 @@ export function dockBottom(g: PillGeometry, safeBottom: number): number {
  * already pad the safe area) only under the mini player.
  */
 export function chromeInset(style: ChromeLook, kind: 'tabs' | 'detail', safeBottom: number, hasTrack: boolean): number {
-  if (style === 'classic') return 0;
+  if (isDocked(style)) return 0;
   const g = pillGeometryFor(style);
   const bottom = dockBottom(g, safeBottom);
   const mini = hasTrack ? g.miniHeight + CHROME_GAP : 0;
@@ -133,7 +142,7 @@ export function libraryRailBottom(style: ChromeLook, safeBottom: number, hasTrac
  * classic bar the rail is in flow under the list, and without a rail (the wide layout) there is nothing to add.
  */
 export function libraryListInset(style: ChromeLook, safeBottom: number, hasTrack: boolean, rail: boolean): number {
-  const floatingRail = rail && style !== 'classic' ? LIBRARY_RAIL_HEIGHT : 0;
+  const floatingRail = rail && !isDocked(style) ? LIBRARY_RAIL_HEIGHT : 0;
   return chromeInset(style, 'tabs', safeBottom, hasTrack) + floatingRail;
 }
 
@@ -150,6 +159,7 @@ export const CLASSIC_BAR_HEIGHT = TAB_BAR_HEIGHT + space.xs;
  */
 export function selectionBarBox(style: ChromeLook, safeBottom: number): { bottom: number; height: number } {
   if (style === 'classic') return { bottom: 0, height: CLASSIC_BAR_HEIGHT };
+  if (style === 'deck') return { bottom: 0, height: DECK_TITLE_HEIGHT + DECK_TABS_HEIGHT };
   const g = pillGeometryFor(style);
   return { bottom: dockBottom(g, safeBottom), height: g.navHeight };
 }
@@ -163,6 +173,6 @@ export function selectionInset(style: ChromeLook, kind: 'tabs' | 'detail', safeB
   if (wide) return WIDE_SELECTION_BAR_HEIGHT + space.lg * 2;
   if (kind === 'tabs') return 0;
   const box = selectionBarBox(style, safeBottom);
-  // The classic strip also covers the safe area, which the screen already pads.
-  return style === 'classic' ? box.height : box.bottom + box.height + CHROME_GAP - safeBottom;
+  // The docked styles' strip also covers the safe area, which the screen already pads.
+  return isDocked(style) ? box.height : box.bottom + box.height + CHROME_GAP - safeBottom;
 }

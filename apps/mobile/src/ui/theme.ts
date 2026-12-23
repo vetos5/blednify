@@ -6,6 +6,15 @@ import { useStore } from 'zustand';
 import { themeStore, type ThemePref } from '@/core';
 import { USER_THEME_PREFIX, type Backdrop } from '@/core/theme-pref';
 
+/**
+ * A straight gradient fill as a style (top to bottom, or at `angle`): drawn by the view itself on web and native, so a
+ * metal surface costs no extra view. It takes the place of a `backgroundColor` spread before it: painting both under
+ * every metal surface showed up in the frame time.
+ */
+export function gradientFill(stops: readonly string[], angle = 180): ViewStyle {
+  return { backgroundColor: 'transparent', backgroundImage: `linear-gradient(${angle}deg, ${stops.join(', ')})` } as ViewStyle;
+}
+
 /** Only moving sheets/cover art opt into a compositor layer; native styles stay unchanged. */
 export const webLayer: ViewStyle = Platform.OS === 'web' ? ({ willChange: 'transform' } as ViewStyle) : {};
 
@@ -46,6 +55,8 @@ export type Palette = {
   isLight: boolean;
   /** Decoration drawn behind screen content (see components/Backdrop). */
   backdrop: Backdrop;
+  /** The Silver 2000s hardware look: metal surfaces and frames, lists on an LCD panel (`LcdScope`), a silver player. */
+  silver: boolean;
 };
 
 /** A preset is a background + accent; everything else is derived so custom colors stay coherent. */
@@ -93,6 +104,29 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   { id: 'amethyst', name: 'Amethyst', bg: '#0D0A16', accent: '#A78BFA', backdrop: 'glow' },
   { id: 'ember', name: 'Ember', bg: '#120A06', accent: '#FB923C' },
   { id: 'light', name: 'Daylight', bg: '#F5F5F7', accent: '#DC3135' },
+  // A desktop player of the early 2000s: brushed silver, navy title bars, blue LCDs (see LCD_PALETTE).
+  {
+    id: 'silver',
+    name: 'Silver 2000s',
+    bg: '#D8DBE2',
+    accent: '#2450A6',
+    backdrop: 'metal',
+    overrides: {
+      silver: true,
+      surface: '#F1F2F5',
+      surface2: '#D3D7DF',
+      surface3: '#C6CBD5',
+      border: 'rgba(16,24,44,0.16)',
+      borderStrong: 'rgba(16,24,44,0.34)',
+      text: '#141A28',
+      textSecondary: '#3F485A',
+      textTertiary: '#4C5568',
+      accentDeep: '#08225C',
+      danger: '#A8161B',
+      success: '#0F6338',
+      warning: '#7A4604',
+    },
+  },
 ];
 
 /** Accent swatches offered in Appearance (any hex works). */
@@ -291,6 +325,7 @@ function derivePalette(bgHex: string, accentHex: string, backdrop: Backdrop): Pa
     black: '#000000',
     isLight,
     backdrop,
+    silver: false,
   };
   return { ...p, accentText: accentTextFor(p) };
 }
@@ -361,9 +396,30 @@ export const getPalette = (): Palette => paletteOf(themeStore.getState());
 
 const darkVariants = new WeakMap<Palette, Palette>();
 
+/** The Silver theme's LCD: light blue text on a lit blue panel. Lists sit on it, and it is that theme's dark palette. */
+export const LCD_PALETTE: Palette = (() => {
+  const p: Palette = {
+    ...derivePalette('#1B3B7A', '#8FC0FF', 'none'),
+    surface: '#21427F',
+    surface2: '#14306A',
+    surface3: '#2E5296',
+    border: 'rgba(219,231,255,0.14)',
+    borderStrong: 'rgba(219,231,255,0.26)',
+    text: '#EAF1FF',
+    textSecondary: '#BFD0F5',
+    textTertiary: '#AEC2EE',
+    accentDeep: '#0A2A6B',
+    danger: '#FFB3B5',
+    success: '#7DF0A8',
+    warning: '#FFD27A',
+  };
+  return { ...p, accentText: accentTextFor(p) };
+})();
+
 /** Same accent on a dark background; for immersive screens drawn over artwork (player, lyrics). */
-function darkVariantOf(p: Palette): Palette {
+export function darkVariantOf(p: Palette): Palette {
   if (!p.isLight) return p;
+  if (p.silver) return LCD_PALETTE;
   let dark = darkVariants.get(p);
   if (!dark) {
     dark = derivePalette('#0A0A0C', p.accent, 'none');
@@ -378,6 +434,9 @@ const ForceDarkContext = createContext(false);
 export function ForceDark({ children }: { children: ReactNode }) {
   return createElement(ForceDarkContext.Provider, { value: true }, children);
 }
+
+/** The inside of an LCD panel. Only the Silver theme draws panels, and there its dark palette is the LCD's. */
+export const LcdScope = ForceDark;
 
 export function useColors(): Palette {
   const forceDark = useContext(ForceDarkContext);

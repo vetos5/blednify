@@ -21,7 +21,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useMascot } from '@/core';
 
 import { useChromeStyle } from '../chrome';
-import { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
+import { CHROME_GAP, isDocked, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
 import { isIosWeb } from '../platform';
@@ -138,7 +138,7 @@ function useAppActive() {
  */
 export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<number> }) {
   const enabled = useMascot();
-  const floating = useChromeStyle() !== 'classic';
+  const floating = !isDocked(useChromeStyle());
   // The Library's section chips sit where her legs would hang, so there she only peeks over them.
   const pathname = usePathname();
   const onLibrary = pathname === '/library';

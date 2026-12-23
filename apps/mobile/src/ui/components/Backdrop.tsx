@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { useColors, type Palette } from '../theme';
+import { blend, gradientFill, useColors, type Palette } from '../theme';
 
 /** Deterministic PRNG so every screen draws the same sky (no jump when navigating). */
 function rng(seed: number) {
@@ -284,8 +284,13 @@ function NightSky({ colors, motion }: { colors: Palette; motion: Motion }) {
   );
 }
 
+/** Metal: lit from above and shaded towards the bottom. Still, and one fill, so it costs nothing while content scrolls. */
+function metalFill({ bg, isLight }: Palette) {
+  return gradientFill([blend(bg, '#FFFFFF', isLight ? 0.6 : 0.12), `${bg} 46%`, blend(bg, '#000000', isLight ? 0.08 : 0.3)]);
+}
+
 /**
- * Theme decoration behind a screen's content (star skies, a soft accent glow). Render it as the first child of
+ * Theme decoration behind a screen's content (star skies, a soft accent glow, brushed metal). Render it as the first child of
  * a screen's root view; it draws nothing for themes without a backdrop. Animates only on the focused screen and
  * stays still when the system asks for reduced motion, or with `still` (a copy, such as the status-bar band).
  */
@@ -303,6 +308,8 @@ export function Backdrop({ still = false }: { still?: boolean }) {
         <Stars colors={colors} motion={motion} />
       ) : colors.backdrop === 'night' ? (
         <NightSky colors={colors} motion={motion} />
+      ) : colors.backdrop === 'metal' ? (
+        <View style={[StyleSheet.absoluteFill, metalFill(colors)]} />
       ) : (
         <LinearGradient
           colors={[colors.accentSoft, 'transparent']}

@@ -211,3 +211,20 @@ describe('liquid (Glass on iPhone/iPad web)', () => {
     expect(libraryListInset('liquid', 34, true, true)).toBe(chromeInset('liquid', 'tabs', 34, true) + LIBRARY_RAIL_HEIGHT);
   });
 });
+
+describe('the Deck', () => {
+  test('is docked like Classic: lists, the rail and detail pages need no inset', () => {
+    for (const inset of [0, 24, 48])
+      for (const track of [false, true]) {
+        for (const kind of ['tabs', 'detail'] as const) expect(chromeInset('deck', kind, inset, track)).toBe(0);
+        expect(libraryRailBottom('deck', inset, track)).toBe(0);
+        expect(libraryListInset('deck', inset, track, true)).toBe(0);
+      }
+  });
+
+  test('the selection bar covers its title bar and tabs, and detail pages pad for exactly that', () => {
+    expect(selectionBarBox('deck', 24)).toEqual({ bottom: 0, height: 62 });
+    expect(selectionInset('deck', 'detail', 24, false)).toBe(62);
+    expect(selectionInset('deck', 'tabs', 24, false)).toBe(0);
+  });
+});

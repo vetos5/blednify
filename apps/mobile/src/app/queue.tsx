@@ -159,7 +159,8 @@ function QueueScreenContent() {
 
   return (
     <View style={styles.root}>
-      <Backdrop />
+      {/* The rows are opaque (Remove shows behind a swiped one), so on Silver's metal gradient they would read as a patch. */}
+      {colors.silver ? null : <Backdrop />}
       <ScreenHeader title="Queue" backIcon="chevron-down" />
       <Animated.View
         ref={container}

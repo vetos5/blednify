@@ -10,18 +10,13 @@ import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
+import { TABS } from '../tabs';
 import { tabsStore, type TabPosition as Position } from '../tab-position';
 import { makeStyles, space, TAB_BAR_HEIGHT, useColors } from '../theme';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { LiquidTabBar, MinimizedTab } from './LiquidTabs';
 import { MiniPlayer } from './MiniPlayer';
 import { Text } from './Text';
-
-const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName }> = {
-  index: { label: 'Home', icon: 'home-outline', iconActive: 'home' },
-  search: { label: 'Search', icon: 'search-outline', iconActive: 'search' },
-  library: { label: 'Library', icon: 'albums-outline', iconActive: 'albums' },
-};
 
 /** Custom bottom tab bar for the tab pager, with the MiniPlayer docked on top. Rendered in-flow so screens never sit under it. */
 export function TabBar({ state, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {

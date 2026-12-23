@@ -7,7 +7,7 @@ import { useStore } from 'zustand';
 import { fileStorageSupported, libIndex, useSettings, type AppTrack } from '@/core';
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
-import { selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
+import { isDocked, selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
 import { plural } from '../format';
 import { haptics } from '../haptics';
 import { HEADER_ROW_HEIGHT, useGutter, useIsWide } from '../layout';
@@ -113,7 +113,7 @@ function ActionBar() {
   const onTabs = useRootTop() === '(tabs)';
   const libraryFocused = useTabPosition('library').focused;
   const railAbove = onTabs && libraryFocused;
-  const look: BarLook = wide ? 'card' : chrome === 'classic' ? 'strip' : 'pill';
+  const look: BarLook = wide ? 'card' : isDocked(chrome) ? 'strip' : 'pill';
 
   const buttons = (
     <>
@@ -133,7 +133,7 @@ function ActionBar() {
       </View>
     );
   }
-  if (chrome === 'classic') {
+  if (isDocked(chrome)) {
     // Where the tab bar was, covering it: the same height, background and top edge.
     return (
       <Animated.View

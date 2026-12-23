@@ -1,34 +1,26 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { onProgress, player, useMascot, usePlayButton, usePlayer } from '@/core';
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
+import { isDocked } from '../chrome-geometry';
 import { nowPlayingLabel } from '../now-playing-label';
-import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
+import { useMiniPan } from '../mini-pan';
 import { nav } from '../nav';
 import { useIsSelecting } from '../selection';
 import { makeStyles, MINI_PLAYER_HEIGHT, radius, space, useColors } from '../theme';
 import { Artwork } from './Artwork';
 import { BusyRing } from './BusyRing';
+import { DockedDeck } from './Deck';
 import { IconButton } from './IconButton';
 import { Mascot } from './Mascot';
 import { Text } from './Text';
-
-const SWIPE_THRESHOLD = 72;
-const OPEN_THRESHOLD = 36;
-
-function skip(dir: 1 | -1) {
-  haptics.tap();
-  if (dir > 0) player.next();
-  else player.previous();
-}
 
 /**
  * Mini player above the tab bar: a docked card, or a pill with the floating navigation styles.
@@ -42,45 +34,15 @@ export function MiniPlayer() {
   // The selection bar takes the bottom of the screen; the song keeps playing.
   const selecting = useIsSelecting();
   const { mode, label } = usePlayButton();
-  const floating = useChromeStyle() !== 'classic';
+  const floating = !isDocked(useChromeStyle());
   const geometry = usePillGeometry();
   const pillRadius = geometry.miniRadius;
   // Apple's Liquid Glass look (iPhone/iPad web): a slimmer capsule that dips like a pressed glass button.
   const liquid = useChromeLook() === 'liquid';
   const [down, setDown] = useState(false);
-  const x = useSharedValue(0);
-  const y = useSharedValue(0);
-  /** Axis the drag locked to on activation: 0 horizontal (skip), 1 vertical (open player). */
-  const axis = useSharedValue(0);
+  const { pan, x, y } = useMiniPan();
   /** The jolt (dp, vertical) when tiny Bled lands hard on her backside. */
   const bump = useSharedValue(0);
-
-  const pan = usePanGesture({
-    activeOffsetX: [-14, 14],
-    activeOffsetY: -14,
-    onActivate: (e) => {
-      'worklet';
-      axis.set(Math.abs(e.translationY) > Math.abs(e.translationX) ? 1 : 0);
-    },
-    onUpdate: (e) => {
-      'worklet';
-      if (axis.get() === 1) y.set(Math.min(0, e.translationY));
-      else x.set(e.translationX);
-    },
-    onDeactivate: (e) => {
-      'worklet';
-      if (axis.get() === 1) {
-        if (e.translationY < -OPEN_THRESHOLD || e.velocityY < -600) scheduleOnRN(nav.player);
-      } else {
-        const fling = Math.abs(e.velocityX) > 700;
-        if (Math.abs(e.translationX) > SWIPE_THRESHOLD || fling) {
-          scheduleOnRN(skip, e.translationX < 0 ? 1 : -1);
-        }
-      }
-      x.set(withSpring(0, { damping: 20, stiffness: 240 }));
-      y.set(withSpring(0, { damping: 20, stiffness: 240 }));
-    },
-  });
 
   const contentStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() * 0.6 }],
@@ -167,6 +129,7 @@ export function DockedMiniPlayer() {
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
   if (!hasTrack || wide || selecting) return null;
+  if (chrome === 'deck') return <DockedDeck />;
   if (chrome !== 'classic') {
     return (
       <ChromeDock>

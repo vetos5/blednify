@@ -64,7 +64,7 @@
   the songs with `yt-dlp`. Downloading from those services may break their terms: it is for music you may keep,
   and `IMPORTS=0` turns it off.
 - Themes you can make yourself: a color picker with a live preview of the whole app, your saved themes under
-  *My themes*, a text code to share one, and an optional backdrop (stars, night sky, glow). Plus four navigation
+  *My themes*, a text code to share one, and an optional backdrop (stars, night sky, glow, metal). Plus five navigation
   styles and twelve launcher icons.
 
 ## Is it for you?

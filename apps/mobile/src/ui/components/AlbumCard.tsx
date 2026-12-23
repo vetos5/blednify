@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { contextMenu } from '../desktop/web';
 import type { SheetAnchor } from '../overlay';
-import { makeStyles, radius, space, useColors } from '../theme';
+import { gradientFill, makeStyles, radius, space, useColors } from '../theme';
 import { Icon } from './Icon';
 import { Artwork } from './Artwork';
 import { PressableScale } from './PressableScale';
@@ -35,6 +35,9 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
   const colors = useColors();
   const label = subtitle ? `${title}, ${subtitle}` : title;
   const [hovered, setHovered] = useState(false);
+  // Silver: covers sit in a metal frame, inside the card's width.
+  const frame = colors.silver ? FRAME_PAD + FRAME_EDGE : 0;
+  const artWidth = width === undefined ? undefined : width - frame * 2;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -46,11 +49,11 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
       onHoverOut={() => setHovered(false)}
       {...contextMenu(onLongPress)}
       style={[styles.card, width !== undefined ? { width } : styles.flex]}>
-      <View style={[styles.art, round && styles.round, hovered && styles.artHover]}>
+      <View style={[styles.art, frame > 0 && styles.framed, round && styles.round, hovered && styles.artHover]}>
         {renderArtwork ? (
-          renderArtwork(width)
+          renderArtwork(artWidth)
         ) : (
-          <Artwork uri={artworkUri} label={title} size={width} round={round} radius={radius.md} recyclingKey={recyclingKey} />
+          <Artwork uri={artworkUri} label={title} size={artWidth} round={round} radius={frame ? 2 : radius.md} recyclingKey={recyclingKey} />
         )}
         {song ? (
           <View style={styles.badge}>
@@ -72,12 +75,16 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
   );
 }
 
+const FRAME_PAD = 3;
+const FRAME_EDGE = 1.5;
+
 export const AlbumCard = memo(AlbumCardImpl);
 
 const useStyles = makeStyles((colors) => ({
   card: { gap: space.sm },
   // Web hover: the cover lifts a little (transition is a no-op on native, where hover never fires).
   art: { borderRadius: radius.md, transitionProperty: 'transform, box-shadow', transitionDuration: '180ms' } as object,
+  framed: { padding: FRAME_PAD, borderWidth: FRAME_EDGE, borderRadius: 6, borderColor: '#10182C', backgroundColor: '#C9CED7', ...gradientFill(['#FFFFFF', '#A4ABB8 60%', '#E3E6EB'], 135) },
   round: { borderRadius: 999 },
   artHover: {
     transform: [{ translateY: -3 }],

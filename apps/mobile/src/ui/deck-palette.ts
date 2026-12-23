@@ -1,0 +1,105 @@
+import { blend, contrastRatio, type Palette } from './theme';
+
+/** Colors of the Deck (components/Deck.tsx) and of the Silver theme's hardware parts. */
+export type DeckPalette = {
+  /** Metal, from its lit edge to its shade. */
+  m1: string;
+  m2: string;
+  m3: string;
+  m4: string;
+  /** The dark outline around every part. */
+  edge: string;
+  /** Print on metal, and lit symbols on metal (play, Queue). */
+  ink: string;
+  glyph: string;
+  /** Title bar, top to bottom, and its lettering. */
+  t1: string;
+  t2: string;
+  t3: string;
+  title: string;
+  /** LCD: its lit top, its face, its dark lower band, and what is written on it. */
+  l1: string;
+  l2: string;
+  l3: string;
+  lit: string;
+  /** Unlit segments of the clock. */
+  ghost: string;
+  /** Indicator lamps: green on any metal, as on real players. */
+  ledOn: string;
+  ledGlow: string;
+  ledOff: string;
+};
+
+const LED = { ledOn: '#3DF06B', ledGlow: 'rgba(61,240,107,0.38)', ledOff: '#3C5244' };
+
+const SILVER: DeckPalette = {
+  m1: '#F4F5F7',
+  m2: '#D3D7DE',
+  m3: '#A4ABB8',
+  m4: '#7D8594',
+  edge: '#10182C',
+  ink: '#141A28',
+  glyph: '#2450A6',
+  t1: '#5B6F9C',
+  t2: '#1C2B52',
+  t3: '#2C3F6E',
+  title: '#C3CDE3',
+  l1: '#3E63AB',
+  l2: '#1B3B7A',
+  l3: '#08225C',
+  lit: '#DBE7FF',
+  ghost: 'rgba(255,255,255,0.08)',
+  ...LED,
+};
+
+/** `color` moved towards `to` until it reads at `min`:1 on every one of `grounds`. */
+function reach(color: string, to: string, grounds: readonly string[], min = 4.5): string {
+  let c = color;
+  for (let t = 0.1; t <= 1.001 && grounds.some((g) => contrastRatio(c, g) < min); t += 0.1) c = blend(color, to, Math.min(1, t));
+  return c;
+}
+
+function derive(p: Palette): DeckPalette {
+  if (p.silver) return SILVER;
+  // The LCD glows in the theme's accent; dark enough that light lettering always reads on it.
+  let l1 = blend(p.accent, '#000000', 0.45);
+  while (contrastRatio(l1, '#FFFFFF') < 6) l1 = blend(l1, '#000000', 0.12);
+  const l2 = blend(l1, '#000000', 0.38);
+  const l3 = blend(l1, '#000000', 0.66);
+  const lcd = { l1, l2, l3, lit: reach(blend(p.accent, '#FFFFFF', 0.82), '#FFFFFF', [l1, l2, l3]), ghost: 'rgba(255,255,255,0.08)' };
+  if (p.isLight) {
+    const m = { m1: SILVER.m1, m2: SILVER.m2, m3: SILVER.m3 };
+    const t2 = blend(l2, '#1A1A22', 0.45);
+    return { ...SILVER, ...lcd, edge: '#17171C', glyph: reach(p.accent, '#000000', Object.values(m)), t1: blend(t2, '#FFFFFF', 0.3), t2, t3: blend(t2, '#FFFFFF', 0.12) };
+  }
+  // Dark themes: gunmetal with a little of the background's own hue in it.
+  const metal = (hex: string) => blend(hex, p.bg, 0.25);
+  const m1 = metal('#64656F');
+  return {
+    m1,
+    m2: metal('#43444D'),
+    m3: metal('#2C2D34'),
+    m4: metal('#17181C'),
+    edge: '#000000',
+    ink: '#FFFFFF',
+    glyph: reach(p.accent, '#FFFFFF', [m1]),
+    t1: metal('#44454E'),
+    t2: metal('#15151A'),
+    t3: metal('#292A31'),
+    title: '#B4B5C0',
+    ...lcd,
+    ...LED,
+  };
+}
+
+const cache = new WeakMap<Palette, DeckPalette>();
+
+/** The Deck's metal and LCD in the active theme: silver and blue in Silver 2000s, else the theme's own colors. */
+export function deckPalette(p: Palette): DeckPalette {
+  let d = cache.get(p);
+  if (!d) {
+    d = derive(p);
+    cache.set(p, d);
+  }
+  return d;
+}

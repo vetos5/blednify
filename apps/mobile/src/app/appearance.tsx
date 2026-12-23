@@ -14,6 +14,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/components/ThemeSheets';
 import { haptics } from '@/ui/haptics';
+import { deckPalette } from '@/ui/deck-palette';
 import { showSheet } from '@/ui/overlay';
 import { useIsWide, useReadableColumn } from '@/ui/layout';
 import { Section, ToggleRow } from '@/ui/settings/parts';
@@ -278,13 +279,14 @@ function Preview({ colors }: { colors: Palette }) {
   );
 }
 
-const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow' };
+const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow', metal: 'Metal' };
 
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },
   { id: 'floating', name: 'Floating', hint: 'Solid pills floating over your music.' },
   { id: 'glass', name: 'Glass', hint: 'Translucent pills that blur what is behind.' },
   { id: 'expressive', name: 'Expressive', hint: 'Slim pills; the active tab shows its name.' },
+  { id: 'deck', name: 'Deck', hint: 'A 2000s player: LCD, chrome buttons, green lamps.' },
 ];
 
 /** A navigation style, drawn as the bottom edge of a phone showing it. */
@@ -323,6 +325,8 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
         <View style={[styles.navLine, { width: '44%' }]} />
         {option.id === 'classic' ? (
           <View style={styles.navDocked}>{dots}</View>
+        ) : option.id === 'deck' ? (
+          <DeckArt />
         ) : (
           <View style={[styles.navPill, glass && styles.navPillGlass, expressive && styles.navPillExpressive]}>{dots}</View>
         )}
@@ -339,6 +343,28 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
         </Text>
       </View>
     </PressableScale>
+  );
+}
+
+/** The Deck in miniature: title bar, LCD with a song line and an analyser, and the tab buttons with the first one lit. */
+function DeckArt() {
+  const styles = useStyles();
+  const d = deckPalette(useColors());
+  return (
+    <View style={[styles.deck, { borderColor: d.edge, backgroundColor: d.m2 }]}>
+      <View style={[styles.deckTitle, { backgroundColor: d.t2 }]} />
+      <View style={[styles.deckLcd, { borderColor: d.edge, backgroundColor: d.l2 }]}>
+        <View style={[styles.deckLine, { backgroundColor: d.lit }]} />
+        {[7, 10, 6, 8, 4].map((h, i) => (
+          <View key={i} style={{ width: 2, height: h, backgroundColor: d.lit }} />
+        ))}
+      </View>
+      <View style={styles.deckTabs}>
+        {[d.l2, d.m1, d.m1].map((c, i) => (
+          <View key={i} style={[styles.deckTab, { borderColor: d.edge, backgroundColor: c }]} />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -544,6 +570,12 @@ const useStyles = makeStyles((colors) => ({
   navPillExpressive: { left: space.lg, right: space.lg, bottom: 6, height: 22, borderRadius: 11, paddingHorizontal: 2 },
   navIndicator: { height: 18, paddingHorizontal: 6, borderRadius: 9, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.track },
   navLabel: { width: 18, height: 3, borderRadius: 2, backgroundColor: colors.text },
+  deck: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 46, borderTopWidth: 1, borderTopLeftRadius: 5, borderTopRightRadius: 5, overflow: 'hidden' },
+  deckTitle: { height: 5 },
+  deckLcd: { height: 17, marginTop: 3, marginHorizontal: 5, borderWidth: 1, borderRadius: 3, flexDirection: 'row', alignItems: 'center', gap: 1, paddingHorizontal: 5 },
+  deckLine: { flex: 1, height: 2, borderRadius: 1, marginRight: 14 },
+  deckTabs: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 5 },
+  deckTab: { flex: 1, height: 11, borderRadius: 6, borderWidth: 1 },
   navFoot: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 },
   navName: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   navDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textTertiary },

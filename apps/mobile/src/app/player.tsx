@@ -32,6 +32,7 @@ import {
   type RepeatMode,
 } from '@/core';
 import { Artwork, ArtworkBackdrop } from '@/ui/components/Artwork';
+import { Backdrop as ThemeBackdrop } from '@/ui/components/Backdrop';
 import { DownloadButton } from '@/ui/components/DownloadButton';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { ImmersiveStatusBar } from '@/ui/components/ImmersiveStatusBar';
@@ -43,6 +44,7 @@ import { BusyRing } from '@/ui/components/BusyRing';
 import { ArtistCard } from '@/ui/components/player/ArtistCard';
 import { FileInfoCard } from '@/ui/components/player/FileInfoCard';
 import { LyricsCard } from '@/ui/components/player/LyricsCard';
+import { SilverPage } from '@/ui/components/player/SilverPage';
 import { SleepTimerButton } from '@/ui/components/player/SleepTimer';
 import { UpNextCard } from '@/ui/components/player/UpNextCard';
 import { PressableScale } from '@/ui/components/PressableScale';
@@ -141,6 +143,9 @@ function useWebPullToDismiss(
 export default function PlayerScreen() {
   const wide = useIsWide();
   const [sheetDown, setSheetDown] = useState(false);
+  const silver = useColors().silver;
+  // The Silver theme's player is a silver device, not a dark sheet over the cover: the theme's own bar and palette.
+  if (silver && !wide) return <PlayerScreenContent onSheetDownChange={setSheetDown} />;
   return (
     <ForceDark>
       <ImmersiveStatusBar released={sheetDown} />
@@ -275,6 +280,7 @@ function NowPlaying({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const silver = colors.silver;
   const isPlaying = usePlayer((s) => s.isPlaying);
   const { lyrics } = useLyrics(track);
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
@@ -299,6 +305,9 @@ function NowPlaying({
 
   return (
     <>
+      {silver ? (
+        <SilverPage track={track} height={height} withLyrics={withLyrics} onScrollToLyrics={onScrollToLyrics} />
+      ) : (
       <View
         style={[
           styles.firstPage,
@@ -389,6 +398,7 @@ function NowPlaying({
           <IconButton icon="list" label="Queue" size={26} onPress={nav.queue} />
         </View>
       </View>
+      )}
 
       <View
         style={[
@@ -408,6 +418,8 @@ function NowPlaying({
 
 function Backdrop({ uri }: { uri: string | null }) {
   const colors = useColors();
+  // Bare metal, no blurred cover.
+  if (colors.silver) return <ThemeBackdrop still />;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <ArtworkBackdrop uri={uri} blurRadius={70} transition={300} />

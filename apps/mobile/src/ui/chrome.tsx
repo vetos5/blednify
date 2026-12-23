@@ -13,7 +13,7 @@ import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface, useLiquidBand, useOpaqueGlass } from './liquid';
 import { isIosWeb } from './platform';
 import { useIsSelecting } from './selection';
-import { makeStyles, space, useColors, withAlpha } from './theme';
+import { gradientFill, makeStyles, space, useColors, withAlpha } from './theme';
 
 export { CHROME_GAP, type ChromeLook, type PillGeometry };
 
@@ -23,6 +23,7 @@ export { CHROME_GAP, type ChromeLook, type PillGeometry };
  * - `classic`: a docked bar in the layout flow; content ends above it.
  * - `floating`: pills floating over the content, which scrolls underneath.
  * - `glass`: the same pills, translucent, blurring whatever is behind them.
+ * - `deck`: docked like Classic, drawn as a hardware player (see components/Deck.tsx).
  * - `expressive`: slimmer translucent pills in One UI 8.5 / Material 3 Expressive proportions.
  *
  * The wide layout has a sidebar and a player bar instead, so it always reports `classic`.
@@ -319,13 +320,15 @@ export function ChromeSurface({
 /**
  * Glass for surfaces inside the content (tiles, cards, chips, buttons): translucent fill and a light edge,
  * plus a real blur on web. Inside scrolling content Android gets no blur: one native blur pass per tile
- * while scrolling costs too much, and these surfaces mostly sit on a flat background. Null unless Glass
- * is the chosen style, so callers can spread it after their own surface style.
+ * while scrolling costs too much, and these surfaces mostly sit on a flat background. In the Silver theme
+ * the same surfaces are plates of light metal instead. Null in every other look, so callers can spread it
+ * after their own surface style.
  */
 export function useGlassSurface(): ViewStyle | null {
   const styles = useStyles();
   // Apple keeps glass for the navigation layer: on iPhone/iPad web the content's own surfaces stay plain.
-  return useChromeLook() === 'glass' ? styles.surfaceGlass : null;
+  const silver = useColors().silver;
+  return useChromeLook() === 'glass' ? styles.surfaceGlass : silver ? styles.surfaceMetal : null;
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -336,6 +339,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.16)',
     ...(NATIVE_BLUR ? null : WEB_BLUR),
   },
+  surfaceMetal: { backgroundColor: colors.surface, ...gradientFill(['#FBFBFC', '#E6E8ED']), borderWidth: 1, borderColor: '#7D8594' },
   content: { flex: 1, backgroundColor: colors.bg },
   dock: {
     position: 'absolute',
