@@ -10,7 +10,7 @@ import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 /**
- * The navigation of Glass on iPhone/iPad web, in the proportions of iOS 26's Apple Music: a floating capsule of tabs with
+ * The navigation of Liquid Glass (iPhone/iPad web), in the proportions of iOS 26's Apple Music: a floating capsule of tabs with
  * the icon above a short label, the active tab in the accent colour inside a lighter glass droplet that slides to the
  * tab you pick with a spring, and Search pulled out as its own round glass button at the trailing end. Web only.
  * The pager's position (`pos`, mirrored into a shared value by `FloatingTabs`) drives the droplet, like the other styles.

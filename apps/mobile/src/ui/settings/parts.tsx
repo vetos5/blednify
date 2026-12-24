@@ -7,16 +7,16 @@ import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { noWidow } from '@/ui/text';
-import { useGlassSurface } from '@/ui/chrome';
+import { useSurfaceFinish } from '@/ui/chrome';
 import { useColors } from '@/ui/theme';
 import { useSettingsStyles } from './styles';
 
 /** A rounded surface that groups rows. */
 export function SettingsCard({ children }: { children: ReactNode }) {
   const styles = useSettingsStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   if (useColors().silver) return <MetalCard>{children}</MetalCard>;
-  return <View style={[styles.card, glass]}>{children}</View>;
+  return <View style={[styles.card, finish]}>{children}</View>;
 }
 
 /** A card with a heading (icon + upper-case title) and a padded body. */

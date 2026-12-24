@@ -301,8 +301,10 @@ const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Sta
 const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
   { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },
   { id: 'floating', name: 'Floating', hint: 'Solid pills floating over your music.' },
-  { id: 'glass', name: 'Glass', hint: 'Translucent pills that blur what is behind.' },
-  { id: 'expressive', name: 'Expressive', hint: 'Slim pills; the active tab shows its name.' },
+  // On iPhone and iPad this one is Apple's Liquid Glass (ui/liquid.tsx).
+  isIosWeb
+    ? { id: 'expressive', name: 'Liquid Glass', hint: 'Clear glass over your music, like in iOS apps.' }
+    : { id: 'expressive', name: 'Expressive', hint: 'Slim glass pills; the active tab shows its name.' },
   { id: 'deck', name: 'Deck', hint: 'A 2000s player: LCD, chrome buttons, green lamps.' },
 ];
 
@@ -310,10 +312,9 @@ const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
 function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLES)[number]; selected: boolean; onPress(): void }) {
   const styles = useStyles();
   const colors = useColors();
-  const expressive = option.id === 'expressive';
-  const glass = option.id === 'glass' || expressive;
-  // On iPhone and iPad the same setting draws Apple's Liquid Glass (ui/liquid.tsx).
-  const name = option.id === 'glass' && isIosWeb ? 'Liquid Glass' : option.name;
+  const { name } = option;
+  const glass = option.id === 'expressive';
+  const expressive = glass && !isIosWeb;
   const dots = (
     <>
       {expressive ? (

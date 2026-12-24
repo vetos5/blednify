@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
-import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, useShowsMini, type PillGeometry } from '../chrome';
+import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
@@ -78,17 +78,12 @@ function indicatorSize(g: PillGeometry): number {
 
 /** Mini player and navigation as pills floating over the tab screens. */
 export function FloatingTabs() {
-  // The Library's chip rail floats just above the pills (and a swipe away it is gone: the dock then fades like everywhere else).
-  const railAbove = useStore(tabsStore, (s) => s.names[s.index] === 'library');
   const liquid = useChromeLook() === 'liquid';
-  const g = usePillGeometry();
-  const hasMini = useShowsMini();
-  const nav = { height: g.navHeight, radius: g.navHeight / 2 };
   // While songs are being selected the selection bar is the navigation (see SelectionBars): its pill, glass over this one,
   // must not show through, so the dock gives way entirely and the bar brings its own.
   if (useIsSelecting()) return null;
   return (
-    <ChromeDock pills={hasMini ? [{ height: g.miniHeight, radius: g.miniRadius }, nav] : [nav]} railAbove={railAbove}>
+    <ChromeDock>
       {liquid ? (
         <LiquidChrome />
       ) : (
@@ -102,7 +97,7 @@ export function FloatingTabs() {
 }
 
 /**
- * Glass on iPhone/iPad web: the mini player over the tab bar, or, once the page has been scrolled down, the folded bar
+ * Liquid Glass (iPhone/iPad web): the mini player over the tab bar, or, once the page has been scrolled down, the folded bar
  * (see chrome-minimize.ts): the active tab's button with the mini player beside it. Unfolds on any scroll up, at the top
  * of a page, on a tap of the button, and whenever the tab or the page changes.
  */
@@ -134,7 +129,7 @@ function LiquidChrome() {
   );
 }
 
-/** Glass on iPhone/iPad web (see LiquidTabs.tsx): the pager's position goes into a shared value that drives the droplet. */
+/** Liquid Glass, iPhone/iPad web (see LiquidTabs.tsx): the pager's position goes into a shared value that drives the droplet. */
 function LiquidBar() {
   const names = useStore(tabsStore, (s) => s.names);
   const keys = useStore(tabsStore, (s) => s.keys);

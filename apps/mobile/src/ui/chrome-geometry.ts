@@ -6,7 +6,7 @@ import { MINI_PLAYER_HEIGHT, space, TAB_BAR_HEIGHT } from './theme';
 // Pure geometry of the phone layout's bottom chrome (see chrome.tsx), kept free of React so it can be tested.
 
 /**
- * What the bottom chrome looks like: the navigation style, or `liquid`: Glass on iPhone/iPad web, which takes Apple's
+ * What the bottom chrome looks like: the navigation style, or `liquid`: Expressive on iPhone/iPad web, which takes Apple's
  * Liquid Glass proportions (a taller capsule with icon-over-label tabs, a round Search button, a slimmer mini player).
  */
 export type ChromeLook = NavStyle | 'liquid';
@@ -98,29 +98,6 @@ export function pillGeometryFor(style: ChromeLook): PillGeometry {
   return style === 'liquid' ? LIQUID_PILLS : style === 'expressive' ? EXPRESSIVE_PILLS : PILLS;
 }
 
-/** A pill in front of a `GlassBand`: its height and corner radius. */
-export type BandPill = { height: number; radius: number };
-
-/**
- * The mask (an SVG) of the web band's solid layer: the whole band except the pills, which stack from its top edge
- * `CHROME_GAP` apart, `margin` from the sides. `fade` is the eased rise at the top: opacity `alpha[i]` at `at[i]` of it.
- */
-export function bandMaskSvg(pills: readonly BandPill[], margin: number, fade: number, alpha: readonly number[], at: readonly number[]): string {
-  let y = 0;
-  const holes = pills.map(({ height, radius }) => {
-    const hole = `<rect x="${margin}" y="${y}" height="${height}" rx="${radius}" style="width:calc(100% - ${margin * 2}px)"/>`;
-    y += height + CHROME_GAP;
-    return hole;
-  });
-  const stops = alpha.map((a, i) => `<stop offset="${at[i]}" stop-color="#fff" stop-opacity="${a}"/>`).join('');
-  const rise = fade > 0 ? `<linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${fade}">${stops}</linearGradient>` : '';
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs>${rise}` +
-    `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff"/>${holes.join('')}</mask></defs>` +
-    `<rect width="100%" height="100%" fill="${fade > 0 ? 'url(#f)' : '#fff'}" mask="url(#m)"/></svg>`
-  );
-}
-
 /** Distance from the screen bottom to the lowest floating pill. `safeBottom` is the gesture-bar / nav-bar inset. */
 export function dockBottom(g: PillGeometry, safeBottom: number): number {
   return (safeBottom > 0 ? safeBottom : g.bareInset) + g.lift;
@@ -144,9 +121,9 @@ export function chromeInset(style: ChromeLook, kind: 'tabs' | 'detail', safeBott
 const CHIP_HEIGHT = 34;
 /** The Library's section rail: a row of chips with `space.sm` above and below. */
 export const LIBRARY_RAIL_HEIGHT = CHIP_HEIGHT + space.sm * 2;
-/** Inset of the chips inside Glass and Expressive's pill track, like the navigation pill's inset around its indicator. */
+/** Inset of the chips inside Expressive's pill track, like the navigation pill's inset around its indicator. */
 export const LIBRARY_TRACK_PAD = space.xs;
-/** Glass and Expressive hold the chips in one pill track; it sits at the bottom of the rail, a `CHROME_GAP` above the pill below. */
+/** Expressive (and Liquid Glass) holds the chips in one pill track; it sits at the bottom of the rail, a `CHROME_GAP` above the pill below. */
 export const LIBRARY_TRACK_HEIGHT = CHIP_HEIGHT + LIBRARY_TRACK_PAD * 2;
 
 /**

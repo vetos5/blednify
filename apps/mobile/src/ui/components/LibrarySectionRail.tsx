@@ -9,7 +9,7 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported } from '@/core';
 import { kv } from '@/core/settings';
 
-import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, GlassBand, PILL_FADE, useChromeLook, useChromeMinimized, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, useChromeLook, useChromeMinimized, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
 import { isDocked, libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
@@ -87,7 +87,7 @@ const INDICATOR_MS = 220;
  * in the page's flow; the floating styles lay it over the page at the chrome's inset, on a fade of the
  * background. It lives in the page, so it slides away with it when you swipe to Search.
  *
- * Glass and Expressive hold the chips in one glass pill track like the navigation pill, blurring the list behind it,
+ * Expressive holds the chips in one glass pill track like the navigation pill, blurring the list behind it,
  * with the selected chip marked by a sliding indicator. The rail is part of the content Android blurs and a view
  * can't blur its own target, so there it blurs `blurTarget`: the screen's `BlurScope` around the list.
  */
@@ -108,7 +108,7 @@ export function LibrarySectionRail({
   const hasTrack = useShowsMini();
   const keyboard = useKeyboardOpen();
   const floating = !isDocked(chrome);
-  const pilled = chrome === 'glass' || chrome === 'expressive';
+  const pilled = chrome === 'expressive';
   const look = useChromeLook();
   const minimized = useChromeMinimized();
   const g = usePillGeometry();
@@ -119,34 +119,29 @@ export function LibrarySectionRail({
     bottom.set(withTiming(bottomTarget, { duration: MOVE_MS, easing: Easing.out(Easing.cubic) }));
   }, [bottom, bottomTarget]);
   const slide = useAnimatedStyle(() => ({ bottom: bottom.get() }));
-  // The backing the chips float on: the artwork fades out over SCRIM_RISE above them and is fully hidden from their top edge
-  // down. Under the opaque floating pills it runs to the screen's bottom; under glass it stops at the pill's edge, so the
-  // pills still blur the page and no seam shows through them. It is its own layer sized from the screen's bottom (not a
-  // child overflowing the rail), so it never leaves a strip of artwork between the chips and the pill.
-  // Glass and Expressive have no fade above the track: their band starts at the track's top edge and fades in behind it.
-  // Liquid Glass runs it to the screen's bottom too, as the one band behind the rail, the mini player and the tab bar.
-  const toScreenBottom = chrome === 'floating' || look === 'liquid';
+  // The backing the opaque floating chips sit on: the artwork fades out over SCRIM_RISE above them and is fully hidden from
+  // their top edge to the screen's bottom. It is its own layer sized from the screen's bottom (not a child overflowing the
+  // rail), so it never leaves a strip of artwork between the chips and the pill. Expressive's glass track hides nothing:
+  // its backing only stops touches, from the track's top edge to the top pill.
   const backing = useAnimatedStyle(() => {
     const railBottom = bottom.get();
-    const base = toScreenBottom ? 0 : railBottom - CHROME_GAP;
+    const base = pilled ? railBottom - CHROME_GAP : 0;
     const top = pilled ? railBottom + LIBRARY_TRACK_HEIGHT : railBottom + CHIPS_TOP + SCRIM_RISE;
     return { bottom: base, height: top - base };
   });
 
-  // Glass and Expressive: the band is the dock's, not the page's. It stays put while the page slides and fades in
-  // with the swipe that brings the Library in, so a tab switch never drags a hard-edged dark block across the screen.
-  // Native only: the pager position is native-driven there; web's band slides with the page.
+  // Docked on native: what Bled peeks from behind stays put while the page slides (see DockedPeek).
   const tab = useTabPosition('library');
   const { width } = useWindowDimensions();
   const pinned = useMemo(() => {
     const i = tab.index;
-    if (chrome === 'floating' || i < 0 || Platform.OS === 'web') return null;
+    if (floating || i < 0 || Platform.OS === 'web') return null;
     const range = [i - 1, i, i + 1];
     return {
       opacity: tab.position.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
       transform: [{ translateX: tab.position.interpolate({ inputRange: range, outputRange: [-width, 0, width] }) }],
     };
-  }, [chrome, tab.index, tab.position, width]);
+  }, [floating, tab.index, tab.position, width]);
 
   const stopsTouches = pilled && tab.focused && !keyboard;
 
@@ -256,21 +251,15 @@ export function LibrarySectionRail({
   }
   return (
     <>
-      {/* Glass and Expressive: the band hides the rows beside and under the track, so it stops touches too (like the dock),
-          but only while the Library is the settled tab: pinned, it sits over the neighbouring page mid-swipe. */}
-      <RNAnimated.View pointerEvents={stopsTouches ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, pinned]}>
-        <Animated.View style={[styles.backing, stopsTouches && styles.touchStop, keyboard && styles.hidden, backing]}>
-          {pilled ? (
-            // The same band as around the navigation pills; the track itself blurs the list, not this.
-            <GlassBand fade={PILL_FADE} pills={TRACK_PILL} style={styles.fill} />
-          ) : (
-            <>
-              <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
-              <View style={styles.solid} />
-            </>
-          )}
-        </Animated.View>
-      </RNAnimated.View>
+      {/* Expressive: the gaps beside and under the track stop touches, like the dock's, but only while the Library is the settled tab. */}
+      <Animated.View pointerEvents={stopsTouches ? 'auto' : 'none'} style={[styles.backing, stopsTouches && styles.touchStop, keyboard && styles.hidden, backing]}>
+        {pilled ? null : (
+          <>
+            <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
+            <View style={styles.solid} />
+          </>
+        )}
+      </Animated.View>
       <Animated.View pointerEvents={keyboard ? 'none' : 'box-none'} style={[styles.floating, keyboard && styles.hidden, slide]}>
         {body}
       </Animated.View>
@@ -280,16 +269,12 @@ export function LibrarySectionRail({
 
 export { LIBRARY_RAIL_HEIGHT };
 
-/** The chip track, for the hole in the band behind it. */
-const TRACK_PILL = [{ height: LIBRARY_TRACK_HEIGHT, radius: LIBRARY_TRACK_HEIGHT / 2 }];
-
 const useStyles = makeStyles((c) => ({
   floating: { position: 'absolute', left: 0, right: 0, height: LIBRARY_RAIL_HEIGHT },
   // Positioned and sized from the screen's bottom in the component (see `backing`).
   backing: { position: 'absolute', left: 0, right: 0 },
   rise: { height: SCRIM_RISE },
   solid: { flex: 1, backgroundColor: c.bg },
-  fill: { flex: 1 },
   // A background nobody can see: gesture handler lets touches through a view without one (see ChromeDock).
   touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
   hidden: { opacity: 0 },

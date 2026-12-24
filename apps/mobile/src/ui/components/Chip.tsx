@@ -1,20 +1,20 @@
 import { StyleSheet } from 'react-native';
 
 import { haptics } from '../haptics';
-import { useChromeLook, useGlassSurface } from '../chrome';
+import { useChromeLook, useSurfaceFinish } from '../chrome';
 import { gradientFill, makeStyles, metalOf, radius, space, useColors, withAlpha } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 /**
- * `inTrack` is a chip inside a pill track (the Library rail in Glass and Expressive): no fill or edge of its own,
+ * `inTrack` is a chip inside a pill track (the Library rail in Expressive): no fill or edge of its own,
  * and the selection is the track's sliding indicator behind it, so only the label changes.
  */
 export function Chip({ label, selected, onPress, icon, inTrack }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; inTrack?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   // Over Liquid Glass (iPhone/iPad web) the secondary grey gets lost behind bright artwork.
   const track = useChromeLook() === 'liquid' ? withAlpha(colors.text, 0.74) : colors.textSecondary;
   const fg = inTrack ? (selected ? colors.text : track) : selected ? colors.onAccent : colors.text;
@@ -27,7 +27,7 @@ export function Chip({ label, selected, onPress, icon, inTrack }: { label: strin
         haptics.select();
         onPress();
       }}
-      style={inTrack ? [styles.chip, styles.inTrack] : [styles.chip, glass, selected && styles.selected]}>
+      style={inTrack ? [styles.chip, styles.inTrack] : [styles.chip, finish, selected && styles.selected]}>
       {icon ? <Icon name={icon} size={14} color={fg} /> : null}
       <Text variant="caption" color={fg} style={styles.label}>
         {label}

@@ -8,9 +8,9 @@ import { useStore } from 'zustand';
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { bandMaskSvg, CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type BandPill, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
 import { minimizeStore } from './chrome-minimize';
-import { LiquidSurface, useLiquidBand, useOpaqueGlass } from './liquid';
+import { LiquidSurface } from './liquid';
 import { isIosWeb } from './platform';
 import { useIsSelecting } from './selection';
 import { gradientFill, isLcd, makeStyles, metalOf, SILVER_EDGE_WIDTH, space, useColors, withAlpha } from './theme';
@@ -22,9 +22,9 @@ export { CHROME_GAP, type ChromeLook, type PillGeometry };
  *
  * - `classic`: a docked bar in the layout flow; content ends above it.
  * - `floating`: pills floating over the content, which scrolls underneath.
- * - `glass`: the same pills, translucent, blurring whatever is behind them.
  * - `deck`: docked like Classic, drawn as a hardware player (see components/Deck.tsx).
- * - `expressive`: slimmer translucent pills in One UI 8.5 / Material 3 Expressive proportions.
+ * - `expressive`: slimmer translucent pills in One UI 8.5 / Material 3 Expressive proportions, blurring what is behind
+ *   them. Like Apple's bars, only the pills blur: the page stays sharp in the gaps around them.
  *
  * The wide layout has a sidebar and a player bar instead, so it always reports `classic`.
  */
@@ -34,12 +34,12 @@ export function useChromeStyle(): NavStyle {
 }
 
 /**
- * `useChromeStyle`, with Glass told apart as `liquid` on iPhone/iPad web: the same setting renders Apple's Liquid Glass
+ * `useChromeStyle`, with Expressive told apart as `liquid` on iPhone/iPad web: the same setting renders Apple's Liquid Glass
  * there (see liquid.tsx), with Apple's proportions. Every other platform and style reports its own style.
  */
 export function useChromeLook(): ChromeLook {
   const style = useChromeStyle();
-  return style === 'glass' && isIosWeb ? 'liquid' : style;
+  return style === 'expressive' && isIosWeb ? 'liquid' : style;
 }
 
 /** Liquid Glass's tab bar is folded into its active tab's button (see chrome-minimize.ts); never on other looks. */
@@ -54,18 +54,12 @@ export function usePillGeometry(): PillGeometry {
 
 /** Styles whose pills are translucent and blur the content behind them. */
 function blursBehind(style: ChromeLook): boolean {
-  return style === 'glass' || style === 'expressive' || style === 'liquid';
+  return style === 'expressive' || style === 'liquid';
 }
+
 /** Height over which rows fade out above the floating pills, and how far they fade. */
 const DOCK_FADE = space.xxl;
 const SCRIM = 0.9;
-/**
- * Glass and Expressive hide the page in the gaps around the pills behind a band that runs to the screen's bottom. Its
- * top edge starts at the top pill's top edge and fades in behind that pill, less than half its height, so nothing dark
- * shows above the pills and the band is solid by the time the pill's round ends leave a gap. Every pill (and the
- * Library's chip track) is taller than twice this.
- */
-export const PILL_FADE = space.lg;
 /** Opacity steps of a smooth (eased) fade, so the band's top edge doesn't read as a line. */
 const EASE = [0, 0.04, 0.16, 0.5, 0.84, 0.96, 1] as const;
 const EASE_AT = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1] as const;
@@ -103,32 +97,12 @@ export function useSelectionInset(kind: 'tabs' | 'detail'): number {
   return selecting ? selectionInset(chrome, kind, insets.bottom, wide) : 0;
 }
 
-/**
- * The band behind the glass pills on web: the page behind it blurred (so rows never read as rows) under a tint of the
- * page color, with its top edge masked into a fade. A sibling of the pills, never their parent: a backdrop-filter
- * element is the backdrop of everything inside it, so a pill in it could not see the page any more.
- */
-const WEB_BAND = { backdropFilter: 'blur(16px)' } as ViewStyle;
-function webBandMask(fade: number): ViewStyle {
-  return { maskImage: `linear-gradient(to bottom, ${EASE.map((a, i) => `rgba(0,0,0,${a}) ${Math.round(EASE_AT[i] * fade)}px`).join(', ')})` } as ViewStyle;
-}
-
-/**
- * The gaps around the pills are the solid page colour, as on Android. In a browser the pills see whatever is painted
- * behind them, so the solid layer has a hole at each pill: only the light band above shows through the glass.
- */
-function webGapMask(pills: readonly BandPill[], margin: number, fade: number): ViewStyle {
-  return { maskImage: `url("data:image/svg+xml,${encodeURIComponent(bandMaskSvg(pills, margin, fade, EASE, EASE_AT)).replace(/[()']/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}")`, maskRepeat: 'no-repeat' } as ViewStyle;
-}
-
-/** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
-const WEB_BLUR = { backdropFilter: 'blur(26px) saturate(170%)' } as ViewStyle;
-/** Expressive's softer frost. */
-const WEB_BLUR_SOFT = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
+/** Browsers blur what is painted behind the element. */
+const WEB_BLUR = { backdropFilter: 'blur(20px) saturate(170%)' } as ViewStyle;
 
 /** The selection bar's frost: heavy, so the screen's header behind it is a soft wash and not blurred shapes. */
 const WEB_BLUR_BAR = { backdropFilter: 'blur(40px) saturate(150%)' } as ViewStyle;
-/** Android: radius = intensity / reduction factor (3), on a downscaled copy; the regular pills use 16 / 2. */
+/** Android: radius = intensity / reduction factor (3), on a downscaled copy; the pills use 16 / 2. */
 const BAR_BLUR = 120;
 /** The selection bar's tint, and the fade below it (see `barTail`). */
 const BAR_TINT = 0.74;
@@ -175,19 +149,14 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
 
 /**
  * Pins floating chrome to the bottom of a `ChromeHost`. Touches above the pills fall through to the page; from the top
- * pill down (the gaps, the margins, the strip under the pills) the page is hidden, so touches there stop at the dock
- * instead of reaching a row nobody can see.
- * `railAbove`: the Library's chip track is just above the pills, and its own band ends solid at the top pill's edge,
- * so the dock's band starts solid there too (a fade would leave a seam beside the pills).
- * `pills`: the pills in it, top to bottom.
+ * pill down they stop at the dock, so a tap that misses a pill doesn't start a song in the narrow gap beside it.
  */
-export function ChromeDock({ children, pills, railAbove }: { children: ReactNode; pills: readonly BandPill[]; railAbove?: boolean }) {
+export function ChromeDock({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeLook();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
-  const fade = railAbove ? 0 : PILL_FADE;
   return (
     <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
       {chrome === 'floating' ? (
@@ -196,46 +165,9 @@ export function ChromeDock({ children, pills, railAbove }: { children: ReactNode
           <LinearGradient colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, SCRIM)]} style={styles.fade} />
           <View style={styles.scrim} />
         </View>
-      ) : blursBehind(chrome) && !(chrome === 'liquid' && railAbove) ? (
-        // Glass pills blur the page itself (Android: the blur target, web: what is behind them), so the page has to be
-        // hidden around them rather than under them: a band between and below the pills, drawn behind them.
-        // Liquid Glass over the Library has no band of its own: a backdrop blur only samples what is inside its own box, so
-        // two bands meeting under the chip track left a hard seam where bright artwork smeared into one and not the other.
-        // The rail's band runs down to the screen's bottom instead (see LibrarySectionRail).
-        <GlassBand fade={fade} pills={pills} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
-      {chrome === 'classic' ? null : <View style={[styles.band, styles.touchStop, { top: DOCK_FADE }]} />}
+      {chrome === 'classic' ? null : <View style={styles.touchStop} />}
       {children}
-    </View>
-  );
-}
-
-/**
- * What Glass and Expressive draw around their pills so the page never shows sharp in the gaps: clear at the top, eased
- * over `fade` into the solid page colour on Android (the pills blur their target, not this band), a blurred, masked tint
- * on web (where the pills see whatever is painted behind them) with the solid colour around `pills` (top to bottom from
- * the band's top edge). Liquid Glass keeps only its haze. Always behind the pills, never their parent.
- */
-export function GlassBand({ fade, pills, style }: { fade: number; pills: readonly BandPill[]; style?: StyleProp<ViewStyle> }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const liquid = useChromeLook() === 'liquid';
-  const { margin } = usePillGeometry();
-  const haze = useLiquidBand();
-  const opaque = useOpaqueGlass();
-  return (
-    <View pointerEvents="none" style={style}>
-      {NATIVE_BLUR ? (
-        <>
-          <LinearGradient {...easedFade(colors.bg)} style={{ height: fade }} />
-          <View style={styles.bandSolid} />
-        </>
-      ) : (
-        <>
-          <View style={[StyleSheet.absoluteFill, webBandMask(fade), liquid ? (opaque ? styles.bandOpaque : haze.band) : [WEB_BAND, styles.bandWeb]]} />
-          {liquid ? null : <View style={[StyleSheet.absoluteFill, styles.bandGaps, webGapMask(pills, margin, fade)]} />}
-        </>
-      )}
     </View>
   );
 }
@@ -309,7 +241,7 @@ export function ChromeSurface({
             style={[StyleSheet.absoluteFill, round]}
           />
         ) : (
-          <View style={[StyleSheet.absoluteFill, bar ? WEB_BLUR_BAR : chrome === 'expressive' ? WEB_BLUR_SOFT : WEB_BLUR]} />
+          <View style={[StyleSheet.absoluteFill, bar ? WEB_BLUR_BAR : WEB_BLUR]} />
         )}
         <View style={[StyleSheet.absoluteFill, bar ? styles.glassTintBar : styles.glassTint]} />
         {/* Light catching the top edge. */}
@@ -332,28 +264,18 @@ export function ChromeSurface({
 }
 
 /**
- * Glass for surfaces inside the content (tiles, cards, chips, buttons): translucent fill and a light edge,
- * plus a real blur on web. Inside scrolling content Android gets no blur: one native blur pass per tile
- * while scrolling costs too much, and these surfaces mostly sit on a flat background. In the Silver theme
- * the same surfaces are plates of metal instead, and dark cells on its LCD panels. Null in every other look, so
- * callers can spread it after their own surface style.
+ * What the content's own surfaces (tiles, cards, chips, buttons) wear in the Silver theme: plates of metal, and dark cells
+ * on its LCD panels. Null in every other theme, so callers can spread it after their own surface style. Glass is for the
+ * navigation only.
  */
-export function useGlassSurface(): ViewStyle | null {
+export function useSurfaceFinish(): ViewStyle | null {
   const styles = useStyles();
-  // Apple keeps glass for the navigation layer: on iPhone/iPad web the content's own surfaces stay plain.
   const colors = useColors();
-  if (useChromeLook() === 'glass') return styles.surfaceGlass;
   return colors.silver ? styles.surfaceMetal : isLcd(colors) ? styles.surfaceLcd : null;
 }
 
 const useStyles = makeStyles((colors) => ({
   fill: { flex: 1 },
-  surfaceGlass: {
-    backgroundColor: colors.isLight ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.16)',
-    ...(NATIVE_BLUR ? null : WEB_BLUR),
-  },
   surfaceMetal: { backgroundColor: colors.surface, ...gradientFill(metalOf(colors).plate), borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge },
   surfaceLcd: { backgroundColor: colors.surface2, borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge },
   content: { flex: 1, backgroundColor: colors.bg },
@@ -366,15 +288,10 @@ const useStyles = makeStyles((colors) => ({
     gap: CHROME_GAP,
   },
   fade: { height: DOCK_FADE },
-  // Starts at the first pill's top edge (the dock's top padding is DOCK_FADE) and runs to the screen's bottom.
-  band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bandSolid: { flex: 1, backgroundColor: colors.bg },
   // Gesture handler (the rows' pressables) lets a touch through a view with no background, so the touch stop has a
   // background nobody can see: core RN alone would stop at any view.
-  touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
-  bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },
-  bandGaps: { backgroundColor: colors.bg },
-  bandOpaque: { backgroundColor: withAlpha(colors.bg, 0.92) },
+  // Starts at the first pill's top edge (the dock's top padding is DOCK_FADE) and runs to the screen's bottom.
+  touchStop: { position: 'absolute', left: 0, right: 0, bottom: 0, top: DOCK_FADE, backgroundColor: 'rgba(0,0,0,0.004)' },
   scrim: { flex: 1, backgroundColor: withAlpha(colors.bg, SCRIM) },
   solid: {
     backgroundColor: colors.surface2,

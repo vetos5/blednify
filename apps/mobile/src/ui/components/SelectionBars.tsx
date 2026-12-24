@@ -11,7 +11,6 @@ import { isDocked, selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-
 import { plural } from '../format';
 import { haptics } from '../haptics';
 import { HEADER_ROW_HEIGHT, useGutter, useIsWide } from '../layout';
-import { useRootTop } from '../nav';
 import { showSheet } from '../overlay';
 import {
   confirmDeleteLocalSelection,
@@ -31,16 +30,15 @@ import { SheetAction, SheetHeader } from './ActionSheet';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { PlaylistPicker } from './PlaylistPicker';
-import { useTabPosition } from '../tab-position';
 import { Text } from './Text';
 
 /**
  * The chrome of selecting several songs (see selection.ts): a bar over the screen's header with the count, and an action
  * bar where the navigation (and the mini player) were. Mounted once over the page: the phone layout's root (as the
- * overlay of its `ChromeHost`, so Glass and Expressive have the page to blur), and the wide layout's page column.
+ * overlay of its `ChromeHost`, so Expressive has the page to blur), and the wide layout's page column.
  *
  * The bars take the navigation style's shape and material: the action bar is the navigation pill's size, place and
- * glass (or the classic tab bar's strip); the top bar is a solid header, or frosted glass over the page with Glass and
+ * glass (or the classic tab bar's strip); the top bar is a solid header, or frosted glass over the page with
  * Expressive.
  */
 export function SelectionBars() {
@@ -75,7 +73,7 @@ function TopBar() {
   const box = wide ? { height: WIDE_TOP_HEIGHT, paddingHorizontal: gutter - space.sm } : { paddingTop: insets.top, height: insets.top + HEADER_ROW_HEIGHT + space.xs };
   return (
     <Animated.View entering={FadeInUp.duration(160)} exiting={FadeOutUp.duration(120)} style={styles.top}>
-      {/* The header's surface in Classic and Floating; frosted glass over the page in Glass and Expressive. */}
+      {/* The header's surface in Classic and Floating; frosted glass over the page in Expressive. */}
       <ChromeSurface bar radius={0} style={[styles.topRow, box]}>
         <IconButton icon="close" label="Cancel selection" onPress={() => exitSelection()} />
         <Text variant="subheading" numberOfLines={1} style={styles.title} accessibilityLiveRegion="polite">
@@ -109,10 +107,6 @@ function ActionBar() {
   const chrome = useChromeStyle();
   const g = usePillGeometry();
   const none = useSelectionCount() === 0;
-  // The Library's section track sits just above the navigation; the dock's band joins its own (see ChromeDock).
-  const onTabs = useRootTop() === '(tabs)';
-  const libraryFocused = useTabPosition('library').focused;
-  const railAbove = onTabs && libraryFocused;
   const look: BarLook = wide ? 'card' : isDocked(chrome) ? 'strip' : 'pill';
 
   const buttons = (
@@ -146,7 +140,7 @@ function ActionBar() {
   }
   // The floating styles: the navigation pill's spot, size and material (opaque, or glass blurring the page), on the same dock.
   return (
-    <ChromeDock pills={[{ height: g.navHeight, radius: g.navHeight / 2 }]} railAbove={railAbove}>
+    <ChromeDock>
       <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(120)}>
         <ChromeSurface radius={g.navHeight / 2} style={{ height: g.navHeight }}>
           <View style={[styles.pillRow, { gap: g.tabGap, paddingHorizontal: g.navPad }]}>{buttons}</View>

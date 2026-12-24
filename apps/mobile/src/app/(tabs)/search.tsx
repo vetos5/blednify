@@ -42,7 +42,7 @@ import { TrackRow } from '@/ui/components/TrackRow';
 import { haptics } from '@/ui/haptics';
 import { nav, type LibraryFilter } from '@/ui/nav';
 import { useDesk } from '@/ui/desktop/store';
-import { useChromeInset , useGlassSurface } from '@/ui/chrome';
+import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
 
@@ -56,7 +56,7 @@ const TRACK_LIMIT = 30;
 
 export default function SearchScreen() {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const chromeInset = useChromeInset('tabs');
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -137,7 +137,7 @@ export default function SearchScreen() {
   };
 
   const field = (
-      <View style={[styles.field, windows ? styles.fieldFramed : [glass, { marginHorizontal: gutter }], wide && styles.fieldWide]}>
+      <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
           ref={input}

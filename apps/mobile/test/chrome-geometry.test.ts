@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { bandMaskSvg, CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
+const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT, space } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -18,23 +18,21 @@ describe('pillGeometryFor', () => {
   test('expressive has its own slimmer pills; every other style shares the standard ones', () => {
     const expressive = pillGeometryFor('expressive');
     expect(expressive.navHeight).toBe(58);
-    expect(pillGeometryFor('floating')).toBe(pillGeometryFor('glass'));
     expect(pillGeometryFor('floating')).toBe(pillGeometryFor('classic'));
     expect(pillGeometryFor('floating').navHeight).toBe(64);
-    expect(expressive.navHeight).toBeLessThan(pillGeometryFor('glass').navHeight);
+    expect(expressive.navHeight).toBeLessThan(pillGeometryFor('floating').navHeight);
   });
 });
 
 describe('dockBottom', () => {
   test('with a gesture bar the lowest pill rests `lift` above it', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       expect(dockBottom(g, GESTURE_BAR)).toBe(GESTURE_BAR + g.lift);
     }
   });
-  test('without one: floating and glass sit on the screen edge plus lift, expressive keeps a bare inset', () => {
+  test('without one: floating sits on the screen edge plus lift, expressive keeps a bare inset', () => {
     expect(dockBottom(pillGeometryFor('floating'), 0)).toBe(8);
-    expect(dockBottom(pillGeometryFor('glass'), 0)).toBe(8);
     expect(dockBottom(pillGeometryFor('expressive'), 0)).toBe(16 + 6);
   });
   test('a larger inset only ever raises the dock', () => {
@@ -53,7 +51,7 @@ describe('chromeInset', () => {
     }
   });
   test('tabs clear the nav pill, plus the mini player when something is loaded', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       for (const inset of [0, GESTURE_BAR]) {
         const base = dockBottom(g, inset) + g.navHeight + CHROME_GAP;
@@ -67,13 +65,13 @@ describe('chromeInset', () => {
     expect(chromeInset('expressive', 'tabs', 0, true)).toBe(16 + 6 + 58 + 8 + MINI);
   });
   test('detail screens need nothing without a track', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       expect(chromeInset(style, 'detail', 0, false)).toBe(0);
       expect(chromeInset(style, 'detail', GESTURE_BAR, false)).toBe(0);
     }
   });
   test('detail screens clear only the mini player; the safe area they pad themselves is not counted twice', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       // With a gesture bar: mini + lift (bar inset is already padded by the screen).
       expect(chromeInset(style, 'detail', GESTURE_BAR, true)).toBe(MINI + g.lift);
@@ -91,7 +89,7 @@ describe('library section rail', () => {
     expect(LIBRARY_TRACK_HEIGHT).toBe(34 + LIBRARY_TRACK_PAD * 2);
     expect(LIBRARY_TRACK_HEIGHT).toBeLessThanOrEqual(LIBRARY_RAIL_HEIGHT - 8);
     // The rail's bottom edge is a CHROME_GAP above the topmost pill, which is the gap between pills.
-    expect(libraryRailBottom('glass', 0, true)).toBe(chromeInset('glass', 'tabs', 0, true));
+    expect(libraryRailBottom('floating', 0, true)).toBe(chromeInset('floating', 'tabs', 0, true));
   });
   test('classic has it in flow, at the page bottom', () => {
     for (const inset of [0, GESTURE_BAR]) {
@@ -99,7 +97,7 @@ describe('library section rail', () => {
     }
   });
   test('the floating styles rest it right above the nav pill, and above the mini player when a track is loaded', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       for (const inset of [0, GESTURE_BAR]) {
         const nav = dockBottom(g, inset) + g.navHeight + CHROME_GAP;
@@ -109,7 +107,7 @@ describe('library section rail', () => {
     }
   });
   test('it never overlaps the pills: its bottom edge is at least the chrome gap above the top pill', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       for (const track of [false, true]) {
         const pillsTop = dockBottom(g, GESTURE_BAR) + g.navHeight + (track ? CHROME_GAP + MINI_PLAYER_HEIGHT : 0);
@@ -118,7 +116,7 @@ describe('library section rail', () => {
     }
   });
   test('list padding adds the rail where it floats, so the last rows clear it', () => {
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       for (const track of [false, true]) {
         expect(libraryListInset(style, GESTURE_BAR, track, true)).toBe(libraryRailBottom(style, GESTURE_BAR, track) + LIBRARY_RAIL_HEIGHT);
         expect(libraryListInset(style, GESTURE_BAR, track, false)).toBe(chromeInset(style, 'tabs', GESTURE_BAR, track));
@@ -142,19 +140,19 @@ describe('the selection bar', () => {
 
   test('it takes the navigation’s place: the classic tab strip, or the floating pill’s spot and size', () => {
     expect(selectionBarBox('classic', GESTURE_BAR)).toEqual({ bottom: 0, height: TAB_BAR_HEIGHT + space.xs });
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       expect(selectionBarBox(style, GESTURE_BAR)).toEqual({ bottom: dockBottom(g, GESTURE_BAR), height: g.navHeight });
     }
   });
 
   test('tabs screens need nothing extra: the bar sits where the navigation was (the mini player is hidden meanwhile)', () => {
-    for (const style of ['classic', 'floating', 'glass', 'expressive'] as const) expect(selectionInset(style, 'tabs', GESTURE_BAR, false)).toBe(0);
+    for (const style of ['classic', 'floating', 'expressive'] as const) expect(selectionInset(style, 'tabs', GESTURE_BAR, false)).toBe(0);
   });
 
   test('detail screens clear the bar: they already pad the gesture bar, so only what is above it counts', () => {
     expect(selectionInset('classic', 'detail', GESTURE_BAR, false)).toBe(TAB_BAR_HEIGHT + space.xs);
-    for (const style of ['floating', 'glass', 'expressive'] as const) {
+    for (const style of ['floating', 'expressive'] as const) {
       const g = pillGeometryFor(style);
       for (const inset of [0, GESTURE_BAR]) {
         // The padding is `inset` + this, and the bar's top edge is dockBottom + navHeight from the screen's bottom.
@@ -176,11 +174,10 @@ describe('liquid (Glass on iPhone/iPad web)', () => {
     expect(liquid.miniHeight).toBe(54);
     expect(liquid.miniRadius).toBe(27);
     expect(liquid.searchSize).toBe(64);
-    for (const style of ['classic', 'floating', 'glass', 'expressive'] as const) {
+    for (const style of ['classic', 'floating', 'expressive'] as const) {
       expect(pillGeometryFor(style).miniHeight).toBe(MINI_PLAYER_HEIGHT);
       expect(pillGeometryFor(style).searchSize).toBeNull();
     }
-    expect(pillGeometryFor('glass')).not.toBe(liquid);
   });
   test('the capsule floats 22 px above the screen with a home indicator, 8 px without one', () => {
     const g = pillGeometryFor('liquid');
@@ -203,7 +200,7 @@ describe('liquid (Glass on iPhone/iPad web)', () => {
     expect(libraryRailBottom('liquid', 34, true, true)).toBe(22 + 54 + CHROME_GAP);
     expect(libraryRailBottom('liquid', 34, true, true)).toBeLessThan(libraryRailBottom('liquid', 34, true));
     // only Liquid Glass folds
-    expect(libraryRailBottom('glass', 34, true, true)).toBe(libraryRailBottom('glass', 34, true));
+    expect(libraryRailBottom('floating', 34, true, true)).toBe(libraryRailBottom('floating', 34, true));
     expect(libraryRailBottom('expressive', 0, false, true)).toBe(libraryRailBottom('expressive', 0, false));
   });
   test('the Library rail sits just above the capsule and the mini player', () => {
@@ -226,17 +223,5 @@ describe('the Deck', () => {
     expect(selectionBarBox('deck', 24)).toEqual({ bottom: 0, height: 62 });
     expect(selectionInset('deck', 'detail', 24, false)).toBe(62);
     expect(selectionInset('deck', 'tabs', 24, false)).toBe(0);
-  });
-});
-
-describe('bandMaskSvg', () => {
-  test('cuts one hole per pill, stacked from the top a gap apart', () => {
-    const svg = bandMaskSvg([{ height: 60, radius: 30 }, { height: 64, radius: 32 }], 12, 16, [0, 1], [0, 1]);
-    expect(svg).toContain('<rect x="12" y="0" height="60" rx="30" style="width:calc(100% - 24px)"/>');
-    expect(svg).toContain(`<rect x="12" y="${60 + CHROME_GAP}" height="64" rx="32"`);
-    expect(svg).toContain('fill="url(#f)"');
-  });
-  test('without a fade it is solid from the top edge', () => {
-    expect(bandMaskSvg([], 12, 0, [0, 1], [0, 1])).not.toContain('linearGradient');
   });
 });

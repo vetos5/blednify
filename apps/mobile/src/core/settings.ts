@@ -23,6 +23,7 @@ import { queryClient } from './query-client';
 import { parseLoudness, parseNormMode, type Loudness, type NormMode } from './normalize-pure';
 import { parseQuality, type StreamQuality } from './stream-quality-pure';
 import { SECRET_KEYS, secrets } from './secrets';
+import { isIosWeb } from '../ui/platform';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
 
@@ -339,15 +340,18 @@ const K_NAV_STYLE = 'settings.navStyle.v1';
 
 /**
  * How the phone layout draws its bottom navigation and mini player: `classic` docks a bar under the
- * content, `floating`, `glass` and `expressive` float pills over it (see ui/chrome).
+ * content, `floating` and `expressive` float pills over it (see ui/chrome), `deck` docks a hardware player. On iPhone and
+ * iPad (web) `expressive` is Apple's Liquid Glass, and the default there.
  */
-export type NavStyle = 'classic' | 'floating' | 'glass' | 'expressive' | 'deck';
+export type NavStyle = 'classic' | 'floating' | 'expressive' | 'deck';
 
-const NAV_STYLES: readonly NavStyle[] = ['classic', 'floating', 'glass', 'expressive', 'deck'];
+const NAV_STYLES: readonly NavStyle[] = ['classic', 'floating', 'expressive', 'deck'];
 
 function readNavStyle(): NavStyle {
   const raw = kv.getString(K_NAV_STYLE);
-  return NAV_STYLES.includes(raw as NavStyle) ? (raw as NavStyle) : 'classic';
+  // Glass was a style of its own up to v0.2.2; Expressive is what took its place.
+  if (raw === 'glass') return 'expressive';
+  return NAV_STYLES.includes(raw as NavStyle) ? (raw as NavStyle) : isIosWeb ? 'expressive' : 'classic';
 }
 
 export const navStyleStore = create<{ style: NavStyle }>(() => ({ style: readNavStyle() }));

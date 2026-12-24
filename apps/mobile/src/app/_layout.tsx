@@ -60,7 +60,7 @@ export default function RootLayout() {
               <DesktopShell>{stack}</DesktopShell>
             ) : (
               // Web landmark: screen readers can jump straight to the page content.
-              // The stack is the content of a ChromeHost so the selection bars, its overlay, have the page to blur (Glass, Expressive).
+              // The stack is the content of a ChromeHost so the selection bars, its overlay, have the page to blur (Expressive).
               <View role="main" style={styles.root}>
                 <ChromeHost overlay={<SelectionBars />}>{stack}</ChromeHost>
               </View>

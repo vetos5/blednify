@@ -11,12 +11,12 @@ import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-import { useGlassSurface } from '../../chrome';
+import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
 
 export function ArtistCard({ track }: { track: AppTrack }) {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const colors = useColors();
   const windows = useSilverWindows();
   const { artist } = useArtist(track.artistId, track.origin);
@@ -40,7 +40,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={spokenLabel(`About ${track.artist}, tap to view artist`)}
-      style={({ pressed }) => [styles.card, windows ? styles.inWindow : glass, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, windows ? styles.inWindow : finish, pressed && styles.pressed]}>
       {imageUri ? (
         <Image
           source={source}

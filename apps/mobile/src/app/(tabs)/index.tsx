@@ -45,7 +45,7 @@ import { contextMenu } from '@/ui/desktop/web';
 import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
-import { useChromeInset , useGlassSurface } from '@/ui/chrome';
+import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
@@ -78,7 +78,7 @@ function recentAlbumsOf(tracks: readonly AppTrack[]): { key: string; track: AppT
 
 export default function HomeScreen() {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const chromeInset = useChromeInset('tabs');
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -196,7 +196,7 @@ export default function HomeScreen() {
             <WrappedBanner />
 
             {notice ? (
-              <View style={[styles.notice, glass, { marginHorizontal: gutter }]}>
+              <View style={[styles.notice, finish, { marginHorizontal: gutter }]}>
                 <Icon name={notice === 'needs-token' ? 'key-outline' : 'cloud-offline-outline'} size={22} color={colors.textSecondary} />
                 <View style={styles.noticeText}>
                   <Text variant="bodyStrong">{notice === 'needs-token' && login ? 'Your sign-in was refused' : NOTICE_TITLE[notice]}</Text>
@@ -385,7 +385,7 @@ function QuickTile({
   onLongPress?: (anchor?: SheetAnchor) => void;
 }) {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const [hovered, setHovered] = useState(false);
   return (
     <PressableScale
@@ -396,7 +396,7 @@ function QuickTile({
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       {...contextMenu(onLongPress)}
-      style={[styles.tile, glass, wide && styles.tileWide, hovered && styles.tileHover]}>
+      style={[styles.tile, finish, wide && styles.tileWide, hovered && styles.tileHover]}>
       {art}
       <View style={styles.tileText}>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.tileTitle}>

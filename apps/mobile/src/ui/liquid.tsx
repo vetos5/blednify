@@ -7,7 +7,7 @@ import { makeStyles } from './theme';
  * Apple's Liquid Glass for the web app on iPhone/iPad Safari (see `ChromeSurface`). Safari has no SVG refraction for
  * `backdrop-filter`, so the lens is faked with what it does have: a light blur that keeps colour and luminosity of what
  * is behind (saturated, a touch dimmed in dark themes so white text stays readable over white artwork), a much clearer fill
- * than the Android glass, a bright 1 px gradient rim, an inner glow along the edge, and a soft drop shadow. Web only.
+ * than Expressive's frost, a bright 1 px gradient rim, an inner glow along the edge, and a soft drop shadow. Web only.
  *
  * Layers, all siblings (a nested `backdrop-filter` fails in Safari, so exactly one element per surface blurs):
  *   shadow -> [blur + fill + inner highlights] -> [lens: top sheen and edge glow] -> [rim] -> content.
@@ -30,7 +30,7 @@ const canBlur =
   typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
 
 /** Whether Liquid Glass has to give way to an opaque surface (reduced transparency, or no backdrop-filter). */
-export function useOpaqueGlass(): boolean {
+function useOpaqueGlass(): boolean {
   return useSyncExternalStore(subscribeTransparency, transparencyReduced, () => false) || !canBlur;
 }
 
@@ -74,11 +74,6 @@ export function LiquidSurface({ radius, style, bar, children }: { radius: number
     </View>
   );
 }
-
-/** The soft haze behind the pills (see `GlassBand`): lighter than the Android band, so the page still reads through the glass. */
-export const useLiquidBand = makeStyles((colors) => ({
-  band: { ...backdrop('blur(12px)'), backgroundColor: colors.isLight ? 'rgba(245,245,247,0.20)' : 'rgba(10,10,12,0.22)' },
-}));
 
 /** Droplet under the active tab: a brighter glass capsule inside the bar (no blur of its own: one per surface). */
 export const useLiquidIndicator = makeStyles((colors) => ({

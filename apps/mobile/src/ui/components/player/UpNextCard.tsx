@@ -8,7 +8,7 @@ import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-import { useGlassSurface } from '../../chrome';
+import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
 
 export function UpNextCard() {
@@ -22,7 +22,7 @@ export function UpNextCard() {
 /** `inWindow`: the Silver window around it draws the card and the title. */
 function UpNext({ inWindow }: { inWindow: boolean }) {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const colors = useColors();
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
@@ -42,7 +42,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
   };
 
   return (
-    <View style={inWindow ? styles.inWindow : [styles.card, glass]}>
+    <View style={inWindow ? styles.inWindow : [styles.card, finish]}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           {inWindow ? null : (

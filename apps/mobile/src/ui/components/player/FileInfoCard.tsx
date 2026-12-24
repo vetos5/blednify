@@ -12,7 +12,7 @@ import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { usePlayingQuality } from '@/ui/playing-quality';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-import { useGlassSurface } from '../../chrome';
+import { useSurfaceFinish } from '../../chrome';
 
 const LEVEL_LABEL: Record<QualityLevel, string> = {
   lossless: 'Lossless',
@@ -41,7 +41,7 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
 /** `inWindow`: the Silver window around it draws the card and the title. */
 function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const styles = useStyles();
-  const glass = useGlassSurface();
+  const finish = useSurfaceFinish();
   const colors = useColors();
   // Stored copies (likes, queue) may predate the server's stream details: ask for the current ones.
   const { track: fresh } = useServerTrack(track.origin === 'remote' ? track.id : '');
@@ -61,7 +61,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   if (t.trackNumber) rows.push(['Track', t.discNumber ? `${t.trackNumber} · disc ${t.discNumber}` : String(t.trackNumber)]);
 
   return (
-    <View style={inWindow ? styles.inWindow : [styles.card, glass]}>
+    <View style={inWindow ? styles.inWindow : [styles.card, finish]}>
       {inWindow ? null : <Text variant="subheading">About the file</Text>}
       <View style={styles.hero}>
         <Text variant="heading" color={low ? colors.warning : colors.text} style={styles.flex} numberOfLines={1}>
