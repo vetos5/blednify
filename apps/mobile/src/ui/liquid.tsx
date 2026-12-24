@@ -4,17 +4,23 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { makeStyles } from './theme';
 
 /**
- * Apple's Liquid Glass for the web app on iPhone/iPad Safari (see `ChromeSurface`). Safari has no SVG refraction for
- * `backdrop-filter`, so the lens is faked with what it does have: a light blur that keeps colour and luminosity of what
- * is behind (saturated, a touch dimmed in dark themes so white text stays readable over white artwork), a much clearer fill
- * than Expressive's frost, a bright 1 px gradient rim, an inner glow along the edge, and a soft drop shadow. Web only.
+ * Apple's Liquid Glass for the web app on iPhone/iPad Safari (see `ChromeSurface`), matched to a native SwiftUI tab bar on
+ * iOS 27. It reads as a lens because its edge and its middle differ: the middle is blurred, a narrow band along the edge
+ * stays nearly sharp and a little brighter. Over both lie an even neutral fill and thin lines of light. What a page can't have
+ * is the bending at the edge: Safari drops a `backdrop-filter` with an SVG filter in it, and an SVG filter on the page itself
+ * skips whatever scrolls. Web only.
  *
- * Layers, all siblings (a nested `backdrop-filter` fails in Safari, so exactly one element per surface blurs):
- *   shadow -> [blur + fill + inner highlights] -> [lens: top sheen and edge glow] -> [rim] -> content.
+ * Layers, all siblings (a nested `backdrop-filter` fails in Safari):
+ *   shadow -> [edge band] -> [blurred middle] -> [fill + rim] -> content.
  */
 
-const BLUR_DARK = 'blur(22px) saturate(180%) brightness(0.74)';
-const BLUR_LIGHT = 'blur(22px) saturate(180%) brightness(1.06)';
+const MIDDLE_DARK = 'blur(9px) saturate(190%) brightness(0.88)';
+const MIDDLE_LIGHT = 'blur(9px) saturate(180%)';
+const EDGE_DARK = 'blur(1.2px) saturate(200%) brightness(1.2)';
+const EDGE_LIGHT = 'blur(1.2px) saturate(180%) brightness(1.08)';
+/** The selection bar's frost: text sits right on it. */
+const BLUR_BAR_DARK = 'blur(22px) saturate(180%) brightness(0.74)';
+const BLUR_BAR_LIGHT = 'blur(22px) saturate(180%) brightness(1.06)';
 
 /** `prefers-reduced-transparency: reduce`, live. Without it the browser doesn't tell, so glass stays. */
 function subscribeTransparency(onChange: () => void): () => void {
@@ -35,22 +41,35 @@ function useOpaqueGlass(): boolean {
 }
 
 const backdrop = (filter: string) => ({ backdropFilter: filter, WebkitBackdropFilter: filter }) as ViewStyle;
-const css = (o: Record<string, string>) => o as unknown as ViewStyle;
 
-const RIM_MASK = css({
-  WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-  WebkitMaskComposite: 'xor',
-  mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-  maskComposite: 'exclude',
-});
+/** Width of the edge band, and how softly it gives way to the blurred middle. */
+const EDGE = 9;
+const EDGE_SOFT = 2.5;
 
-const rimGradient = (a: number, b: number) =>
-  css({ backgroundImage: `linear-gradient(135deg, rgba(255,255,255,${a}) 0%, rgba(255,255,255,${a * 0.18}) 30%, rgba(255,255,255,0) 52%, rgba(255,255,255,${b * 0.2}) 72%, rgba(255,255,255,${b}) 100%)` });
+/**
+ * The pill's middle, or its edge band: what is left around it. `radius` has to be the pill's real rounding (half its height):
+ * SVG clamps an oversized `rx` and `ry` separately, which turns a wide pill into an ellipse.
+ */
+function zoneMask(zone: 'middle' | 'edge', radius: number): ViewStyle {
+  const middle =
+    `<rect x="${EDGE / 2}" y="${EDGE / 2}" rx="${Math.max(0, radius - EDGE / 2)}" fill="${zone === 'edge' ? '#000' : '#fff'}" filter="url(#b)" ` +
+    `style="width:calc(100% - ${EDGE}px);height:calc(100% - ${EDGE}px)"/>`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><defs>` +
+    `<filter id="b" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="${EDGE_SOFT}"/></filter>` +
+    `<mask id="m"><rect width="100%" height="100%" fill="#fff"/>${middle}</mask></defs>` +
+    `${zone === 'edge' ? '<rect width="100%" height="100%" fill="#fff" mask="url(#m)"/>' : middle}</svg>`;
+  const image = `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/[()']/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}")`;
+  return { maskImage: image, WebkitMaskImage: image } as ViewStyle;
+}
 
-const lensGradient = (sheen: number, edge: number) =>
-  css({
-    backgroundImage: `linear-gradient(180deg, rgba(255,255,255,${sheen}) 0%, rgba(255,255,255,0) 46%), radial-gradient(ellipse closest-side, rgba(255,255,255,0) 70%, rgba(255,255,255,${edge}) 100%)`,
-  });
+/** Both masks of a rounding, built once: the pills come in a handful of heights. */
+const masks = new Map<number, { middle: ViewStyle; edge: ViewStyle }>();
+function zoneMasks(radius: number) {
+  let zones = masks.get(radius);
+  if (!zones) masks.set(radius, (zones = { middle: zoneMask('middle', radius), edge: zoneMask('edge', radius) }));
+  return zones;
+}
 
 /**
  * The material of a Liquid Glass pill (`radius` = its rounding) or, as `bar`, of a full-width bar along the top of the
@@ -60,30 +79,25 @@ export function LiquidSurface({ radius, style, bar, children }: { radius: number
   const styles = useStyles();
   const opaque = useOpaqueGlass();
   const round = { borderRadius: radius };
+  const zones = zoneMasks(radius);
   const fill = opaque ? (bar ? styles.opaqueBar : styles.opaque) : bar ? styles.glassBar : styles.glass;
   return (
     <View style={[bar ? null : styles.shadow, round, style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, fill]} />
       {bar || opaque ? null : (
         <>
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.lens]} />
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.rim]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.edge, zones.edge]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, styles.middle, zones.middle]} />
         </>
       )}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, fill]} />
       {children}
     </View>
   );
 }
 
-/** Droplet under the active tab: a brighter glass capsule inside the bar (no blur of its own: one per surface). */
+/** Droplet under the active tab: a darker patch of the same glass, without an edge of its own. */
 export const useLiquidIndicator = makeStyles((colors) => ({
-  droplet: {
-    // Light themes: the droplet is a slightly deeper, greyer glass than the bar (white on white would vanish).
-    backgroundColor: colors.isLight ? 'rgba(90,90,110,0.13)' : 'rgba(255,255,255,0.17)',
-    boxShadow: colors.isLight
-      ? '0 1px 6px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.06), inset 0 1.5px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 12px rgba(255,255,255,0.28)'
-      : '0 2px 10px rgba(0,0,0,0.28), inset 0 1.5px 0 rgba(255,255,255,0.34), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 14px rgba(255,255,255,0.10)',
-  },
+  droplet: { backgroundColor: colors.isLight ? 'rgba(0,0,0,0.10)' : 'rgba(0,0,0,0.42)' },
 }));
 
 const useStyles = makeStyles((colors) => ({
@@ -95,15 +109,10 @@ const useStyles = makeStyles((colors) => ({
       ? '0 8px 28px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.09)'
       : '0 10px 32px rgba(0,0,0,0.34), 0 2px 8px rgba(0,0,0,0.20)',
   },
-  glass: {
-    ...backdrop(colors.isLight ? BLUR_LIGHT : BLUR_DARK),
-    backgroundColor: colors.isLight ? 'rgba(255,255,255,0.14)' : 'rgba(28,28,34,0.34)',
-    boxShadow: colors.isLight
-      ? 'inset 0 1.5px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.30), inset 0 0 22px rgba(255,255,255,0.14), inset 0 -10px 16px -10px rgba(0,0,0,0.07)'
-      : 'inset 0 1.5px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 0 1px rgba(255,255,255,0.07), inset 0 0 22px rgba(255,255,255,0.07)',
-  },
+  edge: backdrop(colors.isLight ? EDGE_LIGHT : EDGE_DARK),
+  middle: backdrop(colors.isLight ? MIDDLE_LIGHT : MIDDLE_DARK),
   glassBar: {
-    ...backdrop(colors.isLight ? BLUR_LIGHT : BLUR_DARK),
+    ...backdrop(colors.isLight ? BLUR_BAR_LIGHT : BLUR_BAR_DARK),
     backgroundColor: colors.isLight ? 'rgba(255,255,255,0.55)' : 'rgba(24,24,30,0.50)',
     boxShadow: colors.isLight ? 'inset 0 -1px 0 rgba(0,0,0,0.08)' : 'inset 0 -1px 0 rgba(255,255,255,0.12)',
   },
@@ -112,6 +121,11 @@ const useStyles = makeStyles((colors) => ({
     boxShadow: colors.isLight ? 'inset 0 0 0 1px rgba(0,0,0,0.10)' : 'inset 0 0 0 1px rgba(255,255,255,0.14)',
   },
   opaqueBar: { backgroundColor: colors.surface, boxShadow: `inset 0 -1px 0 ${colors.border}` },
-  lens: lensGradient(colors.isLight ? 0.32 : 0.11, colors.isLight ? 0.2 : 0.10),
-  rim: { padding: 1, ...rimGradient(colors.isLight ? 0.95 : 0.55, colors.isLight ? 0.7 : 0.30), ...RIM_MASK },
+  // The rim: a hairline of light, strongest along the top, with a faint glow inside it.
+  glass: {
+    backgroundColor: colors.isLight ? 'rgba(255,255,255,0.48)' : 'rgba(86,86,88,0.42)',
+    boxShadow: colors.isLight
+      ? 'inset 0 0 0 0.5px rgba(0,0,0,0.12), inset 0 1px 1.5px rgba(255,255,255,0.7), inset 0 -1px 1.5px rgba(255,255,255,0.4)'
+      : 'inset 0 0.6px 0.3px rgba(255,255,255,0.42), inset 0 -0.6px 0.3px rgba(255,255,255,0.24), inset 0 0 0 0.5px rgba(255,255,255,0.10), inset 0 2px 5px -1px rgba(255,255,255,0.18), inset 0 -2px 5px -1px rgba(255,255,255,0.10)',
+  },
 }));

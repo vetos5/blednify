@@ -23,6 +23,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   get Expressive. The styles are Classic, Floating, Expressive and Deck.
 - **iPhone and iPad (web app): Liquid Glass is the default** navigation, in Expressive's place. A style you picked yourself
   stays.
+- **Glassier Liquid Glass** on iPhone and iPad: clearer pills with a sharp, bright edge around a blurred middle, a darker patch
+  under the open tab, and brighter icons, closer to Apple's own bars.
 - **Fewer built-in themes.** Eight instead of twelve: Aurora, Amethyst, Ember and Starry night are gone, since they were little more
   than another accent color. If you had one on, it moves to My themes and looks the same.
 

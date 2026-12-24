@@ -86,7 +86,7 @@ export function MiniPlayer() {
                 <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
                   {current.title}
                 </Text>
-                <Text variant="caption" color={liquid ? undefined : quiet} numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
+                <Text variant="caption" color={quiet} numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
                   {current.artist}
                 </Text>
               </View>

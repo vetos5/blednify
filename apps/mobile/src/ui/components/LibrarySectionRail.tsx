@@ -13,6 +13,7 @@ import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, useChromeLook, useChr
 import { isDocked, libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
 import { useGutter, useIsWide } from '../layout';
+import { useLiquidIndicator } from '../liquid';
 import { makeStyles, metalOf, metalShade, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
 import { DockedPeek } from './Mascot';
@@ -110,6 +111,7 @@ export function LibrarySectionRail({
   const floating = !isDocked(chrome);
   const pilled = chrome === 'expressive';
   const look = useChromeLook();
+  const { droplet } = useLiquidIndicator();
   const minimized = useChromeMinimized();
   const g = usePillGeometry();
   const bottomTarget = libraryRailBottom(look, insets.bottom, hasTrack, minimized);
@@ -208,7 +210,7 @@ export function LibrarySectionRail({
           centre(section, false);
         }}
         contentContainerStyle={pilled ? [styles.trackChips, { paddingHorizontal: g.navPad }] : [styles.chips, { paddingHorizontal: gutter }]}>
-        {pilled ? <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} /> : null}
+        {pilled ? <Animated.View pointerEvents="none" style={[styles.indicator, look === 'liquid' && droplet, indicator]} /> : null}
         {sectionsFor(fileStorageSupported).map((s) => (
           <View
             key={s.key}

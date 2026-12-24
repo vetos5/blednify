@@ -279,7 +279,9 @@ export const QUIET_ALPHA = 0.74;
  */
 export function useQuietOnChrome(): string {
   const colors = useColors();
-  return useGlassPills() ? withAlpha(colors.text, QUIET_ALPHA) : colors.textSecondary;
+  const chrome = useChromeLook();
+  // Liquid Glass is lighter over bright artwork, and Apple barely dims there: the droplet marks the selection.
+  return blursBehind(chrome) ? withAlpha(colors.text, chrome === 'liquid' ? 0.88 : QUIET_ALPHA) : colors.textSecondary;
 }
 
 /**

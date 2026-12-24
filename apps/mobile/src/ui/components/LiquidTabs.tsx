@@ -5,13 +5,13 @@ import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useDerivedVal
 import { ChromeSurface, usePillGeometry } from '../chrome';
 import { shouldJumpToTab } from '../tab-focus';
 import { useLiquidIndicator } from '../liquid';
-import { makeStyles, useColors, withAlpha } from '../theme';
+import { makeStyles, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 /**
  * The navigation of Liquid Glass (iPhone/iPad web), in the proportions of iOS 26's Apple Music: a floating capsule of tabs with
- * the icon above a short label, the active tab in the accent colour inside a lighter glass droplet that slides to the
+ * the icon above a short label, the active tab in the accent colour inside a darker glass droplet that slides to the
  * tab you pick with a spring, and Search pulled out as its own round glass button at the trailing end. Web only.
  * The pager's position (`pos`, mirrored into a shared value by `FloatingTabs`) drives the droplet, like the other styles.
  */
@@ -149,7 +149,7 @@ function LiquidPress({ label, selected, onPress, style, children }: { label: str
   );
 }
 
-/** Icon above its label, in the inactive colour with the accent-coloured copy fading in over it as the tab becomes the page. */
+/** Icon above its label, in the text colour with the accent-coloured copy fading in over it as the tab becomes the page. */
 function Face({ pos, index, tab, iconOnly }: { pos: SharedValue<number>; index: number; tab: LiquidTab; iconOnly?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
@@ -167,7 +167,7 @@ function Face({ pos, index, tab, iconOnly }: { pos: SharedValue<number>; index: 
   );
   return (
     <View style={styles.faceBox} pointerEvents="none">
-      <Reanimated.View style={off}>{content(tab.icon, withAlpha(colors.text, 0.74), 2)}</Reanimated.View>
+      <Reanimated.View style={off}>{content(tab.iconActive, colors.text, 2.4)}</Reanimated.View>
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.center, on]}>{content(tab.iconActive, colors.accentText, 2.4)}</Reanimated.View>
     </View>
   );
