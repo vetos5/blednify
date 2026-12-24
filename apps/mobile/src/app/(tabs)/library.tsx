@@ -405,7 +405,7 @@ function OfflineNote({ why, what }: { why: Unreachable; what: string }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Access token refused. Showing ${what} on this phone. Open Settings to fix the token.`}
-      onPress={nav.settings}
+      onPress={() => nav.settingsPage('server')}
       style={styles.gridNoteButton}>
       <Text variant="caption" style={styles.flex}>
         Access token refused · {what} on this phone
@@ -448,7 +448,7 @@ function SongsList() {
       empty={
         !hasServer ? (
           <EmptyState icon="cloud-offline-outline" title="No server connected" message="Connect your server in Settings to browse its songs.">
-            <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} />
+            <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
           </EmptyState>
         ) : unreachable ? (
           <ServerUnreachable reason={unreachable} message="Its songs show up here once it’s back." retry={refetch} />

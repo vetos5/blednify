@@ -129,7 +129,7 @@ export function Sidebar({ rail }: { rail: boolean }) {
       </ScrollView>
 
       <View style={styles.divider} />
-      <Footer rail={rail} active={path === '/settings' || path === '/appearance'} />
+      <Footer rail={rail} active={path === '/settings' || path.startsWith('/settings/') || path === '/appearance'} />
     </View>
   );
 }

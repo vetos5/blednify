@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import {
@@ -15,7 +15,6 @@ import {
   type ServerTest,
 } from '@/core';
 import { errorMessage } from '@/ui/actions';
-import { draftKindStore } from './draft-kind';
 import { Icon } from '@/ui/components/Icon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Segmented } from '@/ui/components/Segmented';
@@ -47,7 +46,7 @@ const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic
 
 /**
  * Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save.
- * "Use Navidrome" / "Use Jellyfin" can land on a Settings screen that is already open: the form starts over on the type in the param.
+ * "Use Navidrome" / "Use Jellyfin" can land on a Server page that is already open: the form starts over on the type in the param.
  */
 export function ServerSection() {
   const params = useLocalSearchParams<{ kind?: string }>();
@@ -76,10 +75,6 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const [token, setToken, tokenRef] = useField(settings.accessToken);
   const [user, setUser, userRef] = useField(first.user);
   const [kind, setKind] = useState<ServerKind>(firstKind);
-  useEffect(() => {
-    draftKindStore.setState({ kind });
-    return () => draftKindStore.setState({ kind: null });
-  }, [kind]);
   const [password, setPassword, passwordRef] = useField('');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult>(null);
@@ -178,7 +173,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   };
 
   return (
-    <Section title="Server" icon="server-outline">
+    <Section>
       <Segmented
         label="Server type"
         options={SERVER_KINDS}

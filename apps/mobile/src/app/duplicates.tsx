@@ -34,7 +34,7 @@ export default function DuplicatesScreen() {
       <ScrollView contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.xl }]}>
         {!ready ? (
           <EmptyState icon="shield-checkmark-outline" title="Admin mode is off" message="Turn on Admin mode and save the admin token in Settings.">
-            <PrimaryButton label="Open Settings" variant="surface" onPress={nav.settings} />
+            <PrimaryButton label="Open Settings" variant="surface" onPress={() => nav.settingsPage('admin')} />
           </EmptyState>
         ) : isLoading ? (
           <Loading />

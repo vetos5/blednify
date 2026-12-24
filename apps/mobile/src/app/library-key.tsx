@@ -30,7 +30,7 @@ export default function LibraryKeyScreen() {
           <EmptyState icon="key-outline" title="Not a library key" message="This link doesn’t contain a valid library key." />
         ) : !hasServer ? (
           <EmptyState icon="server-outline" title="Not connected to a server" message="Connect to the same server in Settings, then open this link again.">
-            <PrimaryButton label="Open settings" variant="surface" onPress={nav.settings} />
+            <PrimaryButton label="Open settings" variant="surface" onPress={() => nav.settingsPage('server')} />
           </EmptyState>
         ) : key === current ? (
           <EmptyState icon="checkmark-circle" title="Already using this library" message="This device already backs up to this key.">

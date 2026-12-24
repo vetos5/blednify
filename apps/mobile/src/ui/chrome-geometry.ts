@@ -176,3 +176,11 @@ export function selectionInset(style: ChromeLook, kind: 'tabs' | 'detail', safeB
   // The docked styles' strip also covers the safe area, which the screen already pads.
   return isDocked(style) ? box.height : box.bottom + box.height + CHROME_GAP - safeBottom;
 }
+
+/**
+ * The navigation style drawn for a saved one. Expressive is its glass: without it ("Fewer effects") it would be a second
+ * Floating, so it is Floating, and the settings don't offer it. The saved choice stays for when the effects come back.
+ */
+export function navStyleShown(style: NavStyle, lite: boolean): NavStyle {
+  return lite && style === 'expressive' ? 'floating' : style;
+}

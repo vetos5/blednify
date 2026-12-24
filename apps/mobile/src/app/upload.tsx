@@ -75,7 +75,7 @@ export default function UploadScreen() {
                 onPress={() => void attempt(pickAndUpload())}
                 disabled={!ready}
               />
-              {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} /> : null}
+              {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
             </View>
             {items.length ? (
               <Text variant="micro" style={styles.section}>

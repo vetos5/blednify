@@ -103,7 +103,7 @@ export default function StatsScreen() {
                 ? `No music in ${title === 'All time' ? 'your history' : title} yet. Play some songs and your top songs, artists and Encore show up here.`
                 : 'Turn them on in Settings to count what you play from now on.'
             }>
-            {!enabled ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} /> : null}
+            {!enabled ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('stats')} /> : null}
           </EmptyState>
         ) : (
           <Body summary={summary} title={title} preset={preset} />

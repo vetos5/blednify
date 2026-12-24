@@ -104,7 +104,7 @@ export function AdminSection() {
   };
 
   return (
-    <Section title="Admin" icon="shield-checkmark-outline">
+    <Section>
       <ToggleRow
         title="Admin mode"
         caption="Upload music to your server and manage its library."

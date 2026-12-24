@@ -11,7 +11,7 @@ export function tabPressed(): void {
   pressedAt = Date.now();
 }
 
-/** The tick of a tab change. Settings → Vibration silences the ones a swipe made; a press always ticks. */
+/** The tick of a tab change. Settings → Navigation and effects silences the ones a swipe made; a press always ticks. */
 export function tabTick(): void {
   if (swipeHapticsStore.getState().on || Date.now() - pressedAt < PRESS_MS) haptics.select();
 }

@@ -5,6 +5,7 @@ import type { Origin } from '@/core';
 
 import { setPanel } from './desktop/store';
 import { isWideNow } from './layout';
+import type { SettingsPage } from './settings/pages';
 
 /** Back, or Home for a page opened straight from a link or after a reload (nothing to go back to). */
 export function goBack() {
@@ -27,10 +28,12 @@ export const nav = {
   importPlaylist: () => router.push('/import'),
   duplicates: () => router.push('/duplicates'),
   settings: () => router.push('/settings'),
-  /** Settings with the Navidrome / Subsonic sign-in form instead of the Blednify one. */
-  settingsSubsonic: () => router.push({ pathname: '/settings', params: { kind: 'subsonic' } }),
-  /** Settings with the Jellyfin sign-in form. */
-  settingsJellyfin: () => router.push({ pathname: '/settings', params: { kind: 'jellyfin' } }),
+  /** One page of Settings (see ui/settings/pages.ts). */
+  settingsPage: (page: SettingsPage) => router.push({ pathname: '/settings/[page]', params: { page } }),
+  /** The Server page with the Navidrome / Subsonic sign-in form instead of the Blednify one. */
+  settingsSubsonic: () => router.push({ pathname: '/settings/[page]', params: { page: 'server', kind: 'subsonic' } }),
+  /** The Server page with the Jellyfin sign-in form. */
+  settingsJellyfin: () => router.push({ pathname: '/settings/[page]', params: { page: 'server', kind: 'jellyfin' } }),
   appearance: () => router.push('/appearance'),
   appIcon: () => router.push('/app-icon'),
   downloads: () => router.push('/downloads'),

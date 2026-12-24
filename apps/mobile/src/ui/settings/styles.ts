@@ -4,6 +4,8 @@ import { cardEdge, makeStyles, radius, silverEdge, space } from '@/ui/theme';
 
 /** Styles shared by every section of the Settings screen (cards, inputs, result lines, rows). */
 export const useSettingsStyles = makeStyles((colors) => ({
+  page: { flex: 1, backgroundColor: colors.bg },
+  pageContent: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.lg },
   flex: { flex: 1 },
   card: {
     borderRadius: radius.lg,

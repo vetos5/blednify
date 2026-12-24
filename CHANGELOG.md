@@ -5,10 +5,16 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
-- **Vibrate on swipe.** Settings → Vibration turns off the tick you feel when you swipe between tabs or swipe the mini player to
+- **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
+  Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
+- **Vibrate on swipe.** Settings → Navigation and effects turns off the tick you feel when you swipe between tabs or swipe the mini player to
   skip a song. On by default; pressing a tab still ticks.
 
 ### Changed
+- **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library
+  backup, Admin and About each have their own page instead of one long scroll. "Open settings" buttons go to the page they mean.
+- **Smoother while music plays (Android).** The progress bar no longer redraws the screen on every frame, and the player opens
+  before the cards under it are built.
 - **Sharp gaps around the glass pills.** In Expressive, and in Liquid Glass on iPhone and iPad, only the pills blur what is
   behind them, like Apple's own bars. The page between and under them is no longer hidden or blurred.
 - **Easier to read Expressive.** Inactive tabs, Library sections and the artist in the mini player are brighter (darker in light

@@ -1,15 +1,35 @@
 import type { ReactNode } from 'react';
-import { Platform, Switch, View } from 'react-native';
+import { Platform, ScrollView, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/ui/components/Backdrop';
 import { Icon, type IconName } from '@/ui/components/Icon';
+import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { MetalCard } from '@/ui/components/SilverWindow';
 import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { noWidow } from '@/ui/text';
 import { useSurfaceFinish } from '@/ui/chrome';
-import { useColors } from '@/ui/theme';
+import { useReadableColumn } from '@/ui/layout';
+import { space, useColors } from '@/ui/theme';
 import { useSettingsStyles } from './styles';
+
+/** A Settings page: the header and a scrolling column of cards. */
+export function SettingsScroll({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useSettingsStyles();
+  const insets = useSafeAreaInsets();
+  const readable = useReadableColumn();
+  return (
+    <View style={styles.page}>
+      <Backdrop />
+      <ScreenHeader title={title} />
+      <ScrollView contentContainerStyle={[styles.pageContent, readable, { paddingBottom: insets.bottom + space.xxl }]} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
 
 /** A rounded surface that groups rows. */
 export function SettingsCard({ children }: { children: ReactNode }) {
@@ -19,16 +39,18 @@ export function SettingsCard({ children }: { children: ReactNode }) {
   return <View style={[styles.card, finish]}>{children}</View>;
 }
 
-/** A card with a heading (icon + upper-case title) and a padded body. */
-export function Section({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
+/** A card with a padded body and a heading (icon + upper-case title); without one where the page's own title says it. */
+export function Section({ title, icon, children }: { title?: string; icon?: IconName; children: ReactNode }) {
   const styles = useSettingsStyles();
   const colors = useColors();
   return (
     <SettingsCard>
-      <View style={styles.sectionHead}>
-        <Icon name={icon} size={18} color={colors.accentText} />
-        <Text variant="micro">{title.toUpperCase()}</Text>
-      </View>
+      {title ? (
+        <View style={styles.sectionHead}>
+          {icon ? <Icon name={icon} size={18} color={colors.accentText} /> : null}
+          <Text variant="micro">{title.toUpperCase()}</Text>
+        </View>
+      ) : null}
       <View style={styles.sectionBody}>{children}</View>
     </SettingsCard>
   );
@@ -60,7 +82,6 @@ export function ToggleRow({ title, caption, value, onChange }: { title: string; 
   );
 }
 
-/** A title, a row of mutually exclusive choices, and a line saying what they do. */
 /** A setting that isn't available here, and why (instead of a control that does nothing). */
 export function NoteRow({ title, caption }: { title: string; caption: string }) {
   const styles = useSettingsStyles();
@@ -72,6 +93,7 @@ export function NoteRow({ title, caption }: { title: string; caption: string }) 
   );
 }
 
+/** A title, a row of mutually exclusive choices, and a line saying what they do. */
 export function ChoiceRow<T extends string>({
   title,
   caption,

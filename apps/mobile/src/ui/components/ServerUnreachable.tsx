@@ -13,7 +13,7 @@ export function ServerUnreachable({ reason, message, retry }: { reason: Exclude<
   if (reason === 'refused')
     return (
       <EmptyState icon="key-outline" title="Your server didn’t accept the access token" message="Check the access token in Settings. Downloaded songs still play.">
-        <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} />
+        <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
       </EmptyState>
     );
   return (

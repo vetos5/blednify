@@ -8,7 +8,7 @@ import { useStore } from 'zustand';
 import { useLite, useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { CHROME_GAP, chromeInset, dockBottom, navStyleShown, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
 import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface } from './liquid';
 import { isIosWeb } from './platform';
@@ -29,7 +29,7 @@ export { CHROME_GAP, type ChromeLook, type PillGeometry };
  * The wide layout has a sidebar and a player bar instead, so it always reports `classic`.
  */
 export function useChromeStyle(): NavStyle {
-  const style = useNavStyle();
+  const style = navStyleShown(useNavStyle(), useLite());
   return useIsWide() ? 'classic' : style;
 }
 
@@ -57,10 +57,9 @@ function blursBehind(style: ChromeLook): boolean {
   return style === 'expressive' || style === 'liquid';
 }
 
-/** Whether the pills are glass right now: a blurring style, without the "Fewer effects" setting. */
+/** Whether the pills are glass right now (never with "Fewer effects", see `navStyleShown`). */
 export function useGlassPills(): boolean {
-  const lite = useLite();
-  return blursBehind(useChromeLook()) && !lite;
+  return blursBehind(useChromeLook());
 }
 
 /** Height over which rows fade out above the floating pills, and how far they fade. */

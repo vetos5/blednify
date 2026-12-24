@@ -1,11 +1,8 @@
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, setSwipeHaptics, useSwipeHaptics, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
-import { useIsWide } from '@/ui/layout';
-import { isIosWeb } from '@/ui/platform';
-import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
@@ -20,20 +17,17 @@ const normalizationOwnServerOnly = Platform.OS === 'web' && typeof navigator !==
 
 const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
-/** Streaming quality, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
+/** Streaming quality, volume, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
   const settings = useSettings();
   const web = Platform.OS === 'web';
-  // The tab selected in the Server section above, saved or not: the note follows it at once.
-  const draftKind = useStore(draftKindStore, (s) => s.kind);
-  const kind = draftKind ?? settings.serverKind;
   // The saved Subsonic server's type, as state: it arrives a moment after Save, when the ping answers.
   const flavor = useStore(flavorStore, (s) => s.flavor);
   const byOffset = useStore(flavorStore, (s) => s.byOffset);
-  // What the saved Subsonic server said it is only describes it while the Navidrome tab shows that server.
-  const note = skipAheadNote(kind, Platform.OS === 'android', kind === settings.serverKind ? flavor : undefined, byOffset);
+  const note = skipAheadNote(settings.serverKind, Platform.OS === 'android', flavor, byOffset);
   return (
-    <Section title="Playback" icon="play-forward-outline">
+    <>
+    <Section title="Streaming quality" icon="cellular-outline">
       {web ? (
         <QualityRow
           title="Streaming quality"
@@ -44,19 +38,21 @@ export function PlaybackSection() {
       ) : (
         <>
           <QualityRow
-            title="Streaming quality on Wi-Fi"
+            title="On Wi-Fi"
             caption={`${QUALITY_HELP}${note}`}
             value={settings.streamQualityWifi}
             onChange={(v) => settings.setQuality('streamQualityWifi', v)}
           />
           <QualityRow
-            title="Streaming quality on mobile data"
+            title="On mobile data"
             caption={`Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.${note}`}
             value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind, byOffset)}
             onChange={(v) => settings.setQuality('streamQualityMobile', v)}
           />
         </>
       )}
+    </Section>
+    <Section title="Volume" icon="volume-high">
       {normalizationUnavailable ? (
         <NoteRow
           title="Volume normalisation"
@@ -66,7 +62,7 @@ export function PlaybackSection() {
         <>
           <ChoiceRow
             title="Volume normalisation"
-            caption={`Evens out loud and quiet songs using the ReplayGain tags in your files, so you don't reach for the volume. Song levels every song on its own; Album keeps an album's own dynamics; Auto uses Album when an album plays in order and Song otherwise. Songs without tags play as they are, and nothing is ever amplified, so quiet songs stay quiet.${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
+            caption={`Evens out loud and quiet songs using the ReplayGain tags in your files. Song levels every song on its own, Album keeps an album's own dynamics, Auto picks between them. Songs without tags play as they are.${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
             options={NORM_OPTIONS}
             value={settings.normalization}
             onChange={settings.setNormalization}
@@ -74,7 +70,7 @@ export function PlaybackSection() {
           {settings.normalization !== 'off' ? (
             <ChoiceRow
               title="Loudness"
-              caption="How loud normalised songs play. Quiet follows the tags exactly; Standard (+2 dB) and Loud (+4 dB) cut loud songs less, so normalised playback doesn't sound quiet next to other apps. Nothing is amplified past the file's own level and nothing clips."
+              caption="How loud normalised songs play. Quiet follows the tags exactly; Standard and Loud cut loud songs less. Nothing clips."
               options={LOUDNESS_OPTIONS}
               value={settings.loudness}
               onChange={settings.setLoudness}
@@ -82,6 +78,8 @@ export function PlaybackSection() {
           ) : null}
         </>
       )}
+    </Section>
+    <Section title="Queue" icon="queue-list">
       <ToggleRow
         title="Autoplay similar songs"
         caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."
@@ -97,6 +95,7 @@ export function PlaybackSection() {
         />
       ) : null}
     </Section>
+    </>
   );
 }
 
@@ -105,7 +104,7 @@ export function DownloadsSection() {
   const settings = useSettings();
   if (!fileStorageSupported) return null;
   return (
-    <Section title="Downloads" icon="arrow-down-circle-outline">
+    <Section>
       <ToggleRow
         title="Download on Wi-Fi only"
         caption="Pause downloads on mobile data."
@@ -157,18 +156,6 @@ export function LyricsSection() {
         value={settings.lyricsOnline}
         onChange={settings.setLyricsOnline}
       />
-    </Section>
-  );
-}
-
-/** The tick on swipes. Not shown where nothing is swiped (the wide layout) or nothing can vibrate (Safari on iPhone and iPad). */
-export function VibrationSection() {
-  const on = useSwipeHaptics();
-  const wide = useIsWide();
-  if (wide || isIosWeb) return null;
-  return (
-    <Section title="Vibration" icon="phone-portrait-outline">
-      <ToggleRow title="Vibrate on swipe" caption="A light tick when you swipe between tabs or swipe the mini player to skip a song." value={on} onChange={setSwipeHaptics} />
     </Section>
   );
 }

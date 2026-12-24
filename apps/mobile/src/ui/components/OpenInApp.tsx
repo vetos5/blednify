@@ -57,7 +57,7 @@ export function SharedNotFound({ kind, hasServer }: { kind: string; hasServer: b
           ? 'It may have been removed, or this device isn’t signed in to the server it was shared from.'
           : 'Shared links open music from a Blednify server. Connect to the same server in Settings first.'
       }>
-      <PrimaryButton label="Open settings" variant="surface" onPress={nav.settings} />
+      <PrimaryButton label="Open settings" variant="surface" onPress={() => nav.settingsPage('server')} />
     </EmptyState>
   );
 }

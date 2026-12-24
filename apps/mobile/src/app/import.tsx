@@ -148,7 +148,7 @@ export default function ImportScreen() {
             loading={busy}
             disabled={!ready || !url.trim() || (info !== null && !info.imports)}
           />
-          {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={nav.settings} /> : null}
+          {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
         </View>
 
         {imports.length ? (
