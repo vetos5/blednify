@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
+const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, navStyleShown, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT, space } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -224,4 +224,10 @@ describe('the Deck', () => {
     expect(selectionInset('deck', 'detail', 24, false)).toBe(62);
     expect(selectionInset('deck', 'tabs', 24, false)).toBe(0);
   });
+});
+
+test('fewer effects shows Expressive as Floating and leaves the other styles alone', () => {
+  expect(navStyleShown('expressive', true)).toBe('floating');
+  expect(navStyleShown('expressive', false)).toBe('expressive');
+  for (const s of ['classic', 'floating', 'deck'] as const) expect(navStyleShown(s, true)).toBe(s);
 });
