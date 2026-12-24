@@ -11,7 +11,7 @@
   <a href="https://blednify-demo.vetos.site">Try the demo</a> ·
   <a href="https://github.com/vetos5/blednify/releases/latest">Android APK</a> ·
   <a href="#run-the-server">Run the server</a> ·
-  <a href="https://vetos5.github.io/blednify">Website</a>
+  <a href="https://vetos5.github.io/blednify/">Blednify website</a>
 </p>
 
 <p align="center">

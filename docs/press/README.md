@@ -18,7 +18,7 @@ sees your listening history. On iPhone, the same app installs from Safari and ke
 locked. It was built in Ukraine during a winter of power cuts, which is why it recovers from a server that
 disappears mid-song. Most of the code was written with AI coding agents; it's tested in CI and used daily.
 
-**Links:** site https://vetos5.github.io/blednify · demo https://blednify-demo.vetos.site · code https://github.com/vetos5/blednify
+**Links:** site https://vetos5.github.io/blednify/ · demo https://blednify-demo.vetos.site · code https://github.com/vetos5/blednify
 
 | File | What |
 |---|---|
