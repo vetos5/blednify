@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
-import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
+import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
@@ -325,12 +325,16 @@ function FaceLayout({
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const glass = useChromeLook() === 'expressive';
   const g = usePillGeometry();
   return (
     <AView style={[styles.pillGroup, group]}>
       <View style={{ width: g.tabIcon, height: g.tabIcon }}>
         <AView style={[StyleSheet.absoluteFill, off]}>
-          <Icon name={tab.icon} size={g.tabIcon} color={colors.textSecondary} strokeWidth={2} />
+          {/* As quiet as `useQuietOnChrome`, but faded as a whole: see-through strokes show where they cross. */}
+          <View style={glass && { opacity: QUIET_ALPHA }}>
+            <Icon name={tab.icon} size={g.tabIcon} color={glass ? colors.text : colors.textSecondary} strokeWidth={2} />
+          </View>
         </AView>
         <AView style={[StyleSheet.absoluteFill, on]}>
           <Icon name={tab.iconActive} size={g.tabIcon} color={colors.text} strokeWidth={2.6} />

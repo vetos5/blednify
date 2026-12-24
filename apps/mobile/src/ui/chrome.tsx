@@ -263,6 +263,17 @@ export function ChromeSurface({
   );
 }
 
+export const QUIET_ALPHA = 0.74;
+
+/**
+ * Quiet text on the navigation's surfaces (other chips, captions). The secondary grey gets lost over bright artwork
+ * seen through glass, so there it is the text colour, slightly see-through.
+ */
+export function useQuietOnChrome(): string {
+  const colors = useColors();
+  return blursBehind(useChromeLook()) ? withAlpha(colors.text, QUIET_ALPHA) : colors.textSecondary;
+}
+
 /**
  * What the content's own surfaces (tiles, cards, chips, buttons) wear in the Silver theme: plates of metal, and dark cells
  * on its LCD panels. Null in every other theme, so callers can spread it after their own surface style. Glass is for the

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { onProgress, player, useMascot, usePlayButton, usePlayer } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked } from '../chrome-geometry';
 import { nowPlayingLabel } from '../now-playing-label';
 import { useIsWide } from '../layout';
@@ -39,6 +39,7 @@ export function MiniPlayer() {
   const pillRadius = geometry.miniRadius;
   // Apple's Liquid Glass look (iPhone/iPad web): a slimmer capsule that dips like a pressed glass button.
   const liquid = useChromeLook() === 'liquid';
+  const quiet = useQuietOnChrome();
   const [down, setDown] = useState(false);
   const { pan, x, y } = useMiniPan();
   /** The jolt (dp, vertical) when tiny Bled lands hard on her backside. */
@@ -84,7 +85,7 @@ export function MiniPlayer() {
                 <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
                   {current.title}
                 </Text>
-                <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
+                <Text variant="caption" color={liquid ? undefined : quiet} numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
                   {current.artist}
                 </Text>
               </View>

@@ -7,6 +7,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### Changed
 - **Sharp gaps around the glass pills.** In Expressive, and in Liquid Glass on iPhone and iPad, only the pills blur what is
   behind them, like Apple's own bars. The page between and under them is no longer hidden or blurred.
+- **Easier to read Expressive.** Inactive tabs, Library sections and the artist in the mini player are brighter (darker in light
+  themes), so they no longer fade into bright covers behind the glass.
 - **Glass is gone from the navigation styles**, now that Expressive does the same with slimmer pills. If you had it on, you
   get Expressive. The styles are Classic, Floating, Expressive and Deck.
 - **iPhone and iPad (web app): Liquid Glass is the default** navigation, in Expressive's place. A style you picked yourself

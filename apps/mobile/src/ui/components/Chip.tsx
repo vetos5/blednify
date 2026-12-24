@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 
 import { haptics } from '../haptics';
-import { useChromeLook, useSurfaceFinish } from '../chrome';
-import { gradientFill, makeStyles, metalOf, radius, space, useColors, withAlpha } from '../theme';
+import { useQuietOnChrome, useSurfaceFinish } from '../chrome';
+import { gradientFill, makeStyles, metalOf, radius, space, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -15,9 +15,8 @@ export function Chip({ label, selected, onPress, icon, inTrack }: { label: strin
   const styles = useStyles();
   const colors = useColors();
   const finish = useSurfaceFinish();
-  // Over Liquid Glass (iPhone/iPad web) the secondary grey gets lost behind bright artwork.
-  const track = useChromeLook() === 'liquid' ? withAlpha(colors.text, 0.74) : colors.textSecondary;
-  const fg = inTrack ? (selected ? colors.text : track) : selected ? colors.onAccent : colors.text;
+  const quiet = useQuietOnChrome();
+  const fg = inTrack ? (selected ? colors.text : quiet) : selected ? colors.onAccent : colors.text;
   return (
     <PressableScale
       accessibilityRole="button"
