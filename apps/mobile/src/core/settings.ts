@@ -390,18 +390,18 @@ export function useLite(): boolean {
 // ---------------------------------------------------------------------------------------------
 // Vibration
 
-const K_SWIPE_HAPTICS = 'settings.swipeHaptics';
+const K_VIBRATION = 'settings.vibration.v1';
 
-/** The tick when a swipe changes the tab or skips a song from the mini player. On until turned off. */
-export const swipeHapticsStore = create<{ on: boolean }>(() => ({ on: kv.getBoolean(K_SWIPE_HAPTICS) ?? true }));
+/** Every vibration the app makes (ui/haptics.ts). On until turned off. */
+export const vibrationStore = create<{ on: boolean }>(() => ({ on: kv.getBoolean(K_VIBRATION) ?? true }));
 
-export function setSwipeHaptics(on: boolean): void {
-  kv.set(K_SWIPE_HAPTICS, on);
-  swipeHapticsStore.setState({ on });
+export function setVibration(on: boolean): void {
+  kv.set(K_VIBRATION, on);
+  vibrationStore.setState({ on });
 }
 
-export function useSwipeHaptics(): boolean {
-  return useStore(swipeHapticsStore, (s) => s.on);
+export function useVibration(): boolean {
+  return useStore(vibrationStore, (s) => s.on);
 }
 
 /** Tiny Bled on the mini player, with any theme. Until chosen, on for those who picked the Bled theme. */

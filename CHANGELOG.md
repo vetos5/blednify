@@ -7,8 +7,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### New
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
-- **Vibrate on swipe.** Settings → Navigation and effects turns off the tick you feel when you swipe between tabs or swipe the mini player to
-  skip a song. On by default; pressing a tab still ticks.
+- **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.
+  On by default.
 
 ### Changed
 - **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library

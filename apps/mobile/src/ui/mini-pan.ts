@@ -4,14 +4,14 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { player } from '@/core';
 
+import { haptics } from './haptics';
 import { nav } from './nav';
-import { skipTick } from './swipe-haptics';
 
 const SWIPE_THRESHOLD = 72;
 const OPEN_THRESHOLD = 36;
 
 function skip(dir: 1 | -1) {
-  skipTick();
+  haptics.tap();
   if (dir > 0) player.next();
   else player.previous();
 }

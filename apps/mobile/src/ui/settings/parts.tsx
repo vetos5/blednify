@@ -69,8 +69,9 @@ export function ToggleRow({ title, caption, value, onChange }: { title: string; 
         accessibilityLabel={title}
         value={value}
         onValueChange={(v) => {
-          haptics.select();
+          // The change first: turning vibration off is silent, turning it on is felt.
           onChange(v);
+          haptics.select();
         }}
         trackColor={{ false: colors.surface3, true: colors.accent }}
         thumbColor={colors.white}

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { setLite, setMascot, setNavStyle, setSwipeHaptics, useLite, useMascot, useNavStyle, useSwipeHaptics, type NavStyle } from '@/core';
+import { setLite, setMascot, setNavStyle, setVibration, useLite, useMascot, useNavStyle, useVibration, type NavStyle } from '@/core';
 import { navStyleShown } from '@/ui/chrome-geometry';
 import { Icon } from '@/ui/components/Icon';
 import { PressableScale } from '@/ui/components/PressableScale';
@@ -13,25 +13,25 @@ import { isIosWeb } from '@/ui/platform';
 import { makeStyles, metalOf, radius, space, useColors } from '@/ui/theme';
 import { Section, ToggleRow } from './parts';
 
-/** "Fewer effects" is for slow Android phones; the wide layout has no navigation style, mascot or swipes to set. */
+/** "Fewer effects" is for slow Android phones; the wide layout has no navigation style or mascot to set. */
 export function useHasNavigationPage(): boolean {
   const wide = useIsWide();
   return !wide || Platform.OS === 'android';
 }
 
-/** How the app is navigated and how much it moves: the navigation style, effects, tiny Bled and the swipe tick. */
+/** How the app is navigated and how much it moves: the navigation style, effects, tiny Bled and vibration. */
 export function NavigationSection() {
   const styles = useStyles();
   const lite = useLite();
   const shown = navStyleShown(useNavStyle(), lite);
   const mascot = useMascot();
-  const swipeTick = useSwipeHaptics();
+  const vibration = useVibration();
   // The wide layout navigates from a sidebar; these only change the phone layout.
   const wide = useIsWide();
   // Expressive is its glass, which "Fewer effects" turns off.
   const options = NAV_STYLES.filter((n) => !(lite && n.id === 'expressive'));
-  // Nothing can vibrate in Safari on iPhone and iPad.
-  const canTick = !wide && !isIosWeb;
+  // Nothing can vibrate in Safari on iPhone and iPad, nor on a computer.
+  const canVibrate = Platform.OS === 'android' || (!wide && !isIosWeb);
   return (
     <>
       {wide ? null : (
@@ -59,9 +59,7 @@ export function NavigationSection() {
           />
         ) : null}
         {wide || lite ? null : <ToggleRow title="Tiny Bled" caption="Sits on the mini player, with any theme. Pick her up or poke her." value={mascot} onChange={setMascot} />}
-        {canTick ? (
-          <ToggleRow title="Vibrate on swipe" caption="A light tick when you swipe between tabs or swipe the mini player to skip a song." value={swipeTick} onChange={setSwipeHaptics} />
-        ) : null}
+        {canVibrate ? <ToggleRow title="Vibration" caption="Light ticks on buttons, swipes and tabs. Off means the app never vibrates." value={vibration} onChange={setVibration} /> : null}
       </Section>
     </>
   );

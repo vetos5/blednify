@@ -58,7 +58,7 @@ export default function SettingsScreen() {
           chevron
           onPress={nav.appearance}
         />
-        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? 'Fewer effects' : `${navName} · effects, vibration`} /> : null}
+        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
         {appIconSupported ? (
           <ListRow
             leading={<Image source={appIconById(appIcon).image} style={styles.rowAppIcon} />}
