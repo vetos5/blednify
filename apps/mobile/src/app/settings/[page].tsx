@@ -6,7 +6,7 @@ import { LibraryBackupRows } from '@/ui/components/LibraryBackup';
 import { AboutSection, StorageCard } from '@/ui/settings/AboutSection';
 import { AdminSection } from '@/ui/settings/AdminSection';
 import { ListenBrainzSection } from '@/ui/settings/ListenBrainzSection';
-import { NavigationSection } from '@/ui/settings/NavigationSection';
+import { NavigationSection, useHasNavigationPage } from '@/ui/settings/NavigationSection';
 import { SETTINGS_PAGES, settingsPageOf, type SettingsPage } from '@/ui/settings/pages';
 import { NoteRow, RowIcon, Section, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { DownloadsSection, LyricsSection, PlaybackSection } from '@/ui/settings/PreferenceSections';
@@ -16,7 +16,8 @@ import { StatsSection } from '@/ui/settings/StatsSection';
 /** One page of Settings. Each card is a section component in ui/settings/. */
 export default function SettingsPageScreen() {
   const page = settingsPageOf(useLocalSearchParams<{ page?: string }>().page);
-  if (!page) return <Redirect href="/settings" />;
+  const hasNavigation = useHasNavigationPage();
+  if (!page || (page === 'navigation' && !hasNavigation)) return <Redirect href="/settings" />;
   return <SettingsScroll title={SETTINGS_PAGES[page]}>{PAGES[page]}</SettingsScroll>;
 }
 
