@@ -1,6 +1,8 @@
 import { memo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { useLite } from '@/core';
+
 import { contextMenu } from '../desktop/web';
 import type { SheetAnchor } from '../overlay';
 import { gradientFill, makeStyles, METAL_FRAME_ANGLE, metalOf, radius, space, useColors } from '../theme';
@@ -33,6 +35,7 @@ export type AlbumCardProps = {
 function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recyclingKey, renderArtwork, onPress, onLongPress }: AlbumCardProps) {
   const styles = useStyles();
   const colors = useColors();
+  const lite = useLite();
   const label = subtitle ? `${title}, ${subtitle}` : title;
   const [hovered, setHovered] = useState(false);
   // Silver: covers sit in a metal frame, inside the card's width.
@@ -56,7 +59,7 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
           <Artwork uri={artworkUri} label={title} size={artWidth} round={round} radius={frame ? 2 : radius.md} recyclingKey={recyclingKey} />
         )}
         {song ? (
-          <View style={styles.badge}>
+          <View style={[styles.badge, lite && styles.flat]}>
             <Icon name="play" size={16} color={colors.onAccent} />
           </View>
         ) : null}
@@ -110,6 +113,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
+  flat: { elevation: 0 },
   flex: { flex: 1 },
   meta: { gap: 2 },
   center: { alignItems: 'center' },

@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setMascot, setNavStyle, setThemePref, updateUserTheme, useMascot, useNavStyle, useThemePref, type NavStyle, type UserTheme } from '@/core';
+import { setLite, setMascot, setNavStyle, setThemePref, updateUserTheme, useLite, useMascot, useNavStyle, useThemePref, type NavStyle, type UserTheme } from '@/core';
 import { BACKDROPS } from '@/core/theme-pref';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Chip } from '@/ui/components/Chip';
@@ -54,6 +54,7 @@ export default function AppearanceScreen() {
   const activeUserTheme = userThemes.find((t) => t.id === pref.preset) ?? null;
   const navStyle = useNavStyle();
   const mascot = useMascot();
+  const lite = useLite();
   // The wide layout navigates from a sidebar; these styles only change the phone layout.
   const wide = useIsWide();
 
@@ -216,6 +217,12 @@ export default function AppearanceScreen() {
               setThemePref({ accent: null, background: null, backdrop: null });
             }}
           />
+        ) : null}
+
+        {Platform.OS === 'android' ? (
+          <Section title="Performance" icon="pulse">
+            <ToggleRow title="Fewer effects" caption="For slower phones: no blur, shadows, backdrops or tiny Bled." value={lite} onChange={setLite} />
+          </Section>
         ) : null}
 
         {wide ? null : (

@@ -366,6 +366,28 @@ export function useNavStyle(): NavStyle {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Fewer effects
+
+const K_LITE = 'settings.lite.v1';
+
+/**
+ * Fewer effects, for slow phones: no blur, soft shadows, backdrops or endless animations. Android only. Off until turned
+ * on, unless the bundle is built with `EXPO_PUBLIC_LITE_DEFAULT=1` (a test build).
+ */
+export const liteStore = create<{ on: boolean }>(() => ({
+  on: Platform.OS === 'android' && (kv.getBoolean(K_LITE) ?? process.env.EXPO_PUBLIC_LITE_DEFAULT === '1'),
+}));
+
+export function setLite(on: boolean): void {
+  kv.set(K_LITE, on);
+  liteStore.setState({ on });
+}
+
+export function useLite(): boolean {
+  return useStore(liteStore, (s) => s.on);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Vibration
 
 const K_SWIPE_HAPTICS = 'settings.swipeHaptics';

@@ -67,6 +67,11 @@
     "build:web": "expo export -p web --output-dir dist",
     "build:android": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease"
   },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
+  },
   "private": true,
   "license": "AGPL-3.0-only",
   "patchedDependencies": {

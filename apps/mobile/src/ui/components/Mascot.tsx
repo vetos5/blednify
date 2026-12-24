@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { useMascot } from '@/core';
+import { useLite, useMascot } from '@/core';
 
 import { useChromeStyle, useShowsMini } from '../chrome';
 import { CHROME_GAP, isDocked, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
@@ -162,7 +162,8 @@ function useAway() {
  * `bump` is the mini player's jolt (dp, vertical) when she lands hard.
  */
 export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<number> }) {
-  const enabled = useMascot();
+  const lite = useLite();
+  const enabled = useMascot() && !lite;
   const floating = !isDocked(useChromeStyle());
   const { onLibrary, follows, position, away } = useAway();
   const active = useAppActive();
@@ -366,7 +367,8 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
  * bar's own edge instead. Silver's row is a framed plate, so there she ends at the frame.
  */
 export function DockedPeek() {
-  const enabled = useMascot();
+  const lite = useLite();
+  const enabled = useMascot() && !lite;
   const showsMini = useShowsMini();
   const silver = useColors().silver;
   const active = useAppActive();

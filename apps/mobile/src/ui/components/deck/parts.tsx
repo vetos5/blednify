@@ -152,7 +152,7 @@ const THUMB_W = 26;
 /** The seek slider as a groove in the metal with a chrome slide. Moves once per playback tick, without easing between them. */
 export function SeekGroove({ fallbackDurationMs, slop }: { fallbackDurationMs: number; slop: number }) {
   const styles = useStyles();
-  const { gesture, slider, ratio, width } = useSeek({ fallbackDurationMs, slop, ease: false });
+  const { gesture, slider, ratio, width } = useSeek({ fallbackDurationMs, slop });
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: ratio.get() }] }));
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: ratio.get() * Math.max(0, width.get() - THUMB_W) }] }));
   return (

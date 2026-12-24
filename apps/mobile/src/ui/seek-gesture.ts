@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
-import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { formatDuration, onProgress, useProgressSeconds } from '@/core';
@@ -17,10 +16,10 @@ function clamp01(v: number) {
 /**
  * What a seek slider needs, whatever it looks like (components/SeekBar.tsx, the Deck's groove): the gesture, the played
  * ratio on the UI thread, and the slider's accessibility props. Scrubs locally and only seeks on release.
- * `slop`: how far above and below the track a touch still counts. `ease` glides between the 4 Hz playback ticks, which
- * draws frames all through playback; without it the thumb moves once per tick.
+ * `slop`: how far above and below the track a touch still counts. The thumb moves once per 4 Hz
+ * playback tick: gliding between ticks drew frames all through playback.
  */
-export function useSeek({ fallbackDurationMs, slop = 18, ease = true }: { fallbackDurationMs: number; slop?: number; ease?: boolean }) {
+export function useSeek({ fallbackDurationMs, slop = 18 }: { fallbackDurationMs: number; slop?: number }) {
   const { positionSec, durationMs: liveDuration } = useProgressSeconds();
   const positionMs = positionSec * 1000;
   const durationMs = liveDuration > 0 ? liveDuration : fallbackDurationMs;
@@ -41,11 +40,9 @@ export function useSeek({ fallbackDurationMs, slop = 18, ease = true }: { fallba
   useEffect(() => {
     if (scrubMs !== null) return;
     return onProgress((p) => {
-      const r = durationMs > 0 ? clamp01(p.positionMs / durationMs) : 0;
-      // Web worklets run on JS: update on the playback tick instead of keeping a frame loop alive.
-      ratio.set(!ease || Platform.OS === 'web' || Math.abs(ratio.get() - r) > 0.02 ? r : withTiming(r, { duration: 260, easing: Easing.linear }));
+      ratio.set(durationMs > 0 ? clamp01(p.positionMs / durationMs) : 0);
     });
-  }, [durationMs, scrubMs, ratio, ease]);
+  }, [durationMs, scrubMs, ratio]);
 
   const commit = (r: number) => {
     seekPlayer(Math.round(r * durationMs));

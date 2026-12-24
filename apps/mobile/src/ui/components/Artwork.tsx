@@ -7,7 +7,7 @@ import { gradientFor, makeStyles, radius as radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { coverCachePolicy } from './image-policy';
 import { Text } from './Text';
-import { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl, useImageSource } from '@/core';
+import { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl, useImageSource, useLite } from '@/core';
 
 /** A blurred cover needs little source detail, even behind a full-screen surface. */
 const BACKDROP_PX = 64;
@@ -45,6 +45,7 @@ function initials(label: string) {
 /** Cover art via expo-image (memory+disk cache, see image-policy.ts) with a branded gradient fallback. */
 export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIcon, recyclingKey, priority, style }: ArtworkProps) {
   const styles = useStyles();
+  const lite = useLite();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   // The sized copy of this cover failed to load (offline, covers cached before sizing): try the original once.
   const [originalUri, setOriginalUri] = useState<string | null>(null);
@@ -70,7 +71,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           contentFit="cover"
           cachePolicy={coverCachePolicy(size)}
           recyclingKey={recyclingKey ?? uri}
-          transition={120}
+          transition={lite ? 0 : 120}
           priority={priority}
           onError={() => {
             // Native only: the web keeps one request per cover.
@@ -94,8 +95,9 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
  */
 export function ArtworkBackdrop({ uri, blurRadius, transition }: { uri: string | null | undefined; blurRadius: number; transition: number }) {
   const web = Platform.OS === 'web';
+  const lite = useLite();
   const backdropUri = !uri ? uri : web ? sizedArtworkUrl(uri, BACKDROP_PX) : coverUriForWidth(uri, NATIVE_BACKDROP_PX, { web: false, ratio: 1 });
-  const source = useImageSource(backdropUri);
+  const source = useImageSource(lite ? null : backdropUri);
   if (!source) return null;
   return (
     <Image

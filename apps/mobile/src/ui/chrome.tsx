@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
-import { useNavStyle, usePlayer, type NavStyle } from '@/core';
+import { useLite, useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
@@ -55,6 +55,12 @@ export function usePillGeometry(): PillGeometry {
 /** Styles whose pills are translucent and blur the content behind them. */
 function blursBehind(style: ChromeLook): boolean {
   return style === 'expressive' || style === 'liquid';
+}
+
+/** Whether the pills are glass right now: a blurring style, without the "Fewer effects" setting. */
+export function useGlassPills(): boolean {
+  const lite = useLite();
+  return blursBehind(useChromeLook()) && !lite;
 }
 
 /** Height over which rows fade out above the floating pills, and how far they fade. */
@@ -129,9 +135,9 @@ const CAN_BLUR = Platform.OS !== 'android' || Number(Platform.Version) >= 31;
  */
 export function ChromeHost({ children, overlay }: { children: ReactNode; overlay?: ReactNode }) {
   const styles = useStyles();
-  const chrome = useChromeStyle();
+  const glass = useGlassPills();
   const target = useRef<ComponentRef<typeof View>>(null);
-  const blurs = NATIVE_BLUR && blursBehind(chrome);
+  const blurs = NATIVE_BLUR && glass;
   // The content's wrapper must keep its type across nav-style switches: Android's blur target is the same view
   // whether or not a pill blurs it (a target nobody blurs costs nothing). Swapping it for a plain View on a
   // switch remounted the whole tab pager, which came back out of step with the router (screen on Library,
@@ -155,11 +161,12 @@ export function ChromeDock({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeLook();
+  const lite = useLite();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
-      {chrome === 'floating' ? (
+      {chrome === 'floating' && !lite ? (
         // Opaque pills over moving rows: the rows fade out as they pass behind. Glass wants them visible.
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <LinearGradient colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, SCRIM)]} style={styles.fade} />
@@ -188,8 +195,8 @@ export function BlurScope({ target, style, children }: { target: Target; style?:
 
 /** Glass inside this blurs `target` (a `BlurScope` it is not part of) instead of the screen's content. */
 export function BlursScope({ target, children }: { target: Target; children: ReactNode }) {
-  const chrome = useChromeStyle();
-  return <BlurTargetContext.Provider value={NATIVE_BLUR && blursBehind(chrome) ? target : null}>{children}</BlurTargetContext.Provider>;
+  const glass = useGlassPills();
+  return <BlurTargetContext.Provider value={NATIVE_BLUR && glass ? target : null}>{children}</BlurTargetContext.Provider>;
 }
 
 /**
@@ -217,9 +224,11 @@ export function ChromeSurface({
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeLook();
+  const lite = useLite();
+  const glass = useGlassPills();
   const target = useContext(BlurTargetContext);
   if (chrome === 'liquid') return <LiquidSurface radius={radius} style={style} bar={bar}>{children}</LiquidSurface>;
-  if (!blursBehind(chrome)) return <View style={[bar ? styles.solidBar : styles.solid, { borderRadius: radius }, style]}>{children}</View>;
+  if (!glass) return <View style={[bar ? styles.solidBar : styles.solid, !bar && !lite && styles.solidShadow, { borderRadius: radius }, style]}>{children}</View>;
   const round = { borderRadius: radius };
   // The shadow and the clip live on different views. Android's blur draws the whole blurred screen and
   // relies on the clip to cut it to the pill; on the view that also casts the shadow, that clip leaked
@@ -271,7 +280,7 @@ export const QUIET_ALPHA = 0.74;
  */
 export function useQuietOnChrome(): string {
   const colors = useColors();
-  return blursBehind(useChromeLook()) ? withAlpha(colors.text, QUIET_ALPHA) : colors.textSecondary;
+  return useGlassPills() ? withAlpha(colors.text, QUIET_ALPHA) : colors.textSecondary;
 }
 
 /**
@@ -308,8 +317,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
-    boxShadow: colors.isLight ? '0 6px 20px rgba(0,0,0,0.14)' : '0 8px 24px rgba(0,0,0,0.45)',
   },
+  solidShadow: { boxShadow: colors.isLight ? '0 6px 20px rgba(0,0,0,0.14)' : '0 8px 24px rgba(0,0,0,0.45)' },
   solidBar: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   glass: {
     boxShadow: colors.isLight ? '0 8px 28px rgba(0,0,0,0.16)' : '0 10px 32px rgba(0,0,0,0.5)',

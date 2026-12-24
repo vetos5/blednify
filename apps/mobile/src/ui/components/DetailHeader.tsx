@@ -4,6 +4,8 @@ import { Platform, StyleSheet, useWindowDimensions, View, type ViewStyle } from 
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLite } from '@/core';
+
 import { Pressable } from '../desktop/web';
 import { useGutter, useIsWide } from '../layout';
 import { isLcd, makeStyles, radius, space, useColors, withAlpha } from '../theme';
@@ -142,7 +144,9 @@ export const DETAIL_GLOW_HEIGHT = 460;
  * The cover-tinted glow behind the top of a detail page: the blurred cover (or an accent wash without one) fading
  * into the theme background. DetailHeader draws it inside the list, so it scrolls with the content.
  */
-function DetailGlow({ uri }: { uri: string | null | undefined }) {
+function DetailGlow({ uri: cover }: { uri: string | null | undefined }) {
+  const lite = useLite();
+  const uri = lite ? null : cover;
   const styles = useStyles();
   const colors = useColors();
   return (

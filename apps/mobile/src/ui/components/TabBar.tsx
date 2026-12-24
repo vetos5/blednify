@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
-import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
+import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, useGlassPills, usePillGeometry, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { tabPressed, tabTick } from '../swipe-haptics';
 import { useRootTop } from '../nav';
@@ -327,7 +327,7 @@ function FaceLayout({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const glass = useChromeLook() === 'expressive';
+  const glass = useGlassPills();
   const g = usePillGeometry();
   return (
     <AView style={[styles.pillGroup, group]}>

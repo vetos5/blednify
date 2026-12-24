@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
 
 import { formatDuration } from '@/core';
 
@@ -21,12 +21,14 @@ export function SeekBar({ fallbackDurationMs }: { fallbackDurationMs: number }) 
   const colors = useColors();
   const { gesture, slider, ratio, width, scrubbing, shownMs, durationMs, isScrubbing } = useSeek({ fallbackDurationMs });
 
+  // On its own, not in the thumb's style: there every playback tick started the 140 ms animation again.
+  const grown = useDerivedValue(() => withTiming(scrubbing.get() ? 1 : 0, { duration: 140 }));
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: ratio.get() }] }));
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: ratio.get() * width.get() - THUMB / 2 }, { scale: withTiming(scrubbing.get() ? 1.45 : 1, { duration: 140 }) }],
+    transform: [{ translateX: ratio.get() * width.get() - THUMB / 2 }, { scale: 1 + grown.get() * 0.45 }],
   }));
   const trackStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: withTiming(scrubbing.get() ? 1.5 : 1, { duration: 140 }) }],
+    transform: [{ scaleY: 1 + grown.get() * 0.5 }],
   }));
 
   const remaining = Math.max(0, durationMs - shownMs);

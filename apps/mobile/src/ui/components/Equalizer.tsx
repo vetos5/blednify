@@ -11,6 +11,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { useLite } from '@/core';
+
 import { makeStyles, useColors } from '../theme';
 
 const BARS = [
@@ -23,11 +25,13 @@ const BARS = [
 export function Equalizer({ playing, size = 14, color: colorProp }: { playing: boolean; size?: number; color?: string }) {
   const styles = useStyles();
   const accent = useColors().accent;
+  // "Fewer effects": the bars stand still, since they would draw frames for as long as a song plays.
+  const moving = !useLite() && playing;
   const color = colorProp ?? accent;
   return (
     <View style={[styles.row, { height: size, width: size }]} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
       {BARS.map((bar, i) => (
-        <Bar key={i} bar={bar} playing={playing} color={color} />
+        <Bar key={i} bar={bar} playing={moving} color={color} />
       ))}
     </View>
   );

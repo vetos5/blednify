@@ -2,10 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { onProgress, player, useMascot, usePlayButton, usePlayer } from '@/core';
+import { onProgress, player, useLite, useMascot, usePlayButton, usePlayer } from '@/core';
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked } from '../chrome-geometry';
@@ -29,7 +29,8 @@ import { Text } from './Text';
 export function MiniPlayer() {
   const styles = useStyles();
   const colors = useColors();
-  const mascot = useMascot();
+  const lite = useLite();
+  const mascot = useMascot() && !lite;
   const current = usePlayer((s) => s.current);
   // The selection bar takes the bottom of the screen; the song keeps playing.
   const selecting = useIsSelecting();
@@ -153,8 +154,9 @@ function MiniProgress({ inset }: { inset: number }) {
     () =>
       onProgress(({ positionMs, durationMs }) => {
         const ratio = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
-        // Native eases between ticks; web avoids a JS animation running throughout playback.
-        p.set(Platform.OS === 'web' || Math.abs(p.get() - ratio) > 0.05 ? ratio : withTiming(ratio, { duration: 260, easing: Easing.linear }));
+        // One step per 4 Hz tick, a fraction of a pixel on most songs. Easing between ticks never ended, so the screen was
+        // redrawn on every frame for as long as a song played.
+        p.set(ratio);
       }),
     [p],
   );

@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import {
   hasLyrics,
+  useLite,
   player,
   useLyrics,
   usePlayButton,
@@ -58,6 +59,7 @@ import { haptics } from '@/ui/haptics';
 import { useIsWide } from '@/ui/layout';
 import { goBack, nav } from '@/ui/nav';
 import { dropScreenToast, showSheet, veilScreenToast } from '@/ui/overlay';
+import { useTransitionSettled } from '@/ui/transition';
 import { ForceDark, makeStyles, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 
@@ -284,6 +286,8 @@ function NowPlaying({
   const silver = colors.silver;
   const windows = useSilverWindows();
   const isPlaying = usePlayer((s) => s.isPlaying);
+  // The cards are below the first page: building them while the player slides up only slowed the slide.
+  const settled = useTransitionSettled();
   const { lyrics } = useLyrics(track);
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
   const withLyrics = hasLyrics(lyrics);
@@ -410,17 +414,23 @@ function NowPlaying({
             paddingBottom: insets.bottom + space.xxl,
           },
         ]}>
-        {withLyrics && lyrics ? <LyricsCard track={track} lyrics={lyrics} /> : null}
-        <UpNextCard />
-        <ArtistCard track={track} />
-        <FileInfoCard track={track} />
+        {settled ? (
+          <>
+            {withLyrics && lyrics ? <LyricsCard track={track} lyrics={lyrics} /> : null}
+            <UpNextCard />
+            <ArtistCard track={track} />
+            <FileInfoCard track={track} />
+          </>
+        ) : null}
       </View>
     </>
   );
 }
 
-function Backdrop({ uri }: { uri: string | null }) {
+function Backdrop({ uri: cover }: { uri: string | null }) {
   const colors = useColors();
+  const lite = useLite();
+  const uri = lite ? null : cover;
   // Bare metal, no blurred cover.
   if (colors.silver) return <ThemeBackdrop still />;
   return (
@@ -454,6 +464,7 @@ function PulsingArtwork({
   playing: boolean;
 }) {
   const styles = useStyles();
+  const lite = useLite();
   const { width, height } = useWindowDimensions();
   const base = Math.round(Math.max(size, Math.min(width - space.xl * 2, height * 0.4)));
   const pulse = useSharedValue(playing ? 1 : 0.86);
@@ -473,7 +484,7 @@ function PulsingArtwork({
   const corner = (radius.lg * base) / size;
   return (
     <Animated.View
-      style={[styles.artShadow, { width: base, height: base, borderRadius: corner }, style]}>
+      style={[styles.artShadow, lite && styles.flat, { width: base, height: base, borderRadius: corner }, style]}>
       <Artwork
         uri={track.artworkUri}
         label={track.album || track.title}
@@ -496,6 +507,7 @@ function Transport() {
   const styles = useStyles();
   const colors = useColors();
   const { mode, label } = usePlayButton();
+  const lite = useLite();
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
 
@@ -529,7 +541,7 @@ function Transport() {
           haptics.press();
           player.togglePlay();
         }}
-        style={styles.playButton}>
+        style={[styles.playButton, lite && styles.flat]}>
         {/* Busy is the same Pause with a ring around the button's edge: tapping stops the load or a network retry. */}
         {mode === 'busy' && <BusyRing size={70} color={colors.onAccent} />}
         <Icon name={mode === 'play' ? 'play' : 'pause'} size={34} color={colors.onAccent} />
@@ -597,6 +609,7 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: space.xxs,
     alignSelf: 'center',
   },
+  flat: { elevation: 0 },
   hidden: { opacity: 0 },
   lyricsHintText: {
     letterSpacing: 1,
