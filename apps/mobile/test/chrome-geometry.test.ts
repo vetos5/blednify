@@ -8,7 +8,7 @@ mock.module('react-native', () => ({
 mock.module('expo-router', () => ({ DarkTheme: { colors: {}, fonts: {} }, DefaultTheme: { colors: {}, fonts: {} } }));
 mock.module('@/core', () => ({ themeStore: { getState: () => ({ preset: 'blednify' }), subscribe: () => () => {} } }));
 
-const { CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
+const { bandMaskSvg, CHROME_GAP, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD, WIDE_SELECTION_BAR_HEIGHT, chromeInset, dockBottom, libraryListInset, libraryRailBottom, pillGeometryFor, selectionBarBox, selectionInset } = await import('../src/ui/chrome-geometry');
 const { MINI_PLAYER_HEIGHT, space } = await import('../src/ui/theme');
 
 const GESTURE_BAR = 24;
@@ -226,5 +226,17 @@ describe('the Deck', () => {
     expect(selectionBarBox('deck', 24)).toEqual({ bottom: 0, height: 62 });
     expect(selectionInset('deck', 'detail', 24, false)).toBe(62);
     expect(selectionInset('deck', 'tabs', 24, false)).toBe(0);
+  });
+});
+
+describe('bandMaskSvg', () => {
+  test('cuts one hole per pill, stacked from the top a gap apart', () => {
+    const svg = bandMaskSvg([{ height: 60, radius: 30 }, { height: 64, radius: 32 }], 12, 16, [0, 1], [0, 1]);
+    expect(svg).toContain('<rect x="12" y="0" height="60" rx="30" style="width:calc(100% - 24px)"/>');
+    expect(svg).toContain(`<rect x="12" y="${60 + CHROME_GAP}" height="64" rx="32"`);
+    expect(svg).toContain('fill="url(#f)"');
+  });
+  test('without a fade it is solid from the top edge', () => {
+    expect(bandMaskSvg([], 12, 0, [0, 1], [0, 1])).not.toContain('linearGradient');
   });
 });

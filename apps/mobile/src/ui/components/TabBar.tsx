@@ -4,7 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
-import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
+import { CHROME_GAP, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, useShowsMini, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
@@ -81,11 +81,14 @@ export function FloatingTabs() {
   // The Library's chip rail floats just above the pills (and a swipe away it is gone: the dock then fades like everywhere else).
   const railAbove = useStore(tabsStore, (s) => s.names[s.index] === 'library');
   const liquid = useChromeLook() === 'liquid';
+  const g = usePillGeometry();
+  const hasMini = useShowsMini();
+  const nav = { height: g.navHeight, radius: g.navHeight / 2 };
   // While songs are being selected the selection bar is the navigation (see SelectionBars): its pill, glass over this one,
   // must not show through, so the dock gives way entirely and the bar brings its own.
   if (useIsSelecting()) return null;
   return (
-    <ChromeDock railAbove={railAbove}>
+    <ChromeDock pills={hasMini ? [{ height: g.miniHeight, radius: g.miniRadius }, nav] : [nav]} railAbove={railAbove}>
       {liquid ? (
         <LiquidChrome />
       ) : (

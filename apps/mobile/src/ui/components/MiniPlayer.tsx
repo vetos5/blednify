@@ -126,13 +126,14 @@ export function DockedMiniPlayer() {
   const selecting = useIsSelecting();
   const insets = useSafeAreaInsets();
   const chrome = useChromeStyle();
+  const g = usePillGeometry();
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
   if (!hasTrack || wide || selecting) return null;
   if (chrome === 'deck') return <DockedDeck />;
   if (chrome !== 'classic') {
     return (
-      <ChromeDock>
+      <ChromeDock pills={[{ height: g.miniHeight, radius: g.miniRadius }]}>
         <MiniPlayer />
       </ChromeDock>
     );

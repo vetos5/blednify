@@ -8,7 +8,7 @@ import { useStore } from 'zustand';
 import { useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
-import { CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { bandMaskSvg, CHROME_GAP, chromeInset, dockBottom, pillGeometryFor, selectionInset, type BandPill, type ChromeLook, type PillGeometry } from './chrome-geometry';
 import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface, useLiquidBand, useOpaqueGlass } from './liquid';
 import { isIosWeb } from './platform';
@@ -113,6 +113,14 @@ function webBandMask(fade: number): ViewStyle {
   return { maskImage: `linear-gradient(to bottom, ${EASE.map((a, i) => `rgba(0,0,0,${a}) ${Math.round(EASE_AT[i] * fade)}px`).join(', ')})` } as ViewStyle;
 }
 
+/**
+ * The gaps around the pills are the solid page colour, as on Android. In a browser the pills see whatever is painted
+ * behind them, so the solid layer has a hole at each pill: only the light band above shows through the glass.
+ */
+function webGapMask(pills: readonly BandPill[], margin: number, fade: number): ViewStyle {
+  return { maskImage: `url("data:image/svg+xml,${encodeURIComponent(bandMaskSvg(pills, margin, fade, EASE, EASE_AT)).replace(/[()']/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}")`, maskRepeat: 'no-repeat' } as ViewStyle;
+}
+
 /** Browsers blur what is painted behind the element. Strong enough that text behind never reads as text. */
 const WEB_BLUR = { backdropFilter: 'blur(26px) saturate(170%)' } as ViewStyle;
 /** Expressive's softer frost. */
@@ -171,8 +179,9 @@ export function ChromeHost({ children, overlay }: { children: ReactNode; overlay
  * instead of reaching a row nobody can see.
  * `railAbove`: the Library's chip track is just above the pills, and its own band ends solid at the top pill's edge,
  * so the dock's band starts solid there too (a fade would leave a seam beside the pills).
+ * `pills`: the pills in it, top to bottom.
  */
-export function ChromeDock({ children, railAbove }: { children: ReactNode; railAbove?: boolean }) {
+export function ChromeDock({ children, pills, railAbove }: { children: ReactNode; pills: readonly BandPill[]; railAbove?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const chrome = useChromeLook();
@@ -193,7 +202,7 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
         // Liquid Glass over the Library has no band of its own: a backdrop blur only samples what is inside its own box, so
         // two bands meeting under the chip track left a hard seam where bright artwork smeared into one and not the other.
         // The rail's band runs down to the screen's bottom instead (see LibrarySectionRail).
-        <GlassBand fade={fade} style={[styles.band, { top: DOCK_FADE }]} />
+        <GlassBand fade={fade} pills={pills} style={[styles.band, { top: DOCK_FADE }]} />
       ) : null}
       {chrome === 'classic' ? null : <View style={[styles.band, styles.touchStop, { top: DOCK_FADE }]} />}
       {children}
@@ -204,12 +213,14 @@ export function ChromeDock({ children, railAbove }: { children: ReactNode; railA
 /**
  * What Glass and Expressive draw around their pills so the page never shows sharp in the gaps: clear at the top, eased
  * over `fade` into the solid page colour on Android (the pills blur their target, not this band), a blurred, masked tint
- * on web (where the pills see whatever is painted behind them). Always behind the pills, never their parent.
+ * on web (where the pills see whatever is painted behind them) with the solid colour around `pills` (top to bottom from
+ * the band's top edge). Liquid Glass keeps only its haze. Always behind the pills, never their parent.
  */
-export function GlassBand({ fade, style }: { fade: number; style?: StyleProp<ViewStyle> }) {
+export function GlassBand({ fade, pills, style }: { fade: number; pills: readonly BandPill[]; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   const colors = useColors();
   const liquid = useChromeLook() === 'liquid';
+  const { margin } = usePillGeometry();
   const haze = useLiquidBand();
   const opaque = useOpaqueGlass();
   return (
@@ -220,7 +231,10 @@ export function GlassBand({ fade, style }: { fade: number; style?: StyleProp<Vie
           <View style={styles.bandSolid} />
         </>
       ) : (
-        <View style={[StyleSheet.absoluteFill, webBandMask(fade), liquid ? (opaque ? styles.bandOpaque : haze.band) : [WEB_BAND, styles.bandWeb]]} />
+        <>
+          <View style={[StyleSheet.absoluteFill, webBandMask(fade), liquid ? (opaque ? styles.bandOpaque : haze.band) : [WEB_BAND, styles.bandWeb]]} />
+          {liquid ? null : <View style={[StyleSheet.absoluteFill, styles.bandGaps, webGapMask(pills, margin, fade)]} />}
+        </>
       )}
     </View>
   );
@@ -359,6 +373,7 @@ const useStyles = makeStyles((colors) => ({
   // background nobody can see: core RN alone would stop at any view.
   touchStop: { backgroundColor: 'rgba(0,0,0,0.004)' },
   bandWeb: { backgroundColor: withAlpha(colors.bg, 0.32) },
+  bandGaps: { backgroundColor: colors.bg },
   bandOpaque: { backgroundColor: withAlpha(colors.bg, 0.92) },
   scrim: { flex: 1, backgroundColor: withAlpha(colors.bg, SCRIM) },
   solid: {

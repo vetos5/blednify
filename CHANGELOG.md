@@ -4,6 +4,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ## Unreleased / v0.2.3
 
+### Fixed
+- **Web app, Glass and Expressive navigation.** The space around the bottom pills is the solid page color, as in the Android
+  app, not a grey haze when bright covers scroll under it.
+
 ## v0.2.2 (2026-12-24)
 
 ### New

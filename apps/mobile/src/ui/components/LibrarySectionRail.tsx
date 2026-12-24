@@ -135,7 +135,7 @@ export function LibrarySectionRail({
 
   // Glass and Expressive: the band is the dock's, not the page's. It stays put while the page slides and fades in
   // with the swipe that brings the Library in, so a tab switch never drags a hard-edged dark block across the screen.
-  // Native only: the pager position is native-driven there; web's band is a light blur that slides with the page.
+  // Native only: the pager position is native-driven there; web's band slides with the page.
   const tab = useTabPosition('library');
   const { width } = useWindowDimensions();
   const pinned = useMemo(() => {
@@ -262,7 +262,7 @@ export function LibrarySectionRail({
         <Animated.View style={[styles.backing, stopsTouches && styles.touchStop, keyboard && styles.hidden, backing]}>
           {pilled ? (
             // The same band as around the navigation pills; the track itself blurs the list, not this.
-            <GlassBand fade={PILL_FADE} style={styles.fill} />
+            <GlassBand fade={PILL_FADE} pills={TRACK_PILL} style={styles.fill} />
           ) : (
             <>
               <LinearGradient {...easedFade(colors.bg)} style={styles.rise} />
@@ -279,6 +279,9 @@ export function LibrarySectionRail({
 }
 
 export { LIBRARY_RAIL_HEIGHT };
+
+/** The chip track, for the hole in the band behind it. */
+const TRACK_PILL = [{ height: LIBRARY_TRACK_HEIGHT, radius: LIBRARY_TRACK_HEIGHT / 2 }];
 
 const useStyles = makeStyles((c) => ({
   floating: { position: 'absolute', left: 0, right: 0, height: LIBRARY_RAIL_HEIGHT },

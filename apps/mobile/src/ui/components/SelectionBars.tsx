@@ -146,7 +146,7 @@ function ActionBar() {
   }
   // The floating styles: the navigation pill's spot, size and material (opaque, or glass blurring the page), on the same dock.
   return (
-    <ChromeDock railAbove={railAbove}>
+    <ChromeDock pills={[{ height: g.navHeight, radius: g.navHeight / 2 }]} railAbove={railAbove}>
       <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(120)}>
         <ChromeSurface radius={g.navHeight / 2} style={{ height: g.navHeight }}>
           <View style={[styles.pillRow, { gap: g.tabGap, paddingHorizontal: g.navPad }]}>{buttons}</View>
