@@ -20,7 +20,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useMascot } from '@/core';
 
-import { useChromeStyle } from '../chrome';
+import { useChromeStyle, useShowsMini } from '../chrome';
 import { CHROME_GAP, isDocked, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
 import { haptics } from '../haptics';
 import { useIsWide } from '../layout';
@@ -129,6 +129,29 @@ function useAppActive() {
   return active;
 }
 
+/** Where she is between her seat on the player and the Library's chips. */
+function useAway() {
+  // The Library's section chips sit where her legs would hang, so there she only peeks over them.
+  const pathname = usePathname();
+  const onLibrary = pathname === '/library';
+  // The route only changes once a page has landed, so over the tab pager she follows its live position instead and
+  // moves with the swipe. Elsewhere (stack screens, the wide layout, the unpaged iOS web) the route drives her.
+  const { position, index: libraryTab } = useTabPosition('library');
+  const wide = useIsWide();
+  const follows = !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
+  /** 0 sitting on the player, 1 gone behind the Library's chips. */
+  const away = useSharedValue(onLibrary ? 1 : 0);
+  useEffect(() => {
+    away.set(withTiming(onLibrary ? 1 : 0, { duration: AWAY_MS, easing: Easing.inOut(Easing.cubic) }));
+  }, [away, onLibrary]);
+  useEffect(() => {
+    if (!follows) return;
+    const id = position.addListener(({ value }) => away.set(Math.max(0, 1 - Math.abs(value - libraryTab))));
+    return () => position.removeListener(id);
+  }, [away, follows, position, libraryTab]);
+  return { onLibrary, follows, position, away };
+}
+
 /**
  * Tiny Bled sitting on the mini player with her legs over the edge (a setting, with any theme): eyes closed with the
  * music; while it is paused she dozes, wakes, blinks and looks curiously at you; cross if you poke her. Pick her up
@@ -141,27 +164,9 @@ function useAppActive() {
 export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<number> }) {
   const enabled = useMascot();
   const floating = !isDocked(useChromeStyle());
-  const silver = useColors().silver;
-  // The Library's section chips sit where her legs would hang, so there she only peeks over them.
-  const pathname = usePathname();
-  const onLibrary = pathname === '/library';
-  // The route only changes once a page has landed, so over the tab pager she follows its live position instead and
-  // moves with the swipe. Elsewhere (stack screens, the wide layout, the unpaged iOS web) the route drives her.
-  const { position, index: libraryTab } = useTabPosition('library');
-  const wide = useIsWide();
-  const follows = !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
+  const { onLibrary, follows, position, away } = useAway();
   const active = useAppActive();
   const visible = enabled && !onLibrary;
-  /** 0 sitting on the player, 1 gone behind the Library's chips. */
-  const away = useSharedValue(onLibrary ? 1 : 0);
-  useEffect(() => {
-    away.set(withTiming(onLibrary ? 1 : 0, { duration: AWAY_MS, easing: Easing.inOut(Easing.cubic) }));
-  }, [away, onLibrary]);
-  useEffect(() => {
-    if (!follows) return;
-    const id = position.addListener(({ value }) => away.set(Math.max(0, 1 - Math.abs(value - libraryTab))));
-    return () => position.removeListener(id);
-  }, [away, follows, position, libraryTab]);
   const sink = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, away.get() * 1.6), transform: [{ translateY: away.get() * 24 }] }));
 
   const x = useSharedValue(0);
@@ -320,16 +325,13 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
 
   if (!enabled) return null;
 
-  // The chips' top edge above the mini player: their pill track floats a gap above it; the classic row lies right on it.
-  // Silver's docked row is a framed plate, so there she looks over the frame's own top edge.
-  const framed = silver && !floating;
-  const chipsTop = floating ? CHROME_GAP + LIBRARY_TRACK_HEIGHT : framed ? LIBRARY_RAIL_HEIGHT : LIBRARY_RAIL_HEIGHT - space.sm;
-
   return (
     <>
     {/* Animated only notifies listeners of a node some view is bound to, and not every tab bar binds the position. */}
     {follows ? <RNAnimated.View pointerEvents="none" style={[styles.probe, { transform: [{ translateX: position }] }]} /> : null}
-    <Peek shown={onLibrary && active} away={away} chipsTop={chipsTop} height={framed ? PEEK_FRAME : PEEK} />
+    {/* The floating styles' chips lie in one pill track a gap above the player. The docked ones draw her themselves
+        (`DockedPeek`), behind their chips. */}
+    {floating ? <Peek shown={onLibrary && active} away={away} at={{ top: -(CHROME_GAP + LIBRARY_TRACK_HEIGHT + PEEK) }} height={PEEK} /> : null}
     <Animated.View
       pointerEvents={onLibrary ? 'none' : 'box-none'}
       accessibilityElementsHidden
@@ -358,8 +360,28 @@ export function Mascot({ playing, bump }: { playing: boolean; bump: SharedValue<
   );
 }
 
+/**
+ * Her peek for the docked navigation styles, drawn by the Library's rail behind its chips. The chips are loose there, so
+ * cut off at their top edge she would hang in the air wherever a gap is under her: she goes on down behind them to the
+ * bar's own edge instead. Silver's row is a framed plate, so there she ends at the frame.
+ */
+export function DockedPeek() {
+  const enabled = useMascot();
+  const showsMini = useShowsMini();
+  const silver = useColors().silver;
+  const active = useAppActive();
+  const { onLibrary, away } = useAway();
+  if (!enabled || !showsMini) return null;
+  const shown = onLibrary && active;
+  return silver ? (
+    <Peek shown={shown} away={away} at={{ bottom: LIBRARY_RAIL_HEIGHT }} height={PEEK_FRAME} />
+  ) : (
+    <Peek shown={shown} away={away} at={{ bottom: 0 }} height={LIBRARY_RAIL_HEIGHT - space.sm + PEEK} />
+  );
+}
+
 /** Her hair and eyes over the top edge of the Library's chips, rising from behind them, with a blink now and then. */
-function Peek({ shown, away, chipsTop, height }: { shown: boolean; away: SharedValue<number>; chipsTop: number; height: number }) {
+function Peek({ shown, away, at, height }: { shown: boolean; away: SharedValue<number>; at: { top: number } | { bottom: number }; height: number }) {
   const blink = useSharedValue(0);
   useEffect(() => {
     if (!shown) return;
@@ -376,7 +398,7 @@ function Peek({ shown, away, chipsTop, height }: { shown: boolean; away: SharedV
   const shut = useAnimatedStyle(() => ({ opacity: blink.get() }));
   const open = useAnimatedStyle(() => ({ opacity: 1 - blink.get() }));
   return (
-    <View pointerEvents="none" aria-hidden style={[styles.peek, { top: -(chipsTop + height), height }]}>
+    <View pointerEvents="none" aria-hidden style={[styles.peek, at, { height }]}>
       <Animated.View style={[styles.art, rise]}>
         <Animated.View style={[styles.frame, open]}>
           <Image source={ART.awake} style={styles.frame} contentFit="contain" />

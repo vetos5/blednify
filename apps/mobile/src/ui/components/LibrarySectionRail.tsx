@@ -15,6 +15,7 @@ import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type Libra
 import { useGutter, useIsWide } from '../layout';
 import { makeStyles, metalOf, metalShade, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
+import { DockedPeek } from './Mascot';
 import { useTabPosition } from '../tab-position';
 
 /** The last Library section, kept across launches (`library.section`). */
@@ -139,13 +140,13 @@ export function LibrarySectionRail({
   const { width } = useWindowDimensions();
   const pinned = useMemo(() => {
     const i = tab.index;
-    if (!pilled || i < 0 || Platform.OS === 'web') return null;
+    if (chrome === 'floating' || i < 0 || Platform.OS === 'web') return null;
     const range = [i - 1, i, i + 1];
     return {
       opacity: tab.position.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
       transform: [{ translateX: tab.position.interpolate({ inputRange: range, outputRange: [-width, 0, width] }) }],
     };
-  }, [pilled, tab.index, tab.position, width]);
+  }, [chrome, tab.index, tab.position, width]);
 
   const stopsTouches = pilled && tab.focused && !keyboard;
 
@@ -242,7 +243,17 @@ export function LibrarySectionRail({
   );
 
   // With the keyboard up the page is the filter box's. The row stays mounted (collapsed, or see-through) so its scroll position survives.
-  if (!floating) return <View style={keyboard ? styles.collapsed : metal ? styles.metalFoot : null}>{row}</View>;
+  if (!floating) {
+    return (
+      <View style={keyboard ? styles.collapsed : metal ? styles.metalFoot : null}>
+        {/* Behind the chips, and held still while the page slides, like the band below. */}
+        <RNAnimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pinned]}>
+          <DockedPeek />
+        </RNAnimated.View>
+        {row}
+      </View>
+    );
+  }
   return (
     <>
       {/* Glass and Expressive: the band hides the rows beside and under the track, so it stops touches too (like the dock),
