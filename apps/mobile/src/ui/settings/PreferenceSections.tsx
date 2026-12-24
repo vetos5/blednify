@@ -1,8 +1,10 @@
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
-import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, setSwipeHaptics, useSwipeHaptics, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
+import { useIsWide } from '@/ui/layout';
+import { isIosWeb } from '@/ui/platform';
 import { draftKindStore } from './draft-kind';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
@@ -155,6 +157,18 @@ export function LyricsSection() {
         value={settings.lyricsOnline}
         onChange={settings.setLyricsOnline}
       />
+    </Section>
+  );
+}
+
+/** The tick on swipes. Not shown where nothing is swiped (the wide layout) or nothing can vibrate (Safari on iPhone and iPad). */
+export function VibrationSection() {
+  const on = useSwipeHaptics();
+  const wide = useIsWide();
+  if (wide || isIosWeb) return null;
+  return (
+    <Section title="Vibration" icon="phone-portrait-outline">
+      <ToggleRow title="Vibrate on swipe" caption="A light tick when you swipe between tabs or swipe the mini player to skip a song." value={on} onChange={setSwipeHaptics} />
     </Section>
   );
 }

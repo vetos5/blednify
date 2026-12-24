@@ -4,6 +4,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ## Unreleased / v0.2.3
 
+### New
+- **Vibrate on swipe.** Settings → Vibration turns off the tick you feel when you swipe between tabs or swipe the mini player to
+  skip a song. On by default; pressing a tab still ticks.
+
 ### Changed
 - **Sharp gaps around the glass pills.** In Expressive, and in Liquid Glass on iPhone and iPad, only the pills blur what is
   behind them, like Apple's own bars. The page between and under them is no longer hidden or blurred.
@@ -13,6 +17,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
   get Expressive. The styles are Classic, Floating, Expressive and Deck.
 - **iPhone and iPad (web app): Liquid Glass is the default** navigation, in Expressive's place. A style you picked yourself
   stays.
+- **Fewer built-in themes.** Eight instead of twelve: Aurora, Amethyst, Ember and Starry night are gone, since they were little more
+  than another accent color. If you had one on, it moves to My themes and looks the same.
 
 ## v0.2.2 (2026-12-24)
 

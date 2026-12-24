@@ -38,6 +38,17 @@ export const MAX_THEME_NAME = 32;
 
 export const DEFAULT_THEME_PREF: ThemePref = { preset: 'blednify', accent: null, background: null, backdrop: null, custom: [], v: THEME_PREF_VERSION };
 
+/**
+ * Presets dropped after v0.2.2 (each was a background, an accent and a backdrop, nothing hand-tuned). Whoever had one on
+ * keeps the look: it becomes one of their saved themes.
+ */
+const RETIRED: Record<string, Omit<UserTheme, 'id'>> = {
+  starry: { name: 'Starry night', bg: '#060A1A', accent: '#F5C451', backdrop: 'stars' },
+  aurora: { name: 'Aurora', bg: '#05110E', accent: '#2EE6A6', backdrop: 'glow' },
+  amethyst: { name: 'Amethyst', bg: '#0D0A16', accent: '#A78BFA', backdrop: 'glow' },
+  ember: { name: 'Ember', bg: '#120A06', accent: '#FB923C', backdrop: 'none' },
+};
+
 /** `#RRGGBB` (upper case) for a 3 or 6 digit hex with an optional `#`, else null. */
 export function hexOrNull(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -94,14 +105,24 @@ export function parseThemePref(raw: string | null | undefined): ThemePref {
   let preset = typeof d.preset === 'string' && d.preset ? d.preset : DEFAULT_THEME_PREF.preset;
   // A deleted or damaged user theme can't be shown; start from the default look rather than half of one.
   if (preset.startsWith(USER_THEME_PREFIX) && !seen.has(preset)) preset = DEFAULT_THEME_PREF.preset;
-  return {
-    preset,
-    accent: hexOrNull(d.accent),
-    background: hexOrNull(d.background),
-    backdrop: isBackdrop(d.backdrop) ? d.backdrop : null,
-    custom,
-    v: THEME_PREF_VERSION,
-  };
+  let accent = hexOrNull(d.accent);
+  let background = hexOrNull(d.background);
+  let backdrop = isBackdrop(d.backdrop) ? d.backdrop : null;
+  const retired = Object.hasOwn(RETIRED, preset) ? RETIRED[preset] : null;
+  if (retired) {
+    const id = `${USER_THEME_PREFIX}${preset}`;
+    if (seen.has(id) || custom.length < MAX_USER_THEMES) {
+      if (!seen.has(id)) custom.push({ id, ...retired });
+      preset = id;
+    } else {
+      // No room for one more saved theme: the same look as custom colors on the default theme.
+      preset = DEFAULT_THEME_PREF.preset;
+      accent ??= retired.accent;
+      background ??= retired.bg;
+      backdrop ??= retired.backdrop;
+    }
+  }
+  return { preset, accent, background, backdrop, custom, v: THEME_PREF_VERSION };
 }
 
 /** A fresh theme id. `rand` is injectable for tests. */

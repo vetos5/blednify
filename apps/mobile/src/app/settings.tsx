@@ -10,7 +10,7 @@ import { AdminSection } from '@/ui/settings/AdminSection';
 import { AboutSection, AppSection } from '@/ui/settings/AboutSection';
 import { ListenBrainzSection } from '@/ui/settings/ListenBrainzSection';
 import { RowIcon, SettingsCard } from '@/ui/settings/parts';
-import { DownloadsSection, LyricsSection, PlaybackSection } from '@/ui/settings/PreferenceSections';
+import { DownloadsSection, LyricsSection, PlaybackSection, VibrationSection } from '@/ui/settings/PreferenceSections';
 import { ServerSection } from '@/ui/settings/ServerSection';
 import { StatsSection } from '@/ui/settings/StatsSection';
 import { makeStyles, space } from '@/ui/theme';
@@ -33,6 +33,7 @@ export default function SettingsScreen() {
         <StatsSection />
         <ListenBrainzSection />
         <LyricsSection />
+        <VibrationSection />
         {serverKind === 'blednify' ? (
           <>
             <AdminSection />

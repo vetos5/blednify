@@ -27,8 +27,8 @@ describe('parseThemePref (storage migration)', () => {
   });
 
   test('a v1 blob (no backdrop, custom or v) keeps its theme and gains the new fields', () => {
-    const v1 = JSON.stringify({ preset: 'aurora', accent: '#F472B6', background: null });
-    expect(parseThemePref(v1)).toEqual({ preset: 'aurora', accent: '#F472B6', background: null, backdrop: null, custom: [], v: THEME_PREF_VERSION });
+    const v1 = JSON.stringify({ preset: 'ocean', accent: '#F472B6', background: null });
+    expect(parseThemePref(v1)).toEqual({ preset: 'ocean', accent: '#F472B6', background: null, backdrop: null, custom: [], v: THEME_PREF_VERSION });
   });
 
   test('a v1 blob with custom colors in short or lower case form is normalised', () => {
@@ -44,8 +44,22 @@ describe('parseThemePref (storage migration)', () => {
   });
 
   test('a damaged field falls back alone and never costs the rest', () => {
-    const p = parseThemePref(JSON.stringify({ preset: 'ember', accent: 'red', background: 42, backdrop: 'disco', custom: 'x' }));
-    expect(p).toEqual({ preset: 'ember', accent: null, background: null, backdrop: null, custom: [], v: 2 });
+    const p = parseThemePref(JSON.stringify({ preset: 'oled', accent: 'red', background: 42, backdrop: 'disco', custom: 'x' }));
+    expect(p).toEqual({ preset: 'oled', accent: null, background: null, backdrop: null, custom: [], v: 2 });
+  });
+
+  test('a retired preset becomes a saved theme with the same look, tweaks kept', () => {
+    const p = parseThemePref(JSON.stringify({ preset: 'starry', accent: '#22D3EE', custom: [mine], v: 2 }));
+    expect(p).toMatchObject({ preset: 'user:starry', accent: '#22D3EE', background: null, backdrop: null });
+    expect(p.custom).toEqual([mine, { id: 'user:starry', name: 'Starry night', bg: '#060A1A', accent: '#F5C451', backdrop: 'stars' }]);
+    expect(parseThemePref(JSON.stringify(p))).toEqual(p);
+  });
+
+  test('a retired preset with a full list of saved themes keeps its look as custom colors', () => {
+    const full = Array.from({ length: 24 }, (_, i) => ({ ...mine, id: `user:t${i}` }));
+    const p = parseThemePref(JSON.stringify({ preset: 'aurora', custom: full }));
+    expect(p).toMatchObject({ preset: 'blednify', accent: '#2EE6A6', background: '#05110E', backdrop: 'glow' });
+    expect(p.custom).toHaveLength(24);
   });
 
   test('damaged saved themes are dropped one by one', () => {

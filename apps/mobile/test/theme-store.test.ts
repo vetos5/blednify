@@ -38,10 +38,10 @@ describe('theme store', () => {
   beforeEach(reset);
 
   test('an install from before user themes loads its stored theme unchanged', async () => {
-    disk.set(KEY, JSON.stringify({ preset: 'amethyst', accent: '#F472B6', background: null }));
+    disk.set(KEY, JSON.stringify({ preset: 'ocean', accent: '#F472B6', background: null }));
     // A fresh module instance reads storage the way app start does.
     const fresh = await import('../src/core/settings?old-install');
-    expect(fresh.themeStore.getState()).toEqual({ preset: 'amethyst', accent: '#F472B6', background: null, backdrop: null, custom: [], v: 2 });
+    expect(fresh.themeStore.getState()).toEqual({ preset: 'ocean', accent: '#F472B6', background: null, backdrop: null, custom: [], v: 2 });
   });
 
   test('writes are versioned and keep the old fields', () => {

@@ -89,7 +89,6 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   },
   // The mascot's colours: her hair for the accent.
   { id: 'bled', name: 'Bled', bg: '#14101C', accent: '#F27DA0' },
-  { id: 'starry', name: 'Starry night', bg: '#060A1A', accent: '#F5C451', backdrop: 'stars' },
   {
     id: 'night',
     name: 'Stars at night',
@@ -108,10 +107,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     },
   },
   { id: 'oled', name: 'OLED black', bg: '#000000', accent: '#DC3135' },
-  { id: 'aurora', name: 'Aurora', bg: '#05110E', accent: '#2EE6A6', backdrop: 'glow' },
   { id: 'ocean', name: 'Deep ocean', bg: '#06111C', accent: '#38BDF8', backdrop: 'glow' },
-  { id: 'amethyst', name: 'Amethyst', bg: '#0D0A16', accent: '#A78BFA', backdrop: 'glow' },
-  { id: 'ember', name: 'Ember', bg: '#120A06', accent: '#FB923C' },
   { id: 'light', name: 'Daylight', bg: '#F5F5F7', accent: '#DC3135' },
   // A desktop player of the early 2000s: brushed silver, navy title bars, blue LCDs (see LCD_PALETTE).
   {

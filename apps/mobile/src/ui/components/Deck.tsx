@@ -10,7 +10,7 @@ import { player, useMascot, usePlayButton, usePlayer, type AppTrack, type Repeat
 
 import { DECK_TABS_HEIGHT, DECK_TITLE_HEIGHT } from '../chrome-geometry';
 import { deckPalette } from '../deck-palette';
-import { haptics } from '../haptics';
+import { tabPressed, tabTick } from '../swipe-haptics';
 import { lcdTitleOf } from '../lcd-title';
 import { useMiniPan } from '../mini-pan';
 import { nav } from '../nav';
@@ -40,7 +40,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
   // One tick per tab change, whether it came from a tap or a swipe of the pager.
   const lastIndex = useRef(state.index);
   useEffect(() => {
-    if (state.index !== lastIndex.current) haptics.select();
+    if (state.index !== lastIndex.current) tabTick();
     lastIndex.current = state.index;
   }, [state.index]);
   return (
@@ -59,6 +59,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
               hitSlop={{ top: 6, bottom: 8, left: 4, right: 4 }}
               style={styles.tab}
               onPress={() => {
+                tabPressed();
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (shouldJumpToTab(state.index, i) && !event.defaultPrevented) navigateToTab(route.key);
               }}

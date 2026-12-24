@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 
 import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, usePillGeometry, type PillGeometry } from '../chrome';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
-import { haptics } from '../haptics';
+import { tabPressed, tabTick } from '../swipe-haptics';
 import { useRootTop } from '../nav';
 import { useIsSelecting } from '../selection';
 import { nearestTab, shouldJumpToTab } from '../tab-focus';
@@ -26,7 +26,7 @@ export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets
   // One tick per tab change, whether it came from a tap or a swipe of the pager.
   const lastIndex = useRef(state.index);
   useEffect(() => {
-    if (state.index !== lastIndex.current) haptics.select();
+    if (state.index !== lastIndex.current) tabTick();
     lastIndex.current = state.index;
   }, [state.index]);
   return (
@@ -46,6 +46,7 @@ export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets
               accessibilityLabel={tab.label}
               style={styles.tab}
               onPress={() => {
+                tabPressed();
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (shouldJumpToTab(state.index, i) && !event.defaultPrevented) navigateToTab(route.key);
               }}
@@ -185,7 +186,7 @@ function FloatingTabBar() {
       // A tick as a swipe crosses the middle of a tab, not when it settles.
       const next = nearestTab(value, tabsStore.getState().names.length);
       if (next === last) return;
-      if (last !== -1) haptics.select();
+      if (last !== -1) tabTick();
       last = next;
     });
     return () => position.removeListener(id);
@@ -209,6 +210,7 @@ function FloatingTabBar() {
               style={[styles.pillTab, { minWidth: indicator, height: indicator }]}
               onPress={() => {
                 const key = keys[i];
+                tabPressed();
                 if (shouldJumpToTab(focused, i) && key) jumpTo(key);
               }}>
               <TabFace motion={motion} index={i} tab={tab} />

@@ -9,7 +9,7 @@ import { ListRow } from '@/ui/components/ListRow';
 import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
-import { presetById } from '@/ui/theme';
+import { resolvePreset } from '@/ui/theme';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
 
@@ -22,7 +22,7 @@ export function AppSection() {
   const { bytesUsed, completedCount } = useDownloads();
   const theme = useThemePref();
   const appIcon = useAppIcon();
-  const themeLabel = presetById(theme.preset).name + (theme.accent || theme.background ? ' · custom colors' : '');
+  const themeLabel = resolvePreset(theme).name + (theme.accent || theme.background ? ' · custom colors' : '');
   return (
     <SettingsCard>
       <ListRow leading={<RowIcon name="color-palette-outline" />} title="Appearance" subtitle={themeLabel} chevron onPress={nav.appearance} />
