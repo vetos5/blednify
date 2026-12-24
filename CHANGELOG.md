@@ -2,7 +2,7 @@
 
 User-facing changes per release. The newest is first; versions follow the app's version name.
 
-## Unreleased / v0.2.2
+## v0.2.2 (2026-12-24)
 
 ### New
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
@@ -15,6 +15,13 @@ User-facing changes per release. The newest is first; versions follow the app's 
   deck with an LCD (time, bitrate, format, a spectrum and the title), a seek slider, previous / play / next, and shuffle and
   repeat with green lamps. The spectrum is decoration, it does not analyse the sound. Drag the slider to seek, swipe the
   LCD to change song. There is also a **Metal** backdrop.
+- **Tiny Bled.** The app's mascot can sit on the mini player, with any theme: Settings → Appearance → Tiny Bled. Pick her up,
+  drop her or poke her; with no music she dozes. In the Library she peeks over the section chips.
+- **Bled theme and a new app icon.** A theme in the mascot's colors, and a new default icon: the B mark with Bled peeking round
+  its edge, with its own themed (monochrome) version. The plain neon note stays in Settings → App icon.
+- **Liquid Glass on iPhone and iPad (web app).** The Glass navigation style follows Apple's look there: a clear tab bar with a
+  glass droplet under the active tab, Search as its own round button, and a bar that folds beside the mini player as you
+  scroll down. Tabs switch from the tab bar only, like in iOS apps. Android and desktop keep their Glass.
 - **Select several songs.** Long-press a song (or choose Select in its menu) to tick songs on the left, tap more to add them,
   then use the bar at the bottom: add them to a playlist, play them next, add them to the queue, or open More to like,
   download, remove downloads, remove them from the playlist you are in, delete from the device and (admin) upload or delete
