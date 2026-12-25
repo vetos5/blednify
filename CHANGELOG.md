@@ -9,6 +9,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.
   On by default.
+- **Blednify's social accounts** (Instagram, X, Mastodon) are in Settings → About.
 
 ### Changed
 - **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library

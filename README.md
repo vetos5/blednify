@@ -15,6 +15,12 @@
 </p>
 
 <p align="center">
+  Follow Bled: <a href="https://www.instagram.com/blednify/">Instagram</a> ·
+  <a href="https://x.com/blednify">X</a> ·
+  <a href="https://mastodon.social/@blednify">Mastodon</a>
+</p>
+
+<p align="center">
   <img src="docs/press/home.png" width="200" alt="Home">
   <img src="docs/press/player.png" width="200" alt="Now playing">
   <img src="docs/press/lyrics.png" width="200" alt="Synced lyrics">

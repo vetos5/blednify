@@ -13,6 +13,11 @@ import { useSettingsStyles } from './styles';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
+const SOCIALS = [
+  { title: 'Instagram', handle: '@blednify', url: 'https://www.instagram.com/blednify/' },
+  { title: 'X', handle: '@blednify', url: 'https://x.com/blednify' },
+  { title: 'Mastodon', handle: '@blednify@mastodon.social', url: 'https://mastodon.social/@blednify' },
+] as const;
 
 /** What the app keeps on this phone, and adding files from it. */
 export function StorageCard() {
@@ -32,7 +37,7 @@ export function StorageCard() {
   );
 }
 
-/** Source code, licence, demo credits, and the version line. */
+/** Source code, licence, demo credits, social accounts, and the version line. */
 export function AboutSection() {
   const styles = useSettingsStyles();
   const version = Constants.expoConfig?.version ?? '—';
@@ -60,6 +65,19 @@ export function AboutSection() {
           chevron
           onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
         />
+      </SettingsCard>
+
+      <SettingsCard>
+        {SOCIALS.map(({ title, handle, url }) => (
+          <ListRow
+            key={title}
+            leading={<RowIcon name="open-outline" />}
+            title={title}
+            subtitle={handle}
+            chevron
+            onPress={() => void Linking.openURL(url)}
+          />
+        ))}
       </SettingsCard>
 
       <View style={styles.about}>

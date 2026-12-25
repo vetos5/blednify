@@ -20,6 +20,8 @@ disappears mid-song. Most of the code was written with AI coding agents; it's te
 
 **Links:** site https://vetos5.github.io/blednify/ · demo https://blednify-demo.vetos.site · code https://github.com/vetos5/blednify
 
+**Social:** Instagram https://www.instagram.com/blednify/ · X https://x.com/blednify · Mastodon https://mastodon.social/@blednify
+
 | File | What |
 |---|---|
 | `home.png`, `player.png`, `lyrics.png`, `album.png`, `search.png`, `library.png` | Phone screenshots (780×1688) |
