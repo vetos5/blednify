@@ -1,0 +1,184 @@
+<!doctype html>
+<!-- The pictures of the root README, in the look of site/index.html: build.cjs injects that page's <style> here,
+     renders every .piece (desktop, and body.m for phones) and writes docs/readme/. No text here that the README needs
+     for understanding: headings, commands and tables stay real Markdown. -->
+<html lang="en"><head><meta charset="utf-8">
+<!--SITE-STYLE-->
+<style>
+html,body{background:none!important}
+body{width:1000px;margin:0}
+body.m{width:480px}
+.piece{position:relative;width:max-content;overflow:hidden}
+.full{width:1000px}
+.m .full{width:480px}
+.paper{background:var(--grain)}
+.m .d-only,.m-only{display:none!important}
+.m .m-only{display:block!important}
+
+/* hero */
+#hero{clip-path:var(--torn-both)}
+#hero .tick{background:var(--ink);color:var(--acid);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;padding:14px 40px 9px;display:flex;justify-content:space-between}
+#hero .in{position:relative;height:512px;padding:34px 40px}
+#hero h1{font-size:96px;margin:22px 0 0;line-height:1.04}
+#hero .say{font-size:27px;color:var(--pink-d);transform:rotate(-2deg);margin:26px 0 0 6px;width:max-content}
+#hero .stage{position:absolute;right:46px;top:16px;width:404px;margin:0}
+#hero .panel{min-height:0;height:432px}
+#hero .panel .bled{width:404px}
+#hero .panel .bled img{width:404px;transition:none}
+#hero .shot{width:138px;right:-22px;bottom:-32px}
+#hero .bubble{font-size:23px;right:-20px;top:2px;max-width:222px}
+#hero .ribbon{position:absolute;left:0;right:0;bottom:16px;font-size:15px;padding:11px 14px;margin:0 -10px}
+#hero .ribbon div{flex-wrap:nowrap;white-space:nowrap}
+#hero .rspace{height:66px}
+.m #hero .tick{padding:13px 20px 8px;font-size:12px;letter-spacing:.06em}
+.m #hero .in{height:862px;padding:24px 20px}
+.m #hero h1{font-size:80px;margin-top:18px}
+.m #hero .stamp{font-size:14px;letter-spacing:.06em}
+.m #hero .stage{left:20px;right:20px;top:356px;width:auto}
+.m #hero .panel{height:452px}
+.m #hero .panel .bled,.m #hero .panel .bled img{width:430px}
+.m #hero .bubble{font-size:27px;right:-8px;max-width:250px}
+.m #hero .shot{width:146px;right:-6px;bottom:-26px}
+.m #hero .ribbon{font-size:15px;letter-spacing:.06em}
+.m #hero .ribbon div{gap:2px 12px}
+
+/* section strips: torn paper with a pale rim, so they read on GitHub's light and dark pages */
+.strip{padding:44px 0 6px}
+.strip .rim{background:#fff;clip-path:var(--torn-both);padding:3px 0}
+.strip .tear{clip-path:var(--torn-both);display:flex;align-items:center;gap:26px;height:132px;padding:0 40px}
+.strip h2{font-size:66px;line-height:1;white-space:nowrap}
+.strip .note-h{font-size:29px;max-width:330px;margin-top:8px}
+.strip .note-h.s{max-width:225px}
+.strip.ink .tear{background:var(--ink)}
+.strip.ink h2{color:var(--paper);text-shadow:3px 3px 0 var(--pink)}
+.strip.ink h2 .n{background:var(--acid);color:var(--ink)}
+.strip.ink .note-h{color:var(--acid)}
+.strip.pink .tear{background:var(--pink-l)}
+.strip.acid .tear{background:var(--acid)}
+.strip.acid .note-h{color:var(--ink)}
+.strip .chibi{position:absolute;right:46px;bottom:12px;width:150px;height:164px;overflow:hidden}
+.strip .chibi img{width:150px;height:auto;display:block}
+.m .strip{padding-top:40px}
+.m .strip .tear{height:150px;padding:0 20px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+.m .strip h2{font-size:43px}
+.m .strip h2 .n{font-size:15px}
+.m .strip .note-h,.m .strip .note-h.s{font-size:27px;max-width:330px;margin:4px 0 0 4px}
+.m .strip .chibi{right:4px;width:104px;height:112px;bottom:11px}
+.m .strip .chibi img{width:104px}
+
+/* buttons */
+.b{padding:4px 8px 9px 4px}
+.b .btn{font-size:16px;box-shadow:4px 4px 0 var(--pink);transform:none!important;white-space:nowrap}
+
+/* cards: 270 px each, three in GitHub's column, one or two on a phone */
+.c{padding:16px 11px 14px 7px;width:270px}
+.c .card{box-shadow:5px 5px 0 var(--pink);height:186px;padding:22px 15px 12px}
+.c .card h3{font-size:23.5px;white-space:nowrap}
+.c .card p{font-size:13.6px;line-height:1.55}
+.c .tape{top:-11px;right:26px;width:62px;height:20px;transform:rotate(4deg)}
+
+/* desk collage */
+#screens .in{position:relative;height:640px}
+#screens{clip-path:var(--torn-both)}
+#screens .dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,79,139,.55) 2.2px,transparent 2.8px) 0 0/10px 10px;-webkit-mask:radial-gradient(ellipse at 55% 50%,#000 20%,transparent 72%)}
+#screens figure{position:absolute;background:var(--card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:8px;margin:0}
+#screens figure img{display:block;width:100%;height:auto}
+#screens .tape{left:50%;top:-13px;margin-left:-39px}
+#screens .hand{position:absolute;color:var(--pink-d);font-size:29px;white-space:nowrap}
+
+/* polaroids */
+.p{padding:14px 9px 12px 5px;width:162px}
+.p figure{margin:0;position:relative;background:var(--card);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--pink);padding:6px 6px 9px}
+.p img{display:block;width:100%;height:auto;aspect-ratio:390/844;object-fit:cover}
+.p figcaption{font:600 21px/1 var(--hand);text-align:center;margin-top:8px;color:var(--ink);white-space:nowrap}
+.p .tape{left:50%;top:-11px;margin-left:-30px;width:60px;height:19px}
+
+/* receipt */
+#receipt{padding:16px 24px 20px 16px;width:430px}
+#receipt .receipt{filter:none;font-size:14.5px}
+#receipt .receipt .c{padding:0;width:auto;font-size:12px}
+#receipt .receipt .r{white-space:nowrap}
+#receipt .shadow{filter:drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)) drop-shadow(5px 6px 0 var(--pink))}
+
+/* footer */
+#foot{clip-path:var(--torn-top);background:#fff;padding-top:4px}
+#foot .tear{background:var(--ink);color:var(--paper);clip-path:var(--torn-top);height:226px;position:relative}
+#foot .txt{position:absolute;left:40px;bottom:40px;font-size:16px;line-height:2}
+#foot .txt b{color:var(--acid)}
+#foot .sleepy{position:absolute;right:50px;bottom:14px}
+#foot .sleepy img{width:136px;transition:none}
+#foot .sleepy .bubble{font-size:25px;max-width:260px;margin-bottom:100px}
+.m #foot .tear{height:310px}
+.m #foot .txt{left:20px;top:26px;bottom:auto;font-size:15.5px}
+.m #foot .sleepy{right:16px}
+.m #foot .sleepy .bubble{font-size:27px}
+</style></head>
+<body>
+
+<div class="piece full paper" id="hero">
+  <div class="tick"><span>blednify zine no.1</span><span class="d-only">photocopied at 3am</span><span>made in ukraine</span></div>
+  <div class="in">
+    <span class="stamp">blednify · self-hosted music player</span>
+    <h1><span class="l">your music.</span><span class="l">your server.</span><span class="l"><mark>nothing else.</mark></span></h1>
+    <p class="hand say d-only">(i got tired of renting my own songs)</p>
+    <div class="stage">
+      <div class="free"><b>$0.00</b><small>free &amp;<br>open source</small></div>
+      <div class="panel"><div class="bled"><img id="bled" src="img/bled/deadpan.webp" alt=""></div></div>
+      <p class="bubble" id="bubble">...it plays your music. what did you expect.</p>
+      <div class="shot"><span class="tape"></span><img src="../docs/press/player.png" alt=""></div>
+    </div>
+  </div>
+  <div class="rspace"></div>
+  <div class="ribbon"><div><span>no ads</span><i>✱</i><span>no accounts</span><i>✱</i><span>no tracking</span><i class="d-only">✱</i><span class="d-only">no subscription</span><i class="d-only">✱</i><span class="d-only">agpl-3.0</span></div></div>
+</div>
+
+<div class="piece full strip" id="s1"><div class="rim"><div class="tear paper"><h2><span class="n">01</span>what it does</h2><p class="note-h">(everything i missed in the big apps, minus the rent)</p></div></div><div class="chibi"><img src="img/chibi/listen.webp" alt=""></div></div>
+<div class="piece full strip pink" id="s2"><div class="rim"><div class="tear"><h2><span class="n">02</span>make it yours</h2><p class="note-h">(it doesn't have to look like my room)</p></div></div><div class="chibi"><img src="img/chibi/curious.webp" alt=""></div></div>
+<div class="piece full strip ink" id="s3"><div class="rim"><div class="tear"><h2><span class="n">03</span>up in two minutes</h2><p class="note-h">(that's it.<br class="d-only"> really.)</p></div></div><div class="chibi"><img src="img/chibi/awake.webp" alt=""></div></div>
+<div class="piece full strip acid" id="s4"><div class="rim"><div class="tear"><h2><span class="n">04</span>the honest part</h2><p class="note-h s">(a diary page i didn't tear out)</p></div></div><div class="chibi"><img src="img/chibi/blink.webp" alt=""></div></div>
+<div class="piece full strip" id="s5"><div class="rim"><div class="tear paper"><h2><span class="n">05</span>the boring part</h2><p class="note-h s">(someone has to write it down)</p></div></div><div class="chibi"><img src="img/chibi/drowsy.webp" alt=""></div></div>
+<div class="piece full strip pink" id="s6"><div class="rim"><div class="tear"><h2><span class="n">06</span>support Blednify</h2><p class="note-h s">(keep the receipt. it looks nice.)</p></div></div><div class="chibi"><img src="img/chibi/awake.webp" alt=""></div></div>
+
+<div class="piece one b" id="btn-demo"><span class="btn primary"><svg viewBox="0 0 16 16"><path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>try the live demo</span></div>
+<div class="piece one b" id="btn-apk"><span class="btn">Android APK</span></div>
+<div class="piece one b" id="btn-server"><span class="btn">run the server</span></div>
+<div class="piece one b" id="btn-site"><span class="btn">website</span></div>
+
+<div class="piece one c" id="card-lyrics"><div class="card"><span class="no">01</span><h3>Synced lyrics</h3><p>Lines follow the song; tap one to jump. From .lrc files, embedded tags or LRCLIB.</p></div></div>
+<div class="piece one c" id="card-auto"><div class="card" style="background:var(--pink-l)"><span class="no">02</span><h3>Android Auto</h3><p>Albums, artists, playlists and search on the car screen, with covers and a Like heart.</p></div></div>
+<div class="piece one c" id="card-iphone"><div class="card"><span class="no">03</span><span class="tape"></span><h3>iPhone, no App Store</h3><p>The server hosts the app as a web app. Add it to the home screen; it plays with the screen locked.</p></div></div>
+<div class="piece one c" id="card-offline"><div class="card" style="background:var(--acid)"><span class="no">04</span><h3>Offline downloads</h3><p>Albums and playlists for the plane, or every liked song automatically. Gapless, no signal needed.</p></div></div>
+<div class="piece one c" id="card-servers"><div class="card"><span class="no">05</span><h3>Bring your server</h3><p>Already run Navidrome, Codetta or Jellyfin? Sign in: plays, likes and playlists stay in sync.</p></div></div>
+<div class="piece one c" id="card-encore"><div class="card" style="background:var(--ink);color:var(--paper)"><span class="no" style="background:var(--acid);color:var(--ink)">06</span><span class="tape"></span><h3>Encore, privately</h3><p>Your year in music as an animated story, computed on the phone. The backup is encrypted; your server has no key.</p></div></div>
+
+<div class="piece full paper" id="screens"><div class="in"><div class="dots"></div>
+  <figure style="left:120px;top:64px;width:760px;transform:rotate(-.6deg)"><span class="tape" style="left:20%"></span><span class="tape" style="left:78%;transform:rotate(5deg)"></span><img src="../docs/press/desktop.png" alt=""></figure>
+  <figure style="left:36px;top:150px;width:206px;transform:rotate(-3deg)"><span class="tape"></span><img src="../docs/press/home.png" alt=""></figure>
+  <figure style="right:44px;top:118px;width:206px;transform:rotate(3deg)"><span class="tape" style="transform:rotate(4deg)"></span><img src="../docs/press/lyrics.png" alt=""></figure>
+  <p class="hand" style="left:352px;bottom:26px;transform:rotate(-2deg)">(also on a laptop. shocking.)</p>
+</div></div>
+
+<div class="piece one p" id="look-bled"><figure><span class="tape"></span><img src="img/themes/theme-bled.jpg" alt=""><figcaption>Bled</figcaption></figure></div>
+<div class="piece one p" id="look-light"><figure><span class="tape"></span><img src="img/themes/theme-light.jpg" alt=""><figcaption>Daylight</figcaption></figure></div>
+<div class="piece one p" id="look-silver"><figure><span class="tape"></span><img src="img/themes/y2k-silver-player.jpg" alt=""><figcaption>Silver 2000s</figcaption></figure></div>
+<div class="piece one p" id="look-graphite"><figure><span class="tape"></span><img src="img/themes/y2k-graphite-albums.jpg" alt=""><figcaption>Graphite 2000s</figcaption></figure></div>
+<div class="piece one p" id="look-iphone"><figure><span class="tape"></span><img src="img/themes/iphone-library.jpg" alt=""><figcaption>on an iPhone</figcaption></figure></div>
+
+<div class="piece one" id="receipt"><div class="shadow"><div class="receipt">
+  <h3>BLEDNIFY</h3><p class="c">receipt no.0001 · self-service</p><hr>
+  <div class="r"><span>music player</span><span></span><span>0.00</span></div>
+  <div class="r"><span>android app</span><span></span><span>0.00</span></div>
+  <div class="r"><span>iphone web app</span><span></span><span>0.00</span></div>
+  <div class="r"><span>synced lyrics</span><span></span><span>0.00</span></div>
+  <div class="r"><span>ads</span><span></span><span>0.00</span></div>
+  <div class="r"><span>tracking</span><span></span><span>0.00</span></div>
+  <div class="r"><span>subscription</span><span></span><span>0.00</span></div>
+  <hr><div class="r tot"><span>TOTAL</span><span></span><span>$0.00</span></div><hr>
+  <p class="c">paid with: your own files</p><p class="c">thank you. come again<br>(you won't need to).</p>
+  <div class="stamp2">PAID</div></div></div></div>
+
+<div class="piece full" id="foot"><div class="tear">
+  <div class="txt"><b>Blednify</b> · AGPL-3.0<br>made in Ukraine,<br class="m-only"> between blackouts</div>
+  <div class="sleepy"><p class="bubble" id="zzz">zzz... five more minutes.</p><img id="nap" src="img/chibi/sleep.webp" alt=""></div>
+</div></div>
+</body></html>
