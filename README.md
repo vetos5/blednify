@@ -60,7 +60,8 @@
 - **Stream or download** from a server that indexes a folder of your audio files (mp3, flac, m4a, aac, ogg,
   opus, wav). One `docker compose up -d`, a SQLite index, nothing else to run.
 - **Synced lyrics** that follow the song (tap a line to jump there), from `.lrc` files next to your songs,
-  embedded tags, or [LRCLIB](https://lrclib.net).
+  embedded tags, or [LRCLIB](https://lrclib.net). Word by word when the file has word times, with translations, and
+  picked lines can be shared as a picture.
 - **Android Auto** (albums, artists, playlists and search with covers), gapless playback, background audio with
   lock-screen controls and a Like heart in the notification and the car, a queue with drag reorder, likes,
   playlists, instant search, a sleep timer, Library sort and filter.
