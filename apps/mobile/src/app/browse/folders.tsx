@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFolders } from '@/core/library-folders';
 import { EmptyState } from '@/ui/components/EmptyState';
-import { BrowseScreen } from '@/ui/components/LibraryBrowse';
+import { BrowseIcon, BrowseScreen } from '@/ui/components/LibraryBrowse';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { ListRow } from '@/ui/components/ListRow';
 import { Loading } from '@/ui/components/Loading';
@@ -34,11 +34,11 @@ export default function BrowseFolders() {
           keyExtractor={(row) => row.name}
           contentContainerStyle={{ paddingBottom: bottom + space.xl }}
           ListHeaderComponent={tracks.length ? (
-            <ListRow title="Songs here" subtitle={plural(tracks.length, 'song')} chevron onPress={() => router.push({
+            <ListRow leading={<BrowseIcon icon="musical-notes-outline" />} title="Songs here" subtitle={plural(tracks.length, 'song')} chevron onPress={() => router.push({
               pathname: '/browse/folders', params: { source, path, songs: 'yes' },
             })} />
           ) : null}
-          renderItem={({ item }) => <ListRow title={item.name} chevron onPress={() => router.push({
+          renderItem={({ item }) => <ListRow leading={<BrowseIcon icon="folder-outline" />} title={item.name} chevron onPress={() => router.push({
             pathname: '/browse/folders', params: { source, path: path ? path + '/' + item.name : item.name },
           })} />}
         />

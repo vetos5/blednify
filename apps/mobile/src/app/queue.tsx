@@ -451,19 +451,19 @@ function MoreSection({
   const more = indices.length - shown.length;
   return (
     <View>
-      <View style={styles.upNextHeader}>
-        <Text variant="micro">
-          {title} · {indices.length}
-        </Text>
-        <Text variant="caption" style={styles.hint}>
-          {hint}
-        </Text>
+      <View style={[styles.upNextHeader, styles.moreSectionHeader]}>
+        <View style={styles.meta}>
+          <Text variant="micro">
+            {title} · {indices.length}
+          </Text>
+          <Text variant="caption" style={styles.hint}>{hint}</Text>
+        </View>
         {modes ? <AutoplayModeChooser /> : null}
       </View>
       {shown.map((i) => (
         <Pressable
           key={`${title}:${i}:${queue[i].key}`}
-          style={[styles.rowPress, styles.wrappedRow, { height: rowH }]}
+          style={[styles.rowLayout, styles.wrappedRow, { height: rowH }]}
           accessibilityRole="button"
           accessibilityLabel={spokenLabel(`Play ${queue[i].title} by ${queue[i].artist}`)}
           android_ripple={{ color: colors.ripple }}
@@ -552,9 +552,11 @@ const useStyles = makeStyles((colors) => ({
   },
   rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg },
   rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
+  rowLayout: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
   handle: { width: 56, alignItems: 'center', justifyContent: 'center' },
   // Same inset on the right as the draggable rows' handle column, so titles line up.
-  wrappedRow: { flex: 0, paddingRight: 56 },
+  wrappedRow: { paddingRight: space.lg },
+  moreSectionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
   more: { paddingHorizontal: space.lg, paddingTop: space.sm },
   ghost: {
     position: 'absolute',

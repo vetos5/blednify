@@ -5,8 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAllRemoteTracks, useLocalTracks } from '@/core';
 import { plural } from '@/ui/format';
-import { makeStyles, space } from '@/ui/theme';
+import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { Backdrop } from './Backdrop';
+import { Icon, type IconName } from './Icon';
 import { EmptyState } from './EmptyState';
 import { ListRow } from './ListRow';
 import { Loading } from './Loading';
@@ -49,4 +50,13 @@ export function BrowseGroups({ rows, loading, open }: {
   );
 }
 
-const useStyles = makeStyles((colors) => ({ root: { flex: 1, backgroundColor: colors.bg } }));
+export function BrowseIcon({ icon }: { icon: IconName }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return <View style={styles.icon}><Icon name={icon} size={20} color={colors.accentText} /></View>;
+}
+
+const useStyles = makeStyles((colors) => ({
+  root: { flex: 1, backgroundColor: colors.bg },
+  icon: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
+}));

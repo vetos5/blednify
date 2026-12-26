@@ -33,7 +33,7 @@ async function importFolder(pick: boolean, automatic = false) {
     }
     confirm({
       title: `Copy ${plural(songs.length, 'song')}?`,
-      message: `Songs and their sidecar files will be copied into the app. Allow up to ${formatBytes(bytes)} of space.`,
+      message: `Songs and their sidecar files will be copied into the app. The copy uses about ${formatBytes(bytes)} of space.`,
       confirmLabel: 'Copy songs',
       onConfirm: () => void copy(songs),
     });

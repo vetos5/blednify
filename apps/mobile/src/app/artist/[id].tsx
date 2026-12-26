@@ -131,7 +131,7 @@ export default function ArtistScreen() {
               }
             />
             {newest ? (
-              <>
+              <View style={styles.newest}>
                 <SectionHeader title="Newest release" />
                 <ListRow
                   leading={<Artwork uri={newest.artworkUri} label={newest.title} size={56} />}
@@ -140,7 +140,7 @@ export default function ArtistScreen() {
                   chevron
                   onPress={() => nav.album(newest.id, newest.origin)}
                 />
-              </>
+              </View>
             ) : null}
             <Rail
               title="Albums"
@@ -174,5 +174,6 @@ export default function ArtistScreen() {
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
+  newest: { paddingBottom: space.sm },
   center: { justifyContent: 'center' },
 }));
