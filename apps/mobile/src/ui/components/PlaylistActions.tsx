@@ -56,7 +56,7 @@ export function openPlaylistActions(
             openShare({
               target: { kind: 'playlist', name: p.name, trackIds: shareable },
               title: p.name,
-              subtitle: `${shareable.length} ${shareable.length === 1 ? 'song' : 'songs'}`,
+              subtitle: plural(shareable.length, 'song'),
               artworkUri: p.artworkUris[0] ?? null,
             })
           }

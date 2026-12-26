@@ -13,7 +13,7 @@ import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
-import { t } from '@/i18n';
+import { t, tx } from '@/i18n';
 
 export type DetailHeaderProps = {
   /** Rendered artwork (Artwork / PlaylistArtwork) sized by the header. */
@@ -102,7 +102,7 @@ export function DetailHeader({
           </View>
         </View>
         <View style={styles.buttons}>
-          <PrimaryButton label={t('Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
+          <PrimaryButton label={tx('button', 'Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
           {onShuffle === null ? null : <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.wideButton} />}
           {actions}
         </View>
@@ -138,7 +138,7 @@ export function DetailHeader({
       </View>
       {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. */}
       <View style={[styles.buttons, inWindow && styles.buttonsWrap]}>
-        <PrimaryButton label={t('Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
+        <PrimaryButton label={tx('button', 'Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
         {onShuffle === null ? null : inWindow ? (
           <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
         ) : (

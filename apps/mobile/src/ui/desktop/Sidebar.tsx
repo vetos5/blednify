@@ -71,7 +71,7 @@ export function Sidebar({ rail }: { rail: boolean }) {
         <LibraryItem
           rail={rail}
           label={t('Liked songs')}
-          sub={`${liked.length} ${liked.length === 1 ? 'song' : 'songs'}`}
+          sub={plural(liked.length, 'song')}
           art={<Artwork uri={null} label={t('Liked')} size={rail ? 40 : 36} radius={radius.sm} fallbackIcon="heart" />}
           active={libraryFilter === 'liked'}
           onPress={() => nav.library('liked')}
