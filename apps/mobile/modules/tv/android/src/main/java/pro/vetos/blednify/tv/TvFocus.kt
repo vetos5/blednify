@@ -43,6 +43,7 @@ object TvFocus {
   private var window: WeakReference<Window>? = null
   private var observed: WeakReference<View>? = null
   private var lastCheck = 0L
+  private var lastKey = 0L
 
   /** The view focused by a scope on its own, until the person presses a key. */
   private var autoPlaced: WeakReference<View>? = null
@@ -73,6 +74,8 @@ object TvFocus {
 
   private val onFocus = ViewTreeObserver.OnGlobalFocusChangeListener { old, new ->
     if (new != null) {
+      // The focus fell onto the rail with no key behind it: the focused control was redrawn away.
+      if (onRail(new) && SystemClock.uptimeMillis() - lastKey > KEY_MS) takeBack()
       entered(old, new)
       for (scope in scopes) {
         if (scope.contains(new) && !scrolls(new) && !holder(new)) {
@@ -115,8 +118,10 @@ object TvFocus {
   fun onRail(view: View) = scopes.any { it.enterPreferred && it.contains(view) }
 
   /** Android drops the focus on the rail when a sheet goes: the screen under it takes it back. */
-  fun sheetClosed() {
-    for (scope in scopes) if (!scope.trap && scope.active) scope.wants = true
+  fun sheetClosed() = takeBack()
+
+  private fun takeBack() {
+    for (scope in scopes) if (!scope.trap && scope.active && scope.autoFocus) scope.wants = true
     main.postDelayed(check, CHECK_MS)
   }
 
@@ -251,6 +256,7 @@ object TvFocus {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val down = event.action == KeyEvent.ACTION_DOWN
+      lastKey = SystemClock.uptimeMillis()
       if (down) {
         // The person is steering now: nothing still loading may take the focus from them.
         for (scope in scopes) if (scope.active && scope.isShown) scope.wants = false
@@ -389,6 +395,8 @@ object TvFocus {
   }
 
   private const val CHECK_MS = 120L
+  /** How long after a key a focus change still counts as the person's. */
+  private const val KEY_MS = 400L
   private const val HOLD_MS = 450L
   private const val TOUCH_MS = 700L
 }
