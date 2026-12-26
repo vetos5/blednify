@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setThemePref, updateUserTheme, useLite, useThemePref, type UserTheme } from '@/core';
+import { setThemePref, updateUserTheme, useLite, useThemePref, type UserTheme, setLanguagePref, useLanguagePref } from '@/core';
 import { BACKDROPS } from '@/core/theme-pref';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Chip } from '@/ui/components/Chip';
@@ -39,7 +39,7 @@ import {
   type Backdrop as BackdropKind,
   type ThemePreset,
 } from '@/ui/theme';
-import { t, msg } from '@/i18n';
+import { LANGUAGES, t, msg } from '@/i18n';
 
 export default function AppearanceScreen() {
   const styles = useStyles();
@@ -114,6 +114,7 @@ export default function AppearanceScreen() {
           <Preview />
         )}
         </SearchTarget>
+        <LanguageOptions />
         <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
           {setting('player-style').title.toUpperCase()}
         </Text>
@@ -292,6 +293,34 @@ function Preview() {
   );
 }
 
+/** The interface's language; System follows the device. */
+function LanguageOptions() {
+  const styles = useStyles();
+  const pref = useLanguagePref();
+  const options = [{ code: 'system', name: t('System') }, ...LANGUAGES];
+  return (
+    <SearchTarget id="language">
+      <Text variant="micro" style={styles.label}>
+        {setting('language').title.toUpperCase()}
+      </Text>
+      <View style={styles.chips} accessibilityRole="radiogroup">
+        {options.map((o) => (
+          <Chip
+            key={o.code}
+            label={o.name}
+            selected={pref === o.code}
+            onPress={() => {
+              haptics.select();
+              setLanguagePref(o.code);
+            }}
+          />
+        ))}
+      </View>
+      <Text variant="caption" style={styles.languageHint}>{setting('language').caption}</Text>
+    </SearchTarget>
+  );
+}
+
 const BACKDROP_NAMES: Record<BackdropKind, string> = { none: msg('None'), stars: msg('Stars'), night: msg('Night sky'), glow: msg('Glow'), metal: msg('Metal') };
 
 function PresetCard({ preset, selected, onPress }: { preset: ThemePreset; selected: boolean; onPress(): void }) {
@@ -448,6 +477,7 @@ const useStyles = makeStyles((colors) => ({
   userFoot: { paddingRight: 40 },
   menuButton: { position: 'absolute', right: 0, bottom: 0, width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
   themeButtons: { gap: space.sm },
+  languageHint: { marginTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatchRing: { padding: 3, borderRadius: SWATCH, borderWidth: 2, borderColor: 'transparent' },

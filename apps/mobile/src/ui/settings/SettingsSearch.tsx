@@ -42,7 +42,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
 }
 
 const pageName = (page: ReturnType<typeof setting>['page']) =>
-  page === 'appearance' || page === 'app-icon' ? setting(page).title : SETTINGS_PAGES[page];
+  page === 'appearance' || page === 'app-icon' ? setting(page).title : t(SETTINGS_PAGES[page]);
 
 export function SearchResults({ query }: { query: string }) {
   const styles = useSettingsStyles();

@@ -1,0 +1,16 @@
+<resources>
+  <string name="widget_app_name">Blednify</string>
+  <string name="widget_player">Плеєр</string>
+  <string name="widget_cover">Обкладинка</string>
+  <string name="widget_empty">Нічого не грає</string>
+  <string name="widget_open_player">Відкрити плеєр</string>
+  <string name="widget_play">Відтворити</string>
+  <string name="widget_pause">Пауза</string>
+  <string name="widget_previous">Попередня пісня</string>
+  <string name="widget_next">Наступна пісня</string>
+  <!-- The heart in the media notification (patches/expo-audio). -->
+  <string name="media_like">В улюблене</string>
+  <string name="media_unlike">Прибрати з улюбленого</string>
+  <string name="widget_like">В улюблене</string>
+  <string name="widget_unlike">Прибрати з улюбленого</string>
+</resources>

@@ -14,6 +14,7 @@ export type {
 
 // Provider
 export { CoreProvider } from './provider';
+export { setLanguagePref, useLanguage, useLanguagePref } from './language';
 export { serverUrlProblem } from './api';
 
 // Server catalog

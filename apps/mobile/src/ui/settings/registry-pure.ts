@@ -1,5 +1,5 @@
-import type { SettingsPage } from './pages';
-import { msg } from '@/i18n';
+import { SETTINGS_PAGES, type SettingsPage } from './pages';
+import { language, msg, t } from '@/i18n';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
@@ -66,6 +66,7 @@ export const SETTINGS = {
   "pitch": { page: "sound", title: msg('Pitch'), caption: msg('Shift the song up or down in semitones.'), when: "transitions" },
   "crossfade": { page: "sound", title: msg('Crossfade'), caption: msg('The end of a song fades into the start of the next.'), when: "transitions", aliases: "blend mix fade" },
   "appearance": { page: "appearance", title: msg('Theme and colors'), caption: msg('Choose the look of the app.'), aliases: "dark mode light amoled oled palette" },
+  "language": { page: "appearance", title: msg("Language"), caption: msg("System follows the language of your device."), aliases: msg("language мова") },
   "theme": { page: "appearance", title: msg('Theme'), caption: msg('Choose a built-in theme.'), aliases: "dark mode light amoled oled" },
   "player-style": { page: "appearance", title: msg('Player style'), caption: msg('Choose the layout of the Now Playing screen.'), aliases: "player layout" },
   "accent": { page: "appearance", title: msg('Accent'), caption: msg('Choose an accent or backlight color.'), aliases: "colour backlight" },
@@ -88,9 +89,15 @@ export const SETTINGS = {
   "lyric-line": { page: "appearance", title: msg('Lyric line and quality on the player'), caption: msg("The line being sung and the file's format."), when: "classicPlayer" },
 } satisfies Record<string, Setting>;
 
+const ENGLISH_PAGES: Record<SearchPage, string> = { ...SETTINGS_PAGES, appearance: SETTINGS.appearance.title, 'app-icon': SETTINGS['app-icon'].title };
+
 export type SettingId = keyof typeof SETTINGS;
 // This is the entry point for localized titles, captions and aliases.
-export const setting = (id: SettingId): Setting => SETTINGS[id];
+export const setting = (id: SettingId): Setting => {
+  const entry: Setting = SETTINGS[id];
+  if (language() === 'en') return entry;
+  return { ...entry, title: t(entry.title), caption: t(entry.caption), ...(entry.aliases ? { aliases: t(entry.aliases) } : null) };
+};
 
 export function searchSettings(query: string, visible: (entry: Setting) => boolean, pageName: (page: SearchPage) => string): SettingId[] {
   const words = normalize(query).split(/\s+/).filter(Boolean);
@@ -98,10 +105,15 @@ export function searchSettings(query: string, visible: (entry: Setting) => boole
   return (Object.keys(SETTINGS) as SettingId[]).flatMap((id) => {
     const entry = setting(id);
     if (!visible(entry)) return [];
-    const title = normalize(entry.title);
-    const text = normalize([entry.title, entry.caption, entry.aliases, pageName(entry.page)].join(' '));
+    // Rows are found in the language on screen and by their English words.
+    const english: Setting = SETTINGS[id];
+    const titles = [normalize(entry.title), normalize(english.title)];
+    const text = normalize(
+      [entry.title, entry.caption, entry.aliases, pageName(entry.page), english.title, english.caption, english.aliases, ENGLISH_PAGES[entry.page]].join(' '),
+    );
+    const score = (title: string) => Number(title === words.join(' ')) * 2 + words.reduce((n, word) => n + Number(title.includes(word)), 0);
     return words.every((word) => text.includes(word))
-      ? [{ id, score: Number(title === words.join(' ')) * 2 + words.reduce((score, word) => score + Number(title.includes(word)), 0) }]
+      ? [{ id, score: Math.max(...titles.map(score)) }]
       : [];
   }).sort((a, b) => b.score - a.score).map(({ id }) => id);
 }

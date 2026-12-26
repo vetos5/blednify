@@ -87,6 +87,7 @@ import type { AlbumView, AppTrack, ArtistView } from './types';
 import { urlSecretsOf } from './url-secrets';
 import { errorMessage } from './util';
 import { t, tn } from '@/i18n';
+import { languageStore } from './language';
 
 type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' | 'like'; value: string };
 
@@ -535,6 +536,12 @@ if (native) {
     serverPlaylistsCache = null;
     // Another kind of server: the folders the car was shown (kept natively) are the old server's lists.
     if (s.serverKind !== prev.serverKind || identityOfSettings(s) !== identityOfSettings(prev)) native.clearAutoFolders?.();
+    schedulePublish();
+  });
+  // The car's folder titles are texts of ours: publish them again, and drop the folders it keeps natively.
+  languageStore.subscribe((s, prev) => {
+    if (s.code === prev.code) return;
+    native.clearAutoFolders?.();
     schedulePublish();
   });
 }
