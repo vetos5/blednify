@@ -70,6 +70,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### Fixed
 - **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,
   could close the app.
+- **Links into a closed app (Android).** After Android had closed the app in the background, a link to it (also a
+  launcher shortcut, the widget or the tile) only opened Home.
 - **Playlist files imported as songs (Android).** Adding a folder or files turned an .m3u into a song that can't play.
 
 ## v0.2.2 (2026-12-24)
