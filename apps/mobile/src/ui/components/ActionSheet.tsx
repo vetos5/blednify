@@ -12,6 +12,8 @@ import { useIsWide, useScreenShape } from '../layout';
 import { sheetBox } from '../layout-pure';
 import { closeSheet, useOverlay } from '../overlay';
 import { makeStyles, radius, space, useColors, webLayer } from '../theme';
+import { TvFocusScope } from '../tv/FocusScope';
+import { isTv } from '../tv/tv';
 import { Artwork } from './Artwork';
 import { Icon, type IconName } from './Icon';
 import { SheetPressBoundary } from './SheetPressBoundary';
@@ -126,9 +128,12 @@ function BottomSheetHost() {
   return (
     <TopLayer gestures>
       <View style={StyleSheet.absoluteFill} pointerEvents={sheet ? 'auto' : 'none'}>
+        {/* A TV's remote stays inside the sheet until it closes. */}
+        <TvFocusScope trap active={!!sheet} style={StyleSheet.absoluteFill}>
         <SheetPressBoundary key={Platform.OS === 'web' ? rendered.id : undefined}>
           <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
+            {/* Back closes it there: a stop for the remote over the whole screen would only be lost. */}
+            <Pressable style={StyleSheet.absoluteFill} focusable={!isTv} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
           </Animated.View>
           <GestureDetector gesture={pan}>
             <Animated.View
@@ -151,6 +156,7 @@ function BottomSheetHost() {
             </Animated.View>
           </GestureDetector>
         </SheetPressBoundary>
+        </TvFocusScope>
       </View>
     </TopLayer>
   );

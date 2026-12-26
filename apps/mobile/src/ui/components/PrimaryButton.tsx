@@ -20,9 +20,10 @@ export type PrimaryButtonProps = {
   /** Only the icon shows (the label stays for screen readers). */
   iconOnly?: boolean;
   style?: StyleProp<ViewStyle>;
+  nativeID?: string;
 };
 
-export function PrimaryButton({ label, onPress, icon, variant = 'accent', size = 'md', loading, disabled, iconOnly, style }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, icon, variant = 'accent', size = 'md', loading, disabled, iconOnly, style, nativeID }: PrimaryButtonProps) {
   const styles = useStyles();
   const colors = useColors();
   const finish = useSurfaceFinish();
@@ -30,6 +31,7 @@ export function PrimaryButton({ label, onPress, icon, variant = 'accent', size =
   const inactive = disabled || loading;
   return (
     <PressableScale
+      nativeID={nativeID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}

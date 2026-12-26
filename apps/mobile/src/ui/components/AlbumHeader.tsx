@@ -9,6 +9,7 @@ import { useLite } from '@/core';
 
 import { haptics } from '../haptics';
 import { blend, makeStyles, radius, space, useColors } from '../theme';
+import { TV_FIRST } from '../tv/FocusScope';
 import { titleFont } from '../title-font';
 import { Artwork } from './Artwork';
 import type { DetailPane } from './DetailColumns';
@@ -90,6 +91,7 @@ export function PosterAlbumHeader({
       <View style={[styles.posterButtons, pane && [styles.posterButtonsPane, { paddingLeft: pane.left + space.sm }]]}>
         {pane ? null : <View style={styles.leftSide}>{side.slice(0, half)}</View>}
         <PressableScale
+          nativeID={TV_FIRST}
           accessibilityRole="button"
           accessibilityLabel="Play"
           accessibilityState={{ disabled: !onPlay }}
@@ -144,6 +146,7 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
         <View style={styles.flatActions}>{actions}</View>
         <IconButton icon="shuffle" label="Shuffle" size={24} color={colors.textSecondary} disabled={!onShuffle} haptic onPress={() => onShuffle?.()} />
         <PressableScale
+          nativeID={TV_FIRST}
           accessibilityRole="button"
           accessibilityLabel="Play"
           accessibilityState={{ disabled: !onPlay }}

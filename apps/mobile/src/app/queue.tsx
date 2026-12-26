@@ -35,6 +35,9 @@ import { useWideRedirect } from '@/ui/desktop/redirect';
 import { removeFromQueueWithUndo } from '@/ui/actions';
 import { haptics } from '@/ui/haptics';
 import { useTrackRowHeight } from '@/ui/layout';
+import { goBack } from '@/ui/nav';
+import { openTrackActions } from '@/ui/components/TrackActions';
+import { isTv } from '@/ui/tv/tv';
 import { makeStyles, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
@@ -62,7 +65,7 @@ type DragState = {
 };
 
 /**
- * Queue position (abs) of a row moved with a TalkBack action. Rows are keyed by position, so the moved row remounts
+ * Queue position (abs) of a row moved with a TalkBack action or from the TV's row menu. Rows are keyed by position, so the moved row remounts
  * and TalkBack focus would drop back to the top of the list; the new row takes the focus back when it mounts.
  */
 const a11yFocus = { abs: -1 };
@@ -244,7 +247,7 @@ export function QueueList() {
                     {selecting ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: selected.size === 0 }} disabled={selected.size === 0} onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}><Text color={colors.accentText}>Add selected ({selected.size})</Text></Pressable> : null}
                   </View>
                   <Text variant="caption" style={styles.hint}>
-                    Drag ≡ to reorder · swipe left to remove
+                    {isTv ? 'Hold OK on a song to move or remove it' : 'Drag ≡ to reorder · swipe left to remove'}
                   </Text>
                 </View>
               ) : null}
@@ -299,6 +302,8 @@ const QueueRow = memo(function QueueRow({
   const width = Math.min(useWindowDimensions().width, 480);
   const tx = useSharedValue(0);
   const pressRef = useRef<ComponentRef<typeof Pressable>>(null);
+  // TV: read once, as the row mounts at the place the menu moved a song to.
+  const [takesFocus] = useState(() => isTv && a11yFocus.abs === abs);
 
   // After a TalkBack "Move up/down" this row is the moved song at its new place: give it the focus back.
   useEffect(() => {
@@ -390,6 +395,17 @@ const QueueRow = memo(function QueueRow({
           <Pressable
             ref={pressRef}
             style={[styles.rowPress, { height: rowH }]}
+            hasTVPreferredFocus={takesFocus}
+            // A remote has no swipe or drag: the row's menu holds the same moves (hold OK, or Menu).
+            onLongPress={
+              isTv
+                ? () =>
+                    openTrackActions(track, {
+                      beforeNavigate: goBack,
+                      extra: <QueueEntries abs={abs} rel={rel} count={drag.count.get()} />,
+                    })
+                : undefined
+            }
             accessibilityRole="button"
             accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
             // Dragging the handle has no screen-reader equivalent, so moving is offered as actions too.
@@ -418,16 +434,41 @@ const QueueRow = memo(function QueueRow({
             }}>
             <RowBody track={track} index={item.abs} />
           </Pressable>
-          <GestureDetector gesture={handle}>
-            <View style={[styles.handle, { height: rowH }]} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
-              <Icon name="reorder-three" size={24} color={colors.textSecondary} />
-            </View>
-          </GestureDetector>
+          {isTv ? null : (
+            <GestureDetector gesture={handle}>
+              <View style={[styles.handle, { height: rowH }]} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
+                <Icon name="reorder-three" size={24} color={colors.textSecondary} />
+              </View>
+            </GestureDetector>
+          )}
         </Animated.View>
       </GestureDetector>
     </Animated.View>
   );
 });
+
+/** What a swipe and the drag handle do, as entries of the song's menu. */
+function QueueEntries({ abs, rel, count }: { abs: number; rel: number; count: number }) {
+  const move = (to: number) => {
+    a11yFocus.abs = to;
+    player.moveInQueue(abs, to);
+  };
+  return (
+    <>
+      <SheetAction icon="play" label="Play now" onPress={() => player.jumpTo(abs)} />
+      {rel > 0 ? <SheetAction icon="chevron-up" label="Move up" onPress={() => move(abs - 1)} /> : null}
+      {rel < count - 1 ? <SheetAction icon="chevron-down" label="Move down" onPress={() => move(abs + 1)} /> : null}
+      <SheetAction
+        icon="trash-outline"
+        label="Remove from queue"
+        onPress={() => {
+          a11yFocus.abs = abs;
+          removeFromQueueWithUndo(abs);
+        }}
+      />
+    </>
+  );
+}
 
 /** Rows shown at most under "Autoplay" or "Then from the top"; a long list says how many more. */
 const WRAPPED_ROWS = 30;

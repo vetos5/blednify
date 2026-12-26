@@ -23,6 +23,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { hasFilePicker } from '@/ui/tv/tv';
 
 export default function UploadScreen() {
   const styles = useStyles();
@@ -69,12 +70,16 @@ export default function UploadScreen() {
                   </Text>
                 </View>
               ) : null}
-              <PrimaryButton
-                label="Choose files"
-                icon="cloud-upload-outline"
-                onPress={() => void attempt(pickAndUpload())}
-                disabled={!ready}
-              />
+              {hasFilePicker ? (
+                <PrimaryButton
+                  label="Choose files"
+                  icon="cloud-upload-outline"
+                  onPress={() => void attempt(pickAndUpload())}
+                  disabled={!ready}
+                />
+              ) : (
+                <Text variant="caption">This TV has no files app: upload from your phone or computer.</Text>
+              )}
               {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
             </View>
             {items.length ? (

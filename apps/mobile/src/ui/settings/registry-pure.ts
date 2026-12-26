@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors';
+export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker';
 
 type Setting = {
   page: SearchPage;
@@ -77,7 +77,7 @@ export const SETTINGS = {
   "restore-backup": { page: "backup", title: "Restore a library", caption: "Open a backed-up library.", when: "backupConnected" },
   "network-storage": { page: "network-storage", title: "Network storage", caption: "Stream music from an SMB share or WebDAV folder.", when: "android", aliases: "nas samba nextcloud synology rclone" },
   "storage-used": { page: "downloads", title: "Storage used", caption: "See how much space downloads use." },
-  "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone." },
+  "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone.", when: "picker" },
   "source-code": { page: "about", title: "Source code", caption: "Read the code on GitHub." },
   "licence": { page: "about", title: "Licence: AGPL-3.0", caption: "Free software. Read the full licence." },
   "demo-credits": { page: "about", title: "Demo music credits", caption: "Who made the songs on the demo server." },

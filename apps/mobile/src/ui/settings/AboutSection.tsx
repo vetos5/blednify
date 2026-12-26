@@ -12,6 +12,7 @@ import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
+import { hasFilePicker } from '@/ui/tv/tv';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
@@ -36,7 +37,7 @@ export function StorageCard() {
           onPress={nav.downloads}
         />
       </SearchTarget>
-      <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget>
+      {hasFilePicker ? <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget> : null}
     </SettingsCard>
   );
 }

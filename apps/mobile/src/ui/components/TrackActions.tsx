@@ -24,6 +24,7 @@ import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { openEditTrack } from './ArtistAdmin';
 import { confirm } from './ConfirmSheet';
 import { useColors } from '../theme';
+import { isTv } from '../tv/tv';
 import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { PlaylistPicker } from './PlaylistPicker';
 import { openShare } from './ShareSheet';
@@ -99,7 +100,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       />
       <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks([track], 0, { radio: true })} />
       <SheetAction icon="add-circle-outline" label="Add to playlist" keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
-      {track.origin === 'remote' ? (
+      {track.origin === 'remote' && !isTv ? (
         <SheetAction
           icon="share-outline"
           label="Share"

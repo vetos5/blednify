@@ -58,6 +58,7 @@ import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
+import { hasFilePicker } from '@/ui/tv/tv';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -89,7 +90,7 @@ export default function LibraryScreen() {
           <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && hasFilePicker ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
         <LibraryPins />
         {wide ? (
@@ -147,11 +148,13 @@ function PlaylistsList() {
             title="New playlist"
             onPress={promptNewPlaylist}
           />
-          <ListRow
-            leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
-            title="Import playlist file"
-            onPress={() => router.push('/import-playlist-file')}
-          />
+          {hasFilePicker ? (
+            <ListRow
+              leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
+              title="Import playlist file"
+              onPress={() => router.push('/import-playlist-file')}
+            />
+          ) : null}
           {admin ? (
             <ListRow
               leading={
@@ -277,7 +280,7 @@ function AlbumsGrid() {
           icon="disc-outline"
           title="No albums yet"
           message={fileStorageSupported ? 'Import music or connect your server to see albums here.' : 'Connect your server to see albums here.'}>
-          {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && hasFilePicker ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
         </EmptyState>
         )
       }
@@ -528,13 +531,13 @@ function DeviceList() {
     <TrackList
       list="device"
       tracks={tracks}
-      extra={<IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} />}
+      extra={hasFilePicker ? <IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} /> : undefined}
       empty={
         <EmptyState
           icon="phone-portrait-outline"
           title="No music on this device"
-          message="Import audio files from your phone. They stay on this phone.">
-          <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} />
+          message={hasFilePicker ? 'Import audio files from your phone. They stay on this phone.' : 'This TV has no files app to import audio from.'}>
+          {hasFilePicker ? <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} /> : null}
         </EmptyState>
       }
     />

@@ -45,6 +45,7 @@ import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
+import { hasFilePicker } from '@/ui/tv/tv';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -351,7 +352,9 @@ const BROWSE_ALL: BrowseItem[] = [
   { label: 'Import music', icon: 'add-circle', hue: '#5B6CF0', action: importMusic },
 ];
 const FILE_ONLY = new Set(['Downloaded', 'On this device', 'Import music']);
-const BROWSE = fileStorageSupported ? BROWSE_ALL : BROWSE_ALL.filter((b) => !FILE_ONLY.has(b.label));
+const BROWSE = (fileStorageSupported ? BROWSE_ALL : BROWSE_ALL.filter((b) => !FILE_ONLY.has(b.label))).filter(
+  (b) => hasFilePicker || b.action !== importMusic,
+);
 
 function BrowseGrid() {
   const styles = useStyles();

@@ -36,6 +36,7 @@ import { RowIcon, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
 import { resolvePreset } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
 export default function SettingsScreen() {
@@ -70,8 +71,8 @@ export default function SettingsScreen() {
           chevron
           onPress={nav.appearance}
         />
-        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
-        {appIconSupported ? (
+        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={isTv ? 'Effects' : wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
+        {appIconSupported && !isTv ? (
           <ListRow
             leading={<Image source={appIconById(appIcon).image} style={styles.rowAppIcon} />}
             title={setting('app-icon').title}

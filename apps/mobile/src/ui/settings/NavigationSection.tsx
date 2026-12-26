@@ -12,6 +12,7 @@ import { haptics } from '@/ui/haptics';
 import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { makeStyles, metalOf, radius, space, useColors } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 import { Section, ToggleRow } from './parts';
 
 /** "Fewer effects" is for slow Android phones; the wide layout has no navigation style or mascot to set. */
@@ -32,10 +33,11 @@ export function NavigationSection() {
   // Expressive is its glass, which "Fewer effects" turns off.
   const options = NAV_STYLES.filter((n) => !(lite && n.id === 'expressive'));
   // Nothing can vibrate in Safari on iPhone and iPad, nor on a computer.
-  const canVibrate = Platform.OS === 'android' || (!wide && !isIosWeb);
+  const canVibrate = !isTv && (Platform.OS === 'android' || (!wide && !isIosWeb));
   return (
     <>
-      {wide ? null : (
+      {/* A TV navigates from its rail, with no mini player for Bled to sit on. */}
+      {wide || isTv ? null : (
         <SearchTarget id="navigation-style">
           <View style={styles.navRow} accessibilityRole="radiogroup">
             {options.map((n) => (
@@ -60,7 +62,7 @@ export function NavigationSection() {
             onChange={setLite}
           />
         ) : null}
-        {wide || lite ? null : <ToggleRow setting="tiny-bled" value={mascot} onChange={setMascot} />}
+        {wide || lite || isTv ? null : <ToggleRow setting="tiny-bled" value={mascot} onChange={setMascot} />}
         {canVibrate ? <ToggleRow setting="vibration" value={vibration} onChange={setVibration} /> : null}
       </Section>
     </>
