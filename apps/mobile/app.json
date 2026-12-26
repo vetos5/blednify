@@ -70,6 +70,7 @@
       ],
       "./plugins/with-android-auto",
       "./plugins/with-app-icons",
+      "./plugins/with-android-tv",
       "./plugins/with-widget-shortcuts",
       "./plugins/with-deep-link-replay",
       "./plugins/with-no-dependency-blob",
