@@ -1,13 +1,17 @@
+import { useMemo } from 'react';
 import { Dimensions, Platform, useWindowDimensions } from 'react-native';
 
+import { desktopLayout, isTouchPhone, PORTRAIT_PHONE, screenShape, WIDE_MIN_WIDTH, type ScreenShape } from './layout-pure';
 import { trackRowHeight } from './theme';
 
-/**
- * Wide layout: the web app in a desktop browser or on a tablet. It swaps the phone's bottom tabs and
- * full-screen player for a sidebar, a persistent player bar and a side panel (see `ui/desktop`).
- * Native apps keep the phone layout at any size.
+export { WIDE_MIN_WIDTH, type ScreenShape };
+
+/*
+ * Wide layout: the web app in a desktop browser or on a tablet (from WIDE_MIN_WIDTH). It swaps the phone's bottom
+ * tabs and full-screen player for a sidebar, a persistent player bar and a side panel (see `ui/desktop`).
+ * Native apps and phones' browsers keep the phone layout at any size; what a turned phone or a tablet changes in
+ * it is `ScreenShape`.
  */
-export const WIDE_MIN_WIDTH = 768;
 /** Below this the sidebar collapses to an icon rail. */
 export const SIDEBAR_FULL_MIN_WIDTH = 1100;
 /** Below this the queue / lyrics panel overlays the page instead of sitting beside it. */
@@ -25,14 +29,35 @@ export const HEADER_ROW_HEIGHT = 48;
 
 const isWeb = Platform.OS === 'web';
 
+/** Fixed for the life of the page: the screen's size and its main pointer, not the window or the keyboard. */
+const touchPhone =
+  isWeb &&
+  typeof window !== 'undefined' &&
+  isTouchPhone(window.matchMedia?.('(pointer: coarse)').matches === true, window.screen.width, window.screen.height);
+
+const isWideAt = (width: number) => desktopLayout({ web: isWeb, width, touchPhone });
+
 export function useIsWide(): boolean {
-  const { width } = useWindowDimensions();
-  return isWeb && width >= WIDE_MIN_WIDTH;
+  return isWideAt(useWindowDimensions().width);
 }
 
 /** Same as `useIsWide`, for event handlers and other code outside render. */
 export function isWideNow(): boolean {
-  return isWeb && Dimensions.get('window').width >= WIDE_MIN_WIDTH;
+  return isWideAt(Dimensions.get('window').width);
+}
+
+const shapeAt = (width: number, height: number) => (isWideAt(width) ? PORTRAIT_PHONE : screenShape(width, height));
+
+/** The phone layout's variant for this window; all false for a portrait phone and for the desktop layout. */
+export function useScreenShape(): ScreenShape {
+  const { width, height } = useWindowDimensions();
+  const { tablet, split, short, row } = shapeAt(width, height);
+  return useMemo(() => ({ tablet, split, short, row }), [tablet, split, short, row]);
+}
+
+export function screenShapeNow(): ScreenShape {
+  const { width, height } = Dimensions.get('window');
+  return shapeAt(width, height);
 }
 
 /** True while the last pointer the user touched the page with is a mouse or pen (not a finger). */
@@ -55,9 +80,10 @@ export function useGutter(): number {
 
 const READABLE = { width: '100%', maxWidth: 760, alignSelf: 'center' } as const;
 
-/** Form-like pages (settings, appearance) keep a readable column in the wide layout instead of stretching. */
+/** Form-like pages (settings, appearance) keep a readable column on anything wider than a portrait phone. */
 export function useReadableColumn() {
-  return useIsWide() ? READABLE : null;
+  const wide = useIsWide();
+  return useScreenShape().row || wide ? READABLE : null;
 }
 
 /** `trackRowHeight` for the current system font scale (see theme.ts). */
