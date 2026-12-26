@@ -54,7 +54,10 @@ export function shuffleChosen<T>(original: readonly T[], cur: T, autoCount: numb
   return [cur, ...shuffle(chosen.filter((e) => e !== cur)), ...tail];
 }
 
-export type Candidate = { key: string; artist: string; artistId: string; albumId: string; album: string };
+export const AUTOPLAY_MODES = ['Familiar', 'Balanced', 'Discovery'] as const;
+export type AutoplayMode = typeof AUTOPLAY_MODES[number];
+
+export type Candidate = { genre?: string | null; year?: number | null; key: string; artist: string; artistId: string; albumId: string; album: string };
 
 /**
  * The autoplay songs that follow `seed`: other songs by the same artist, then songs from the same album, then the rest
@@ -71,8 +74,14 @@ export function planAutoplay<T extends Candidate>({
   limit,
   shuffle,
   keyOf,
+  mode = "Balanced",
+  plays,
+  liked,
 }: {
   seed: Candidate;
+  mode?: AutoplayMode;
+  plays?: ReadonlyMap<string, number>;
+  liked?: ReadonlySet<string>;
   artist: readonly T[];
   album: readonly T[];
   library: readonly T[];
@@ -88,6 +97,26 @@ export function planAutoplay<T extends Candidate>({
   const sameArtist = (t: T) => (!!seed.artistId && t.artistId === seed.artistId) || (!!seedArtist && keyOf(t.artist) === seedArtist);
   const sameAlbum = (t: T) =>
     (!!seed.albumId && t.albumId === seed.albumId) || (!!seed.album && t.album === seed.album && sameArtist(t));
+  if (mode !== 'Balanced') {
+    const genres = (track: Candidate) => (track.genre ?? '').toLowerCase().split(/[;,]/).map((part) => part.trim()).filter(Boolean);
+    const seedGenres = new Set(genres(seed));
+    const candidates = new Map<string, { track: T; score: number }>();
+    for (const track of [...library, ...artist, ...album]) {
+      if (seen.has(track.key) || candidates.has(track.key)) continue;
+      const relatedGenre = genres(track).some((genre) => seedGenres.has(genre));
+      const relatedEra = !!seed.year && !!track.year && Math.abs(seed.year - track.year) <= 9;
+      const artistMatch = sameArtist(track);
+      const count = plays?.get(track.key) ?? 0;
+      const affinity = Number(relatedGenre) * 4 + Number(relatedEra) * 3;
+      const score = mode === 'Familiar'
+        ? affinity + Number(artistMatch) * 8 + (liked?.has(track.key) ? 6 : 0) + Math.log2(1 + count) * 2
+        : affinity - Number(artistMatch) * 12 - Math.log2(1 + count) * 2;
+      candidates.set(track.key, { track, score });
+    }
+    return shuffle([...candidates.values()].map(({ track }) => track))
+      .sort((a, b) => candidates.get(b.key)!.score - candidates.get(a.key)!.score)
+      .slice(0, limit);
+  }
   const groups: T[][] = [[], [], []];
   const placed = new Set<string>();
   const put = (g: number, t: T) => {

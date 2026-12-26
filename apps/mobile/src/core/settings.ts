@@ -1,3 +1,4 @@
+import { AUTOPLAY_MODES, type AutoplayMode } from './player/autoplay';
 import { getRandomBytes } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
@@ -37,6 +38,7 @@ const K_TOKEN = SECRET_KEYS.accessToken;
 const K_ADMIN = 'settings.adminMode';
 const K_ADMIN_TOKEN = SECRET_KEYS.adminToken;
 const K_LYRICS_ONLINE = 'settings.lyricsOnline';
+const K_AUTOPLAY_MODE = 'settings.autoplayMode';
 const K_AUTOPLAY = 'settings.autoplay';
 const K_REPORT_PLAYS = 'settings.reportPlays';
 const K_KIND = 'settings.serverKind';
@@ -99,6 +101,7 @@ type SettingsValues = {
   lyricsOnline: boolean;
   /** When what the user played runs out, keep going with related songs (core/player/autoplay.ts). */
   autoplay: boolean;
+  autoplayMode: AutoplayMode;
   /** On a Subsonic or Jellyfin server: send now-playing and plays to it (core/subsonic-sync.ts, core/jellyfin-sync.ts). */
   reportPlays: boolean;
   /** Streaming quality on Wi-Fi / wired, on mobile data, and in the web app (one choice there); core/stream-quality.ts. */
@@ -132,6 +135,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   adminMode: kv.getBoolean(K_ADMIN) ?? false,
   adminToken: secrets.get(K_ADMIN_TOKEN) ?? '',
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
+  autoplayMode: AUTOPLAY_MODES.find((mode) => mode === kv.getString(K_AUTOPLAY_MODE)) ?? "Balanced",
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
   reportPlays: kv.getBoolean(K_REPORT_PLAYS) ?? true,
   streamQualityWifi: parseQuality(kv.getString(K_Q_WIFI), 'original'),
@@ -239,6 +243,11 @@ function setLyricsOnline(v: boolean) {
 function setReportPlays(v: boolean) {
   kv.set(K_REPORT_PLAYS, v);
   settingsStore.setState({ reportPlays: v });
+}
+
+export function setAutoplayMode(mode: AutoplayMode) {
+  kv.set(K_AUTOPLAY_MODE, mode);
+  settingsStore.setState({ autoplayMode: mode });
 }
 
 function setAutoplay(v: boolean) {

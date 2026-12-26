@@ -15,7 +15,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { player, upcoming, usePlayer, type AppTrack } from '@/core';
+import { AUTOPLAY_MODES } from '@/core/player/autoplay';
+import { setAutoplayMode } from '@/core/settings';
+import { Chip } from '@/ui/components/Chip';
+import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
+import { player, upcoming, useSettings, usePlayer, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
 import { EmptyState } from '@/ui/components/EmptyState';
@@ -254,7 +258,7 @@ function QueueList() {
             wrapped.length > 0 || autoplay.length > 0 ? (
               <>
                 {autoplay.length > 0 ? (
-                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" indices={autoplay} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" modes indices={autoplay} queue={queue} rowH={rowHeight} />
                 ) : null}
                 {wrapped.length > 0 ? (
                   <MoreSection title="THEN FROM THE TOP" hint="Repeat all is on" indices={wrapped} queue={queue} rowH={rowHeight} />
@@ -432,9 +436,11 @@ function MoreSection({
   indices,
   queue,
   rowH,
+  modes,
 }: {
   title: string;
   hint: string;
+  modes?: boolean;
   indices: number[];
   queue: readonly AppTrack[];
   rowH: number;
@@ -452,6 +458,7 @@ function MoreSection({
         <Text variant="caption" style={styles.hint}>
           {hint}
         </Text>
+        {modes ? <AutoplayModeChooser /> : null}
       </View>
       {shown.map((i) => (
         <Pressable
@@ -472,6 +479,22 @@ function MoreSection({
           and {more} more
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+function AutoplayModeChooser() {
+  const { autoplayMode } = useSettings();
+  return (
+    <View style={{ alignItems: 'flex-start' }}>
+      <Chip label={autoplayMode} onPress={() => showSheet(
+        <>
+          <SheetHeader title="Autoplay mode" />
+          {AUTOPLAY_MODES.map((mode) => (
+            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={mode} onPress={() => setAutoplayMode(mode)} />
+          ))}
+        </>
+      )} />
     </View>
   );
 }

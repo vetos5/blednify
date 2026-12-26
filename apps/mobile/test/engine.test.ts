@@ -74,7 +74,7 @@ register('../src/core/query-client', () => ({
   queryClient: { getQueryData: () => undefined, invalidateQueries: () => Promise.resolve() },
 }));
 register('../src/core/library', () => ({ fetchLocalLibrary: async () => [], recordRecent: async () => {} }));
-register('../src/core/stats', () => ({ noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
+register('../src/core/stats', () => ({ localPlayCounts: async () => new Map(), localLikedKeys: async () => new Set(), noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
 register('../src/core/listenbrainz-sync', () => ({ lbNowPlaying: () => {}, lbPlayed: () => {} }));
 register('../src/core/remote-sync', () => ({ reportNowPlaying: () => {}, reportPlayed: () => {}, reportProgress: () => {} }));
 register('../src/core/player/lock-art', () => ({ lockArtwork: (uri: string | null) => uri ?? undefined, prefetchLockArtwork: () => {} }));

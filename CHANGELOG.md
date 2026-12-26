@@ -6,6 +6,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 
+- Start song or artist radio from your library and choose Familiar, Balanced, or Discovery autoplay.
+
 - Browse device and server songs by genre, decade, or year.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.

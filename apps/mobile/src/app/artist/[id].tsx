@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { player, useArtist, useSettings, type AlbumView, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
+import { SheetAction } from '@/ui/components/ActionSheet';
+import { showSheet } from '@/ui/overlay';
 import { openArtistAdmin } from '@/ui/components/ArtistAdmin';
 import { Artwork } from '@/ui/components/Artwork';
 import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
@@ -97,8 +99,14 @@ export default function ArtistScreen() {
               onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
               onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
               actions={
-                artist.origin === 'remote' ? (
-                  <>
+                <>
+                  {tracks.length ? (
+                    <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
+                      <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} />
+                    )} />
+                  ) : null}
+                  {artist.origin === 'remote' ? (
+                    <>
                     <IconButton
                       icon="share-outline"
                       label="Share artist"
@@ -108,10 +116,11 @@ export default function ArtistScreen() {
                       }
                     />
                     {admin ? (
-                      <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => openArtistAdmin(artist)} />
+                      <IconButton icon="ellipsis-horizontal" label="Manage artist" variant="filled" onPress={() => openArtistAdmin(artist)} />
                     ) : null}
-                  </>
-                ) : undefined
+                    </>
+                  ) : null}
+                </>
               }
             />
             <Rail
