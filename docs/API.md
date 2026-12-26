@@ -56,6 +56,9 @@ type Lyrics = {
   plain: string | null;        // "\n"-separated
   instrumental: boolean;
   source: "file" | "embedded" | "lrclib" | null;   // null = no lyrics found
+  lrc?: string;          // the LRC text, only when it has word times, `v1:`/`v2:` voices or `[bg: …]` rows
+  translation?: string;  // LRC text of `song.translation.lrc` or `song.<lang>.lrc` (synced lyrics only)
+  romanized?: string;    // LRC text of `song.romaji.lrc`, `song.romanized.lrc` or `song.<lang>-Latn.lrc`
 };
 ```
 

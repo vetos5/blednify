@@ -5,6 +5,12 @@ import { describe, expect, test } from 'bun:test';
 import {
   activeLyricIndex,
   canReuseLocalAnswer,
+  finishLines,
+  groupWords,
+  lyricsFromServer,
+  pickLine,
+  shiftLines,
+  wordSpans,
   hasLyrics,
   lrclibGetParams,
   lyricsFromLrclibHit,
@@ -260,9 +266,9 @@ describe("a Subsonic server's lyrics (mapLyrics)", () => {
     expect(mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, offset: 5000, line: lines }] } })?.synced?.[0].timeMs).toBe(0);
   });
 
-  test("word-time tags a server leaves in a synced line (Codetta passes enhanced LRC through) are dropped", () => {
+  test("word-time tags a server leaves in a synced line (Codetta passes enhanced LRC through) become word times", () => {
     const l = mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, line: [{ start: 5000, value: '<00:05.00>Second <00:05.50>line' }] }] } });
-    expect(l?.synced).toEqual([{ timeMs: 5000, text: 'Second line' }]);
+    expect(l?.synced).toEqual([{ timeMs: 5000, text: 'Second line', words: [{ timeMs: 5000, text: 'Second ' }, { timeMs: 5500, text: 'line' }] }]);
     expect(l?.plain).toBe('Second line');
   });
 
@@ -284,5 +290,89 @@ describe("a Subsonic server's lyrics (mapLyrics)", () => {
     expect(mapLyrics({ ...ok, lyrics: { value: '   ' } })).toBeNull();
     expect(mapLyrics({ ...ok, lyricsList: { structuredLyrics: [{ synced: true, line: [] }] } })).toBeNull();
     expect(mapLyrics(ok)).toBeNull();
+  });
+});
+
+describe('enhanced LRC', () => {
+  test('a repeated line moves its word times with it, whichever repeat they were written for', () => {
+    const l = parseLrc('[00:10.00][00:20.00]<00:20.00>oh <00:20.50>no')!;
+    expect(l.map((x) => x.words?.map((w) => w.timeMs))).toEqual([[10_000, 10_500], [20_000, 20_500]]);
+  });
+
+  test('offset moves line, word and end times, even when the tag comes late', () => {
+    const [l] = parseLrc('[00:10.00]<00:10.00>a <00:10.50>b<00:11.00>\n[offset:500]')!;
+    expect([l.timeMs, l.words![0].timeMs, l.words![1].timeMs, l.endMs]).toEqual([9500, 9500, 10_000, 10_500]);
+  });
+
+  test('duet voices, background rows and bracketed parts', () => {
+    const l = parseLrc(
+      '[00:01.00]v1: <00:01.00>hello <00:02.00>you\n[bg: <00:02.50>hello]\n[00:05.00]v2: hi (hi there)\n[00:07.00](ooh)\n[00:09.00][bg: aah]',
+    )!;
+    expect(l[0]).toMatchObject({ text: 'hello you', voice: 1, back: { text: 'hello', words: [{ timeMs: 2500, text: 'hello' }] } });
+    expect(l[1]).toMatchObject({ text: 'hi', voice: 2, back: { text: '(hi there)' } });
+    expect(l[2]).toMatchObject({ text: '(ooh)', bg: true });
+    expect(l[3]).toMatchObject({ text: 'aah', bg: true });
+  });
+
+  test('a bracketed tail takes its timed words with it', () => {
+    const [l] = parseLrc('[00:01.00]<00:01.00>go <00:01.50>on <00:02.00>(go <00:02.50>on)')!;
+    expect(l.text).toBe('go on');
+    expect(l.words).toHaveLength(2);
+    expect(l.back?.words).toHaveLength(2);
+  });
+
+  test('rows at the same time are a translation when the file does it throughout', () => {
+    const l = parseLrc('[00:01.00]one\n[00:01.00]один\n[00:02.00]two\n[00:02.00]два')!;
+    expect(l.map((x) => [x.text, x.translation])).toEqual([['one', 'один'], ['two', 'два']]);
+    expect(finishLines(l)).toEqual(l);
+    const [three] = parseLrc('[00:01.00]夜\n[00:01.00]yoru\n[00:01.00]night')!;
+    expect(three).toMatchObject({ romanized: 'yoru', translation: 'night' });
+  });
+
+  test('one stray repeated time in a song stays two lines', () => {
+    const rows = ['a', 'b', 'c', 'd', 'e'].map((t, i) => `[00:0${i}.00]${t}`).join('\n');
+    expect(parseLrc(`${rows}\n[00:01.00]again`)).toHaveLength(6);
+  });
+
+  test('a server answer reads its LRC text and sidecars', () => {
+    const l = lyricsFromServer({
+      synced: [{ timeMs: 1000, text: 'one two' }],
+      plain: 'one two',
+      instrumental: false,
+      source: 'file',
+      lrc: '[00:01.00]<00:01.00>one <00:01.50>two',
+      translation: '[00:01.10]раз два',
+    });
+    expect(l.synced![0]).toMatchObject({ translation: 'раз два', words: [{ text: 'one ' }, { text: 'two' }] });
+    expect('lrc' in l).toBe(false);
+  });
+});
+
+describe('while it plays', () => {
+  const words = [{ timeMs: 0, text: 'Hel' }, { timeMs: 100, text: 'lo ' }, { timeMs: 300, text: 'you' }];
+
+  test('the nudge moves every time', () => {
+    const [l] = shiftLines([{ timeMs: 0, text: 'Hello you', words, endMs: 900, back: { text: 'x', words } }], 500);
+    expect([l.timeMs, l.words![2].timeMs, l.endMs, l.back!.words![0].timeMs]).toEqual([500, 800, 1400, 500]);
+  });
+
+  test('word spans end at the next word, the written end or the next line', () => {
+    expect(wordSpans({ text: '', words }, 800)).toEqual([{ start: 0, end: 100 }, { start: 100, end: 300 }, { start: 300, end: 800 }]);
+    expect(wordSpans({ text: '', words, endMs: 2000 }, 800)[2].end).toBe(2000);
+    expect(wordSpans({ text: '', words }, undefined)[2].end).toBe(1800);
+  });
+
+  test('syllables make one word; right-to-left lines are not split', () => {
+    expect(groupWords(words)).toEqual([{ indices: [0, 1], space: true }, { indices: [2], space: false }]);
+    expect(groupWords([{ timeMs: 0, text: 'שלום' }])).toBeNull();
+  });
+
+  test('picked lines stay one run of at most six', () => {
+    expect(pickLine(null, 3)).toEqual({ from: 3, to: 3 });
+    expect(pickLine({ from: 3, to: 3 }, 3)).toBeNull();
+    expect(pickLine({ from: 3, to: 3 }, 8)).toEqual({ from: 3, to: 8 });
+    expect(pickLine({ from: 3, to: 3 }, 9)).toEqual({ from: 9, to: 9 });
+    expect(pickLine({ from: 3, to: 5 }, 5)).toEqual({ from: 3, to: 4 });
+    expect(pickLine({ from: 3, to: 6 }, 4)).toEqual({ from: 3, to: 4 });
   });
 });

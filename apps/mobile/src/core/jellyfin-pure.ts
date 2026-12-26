@@ -11,7 +11,7 @@
  *   so <audio>, ExoPlayer and image views need no headers.
  */
 import type { ApiAlbum, ApiArtist, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
-import type { Lyrics } from './lyrics-pure';
+import { linesFromTimed, type Lyrics } from './lyrics-pure';
 
 export type JellyfinAuth = {
   user: string;
@@ -286,7 +286,7 @@ export function mapLyrics(r: JfLyrics | null | undefined): Lyrics | null {
   const timed = r?.Metadata?.IsSynced !== false && lines.some((l) => typeof l.Start === 'number');
   if (timed) {
     const offset = ticksToMs(r?.Metadata?.Offset);
-    const synced = lines.map((l) => ({ timeMs: Math.max(0, ticksToMs(l.Start) - offset), text: l.Text! })).sort((a, b) => a.timeMs - b.timeMs);
+    const synced = linesFromTimed(lines.map((l) => ({ timeMs: ticksToMs(l.Start), text: l.Text! })), offset);
     return { synced, plain, instrumental: false, source: 'embedded' };
   }
   return plain ? { synced: null, plain, instrumental: false, source: 'embedded' } : null;
