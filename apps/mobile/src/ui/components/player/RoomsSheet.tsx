@@ -7,6 +7,7 @@ import { leaveRoom, openRoom, restoreRoom, roomCommand, roomName, roomStore, set
 import { getServerBase, settingsStore } from '@/core/settings';
 import { showSheet, showToast } from '@/ui/overlay';
 import { SwitchRow } from '@/ui/settings/parts';
+import { useIsWide } from '@/ui/layout';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { SheetAction, SheetHeader } from '../ActionSheet';
 import { Icon } from '../Icon';
@@ -60,6 +61,8 @@ export function RoomIndicator() {
 function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
   const styles = useStyles();
   const colors = useColors();
+  // The wide layout shows this in a dialog of the buttons' own surface color: they need an outline to be seen there.
+  const secondary = useIsWide() ? 'outline' : 'surface';
   const view = useStore(roomStore, (s) => s);
   const configured = useStore(settingsStore, (s) => s.serverKind === 'blednify' && !!s.serverUrl);
   const [name, setName] = useState(roomName);
@@ -101,8 +104,8 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               </View>
             </View>
             <View style={styles.row}>
-              <PrimaryButton label="Web link" icon="share-outline" variant="surface" style={styles.flex} onPress={() => void share(webLink)} />
-              <PrimaryButton label="App link" icon="share-outline" variant="surface" style={styles.flex} onPress={() => void share(appLink)} />
+              <PrimaryButton label="Web link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(webLink)} />
+              <PrimaryButton label="App link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(appLink)} />
             </View>
             {copyLink ? <Text selectable>{copyLink}</Text> : null}
             <Text variant="micro">IN THE ROOM</Text>
@@ -131,9 +134,9 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
             </View>
             <Text variant="caption" style={styles.under}>Press + if this device sounds behind the others, − if it runs ahead.</Text>
             <View style={styles.row}>
-              <PrimaryButton label="−10 ms" variant="surface" style={styles.flex} onPress={() => setRoomNudge(view.nudge - 10)} />
-              <PrimaryButton label="Reset" variant="surface" style={styles.flex} onPress={() => setRoomNudge(0)} />
-              <PrimaryButton label="+10 ms" variant="surface" style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
+              <PrimaryButton label="−10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge - 10)} />
+              <PrimaryButton label="Reset" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(0)} />
+              <PrimaryButton label="+10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
             </View>
           </>
         ) : available ? (
@@ -144,7 +147,7 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
             {!invite ? <PrimaryButton label="Start room" icon="radio-outline" disabled={view.busy} onPress={() => openRoom('create', name)} /> : null}
             <View style={styles.row}>
               <TextInput accessibilityLabel="Room code" placeholder="Room code" placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} value={code} onChangeText={setCode} maxLength={6} autoCapitalize="characters" autoCorrect={false} style={[styles.input, styles.flex]} />
-              <PrimaryButton label="Join room" variant={invite ? 'accent' : 'surface'} disabled={view.busy || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
+              <PrimaryButton label="Join room" variant={invite ? 'accent' : secondary} disabled={view.busy || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
             </View>
             {view.busy ? <Text variant="caption">Connecting…</Text> : null}
           </>
@@ -159,6 +162,8 @@ const useStyles = makeStyles((colors) => ({
   body: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
   input: {
     minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
     paddingHorizontal: space.lg,
