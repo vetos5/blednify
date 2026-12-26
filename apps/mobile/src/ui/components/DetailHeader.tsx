@@ -116,6 +116,8 @@ export function DetailHeader({
     );
   }
 
+  // A turned phone's column has no room for the word: with it, the last button drops to a second row under the mini player.
+  const playIconOnly = !!pane && pane.width - pane.left < PANE_PLAY_LABEL_WIDTH;
   return (
     <View style={[styles.root, { paddingTop: insets.top + space.xxxl }, pane && [styles.rootPane, { paddingTop: insets.top + space.md }]]}>
       {/* Behind both columns there, not just this one. */}
@@ -144,7 +146,7 @@ export function DetailHeader({
       {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. In
           a column of its own everything flows in one wrapping row, Shuffle as its icon. */}
       <View style={[styles.buttons, inWindow && styles.buttonsWrap, pane && styles.buttonsPane]}>
-        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={pane ? [styles.playPane, styles.snug] : inWindow ? styles.half : [styles.flex, styles.snug]} />
+        <PrimaryButton label="Play" icon="play" iconOnly={playIconOnly} onPress={() => onPlay?.()} disabled={disabled} style={pane ? [styles.playPane, playIconOnly && styles.playPaneIcon, styles.snug] : inWindow ? styles.half : [styles.flex, styles.snug]} />
         {onShuffle === null ? null : pane ? (
           <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.shufflePane} />
         ) : inWindow ? (
@@ -160,6 +162,9 @@ export function DetailHeader({
     </View>
   );
 }
+
+/** From this column width the Play button keeps its label beside the other buttons. */
+const PANE_PLAY_LABEL_WIDTH = 340;
 
 /** Height of the cover glow at the top of a detail page. */
 export const DETAIL_GLOW_HEIGHT = 460;
@@ -240,6 +245,7 @@ const useStyles = makeStyles((colors) => ({
   rootPane: { gap: space.md, paddingBottom: space.md },
   buttonsPane: { flexWrap: 'wrap', gap: space.sm },
   playPane: { flexGrow: 1, flexBasis: 88 },
+  playPaneIcon: { flexBasis: 48 },
   shufflePane: { width: 48, paddingHorizontal: 0 },
   buttonsWrap: { flexWrap: 'wrap' },
   actionsRow: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: space.md },
