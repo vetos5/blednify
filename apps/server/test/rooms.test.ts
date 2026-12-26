@@ -32,6 +32,7 @@ async function client(url: string, auth: { cookie?: string; ticket?: string; ori
   if (auth.origin) headers.Origin = auth.origin;
   if (auth.bearer) headers.Authorization = `Bearer ${auth.bearer}`;
   const ws = new WebSocket(url, { protocols: auth.ticket ? [PROTOCOL, `ticket.${auth.ticket}`] : [PROTOCOL], headers });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- frames are read field by field in the assertions
   const frames: { type: string; [key: string]: any }[] = [];
   ws.addEventListener("message", (e) => frames.push(JSON.parse(String(e.data))));
   const opened = await new Promise<boolean>((resolve) => {
