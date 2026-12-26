@@ -110,10 +110,12 @@ export default function ArtistScreen() {
                       <SheetHeader title={artist.name} />
                       <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
                       {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
+                      {admin && artist.origin === 'remote' ? (
+                        <SheetAction icon="shield-checkmark-outline" label="Manage artist" keepOpen onPress={() => openArtistAdmin(artist)} />
+                      ) : null}
                     </>
                   )} />
                   {artist.origin === 'remote' ? (
-                    <>
                     <IconButton
                       icon="share-outline"
                       label="Share artist"
@@ -122,10 +124,6 @@ export default function ArtistScreen() {
                         openShare({ target: { kind: 'artist', id: artist.id }, title: artist.name, subtitle: 'Artist', artworkUri: backdrop })
                       }
                     />
-                    {admin ? (
-                      <IconButton icon="ellipsis-horizontal" label="Manage artist" variant="filled" onPress={() => openArtistAdmin(artist)} />
-                    ) : null}
-                    </>
                   ) : null}
                 </>
               }
