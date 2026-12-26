@@ -17,7 +17,7 @@ import { useCardArt } from './useCardArt';
 
 const LOOKS: readonly { value: CardLook; label: string }[] = [
   { value: 'gradient', label: 'Gradient' },
-  { value: 'blurred', label: 'Blurred cover' },
+  { value: 'blurred', label: 'Blurred' },
   { value: 'paper', label: 'Paper' },
 ];
 const SHAPES: readonly { value: CardShape; label: string }[] = [
