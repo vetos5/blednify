@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 
 import { apiGet } from './api';
 import { openReader } from './import/importer';
+import { useLyricsOffset } from './lyrics-prefs';
 import { progressStore } from './player/store';
 import { readTags } from './import/tags';
 import { isBlednifyServer, settingsStore, useServerBase } from './settings';
@@ -20,12 +21,13 @@ import {
   lyricsFromText,
   NONE,
   pickLrclibHit,
+  shiftLines,
 } from './lyrics-pure';
 import type { Cached, LrclibHit, LyricLine, Lyrics, ServerLyrics } from './lyrics-pure';
 import type { AppTrack } from './types';
 
 export { activeLyricIndex, hasLyrics, parseLrc } from './lyrics-pure';
-export type { LyricLine, Lyrics } from './lyrics-pure';
+export type { LyricLine, LyricPart, Lyrics } from './lyrics-pure';
 
 /** Lyrics are kept apart from settings: a few KB each, read back when the server is unreachable. */
 const cache = createMMKV({ id: 'blednify-lyrics' });
@@ -157,8 +159,14 @@ export function useLyrics(track: AppTrack | null): {
   const base = useServerBase();
   const online = useStore(settingsStore, (s) => s.lyricsOnline);
   const q = useQuery({ ...lyricsQuery(track, base, online), enabled: !!track });
-  const { refetch } = q;
-  return { lyrics: q.data ?? null, isLoading: q.isLoading, isError: q.isError, refetch: () => void refetch() };
+  const { refetch, data } = q;
+  // The song's timing nudge is applied here, so the player's line, the card and the panels all agree.
+  const offset = useLyricsOffset(track?.key);
+  const lyrics = useMemo(
+    () => (data?.synced && offset ? { ...data, synced: shiftLines(data.synced, offset) } : (data ?? null)),
+    [data, offset],
+  );
+  return { lyrics, isLoading: q.isLoading, isError: q.isError, refetch: () => void refetch() };
 }
 
 /** Warm the cache for the song that plays next, so skipping shows its lyrics at once instead of a spinner. */
