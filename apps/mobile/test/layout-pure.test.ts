@@ -12,6 +12,7 @@ import {
   readableMargin,
   screenShape,
   sheetBox,
+  storyStage,
   tabletPlayerWidth,
 } from '../src/ui/layout-pure';
 
@@ -123,6 +124,22 @@ describe('sheetBox', () => {
 
   test('is a centred column on a tablet', () => {
     expect(sheetBox(screenShape(800, 1280), 800, 1280, none)).toEqual({ left: 120, right: 120, maxHeight: 1280 * 0.86 });
+  });
+});
+
+describe('storyStage', () => {
+  test('is the whole screen of a portrait phone', () => {
+    expect(storyStage(390, 844)).toEqual({ width: 390, height: 844, scale: 1 });
+    expect(storyStage(360, 640)).toEqual({ width: 360, height: 640, scale: 1 });
+  });
+
+  test('keeps the portrait composition on a turned phone and scales it to the height', () => {
+    expect(storyStage(844, 390)).toEqual({ width: 384, height: 640, scale: 390 / 640 });
+  });
+
+  test('is a tall frame in a wide window with the height for it', () => {
+    expect(storyStage(1280, 800)).toEqual({ width: 480, height: 800, scale: 1 });
+    expect(storyStage(1440, 900)).toEqual({ width: 540, height: 900, scale: 1 });
   });
 });
 

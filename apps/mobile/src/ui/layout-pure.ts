@@ -94,6 +94,21 @@ export function sheetBox(
   };
 }
 
+/** The height the Wrapped cards are composed for: the smallest portrait phone. */
+const STORY_HEIGHT = 640;
+
+/**
+ * The frame of the Wrapped story in a window: the cards' own size, and the scale that fits them. A phone's whole
+ * screen, or a tall frame in the middle of a wider one. On a turned phone the cards keep their portrait
+ * composition and shrink to the height.
+ */
+export function storyStage(width: number, height: number): { width: number; height: number; scale: number } {
+  const turned = width > height && height < STORY_HEIGHT;
+  const scale = turned ? height / STORY_HEIGHT : 1;
+  const tall = turned ? STORY_HEIGHT : height;
+  return { width: Math.min(turned ? width / scale : width, 560, Math.max(360, Math.round(tall * 0.6))), height: tall, scale };
+}
+
 /**
  * How far below the top of the lyrics viewport the current line rests: 30%, unless the line is so tall that it
  * would run off the bottom, which only happens on a short screen.
