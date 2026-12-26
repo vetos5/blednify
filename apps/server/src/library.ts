@@ -263,6 +263,36 @@ export class Library {
     return this.page<TrackRow, Track>("tracks", o.q, order, TRACK_ORDER.title, o.limit, o.offset, toTrack);
   }
 
+  listFolders({ folder, flat, limit, offset }: {
+    folder: string; flat: boolean; limit: number; offset: number;
+  }): Page<{ kind: "folder"; name: string } | { kind: "track"; path: string; track: Track }> {
+    const safe = "path NOT LIKE '/%' AND instr(path, char(92)) = 0 AND instr(path, ':') = 0" +
+      " AND instr('/' || path || '/', '/../') = 0 AND instr('/' || path || '/', '/./') = 0";
+    const prefix = folder ? folder + "/" : "";
+    const entries = `
+      WITH matched AS (
+        SELECT id, substr(path, length(?) + 1) AS tail FROM tracks
+        WHERE substr(path, 1, length(?)) = ? AND ${safe}
+      ), entries AS (
+        SELECT DISTINCT substr(tail, 1, instr(tail, '/') - 1) AS name, NULL AS id
+        FROM matched WHERE instr(tail, '/') > 0 AND ? = 0
+        UNION ALL
+        SELECT tail AS name, id FROM matched WHERE instr(tail, '/') = 0 OR ? = 1
+      )
+    `;
+    const args: [string, string, string, number, number] = [prefix, prefix, prefix, Number(flat), Number(flat)];
+    const rows = this.sql.query<{ name: string; id: string | null }, [...typeof args, number, number]>(
+      `${entries} SELECT name, id FROM entries ORDER BY id IS NOT NULL, name COLLATE NOCASE, name, id LIMIT ? OFFSET ?`,
+    ).all(...args, limit, offset);
+    const total = this.sql.query<{ n: number }, typeof args>(`${entries} SELECT count(*) AS n FROM entries`).get(...args)!.n;
+    return {
+      total, limit, offset,
+      items: rows.map(({ name, id }) => id
+        ? { kind: "track", path: prefix + name, track: toTrack(this.trackRow(id)!) }
+        : { kind: "folder", name }),
+    };
+  }
+
   listAlbums(o: { q?: string; limit: number; offset: number }): Page<Album> {
     const order = o.q?.trim() ? null : "t.title COLLATE NOCASE, t.id";
     return this.page<AlbumRow, Album>("albums", o.q, order, "t.title COLLATE NOCASE, t.id", o.limit, o.offset, toAlbum);

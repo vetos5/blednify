@@ -132,6 +132,7 @@ export const MIGRATIONS: readonly string[] = [
         WHERE CASE WHEN json_valid(track) THEN json_extract(track, '$.origin') = 'remote' ELSE 0 END;`,
     )
     .join('\n'),
+  'ALTER TABLE local_tracks ADD COLUMN source_path TEXT;',
 ];
 
 /**

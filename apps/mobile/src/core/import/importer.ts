@@ -193,8 +193,8 @@ export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' 
     await writeTx((tx) =>
       tx.runAsync(
         `INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, duration_ms, track_number,
-           disc_number, year, genre, mime_type, size_bytes, file, art, fingerprint, added_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           disc_number, year, genre, mime_type, size_bytes, file, art, fingerprint, added_at, source_path)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         row.id,
         row.title,
         row.artist,
@@ -212,6 +212,7 @@ export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' 
         row.art,
         fingerprint,
         row.added_at,
+        folder?.path ?? asset.name,
       ),
     );
   } catch (e) {

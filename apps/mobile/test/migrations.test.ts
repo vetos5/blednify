@@ -183,3 +183,14 @@ describe('the login scrub and the wipe after it', () => {
     expect(MIGRATIONS.filter((sql) => sql.includes("'$.streamUri', ''"))).toHaveLength(1);
   });
 });
+
+test('the folder migration keeps old imports at the root and stores new relative paths', async () => {
+  const db = openDb();
+  await runMigrations(db, MIGRATIONS.slice(0, -1));
+  db.sql.exec(`INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, mime_type, size_bytes, file, fingerprint, added_at)
+    VALUES ('a', 'Song', 'Artist', 'Album', 'al', 'ar', 'audio/mpeg', 1, 'local/f', 'fp1', '2026-12-26')`);
+  await runMigrations(db);
+  expect(db.sql.query('SELECT file, source_path FROM local_tracks WHERE id = ?').get('a')).toEqual({ file: 'local/f', source_path: null });
+  db.sql.query('UPDATE local_tracks SET source_path = ? WHERE id = ?').run('Music/Disc 1/Track.mp3', 'a');
+  expect(db.sql.query('SELECT source_path FROM local_tracks WHERE id = ?').get('a')).toEqual({ source_path: 'Music/Disc 1/Track.mp3' });
+});
