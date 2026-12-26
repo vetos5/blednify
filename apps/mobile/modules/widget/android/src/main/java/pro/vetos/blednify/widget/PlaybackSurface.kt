@@ -59,7 +59,9 @@ internal object PlaybackSurface {
   private fun controller(): MediaController? =
     connection?.takeIf { it.isDone }?.let { runCatching { it.get() }.getOrNull() }?.takeIf { it.isConnected }
 
-  fun refresh(context: Context) {
+  fun refresh(receiver: Context) {
+    // A widget's onUpdate hands over a restricted context that may not bind to the session's service.
+    val context = receiver.applicationContext
     if (inUse(context)) {
       connect(context)
       controller()?.let { read(context, it) }

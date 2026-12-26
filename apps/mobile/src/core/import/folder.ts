@@ -5,7 +5,7 @@ import { getDb } from '../db';
 import { invalidate, libKeys } from '../query-client';
 import { kv } from '../settings';
 import { extOf, mimeForExt } from '../util';
-import { folderRootName, getFolderSidecars } from './folder-pure';
+import { folderRootName, getFolderSidecars, isPlaylistFile } from './folder-pure';
 import { fingerprintFile, importOne, type ImportSidecars } from './importer';
 
 const FOLDER_KEY = 'library.importFolder';
@@ -63,6 +63,7 @@ export async function scanImportFolder(directory: Directory, signal: AbortSignal
       }
       const name = entry.name;
       const mime = mimeForExt(extOf(name));
+      if (isPlaylistFile(name, entry.type)) continue;
       if (!mime.startsWith('audio/') && !entry.type?.startsWith('audio/')) continue;
       try {
         const fingerprint = await fingerprintFile(entry);

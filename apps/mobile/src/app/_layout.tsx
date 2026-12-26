@@ -86,14 +86,16 @@ const TRANSPARENT_OVER = new Set(['player']);
  * The player is a transparent modal, so the screen under it stays mounted and in the accessibility tree: TalkBack
  * could swipe from the player's controls into the Home grid behind it and play songs nobody can see. While a
  * see-through screen is on top, every other root screen is hidden from screen readers (iOS/web use aria-hidden;
- * screens under an opaque modal are detached natively already).
+ * screens under an opaque modal are detached natively already). `collapsable={false}`: the wrapper is layout-only until
+ * it is hidden, so Android flattened it away and built it again as the player came and went; leaving the player for
+ * another page ("Go to album", a link) then crashed in Fabric's mounting ("Unable to find parentView for tag").
  */
 function CoveredScreen({ name, children }: { name: string; children: ReactNode }) {
   const styles = useStyles();
   const top = useRootTop();
   const covered = top !== name && TRANSPARENT_OVER.has(top);
   return (
-    <View style={styles.screen} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} aria-hidden={covered}>
+    <View style={styles.screen} collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} aria-hidden={covered}>
       {children}
     </View>
   );

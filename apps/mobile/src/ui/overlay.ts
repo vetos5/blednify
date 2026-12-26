@@ -61,6 +61,17 @@ export function showToast(text: ToastText, kind: ToastKind = 'info', action?: To
   return id;
 }
 
+/**
+ * New words for a toast that is still up, in place: showing a new one for each step of a job remounts it, and a tap
+ * on its button is then lost. False when that toast is gone.
+ */
+export function updateToast(id: number, message: string): boolean {
+  const { toast } = useOverlay.getState();
+  if (toast?.id !== id) return false;
+  useOverlay.setState({ toast: { ...toast, message } });
+  return true;
+}
+
 export function dismissToast(id?: number) {
   const { toast } = useOverlay.getState();
   if (toast && (id === undefined || toast.id === id)) useOverlay.setState({ toast: null });

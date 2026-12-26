@@ -7,7 +7,7 @@ import {
   rememberFolder, rememberedFolder, scanImportFolder, setAutoCheckFolder,
 } from '@/core/import/folder';
 import { errorMessage, importMusic } from '@/ui/actions';
-import { dismissToast, showSheet, showToast } from '@/ui/overlay';
+import { dismissToast, showSheet, showToast, updateToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
 import { t, tn } from '@/i18n';
@@ -55,8 +55,8 @@ async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
   let toast = showToast(t('Copying {done} of {total}…', { done: 0, total: songs.length }), 'progress', action);
   try {
     const { imported, skipped } = await importFolderSongs(songs, controller.signal, (done) => {
-      dismissToast(toast);
-      toast = showToast(t('Copying {done} of {total}…', { done, total: songs.length }), 'progress', action);
+      const message = t('Copying {done} of {total}…', { done, total: songs.length });
+      if (!updateToast(toast, message)) toast = showToast(message, 'progress', action);
     });
     const result = tn('Copied {count} song', 'Copied {count} songs', imported) + (skipped ? ` · ${t('{n} skipped', { n: skipped })}` : '');
     showToast(controller.signal.aborted ? t('Stopped · {result}', { result }) : result, imported ? 'success' : 'info');

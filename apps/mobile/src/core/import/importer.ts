@@ -8,6 +8,7 @@ import { absUri, DIRS, deleteQuietly, ensureDir, fileAt } from '../paths';
 import { removeKeysFromQueue } from '../player/engine';
 import { invalidate, libKeys } from '../query-client';
 import { extForMime, extOf, hashHex, localArtistId, mimeForExt, randomId } from '../util';
+import { isPlaylistFile } from './folder-pure';
 import { readTags, type ByteReader, type Tags } from './tags';
 
 const HEAD_CACHE_BYTES = 1 << 20;
@@ -100,6 +101,10 @@ export type ImportSidecars = { cover?: File; lyrics?: File };
 export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' | 'mimeType' | 'size'>, folder?: ImportSidecars & { path: string }): Promise<boolean> {
   const src = new File(asset.uri);
   if (!src.exists) return false;
+  if (isPlaylistFile(asset.name, asset.mimeType)) {
+    if (!folder) discard(src);
+    return false;
+  }
   const ext = extOf(asset.name) || extOf(src.uri) || extForMime(asset.mimeType);
   const mimeType = asset.mimeType && asset.mimeType.startsWith('audio/') ? asset.mimeType : mimeForExt(ext);
 

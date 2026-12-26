@@ -9,7 +9,8 @@ const DIR = 'looks';
 export async function readHead(asset: DocumentPickerAsset): Promise<Uint8Array> {
   const handle = new File(asset.uri).open();
   try {
-    return handle.readBytes(12);
+    // Awaited here: the read is asynchronous, and the handle must not be closed under it.
+    return await handle.readBytes(12);
   } finally {
     handle.close();
   }

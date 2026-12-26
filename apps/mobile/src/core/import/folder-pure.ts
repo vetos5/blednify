@@ -10,3 +10,8 @@ export function getFolderSidecars<T>(files: ReadonlyMap<string, T>, audioName: s
   const stem = audioName.replace(/\.[^.]+$/, '').toLowerCase();
   return { cover: files.get('cover.jpg') ?? files.get('folder.jpg'), lyrics: files.get(stem + '.lrc') };
 }
+
+/** Android reports playlist files as audio (audio/x-mpegurl), but they are lists of songs, not songs. */
+export function isPlaylistFile(name: string, mimeType?: string | null): boolean {
+  return /\.(m3u8?|pls)$/i.test(name) || /mpegurl|scpls/i.test(mimeType ?? '');
+}
