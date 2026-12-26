@@ -72,6 +72,7 @@ register('../src/core/auth', () => ({ authHeadersFor: () => ({}), imageSourceFor
 const castEvents = new Map<string, ((event: unknown) => void)[]>();
 const castLoads: { seconds: number; playing: boolean }[] = [];
 const castCommands: { command: string; value: number | null }[] = [];
+const castItems: unknown[] = [];
 const fakeCast = {
   addListener(event: string, callback: (event: unknown) => void) {
     const listeners = castEvents.get(event) ?? [];
@@ -87,10 +88,16 @@ const fakeCast = {
   surface() {},
   load: async (json: string, seconds: number, playing: boolean) => {
     castLoads.push({ seconds, playing });
+    castItems.push(JSON.parse(json));
     return JSON.stringify({ type: 'MEDIA_STATUS', status: [{
       mediaSessionId: 1, playerState: playing ? 'PLAYING' : 'PAUSED', currentTime: seconds,
       media: JSON.parse(json),
     }] });
+  },
+  queueNext: async (json: string) => {
+    const media: unknown = JSON.parse(json);
+    castItems.push(media);
+    return JSON.stringify({ status: [{ items: [{ itemId: 2, media }] }] });
   },
   command: async (command: string, value: number | null) => {
     castCommands.push({ command, value });
@@ -318,6 +325,7 @@ beforeEach(() => {
   disk.clear();
   castLoads.length = 0;
   castCommands.length = 0;
+  castItems.length = 0;
   playlists.length = 0;
   batches.length = 0;
   itemGainCalls.length = 0;
@@ -377,6 +385,25 @@ describe('Cast output handoff', () => {
     expect(nat()).not.toBe(phone);
     expect(S().isPlaying).toBe(true);
     expect(progressStore.getState().positionMs).toBe(45_000);
+  });
+
+  test('the same media URL in successive queue items advances only on the new Cast item', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1), local(1)]);
+    await E.selectCastDevice(device);
+    await flush();
+    expect(castItems).toHaveLength(2);
+    const update = (item: number) => castEvents.get('castMessage')?.at(-1)?.({
+      channel: 'urn:x-cast:com.google.cast.media',
+      json: JSON.stringify({ type: 'MEDIA_STATUS', status: [{
+        mediaSessionId: 1, currentItemId: item, playerState: 'PLAYING', currentTime: 2, media: castItems[item - 1],
+      }] }),
+    });
+    update(1);
+    expect(S().index).toBe(0);
+    update(2);
+    expect(S().index).toBe(1);
+    await E.stopCasting();
   });
 
   test('entering Cast paused and losing the receiver never resume the phone', async () => {

@@ -2177,8 +2177,10 @@ function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
   const next = session.next;
   const at = Date.now();
   const uid = media?.customData?.owner === session.owner ? media.customData.uid : undefined;
+  // A repeated song can get the same signed URL. Its queue item or owner marker identifies the advance.
   if (next && (uid === next.customData.uid ||
-    media?.contentId === next.contentId || (status.currentItemId !== undefined && status.currentItemId === session.nextItem))) {
+    (media?.contentId === next.contentId && next.contentId !== current.contentId) ||
+    (status.currentItemId !== undefined && status.currentItemId === session.nextItem))) {
     const upcoming = entries.findIndex((entry) => entry.uid === next.customData.uid);
     if (upcoming < 0) { void finishCast('lost'); return; }
     current.revoke();
