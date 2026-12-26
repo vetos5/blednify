@@ -95,7 +95,7 @@ describe("upgrading a v3 database", () => {
     const before = ctx.lib.listTracks({ limit: 10, offset: 0 }).items[0]!;
     ctx.db.sql.close();
     const raw = new Database(join(dataDir, "blednify.db"), { strict: true });
-    for (const col of ["rg_track_gain", "rg_track_peak", "rg_album_gain", "rg_album_peak", "channels"]) raw.exec(`ALTER TABLE tracks DROP COLUMN ${col}`);
+    for (const col of ["rg_track_gain", "rg_track_peak", "rg_album_gain", "rg_album_peak", "channels", "audio_metadata"]) raw.exec(`ALTER TABLE tracks DROP COLUMN ${col}`);
     raw.exec("PRAGMA user_version = 3");
     raw.close();
     // The file is untouched (same size and mtime), so only the migration can make the scan read it again.

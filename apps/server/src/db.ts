@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   bit_depth        INTEGER,                    -- lossless only
   lossless         INTEGER NOT NULL DEFAULT 0,
   channels         INTEGER,
+  audio_metadata   INTEGER NOT NULL DEFAULT 1,
   -- ReplayGain tags: gain in dB, peak as a linear ratio; NULL when the file has none
   rg_track_gain    REAL,
   rg_track_peak    REAL,
@@ -229,7 +230,7 @@ function migrate(sql: Database): void {
 function migrateV5(sql: Database): void {
   sql.transaction(() => {
     sql.exec("ALTER TABLE tracks ADD COLUMN channels INTEGER");
-    sql.exec("UPDATE tracks SET mtime_ms = -1");
+    sql.exec("ALTER TABLE tracks ADD COLUMN audio_metadata INTEGER NOT NULL DEFAULT 0");
   })();
 }
 

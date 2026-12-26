@@ -350,11 +350,11 @@ export class Library {
   }
 
   /** path → (size, mtime) of every indexed file, for incremental scans. */
-  fileStates(): Map<string, { id: string; size: number; mtimeMs: number }> {
+  fileStates(): Map<string, { id: string; size: number; mtimeMs: number; audioMetadata: boolean }> {
     const rows = this.sql
-      .query<{ id: string; path: string; size: number; mtime_ms: number }, []>("SELECT id, path, size, mtime_ms FROM tracks")
+      .query<{ id: string; path: string; size: number; mtime_ms: number; audio_metadata: number }, []>("SELECT id, path, size, mtime_ms, audio_metadata FROM tracks")
       .all();
-    return new Map(rows.map((r) => [r.path, { id: r.id, size: r.size, mtimeMs: r.mtime_ms }]));
+    return new Map(rows.map((r) => [r.path, { id: r.id, size: r.size, mtimeMs: r.mtime_ms, audioMetadata: r.audio_metadata === 1 }]));
   }
 
   // ---------- writes ----------
@@ -365,11 +365,11 @@ export class Library {
     const upsert = this.sql.query(
       `INSERT INTO tracks (id, path, title, artist, artist_id, album, album_id, album_artist, album_artist_id, duration_ms,
          track_no, disc_no, year, genre, mime, size, mtime_ms, bitrate, has_art, added_at,
-         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless, channels,
+         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless, channels, audio_metadata,
          rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
        VALUES ($id, $path, $title, $artist, $artist_id, $album, $album_id, $album_artist, $album_artist_id, $duration_ms,
          $track_no, $disc_no, $year, $genre, $mime, $size, $mtime_ms, $bitrate, $has_art, $added_at,
-         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless, $channels,
+         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless, $channels, 1,
          $rg_track_gain, $rg_track_peak, $rg_album_gain, $rg_album_peak)
        ON CONFLICT(id) DO UPDATE SET
          path = excluded.path, title = excluded.title, artist = excluded.artist, artist_id = excluded.artist_id,
@@ -379,7 +379,7 @@ export class Library {
          size = excluded.size, mtime_ms = excluded.mtime_ms, bitrate = excluded.bitrate, has_art = excluded.has_art,
          tag_title = excluded.tag_title, tag_artist = excluded.tag_artist, tag_album = excluded.tag_album,
          tag_album_artist = excluded.tag_album_artist, codec = excluded.codec, sample_rate = excluded.sample_rate,
-         bit_depth = excluded.bit_depth, lossless = excluded.lossless, channels = excluded.channels,
+         bit_depth = excluded.bit_depth, lossless = excluded.lossless, channels = excluded.channels, audio_metadata = 1,
          rg_track_gain = excluded.rg_track_gain, rg_track_peak = excluded.rg_track_peak,
          rg_album_gain = excluded.rg_album_gain, rg_album_peak = excluded.rg_album_peak`,
     );

@@ -45,7 +45,7 @@ export function createContext(config: Config): AppContext {
   const db = openDb(config.dataDir);
   const lib = new Library(db);
   const art = new ArtworkCache(join(config.dataDir, "art"));
-  const scanner = new Scanner(config.musicDir, lib, art);
+  const scanner = new Scanner(config.musicDir, lib, art, config.imports.ffprobe);
   const lyrics = new LyricsService(db, { online: config.lyricsOnline, lrclibUrl: config.lrclibUrl });
   const claims = new PathClaimer(config.musicDir, lib);
   const importer = new Importer({ config, db, lib, scanner, claims });
@@ -97,7 +97,7 @@ const goneQuery = z.object({
     .refine((ids) => ids.length <= 500, "at most 500 ids"),
 });
 /** `kbps` asks for a lower-bitrate AAC copy (transcode.ts); any positive integer, snapped to 96 / 160 / 256. */
-const streamQuery = z.object({ kbps: z.coerce.number().int().min(1).max(100_000).optional() });
+const streamQuery = z.object({ kbps: z.coerce.number().int().min(1).max(100_000).optional(), stereo: z.enum(["1"]).optional() });
 const artQuery = z.object({ size: z.coerce.number().int().min(16).max(4096).optional() });
 
 /** Validates query params (empty values count as absent); 400 with the first issue on failure. */
@@ -328,17 +328,18 @@ export function createApp(ctx: AppContext): Hono {
   // that rate (made once with ffmpeg and cached, see transcode.ts); `X-Stream-Quality` says what came back:
   // `original; kbps=<n>` (n = 0 when unknown) or `aac-lc; kbps=<n>`.
   app.get("/api/tracks/:id/stream", async (c) => {
-    const { kbps } = query(c, streamQuery);
+    const { kbps, stereo } = query(c, streamQuery);
     const row = lib.trackRow(param(c)) ?? fail(404, "track not found");
     const path = join(config.musicDir, row.path);
     const base = { path, contentType: row.mime, cacheControl: immutableCache, etagKey: row.id };
-    const plan = transcoder && kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms, channels: row.channels }, kbps) : null;
+    const required = !!stereo || (row.channels ?? 0) > 2;
+    const plan = kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms, channels: row.channels, force: required }, kbps) : null;
     // A conversion was asked for and couldn't be had (failed, queue full, client gone): the original goes out, but not as
     // an answer to cache for a year: the same URL gives the converted copy once there is one.
     let cacheControl = immutableCache;
-    if (plan?.transcode) {
+    if (plan?.transcode && transcoder) {
       noIdleTimeout(c); // a request may queue behind other conversions for longer than Bun's idle timeout
-      const out = await transcoder!.get(row.id, path, plan.kbps, row.sample_rate, c.req.raw.signal);
+      const out = await transcoder.get(row.id, path, plan.kbps, row.sample_rate, c.req.raw.signal);
       if (out) {
         const res = await serveFile(c.req.raw, { path: out, contentType: "audio/mp4", cacheControl: immutableCache, etagKey: `${row.id}-${plan.kbps}` });
         if (res) {
@@ -348,6 +349,7 @@ export function createApp(ctx: AppContext): Hono {
       }
       cacheControl = FALLBACK_CACHE;
     }
+    if (required && kbps) return c.json({ error: "stereo conversion unavailable" }, 503);
     const res = await serveFile(c.req.raw, { ...base, cacheControl });
     if (!res) return fail(404, "audio file missing");
     res.headers.set("X-Stream-Quality", `original; kbps=${row.bitrate ?? 0}`);
