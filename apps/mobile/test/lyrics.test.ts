@@ -8,6 +8,7 @@ import {
   cardFontSize,
   finishLines,
   groupWords,
+  guessWords,
   lyricsFromServer,
   pickLine,
   shiftLines,
@@ -361,6 +362,24 @@ describe('while it plays', () => {
     expect(wordSpans({ text: '', words }, 800)).toEqual([{ start: 0, end: 100 }, { start: 100, end: 300 }, { start: 300, end: 800 }]);
     expect(wordSpans({ text: '', words, endMs: 2000 }, 800)[2].end).toBe(2000);
     expect(wordSpans({ text: '', words }, undefined)[2].end).toBe(1800);
+  });
+
+  test('lines without word times get guessed ones, inside their own time', () => {
+    const lines = guessWords(parseLrc('[00:10.00]Hello from the other side\n[00:12.00]one more line of words (oh yeah)\n[00:14.00]and again it goes\n[00:40.00]夜に駆ける')!);
+    expect(lines[0].words!.map((w) => w.text)).toEqual(['Hello ', 'from ', 'the ', 'other ', 'side']);
+    expect(lines[0].words![0].timeMs).toBe(10_000);
+    expect(lines[0].endMs!).toBeLessThanOrEqual(12_000);
+    expect(lines[1].back!.words![0].timeMs).toBeGreaterThan(lines[1].words!.at(-1)!.timeMs);
+    expect(lines[1].back!.endMs!).toBeLessThanOrEqual(14_000);
+    // A long pause after a line is not sung through.
+    expect(lines[2].endMs!).toBeLessThan(18_000);
+    expect(lines[3].words).toHaveLength(5);
+    expect(lines.every((l) => l.words!.map((w) => w.text).join('') === l.text)).toBe(true);
+  });
+
+  test('real word times are never replaced by guesses', () => {
+    const real = parseLrc('[00:01.00]<00:01.00>one <00:01.50>two\n[00:03.00]')!;
+    expect(guessWords(real)).toEqual(real);
   });
 
   test('syllables make one word; right-to-left lines are not split', () => {

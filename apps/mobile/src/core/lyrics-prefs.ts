@@ -10,6 +10,8 @@ export type LyricsPrefs = {
   align: LyricsAlign;
   /** Blur the lines away from the one being sung. */
   blur: boolean;
+  /** Light up the words of songs that only have line times too, at a guessed pace. */
+  guessWords: boolean;
   /** Keep the screen on while the lyrics page is open and music plays. */
   keepAwake: boolean;
 };
@@ -29,7 +31,7 @@ function read<T extends object>(key: string, fallback: T): T {
   }
 }
 
-const prefs = create<LyricsPrefs>(() => read<LyricsPrefs>(KEY, { size: 'm', align: 'left', blur: false, keepAwake: true }));
+const prefs = create<LyricsPrefs>(() => read<LyricsPrefs>(KEY, { size: 'm', align: 'left', blur: false, guessWords: true, keepAwake: true }));
 const offsets = create<Record<string, number>>(() => read<Record<string, number>>(OFFSETS_KEY, {}));
 
 export function setLyricsPrefs(patch: Partial<LyricsPrefs>): void {

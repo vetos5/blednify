@@ -43,6 +43,7 @@ export function LyricsOptions({
   const size = useLyricsPrefs((p) => p.size);
   const align = useLyricsPrefs((p) => p.align);
   const blur = useLyricsPrefs((p) => p.blur);
+  const guess = useLyricsPrefs((p) => p.guessWords);
   const keepAwake = useLyricsPrefs((p) => p.keepAwake);
   const offset = useLyricsOffset(trackKey);
   // The song moved on while the sheet was open: its words and nudge are not for the new one.
@@ -60,6 +61,14 @@ export function LyricsOptions({
         <Segmented label="Alignment" options={ALIGNS} value={align} onChange={(v) => setLyricsPrefs({ align: v })} />
         {synced && CAN_BLUR && !lite ? (
           <SwitchRow title="Blur other lines" caption="Only the line being sung stays sharp." value={blur} onChange={(v) => setLyricsPrefs({ blur: v })} />
+        ) : null}
+        {synced && !lite ? (
+          <SwitchRow
+            title="Word by word in every song"
+            caption="Most lyrics only time whole lines. Their words then light up at an estimated pace."
+            value={guess}
+            onChange={(v) => setLyricsPrefs({ guessWords: v })}
+          />
         ) : null}
         <SwitchRow title="Keep screen on" caption="While this page is open and music plays." value={keepAwake} onChange={(v) => setLyricsPrefs({ keepAwake: v })} />
         {synced && same ? (

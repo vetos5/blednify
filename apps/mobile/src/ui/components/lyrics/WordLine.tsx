@@ -87,11 +87,10 @@ function Word({
   fill: { start: number; end: number } | null;
   clock: SharedValue<number>;
 }) {
-  const width = useSharedValue(0);
   return (
-    <View onLayout={(e) => width.set(e.nativeEvent.layout.width)}>
+    <View>
       <Text style={[style, { color }]}>{text}</Text>
-      {fill ? <Fill text={text} style={style} start={fill.start} end={fill.end} clock={clock} width={width} /> : null}
+      {fill ? <Fill text={text} style={style} start={fill.start} end={fill.end} clock={clock} /> : null}
     </View>
   );
 }
@@ -106,15 +105,15 @@ function Fill({
   start,
   end,
   clock,
-  width,
 }: {
   text: string;
   style: StyleProp<TextStyle>;
   start: number;
   end: number;
   clock: SharedValue<number>;
-  width: SharedValue<number>;
 }) {
+  // Measured here, not on every word of the page: only the line being sung needs its widths.
+  const width = useSharedValue(0);
   const clip = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, (clock.get() - start) / (end - start)));
     return { opacity: p > 0 && width.get() > 0 ? 1 : 0, transform: [{ translateX: (p - 1) * width.get() }] };
@@ -125,6 +124,7 @@ function Fill({
   });
   return (
     <Animated.View
+      onLayout={(e) => width.set(e.nativeEvent.layout.width)}
       style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }, clip]}
       aria-hidden
       importantForAccessibility="no-hide-descendants">

@@ -266,6 +266,66 @@ export function wordSpans(part: LyricPart, nextMs: number | undefined): { start:
   });
 }
 
+const VOWELS = /[aeiouyàáâãäåæèéêëìíîïòóôõöøùúûüýÿœąęіїєаеиоуюяыэё]+/gi;
+/** Written one sound per character: kana, Han, Thai, Hangul. */
+const PER_CHARACTER = /[\u0e01-\u0e2e\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/g;
+
+/** Roughly how long a word takes to sing, in syllables. */
+function syllables(word: string): number {
+  const characters = word.match(PER_CHARACTER)?.length ?? 0;
+  if (characters) return characters;
+  const letters = word.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+  // One-syllable words are not all alike: "through" takes longer than "a".
+  return Math.max(1, word.match(VOWELS)?.length ?? 0) + Math.min(letters, 8) * 0.06;
+}
+
+/** The pieces a line without word times is lit in: its words, or characters where the script has no spaces. */
+function pieces(text: string): string[] {
+  return (text.match(/\S+\s*/g) ?? []).flatMap((word) => {
+    const chars = [...word];
+    return chars.length > 1 && /[\u0e01-\u0e2e\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(word)
+      ? (word.match(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff][^\p{L}\p{N}]*|[^\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]+/gu) ?? [word])
+      : [word];
+  });
+}
+
+/** The slowest and fastest singing assumed, per syllable. */
+const PACE_MIN_MS = 90;
+const PACE_MAX_MS = 520;
+/** A line is sung a little before the next one begins. */
+const BREATH = 0.94;
+
+/**
+ * Word times for the lines that have none, guessed from the line's own time, the next line's and the words' length.
+ * Most lyrics only say when a line starts. The song's own pace (most of its lines follow each other closely) tells a
+ * slow line from a line with a long pause after it. Lines with real word times are left alone.
+ */
+export function guessWords(lines: readonly LyricLine[]): LyricLine[] {
+  const gaps = lines.map((l, i) => (lines.slice(i + 1, i + 8).find((n) => n.timeMs > l.timeMs)?.timeMs ?? Number.POSITIVE_INFINITY) - l.timeMs);
+  const parts = lines.map((l) => (l.words || !l.text ? [] : pieces(l.text)));
+  const backs = lines.map((l, i) => (parts[i].length && l.back && !l.back.words ? pieces(l.back.text) : []));
+  const weights = parts.map((p, i) => [...p, ...backs[i]].reduce((n, w) => n + syllables(w), 0));
+  const paces = weights.flatMap((w, i) => (w >= 3 && Number.isFinite(gaps[i]) ? [gaps[i] / w] : [])).sort((a, b) => a - b);
+  // The middle line, plus some room: a line sung slower than most should not finish early.
+  const pace = Math.min(PACE_MAX_MS, Math.max(PACE_MIN_MS, (paces[paces.length >> 1] ?? 300) * 1.15));
+  return lines.map((line, i) => {
+    if (!parts[i].length) return line;
+    const length = Math.min(gaps[i] * BREATH, weights[i] * pace);
+    let at = line.timeMs;
+    const time = (list: string[]): LyricWord[] =>
+      list.map((text) => {
+        const word = { timeMs: Math.round(at), text };
+        at += (syllables(text) / weights[i]) * length;
+        return word;
+      });
+    const words = time(parts[i]);
+    const endMs = Math.round(at);
+    if (!backs[i].length) return { ...line, words, endMs };
+    const behind = time(backs[i]);
+    return { ...line, words, endMs, back: { ...line.back!, words: behind, endMs: Math.round(at) } };
+  });
+}
+
 /** Scripts written without spaces, where a line may break between any two pieces. */
 const NO_SPACES = /[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]$/;
 const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;

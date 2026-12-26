@@ -1,8 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { player, useActiveLyric, useLite, type LyricLine } from '@/core';
+import { guessWords } from '@/core/lyrics-pure';
 import { useLyricsPrefs, type LyricsSize } from '@/core/lyrics-prefs';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
@@ -23,7 +24,7 @@ export const SIZES: Record<LyricsSize, { font: number; line: number }> = {
 /** RN draws `filter: blur` on Android 12 and later and on the web, not on iOS. */
 export const CAN_BLUR = Platform.OS === 'web' || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
 
-export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; credit: React.ReactNode; onPick: (i: number) => void }) {
+export function SyncedLyrics({ lines: given, credit, onPick }: { lines: LyricLine[]; credit: React.ReactNode; onPick: (i: number) => void }) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const size = useLyricsPrefs((p) => p.size);
@@ -31,6 +32,9 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
   const blurPref = useLyricsPrefs((p) => p.blur);
   const lite = useLite();
   const reduced = useReducedMotion();
+  // Not under Fewer effects: a view for every word of every song is work a slow phone can do without.
+  const guess = useLyricsPrefs((p) => p.guessWords) && !lite;
+  const lines = useMemo(() => (guess ? guessWords(given) : given), [guess, given]);
   const calm = lite || reduced;
   const blur = blurPref && CAN_BLUR && !lite;
   const duet = lines.some((l) => l.voice === 2);
@@ -39,6 +43,8 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<number[]>([]);
   const holdUntil = useRef(0);
+  /** A finger moved the page: only then does its coasting count as the user's. */
+  const touched = useRef(false);
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The user is reading around: nothing is blurred meanwhile. */
   const [browsing, setBrowsing] = useState(false);
@@ -55,6 +61,8 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
   const follow = (animated: boolean) => {
     const y = ys.current[target];
     if (y === undefined) return false;
+    // Android and iOS end this glide with onMomentumScrollEnd too.
+    touched.current = false;
     scroll.current?.scrollTo({ y: Math.max(0, y - viewportH * 0.3), animated });
     return true;
   };
@@ -63,8 +71,8 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
     if (Date.now() < holdUntil.current) return;
     // Opening mid-song lands on the current line at once; after that, glide line to line.
     if (follow(placed.current)) placed.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- follow reads refs; re-run only when the line changes
-  }, [target, viewportH, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follow reads refs; re-run when the line changes or the user lets go
+  }, [target, viewportH, ready, browsing]);
 
   useEffect(() => () => clearTimeout(releaseTimer.current), []);
 
@@ -77,10 +85,14 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
   };
 
   const hold = () => {
+    touched.current = true;
     holdUntil.current = Date.now() + USER_SCROLL_HOLD_MS;
     setBrowsing(true);
     clearTimeout(releaseTimer.current);
-    releaseTimer.current = setTimeout(() => setBrowsing(false), USER_SCROLL_HOLD_MS);
+    releaseTimer.current = setTimeout(() => {
+      holdUntil.current = 0;
+      setBrowsing(false);
+    }, USER_SCROLL_HOLD_MS);
   };
 
   const seek = (i: number) => {
@@ -99,7 +111,9 @@ export function SyncedLyrics({ lines, credit, onPick }: { lines: LyricLine[]; cr
       showsVerticalScrollIndicator={false}
       onLayout={(e) => setViewportH(e.nativeEvent.layout.height)}
       onScrollBeginDrag={hold}
-      onMomentumScrollEnd={hold}
+      onMomentumScrollEnd={() => {
+        if (touched.current) hold();
+      }}
       onScrollEndDrag={hold}
       // The web has no drag events for a wheel.
       {...(Platform.OS === 'web' ? ({ onWheel: hold, onTouchMove: hold } as object) : null)}>
