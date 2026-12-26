@@ -256,6 +256,8 @@ object TvFocus {
         if (event.repeatCount == 0) emit?.invoke("any", 0)
       }
       val name = when (event.keyCode) {
+        // OK only when a control asked for it (a fader takes hold with it).
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> "select"
         KeyEvent.KEYCODE_DPAD_LEFT -> "left"
         KeyEvent.KEYCODE_DPAD_RIGHT -> "right"
         KeyEvent.KEYCODE_DPAD_UP -> "up"

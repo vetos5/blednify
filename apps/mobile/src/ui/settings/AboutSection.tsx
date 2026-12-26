@@ -12,7 +12,7 @@ import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
-import { hasFilePicker } from '@/ui/tv/tv';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
@@ -96,7 +96,7 @@ export function AboutSection() {
         <Text variant="subheading">Blednify</Text>
         <Text variant="caption">Version {version}</Text>
         <Text variant="caption" style={styles.centerText}>
-          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your phone.
+          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your {DEVICE}.
         </Text>
       </View>
     </>

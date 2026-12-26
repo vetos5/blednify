@@ -10,6 +10,8 @@ export const isTv = Platform.OS === 'android' && Platform.isTV;
 
 /** What the app calls the thing it runs on. */
 export const DEVICE = isTv ? 'TV' : 'phone';
+/** A shared caption as a TV reads it. */
+export const forDevice = (text: string) => (isTv ? text.replace(/\bphone(s?)\b/g, 'TV$1') : text);
 
 /** `menu`, `left`, `leftUp`, …; `any` for every key press. */
 export type TvKey = string;
@@ -66,21 +68,38 @@ export function useTvKeys(handler: (key: TvKey, repeat: number) => void): void {
 }
 
 const LEFT_RIGHT = ['left', 'right'];
+/** A fader takes OK; only once it has been pressed do up and down stop moving the focus. */
+const FADER = ['select'];
+const FADER_HELD = ['select', 'up', 'down'];
 const NONE: string[] = [];
 
 /**
  * A slider driven by the remote: while focused, left and right change it (`onStep`, with the key's repeat count) and
  * don't move the focus away; `onRelease` comes when the key is let go. Spread `focusProps` on the slider's view.
+ * A `fader` (vertical) stands in a row, so left and right move between faders: OK takes hold of one (`held`), then up
+ * and down change it until OK again.
  */
-export function useTvAdjust(onStep: (direction: -1 | 1, repeat: number) => void, onRelease?: () => void) {
+export function useTvAdjust(onStep: (direction: -1 | 1, repeat: number) => void, onRelease?: () => void, fader = false) {
   const [focused, setFocused] = useState(false);
-  useTvCapture(focused ? LEFT_RIGHT : NONE);
+  const [held, setHeld] = useState(false);
+  useTvCapture(!focused ? NONE : !fader ? LEFT_RIGHT : held ? FADER_HELD : FADER);
   useTvKeys((key, repeat) => {
     if (!focused) return;
-    if (key === 'left') onStep(-1, repeat);
-    else if (key === 'right') onStep(1, repeat);
+    if (fader && key === 'select') {
+      if (repeat === 0) setHeld((on) => !on);
+    } else if (key === (fader ? 'down' : 'left')) onStep(-1, repeat);
+    else if (key === (fader ? 'up' : 'right')) onStep(1, repeat);
     else if (key === 'leftUp' || key === 'rightUp') onRelease?.();
   });
-  const focusProps = isTv ? { focusable: true, onFocus: () => setFocused(true), onBlur: () => setFocused(false) } : null;
-  return { focused, focusProps };
+  const focusProps = isTv
+    ? {
+        focusable: true,
+        onFocus: () => setFocused(true),
+        onBlur: () => {
+          setFocused(false);
+          setHeld(false);
+        },
+      }
+    : null;
+  return { focused, held, focusProps };
 }

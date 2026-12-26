@@ -58,6 +58,7 @@ export function NavigationSection() {
         {Platform.OS === 'android' ? (
           <ToggleRow
             setting="fewer-effects"
+            caption={isTv ? 'For slower TVs: no blur, shadows or backdrops.' : undefined}
             value={lite}
             onChange={setLite}
           />

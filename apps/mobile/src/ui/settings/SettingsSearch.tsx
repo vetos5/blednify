@@ -68,7 +68,7 @@ export function SearchResults({ query }: { query: string }) {
     gain, loudness: gain && settings.normalization !== 'off',
     external: !blednify, blednify, listenbrainz: !!lb.user, listenbrainzOff: !lb.user,
     admin: settings.adminMode, upload: settings.adminMode && fileStorageSupported && hasFilePicker,
-    effects: !lite, notTv: !isTv, classicPlayer: !isTv && !silver && (!theme.playerStyle || theme.playerStyle === 'classic'),
+    effects: !lite, notTv: !isTv, cellular: !web && !isTv, classicPlayer: !isTv && !silver && (!theme.playerStyle || theme.playerStyle === 'classic'),
     coverColors: !silver, backupConnected: blednify && !!settings.serverUrl, appIcon: appIconSupported && !isTv, hasKey: blednify && !!settings.serverUrl && !!sync.key,
   };
   const results = searchSettings(query, ({ page, when }) =>

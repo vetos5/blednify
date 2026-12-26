@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv';
+export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv' | 'cellular';
 
 type Setting = {
   page: SearchPage;
@@ -18,14 +18,14 @@ export const SETTINGS = {
   "streaming-quality": { page: "playback", title: "Streaming quality", caption: "Choose how much data streaming uses.", when: "native", aliases: "bitrate audio sound" },
   "streaming-quality-web": { page: "playback", title: "Streaming quality", caption: `${QUALITY_CAPTION} Browsers can't tell mobile data from Wi-Fi, so this is one choice.`, when: "web", aliases: "bitrate original high normal low audio sound" },
   "on-wi-fi": { page: "playback", title: "On Wi-Fi", caption: QUALITY_CAPTION, when: "native", aliases: "wifi wireless" },
-  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.", when: "native" },
+  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.", when: "cellular" },
   "volume": { page: "playback", title: "Volume", caption: "" },
   "volume-normalisation": { page: "playback", title: "Volume normalisation", caption: "Evens out loud and quiet songs using the ReplayGain tags in your files. Song levels every song on its own, Album keeps an album's own dynamics, Auto picks between them. Songs without tags play as they are.", when: "gain", aliases: "normalization replaygain quiet loud" },
   "loudness": { page: "playback", title: "Loudness", caption: "How loud normalised songs play. Quiet follows the tags exactly; Standard and Loud cut loud songs less. Nothing clips.", when: "loudness" },
   "queue": { page: "playback", title: "Queue", caption: "" },
   "autoplay-similar-songs": { page: "playback", title: "Autoplay similar songs", caption: "When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library.", aliases: "queue recommendations continuous" },
   "report-plays-to-the-server": { page: "playback", title: "Report plays to the server", caption: "Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way.", when: "external", aliases: "scrobble last fm" },
-  "download-on-wi-fi-only": { page: "downloads", title: "Download on Wi-Fi only", caption: "Pause downloads on mobile data.", aliases: "wifi wireless" },
+  "download-on-wi-fi-only": { page: "downloads", title: "Download on Wi-Fi only", caption: "Pause downloads on mobile data.", when: "cellular", aliases: "wifi wireless" },
   "download-quality": { page: "downloads", title: "Download quality", caption: "Choose the quality of new downloads." },
   "download-liked-songs": { page: "downloads", title: "Download liked songs", caption: "Keeps every song you like on this phone, so it plays without a connection." },
   "lyrics": { page: "playback", title: "Lyrics", caption: "", aliases: "words subtitles" },
