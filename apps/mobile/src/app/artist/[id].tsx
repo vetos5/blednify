@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { player, useArtist, useSettings, type AlbumView, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
-import { SheetAction } from '@/ui/components/ActionSheet';
+import { PinAction } from '@/ui/components/LibraryPins';
+import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { showSheet } from '@/ui/overlay';
 import { openArtistAdmin } from '@/ui/components/ArtistAdmin';
 import { Artwork } from '@/ui/components/Artwork';
@@ -104,11 +105,13 @@ export default function ArtistScreen() {
               onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
               actions={
                 <>
-                  {tracks.length ? (
-                    <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
-                      <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} />
-                    )} />
-                  ) : null}
+                  <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
+                    <>
+                      <SheetHeader title={artist.name} />
+                      <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
+                      {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
+                    </>
+                  )} />
                   {artist.origin === 'remote' ? (
                     <>
                     <IconButton

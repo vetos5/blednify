@@ -6,6 +6,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 
+- Pin up to six albums, artists, or playlists at the top of Library.
+
 - See an artist’s newest known release above their albums.
 
 - Import M3U, M3U8, PLS, and XSPF playlists and review any unmatched songs.
@@ -14,7 +16,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 - Import Android folders with cover images and synced lyrics, and check saved folders for new songs.
 
-- Start song or artist radio from your library and choose Familiar, Balanced, or Discovery autoplay.
+- Start song, album, or artist radio from your library and choose Familiar, Balanced, or Discovery autoplay.
 
 - Browse device and server songs by genre, decade, or year.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.

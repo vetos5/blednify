@@ -1,3 +1,6 @@
+import { LibraryPins, PinAction, openAlbumLibraryActions } from '@/ui/components/LibraryPins';
+import { SheetHeader } from '@/ui/components/ActionSheet';
+import { showSheet } from '@/ui/overlay';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { FilterField, FILTER_FROM } from '@/ui/components/LibraryFilterField';
 import { FlashList } from '@shopify/flash-list';
@@ -78,6 +81,7 @@ export default function LibraryScreen() {
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
           {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
+        <LibraryPins />
         {wide ? (
           // The wide layout has no thumb to reach for: the chips stay under the title.
           <ScrollView
@@ -267,6 +271,7 @@ function AlbumsGrid() {
             artworkUri={item.artworkUri}
             recyclingKey={`${item.origin}:${item.id}`}
             onPress={() => nav.album(item.id, item.origin)}
+            onLongPress={(anchor) => openAlbumLibraryActions(item, anchor)}
           />
         </View>
       )}
@@ -355,6 +360,12 @@ function ArtistsGrid() {
               round
               recyclingKey={`${item.origin}:${item.id}`}
               onPress={() => nav.artist(item.id, item.origin)}
+              onLongPress={(anchor) => showSheet(
+                <>
+                  <SheetHeader title={item.name} />
+                  <PinAction target={{ kind: 'artist', id: item.id, origin: item.origin, title: item.name }} />
+                </>, { anchor },
+              )}
             />
           </View>
         )}

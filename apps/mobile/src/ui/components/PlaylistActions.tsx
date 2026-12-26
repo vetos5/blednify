@@ -16,6 +16,7 @@ import { nav } from '../nav';
 import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { confirm } from './ConfirmSheet';
 import { SheetAction, SheetHeader } from './ActionSheet';
+import { PinAction } from './LibraryPins';
 import { PromptSheet } from './PromptSheet';
 import { openShare } from './ShareSheet';
 import { plural } from '@/ui/format';
@@ -44,6 +45,7 @@ export function openPlaylistActions(
   showSheet(
     <View>
       <SheetHeader title={p.name} subtitle={plural(p.trackCount, 'song')} />
+      <PinAction target={{ kind: 'playlist', origin: 'local', id: p.id, title: p.name }} />
       {shareable.length ? (
         <SheetAction
           icon="share-outline"
@@ -109,6 +111,7 @@ export function openServerPlaylistActions(p: ServerPlaylist, opts: { anchor?: Sh
   showSheet(
     <View>
       <SheetHeader title={p.name} subtitle={serverPlaylistSubtitle(p, opts.user)} />
+      <PinAction target={{ kind: 'playlist', origin: 'remote', id: p.id, title: p.name }} />
       <SheetAction icon="copy-outline" label="Save a copy" onPress={() => void saveServerPlaylistCopyAndTell(p)} />
     </View>,
     { anchor: opts.anchor },
