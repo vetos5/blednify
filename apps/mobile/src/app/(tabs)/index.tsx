@@ -50,7 +50,7 @@ import { useGutter, useIsWide } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
-import { t } from '@/i18n';
+import { t, msg } from '@/i18n';
 
 function greeting(date = new Date()) {
   const h = date.getHours();
@@ -200,7 +200,7 @@ export default function HomeScreen() {
               <View style={[styles.notice, finish, { marginHorizontal: gutter }]}>
                 <Icon name={notice === 'needs-token' ? 'key-outline' : 'cloud-offline-outline'} size={22} color={colors.textSecondary} />
                 <View style={styles.noticeText}>
-                  <Text variant="bodyStrong">{notice === 'needs-token' && login ? t('Your sign-in was refused') : NOTICE_TITLE[notice]}</Text>
+                  <Text variant="bodyStrong">{notice === 'needs-token' && login ? t('Your sign-in was refused') : t(NOTICE_TITLE[notice])}</Text>
                   <Text variant="caption">{noticeCaption(notice, login)}</Text>
                 </View>
                 {/* Settings can't bring the phone's network back. */}
@@ -216,13 +216,13 @@ export default function HomeScreen() {
                 renderItem={({ item }) => (
                   <AlbumCard
                     width={cardW}
-                    title={item.title}
+                    title={t(item.title)}
                     subtitle={plural(item.tracks.length, 'song')}
                     artworkUri={null}
                     renderArtwork={(size) => (
                       <PlaylistArtwork
                         uris={item.tracks.map((t) => t.artworkUri).filter((u): u is string => !!u)}
-                        name={item.title}
+                        name={t(item.title)}
                         size={size}
                         radius={radius.md}
                       />
@@ -414,19 +414,19 @@ function QuickTile({
 type Notice = 'phone-offline' | 'server-offline' | 'needs-token';
 
 const NOTICE_TITLE: Record<Notice, string> = {
-  'phone-offline': 'You’re offline',
-  'server-offline': 'Server unreachable',
-  'needs-token': 'Your server needs an access token',
+  'phone-offline': msg('You’re offline'),
+  'server-offline': msg('Server unreachable'),
+  'needs-token': msg('Your server needs an access token'),
 };
 
 /** Caption of the Home notice when the server's music can't be reached. */
 function noticeCaption(n: Notice, login: boolean): string {
   if (n === 'phone-offline')
     return fileStorageSupported
-      ? 'Your downloads and on-phone music still play. Server songs come back when you’re online.'
-      : 'Your playlists and likes are here. Songs play again when you’re back online.';
-  if (n === 'needs-token') return login ? 'Check the username and password in Settings.' : 'Add the listen token in Settings.';
-  return fileStorageSupported ? 'Playing from your phone. Check the address in Settings.' : 'Check the server address in Settings.';
+      ? t('Your downloads and on-phone music still play. Server songs come back when you’re online.')
+      : t('Your playlists and likes are here. Songs play again when you’re back online.');
+  if (n === 'needs-token') return login ? t('Check the username and password in Settings.') : t('Add the listen token in Settings.');
+  return fileStorageSupported ? t('Playing from your phone. Check the address in Settings.') : t('Check the server address in Settings.');
 }
 
 const useStyles = makeStyles((colors) => ({

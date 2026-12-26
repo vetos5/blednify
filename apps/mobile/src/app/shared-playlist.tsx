@@ -33,7 +33,7 @@ const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () =
 export default function SharedPlaylistScreen() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ n?: string; t?: string }>();
-  const name = (Array.isArray(params.n) ? params.n[0] : params.n)?.trim() || 'Shared playlist';
+  const name = (Array.isArray(params.n) ? params.n[0] : params.n)?.trim() || t('Shared playlist');
   const ids = parseSharedIds(params.t);
   const insets = useSafeAreaInsets();
   const chromeInset = useChromeInset('detail');
@@ -85,7 +85,7 @@ export default function SharedPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t('Shared playlist')}>
+      <SilverPageWindow title={t(t('Shared playlist'))}>
       <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}

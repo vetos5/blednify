@@ -84,7 +84,9 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
-                {filtering.trim() ? t('{shown} of {total}', { shown: shown.length, total: tracks.length }) : tracks.length} {tracks.length === 1 ? t('song') : t('songs')}
+                {filtering.trim()
+                  ? tn('{shown} of {total} song', '{shown} of {total} songs', tracks.length, { shown: shown.length, total: tracks.length })
+                  : tn('{total} song', '{total} songs', tracks.length, { total: tracks.length })}
               </Text>
               {extra}
               <ListSortButton options={options} value={sort} onChange={setSort} />

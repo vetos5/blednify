@@ -1,3 +1,5 @@
+import { msg } from '@/i18n';
+
 /**
  * Autoplay (like Spotify's): when what the user started runs out (a single song from Search or its page, the last
  * songs of an album), the queue carries on with related songs instead of stopping. Pure, so the rules are unit-tested
@@ -54,7 +56,7 @@ export function shuffleChosen<T>(original: readonly T[], cur: T, autoCount: numb
   return [cur, ...shuffle(chosen.filter((e) => e !== cur)), ...tail];
 }
 
-export const AUTOPLAY_MODES = ['Familiar', 'Balanced', 'Discovery'] as const;
+export const AUTOPLAY_MODES = [msg('Familiar'), msg('Balanced'), msg('Discovery')] as const;
 export type AutoplayMode = typeof AUTOPLAY_MODES[number];
 
 export type Candidate = { genre?: string | null; year?: number | null; key: string; artist: string; artistId: string; albumId: string; album: string };

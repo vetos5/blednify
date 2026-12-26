@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { redactSecrets } from './redact';
+import { t } from '@/i18n';
 
 /** FNV-1a over UTF-16 code units or bytes. */
 function fnv1a(input: string | Uint8Array, seed: number): number {
@@ -57,7 +58,7 @@ export function errorMessage(e: unknown): string {
   if (e instanceof Error) return redactSecrets(e.message);
   if (typeof e === 'string') return redactSecrets(e);
   if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') return redactSecrets(e.message);
-  return 'Unknown error';
+  return t('Unknown error');
 }
 
 const MIME_EXT: Record<string, string> = {

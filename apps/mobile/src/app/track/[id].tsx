@@ -54,7 +54,7 @@ export default function TrackScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t('Song')}>
+      <SilverPageWindow title={t(t('Song'))}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}>
         <DetailHeader
           renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}

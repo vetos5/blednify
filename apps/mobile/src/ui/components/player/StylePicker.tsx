@@ -97,7 +97,7 @@ export function PlayerStyleOptions() {
             accessibilityRole="radio"
             accessibilityState={{ selected: chosen === style }}
             aria-checked={chosen === style}
-            accessibilityLabel={PLAYER_STYLE_NAMES[style]}
+            accessibilityLabel={t(PLAYER_STYLE_NAMES[style])}
             onPress={() => {
               haptics.select();
               // Classic is the default: stored as nothing.
@@ -113,12 +113,12 @@ export function PlayerStyleOptions() {
               />
             </View>
             <Text variant="caption" color={chosen === style ? colors.text : colors.textSecondary} style={chosen === style ? styles.bold : undefined}>
-              {PLAYER_STYLE_NAMES[style]}
+              {t(PLAYER_STYLE_NAMES[style])}
             </Text>
           </PressableScale>
         ))}
       </ScrollView>
-      <Text variant="caption">{colors.silver ? t('The metal themes keep their own player. Your pick applies when you switch back.') : CAPTIONS[chosen]}</Text>
+      <Text variant="caption">{colors.silver ? t('The metal themes keep their own player. Your pick applies when you switch back.') : t(CAPTIONS[chosen])}</Text>
       {colors.silver ? null : (
         <>
           <SearchTarget id="cover-colors">

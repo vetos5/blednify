@@ -371,7 +371,7 @@ function BrowseGrid() {
           <PressableScale
             key={b.label}
             accessibilityRole="button"
-            accessibilityLabel={b.label}
+            accessibilityLabel={t(b.label)}
             style={[styles.tile, wide && styles.tileWide]}
             onPress={() => (b.action ? b.action() : nav.library(b.filter))}>
             <LinearGradient
@@ -382,7 +382,7 @@ function BrowseGrid() {
               {/* Capped at 1.5x: at the largest system sizes a one-word label ("Downloaded") otherwise breaks
                   mid-word across two lines of a half-width tile. */}
               <Text variant="subheading" numberOfLines={2} maxFontSizeMultiplier={TILE_FONT_MAX}>
-                {b.label}
+                {t(b.label)}
               </Text>
               <View style={styles.tileIcon}>
                 <Icon name={b.icon} size={40} color={withAlpha(b.hue, 0.9)} />

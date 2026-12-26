@@ -17,6 +17,7 @@ import { Icon } from './Icon';
 import { LiquidTabBar, MinimizedTab } from './LiquidTabs';
 import { MiniPlayer } from './MiniPlayer';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 /** Custom bottom tab bar for the tab pager, with the MiniPlayer docked on top. Rendered in-flow so screens never sit under it. */
 export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets }: MaterialTopTabBarProps) {
@@ -43,7 +44,7 @@ export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={tab.label}
+              accessibilityLabel={t(tab.label)}
               style={styles.tab}
               onPress={() => {
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -52,7 +53,7 @@ export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}>
               <Icon name={focused ? tab.iconActive : tab.icon} size={24} color={color} strokeWidth={focused ? 2.6 : 2} />
               <Text variant="micro" color={color} style={styles.label} maxFontSizeMultiplier={1.3}>
-                {tab.label}
+                {t(tab.label)}
               </Text>
               <View style={[styles.dot, focused && styles.dotActive]} />
             </Pressable>
@@ -205,7 +206,7 @@ function FloatingTabBar() {
               key={name}
               accessibilityRole="tab"
               accessibilityState={{ selected: i === focused }}
-              accessibilityLabel={tab.label}
+              accessibilityLabel={t(tab.label)}
               style={[styles.pillTab, { minWidth: indicator, height: indicator }]}
               onPress={() => {
                 const key = keys[i];
@@ -343,7 +344,7 @@ function FaceLayout({
       <AView style={[styles.pillLabel, label]} onLayout={(e) => onLabelWidth(e.nativeEvent.layout.width)}>
         {/* The bar's height is fixed and the label shares the pill with the icon: it stops growing at 1.3x. */}
         <Text variant="bodyStrong" color={colors.text} style={g.label} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-          {tab.label}
+          {t(tab.label)}
         </Text>
       </AView>
     </AView>

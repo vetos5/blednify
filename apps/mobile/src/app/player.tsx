@@ -639,7 +639,7 @@ function Transport({ flat }: { flat: boolean }) {
       <View>
         <IconButton
           icon="repeat"
-          label={REPEAT_ICON[repeat].label}
+          label={t(REPEAT_ICON[repeat].label)}
           size={24}
           color={repeat === 'off' ? colors.textSecondary : colors.accentText}
           haptic

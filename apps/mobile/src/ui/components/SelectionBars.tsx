@@ -31,7 +31,7 @@ import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { PlaylistPicker } from './PlaylistPicker';
 import { Text } from './Text';
-import { t, tn } from '@/i18n';
+import { t, tn, tx } from '@/i18n';
 
 /**
  * The chrome of selecting several songs (see selection.ts): a bar over the screen's header with the count, and an action
@@ -112,10 +112,10 @@ function ActionBar() {
 
   const buttons = (
     <>
-      <BarButton look={look} icon="add-circle-outline" label={t('Add to playlist')} short="Playlist" disabled={none} onPress={addToPlaylist} />
-      <BarButton look={look} icon="play-forward-outline" label={t('Play next')} short="Play next" disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
-      <BarButton look={look} icon="list-outline" label={t('Add to queue')} short="Queue" disabled={none} onPress={() => queueSelection(currentSelection()?.tracks ?? [])} />
-      <BarButton look={look} icon="ellipsis-horizontal" label={t('More actions')} short="More" disabled={none} onPress={openMore} />
+      <BarButton look={look} icon="add-circle-outline" label={t('Add to playlist')} short={t('Playlist')} disabled={none} onPress={addToPlaylist} />
+      <BarButton look={look} icon="play-forward-outline" label={t('Play next')} short={t('Play next')} disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
+      <BarButton look={look} icon="list-outline" label={t('Add to queue')} short={tx('tab', 'Queue')} disabled={none} onPress={() => queueSelection(currentSelection()?.tracks ?? [])} />
+      <BarButton look={look} icon="ellipsis-horizontal" label={t('More actions')} short={t('More')} disabled={none} onPress={openMore} />
     </>
   );
 

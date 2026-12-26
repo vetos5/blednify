@@ -1,6 +1,8 @@
+import { t } from '@/i18n';
+
 /** SAF may use a volume-prefixed document ID as the root folder's name. Keep only its folder label. */
 export function folderRootName(name: string): string {
-  return name.replace(/^(?:primary|home|[\da-f]{4}-[\da-f]{4}):/i, '') || 'Imported folder';
+  return name.replace(/^(?:primary|home|[\da-f]{4}-[\da-f]{4}):/i, '') || t('Imported folder');
 }
 
 /** Names in this index are lowercased once for the whole directory. */

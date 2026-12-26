@@ -1,5 +1,5 @@
 
-import { msg } from '@/i18n';/**
+import { msg, t } from '@/i18n';/**
  * Sound settings (Settings → Sound): what they are, their limits and presets, and the rules that need no device: which
  * curve is in force, what playback parameters speed and pitch make, and whether two songs crossfade. Pure (no React or
  * native imports), unit-tested in test/sound.test.ts. The filter math is in sound-dsp-pure.ts, the store in sound.ts.
@@ -77,19 +77,19 @@ const preset = (id: string, name: string, bands: number[]): SavedEq => ({ id, na
 
 /** Built-in curves. The preamp is 0: headroom is taken automatically (sound-dsp-pure.ts). Bands: 31 Hz … 16 kHz. */
 export const EQ_PRESETS: readonly SavedEq[] = [
-  preset('flat', 'Flat', flatBands()),
-  preset('bass-boost', 'Bass boost', [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
-  preset('treble-boost', 'Treble boost', [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
-  preset('vocal', 'Vocal', [-2, -2, -1, 1, 3, 4, 3, 2, 0, -1]),
-  preset('rock', 'Rock', [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
-  preset('pop', 'Pop', [-1, 0, 1, 3, 4, 3, 1, 0, -1, -1]),
-  preset('electronic', 'Electronic', [5, 4, 1, 0, -2, 1, 0, 1, 4, 5]),
-  preset('hip-hop', 'Hip-hop', [5, 5, 2, 3, -1, -1, 1, -1, 2, 3]),
-  preset('jazz', 'Jazz', [3, 2, 1, 2, -2, -2, 0, 1, 2, 3]),
-  preset('classical', 'Classical', [4, 3, 2, 1, -1, -1, 0, 2, 3, 3]),
-  preset('acoustic', 'Acoustic', [4, 4, 3, 1, 1, 1, 3, 3, 3, 2]),
-  preset('loudness', 'Loudness', [6, 4, 0, -1, -2, -1, 0, 1, 4, 5]),
-  preset('small-speakers', 'Small speakers', [-6, -3, 2, 3, 2, 1, 1, 2, 2, 1]),
+  preset('flat', msg('Flat'), flatBands()),
+  preset('bass-boost', msg('Bass boost'), [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+  preset('treble-boost', msg('Treble boost'), [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
+  preset('vocal', msg('Vocal'), [-2, -2, -1, 1, 3, 4, 3, 2, 0, -1]),
+  preset('rock', msg('Rock'), [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
+  preset('pop', msg('Pop'), [-1, 0, 1, 3, 4, 3, 1, 0, -1, -1]),
+  preset('electronic', msg('Electronic'), [5, 4, 1, 0, -2, 1, 0, 1, 4, 5]),
+  preset('hip-hop', msg('Hip-hop'), [5, 5, 2, 3, -1, -1, 1, -1, 2, 3]),
+  preset('jazz', msg('Jazz'), [3, 2, 1, 2, -2, -2, 0, 1, 2, 3]),
+  preset('classical', msg('Classical'), [4, 3, 2, 1, -1, -1, 0, 2, 3, 3]),
+  preset('acoustic', msg('Acoustic'), [4, 4, 3, 1, 1, 1, 3, 3, 3, 2]),
+  preset('loudness', msg('Loudness'), [6, 4, 0, -1, -2, -1, 0, 1, 4, 5]),
+  preset('small-speakers', msg('Small speakers'), [-6, -3, 2, 3, 2, 1, 1, 2, 2, 1]),
 ];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -147,7 +147,7 @@ export function parseSound(raw: string | null | undefined): SoundSettings {
     const clean = cleanCurve(curve);
     if (typeof id !== 'string' || !id || typeof name !== 'string' || !clean) continue;
     if (isPresetId(id) || id === MANUAL_EQ || saved.some((o) => o.id === id)) continue;
-    saved.push({ id, name: cleanEqName(name) || 'My equalizer', curve: clean });
+    saved.push({ id, name: cleanEqName(name) || t('My equalizer'), curve: clean });
   }
   const eqId = typeof v.eqId === 'string' && (v.eqId === MANUAL_EQ || isPresetId(v.eqId) || saved.some((s) => s.id === v.eqId)) ? v.eqId : 'flat';
   return {
@@ -176,12 +176,12 @@ export function currentCurve(s: Pick<SoundSettings, 'eqId' | 'manual' | 'saved'>
 }
 
 export function eqName(s: Pick<SoundSettings, 'eqId' | 'saved'>): string {
-  return (EQ_PRESETS.find((p) => p.id === s.eqId) ?? s.saved.find((p) => p.id === s.eqId))?.name ?? 'Custom';
+  return (EQ_PRESETS.find((p) => p.id === s.eqId) ?? s.saved.find((p) => p.id === s.eqId))?.name ?? msg('Custom');
 }
 
 /** The first of "Name", "Name 2", "Name 3"… no saved curve has. */
 export function freeEqName(wanted: string, saved: readonly SavedEq[]): string {
-  const base = cleanEqName(wanted) || 'My equalizer';
+  const base = cleanEqName(wanted) || t('My equalizer');
   const taken = new Set([...EQ_PRESETS, ...saved].map((s) => s.name.toLowerCase()));
   let name = base;
   for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} ${n}`;
@@ -202,7 +202,7 @@ export function playbackParams(s: Pick<SoundSettings, 'speed' | 'pitch' | 'keepP
 
 export const formatSpeed = (speed: number): string => `${+speed.toFixed(2)}×`;
 export const formatPitch = (st: number): string => (st === 0 ? '0' : `${st > 0 ? '+' : '−'}${Math.abs(st)}`);
-export const formatDb = (db: number): string => (db === 0 ? '0 dB' : `${db > 0 ? '+' : '−'}${+Math.abs(db).toFixed(1)} dB`);
+export const formatDb = (db: number): string => (t('{n} dB', { n: db === 0 ? '0' : `${db > 0 ? '+' : '−'}${+Math.abs(db).toFixed(1)}` }));
 
 // --- Crossfade -------------------------------------------------------------------------------
 
@@ -271,26 +271,26 @@ export type SoundSupport = {
 export function soundSupport(env: { os: string; webAudio: boolean; sameOriginServer: boolean }): SoundSupport {
   if (env.os === 'android') return { eq: null, spatial: null, speed: null, androidOnly: null };
   if (env.os !== 'web') {
-    const no = 'Not available in this app yet.';
+    const no = msg('Not available in this app yet.');
     return { eq: no, spatial: no, speed: no, androidOnly: no };
   }
   // The Web Audio graph only takes songs from the page's own address (core/player/gain-graph.web.ts).
   const graph = !env.webAudio
-    ? 'This browser has no Web Audio.'
+    ? msg('This browser has no Web Audio.')
     : env.sameOriginServer
       ? null
-      : 'Only for songs from the server this web app is served from.';
-  return { eq: graph, spatial: graph, speed: null, androidOnly: 'Only in the Android app.' };
+      : msg('Only for songs from the server this web app is served from.');
+  return { eq: graph, spatial: graph, speed: null, androidOnly: msg('Only in the Android app.') };
 }
 
 /** The Settings menu's line for the Sound page: what is on, or what is there. */
 export function soundSummary(s: SoundSettings, support: SoundSupport): string {
   const on: string[] = [];
-  if (s.eqOn && !support.eq) on.push(`${eqName(s)} EQ`);
-  if (s.spatial !== 'off' && !support.spatial) on.push(`${s.spatial === 'wide' ? 'Wide' : 'Light'} spatial`);
+  if (s.eqOn && !support.eq) on.push(t('{name} EQ', { name: isPresetId(s.eqId) || s.eqId === MANUAL_EQ ? t(eqName(s)) : eqName(s) }));
+  if (s.spatial !== 'off' && !support.spatial) on.push(s.spatial === 'wide' ? t('Wide spatial') : t('Light spatial'));
   if (s.speed !== 1 && !support.speed) on.push(formatSpeed(s.speed));
-  if (s.pitch !== 0 && !support.androidOnly) on.push(`pitch ${formatPitch(s.pitch)}`);
-  if (s.crossfadeSec && !support.androidOnly) on.push(`${s.crossfadeSec} s crossfade`);
-  if (s.skipSilence && !support.androidOnly) on.push('skips silence');
-  return on.length ? on.join(' · ') : 'Equalizer, spatial, speed';
+  if (s.pitch !== 0 && !support.androidOnly) on.push(t('pitch {pitch}', { pitch: formatPitch(s.pitch) }));
+  if (s.crossfadeSec && !support.androidOnly) on.push(t('{n} s crossfade', { n: s.crossfadeSec }));
+  if (s.skipSilence && !support.androidOnly) on.push(t('skips silence'));
+  return on.length ? on.join(' · ') : t('Equalizer, spatial, speed');
 }

@@ -91,7 +91,7 @@ function Customize({ album }: { album: AlbumRef }) {
           <View style={styles.row}>
             <Chip label={t('Default')} selected={!look?.font} onPress={() => setAlbumLook(album.key, { font: undefined })} />
             {TITLE_FONTS.map((f) => (
-              <Chip key={f} label={TITLE_FONT_NAMES[f]} selected={look?.font === f} onPress={() => setAlbumLook(album.key, { font: f })} />
+              <Chip key={f} label={t(TITLE_FONT_NAMES[f])} selected={look?.font === f} onPress={() => setAlbumLook(album.key, { font: f })} />
             ))}
           </View>
         </View>

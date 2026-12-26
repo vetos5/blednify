@@ -61,10 +61,10 @@ export default function StatsScreen() {
 
   const chips: { key: RangePreset; label: string }[] = [
     { key: 'month', label: t('This month') },
-    { key: '30d', label: t('Last 30 days') },
+    { key: '30d', label: t(t('Last 30 days')) },
     { key: 'year', label: today.slice(0, 4) },
     ...years.map((y) => ({ key: `y${y}` as RangePreset, label: y })),
-    { key: 'all', label: t('All time') },
+    { key: 'all', label: t(t('All time')) },
   ];
   const title = rangeTitle(range, preset);
 
@@ -101,7 +101,7 @@ export default function StatsScreen() {
             title={enabled ? t('Nothing played yet') : t('Listening stats are off')}
             message={
               enabled
-                ? title === t('All time') ? t('No music in your history yet. Play some songs and your top songs, artists and Encore show up here.') : t('No music in {period} yet. Play some songs and your top songs, artists and Encore show up here.', { period: title })
+                ? title === t(t('All time')) ? t('No music in your history yet. Play some songs and your top songs, artists and Encore show up here.') : t('No music in {period} yet. Play some songs and your top songs, artists and Encore show up here.', { period: title })
                 : t('Turn them on in Settings to count what you play from now on.')
             }>
             {!enabled ? <PrimaryButton label={t('Open Settings')} icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('stats')} /> : null}
@@ -149,16 +149,16 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
         accessibilityLabel={t('Play your {title} Encore', { title })}
         onPress={() => {
           haptics.press();
-          nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
+          nav.wrapped(s.range.from, s.range.to, preset === 'all' ? t('All time') : preset === '30d' ? t('Last 30 days') : undefined);
         }}
         style={colors.silver ? styles.heroSilver : styles.heroWrap}>
         {colors.silver ? <MetalCard>{hero}</MetalCard> : hero}
       </PressableScale>
 
       <View style={styles.tiles}>
-        <Tile value={minutesOf(s.ms).toLocaleString()} label={minutesOf(s.ms) === 1 ? 'minute' : 'minutes'} />
-        <Tile value={s.plays.toLocaleString()} label={s.plays === 1 ? t('play') : t('plays')} />
-        <Tile value={s.activeDays.toLocaleString()} label={s.activeDays === 1 ? t('day listening') : t('days listening')} />
+        <Tile value={minutesOf(s.ms).toLocaleString()} label={tn('minute', 'minutes', minutesOf(s.ms))} />
+        <Tile value={s.plays.toLocaleString()} label={tn('play', 'plays', s.plays)} />
+        <Tile value={s.activeDays.toLocaleString()} label={tn('day listening', 'days listening', s.activeDays)} />
       </View>
 
       <Section

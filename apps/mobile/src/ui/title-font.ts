@@ -3,8 +3,9 @@ import { useFonts } from 'expo-font';
 import { Platform, type TextStyle } from 'react-native';
 
 import type { TitleFont } from '@/core';
+import { msg } from '@/i18n';
 
-export const TITLE_FONT_NAMES: Record<TitleFont, string> = { serif: 'Serif', mono: 'Mono', condensed: 'Condensed', pixel: 'Pixel' };
+export const TITLE_FONT_NAMES: Record<TitleFont, string> = { serif: msg('Serif'), mono: msg('Mono'), condensed: msg('Condensed'), pixel: msg('Pixel') };
 
 const FAMILY: Record<TitleFont, string> = {
   serif: Platform.select({ android: 'serif', ios: 'Georgia', default: 'Georgia, "Noto Serif", "Times New Roman", serif' }),

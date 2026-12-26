@@ -7,7 +7,7 @@ import { Text } from '@/ui/components/Text';
 import { longDay, minutesOf, shortDay } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 type Fact = { n: number; unit: string; line: string };
 
@@ -17,15 +17,15 @@ export function highlightsOf(s: Summary): Fact[] {
   if (s.longestStreak && s.longestStreak.days > 1)
     facts.push({
       n: s.longestStreak.days,
-      unit: t('days in a row'),
+      unit: tn('days in a row', 'days in a row', s.longestStreak.days),
       line: t('of music, {from} – {to}', { from: shortDay(s.longestStreak.from), to: shortDay(s.longestStreak.to) }),
     });
   if (s.busiestDay && minutesOf(s.busiestDay.ms) > 0) {
     const m = minutesOf(s.busiestDay.ms);
-    facts.push({ n: m, unit: m === 1 ? 'minute' : 'minutes', line: t('on {day}, your busiest day', { day: longDay(s.busiestDay.day) }) });
+    facts.push({ n: m, unit: tn('minute', 'minutes', m), line: t('on {day}, your busiest day', { day: longDay(s.busiestDay.day) }) });
   }
   if (s.discoveries > 0)
-    facts.push({ n: s.discoveries, unit: s.discoveries === 1 ? t('new song') : t('new songs'), line: t('played for the very first time') });
+    facts.push({ n: s.discoveries, unit: tn('new song', 'new songs', s.discoveries), line: t('played for the very first time') });
   return facts;
 }
 

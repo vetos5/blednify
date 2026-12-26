@@ -1,5 +1,5 @@
 
-import { msg } from '@/i18n';/**
+import { msg, t } from '@/i18n';/**
  * Streaming / download quality: which bitrate to ask the server for, and what comes back. Pure: no stores, no
  * network. The runtime half (current network, saved choices) is stream-quality.ts.
  *
@@ -31,10 +31,10 @@ export const QUALITY_OPTIONS: readonly { value: StreamQuality; label: string }[]
 export const QUALITY_KBPS: Record<StreamQuality, number | null> = { original: null, high: 256, normal: 160, low: 96 };
 
 export const QUALITY_NAME: Record<StreamQuality, string> = {
-  original: 'Original',
-  high: 'High (256 kbps)',
-  normal: 'Normal (160 kbps)',
-  low: 'Low (96 kbps)',
+  original: msg('Original'),
+  high: msg('High (256 kbps)'),
+  normal: msg('Normal (160 kbps)'),
+  low: msg('Low (96 kbps)'),
 };
 
 export const kbpsOf = (q: StreamQuality | undefined): number | null => (q ? QUALITY_KBPS[q] : null) ?? null;
@@ -230,15 +230,15 @@ export const sessionClockIsSong = (item: SeekRelayItem | undefined): boolean => 
  * known about it). `byOffset` is what `canSeekByOffset` is given (only a server that is known, so true means a known one).
  */
 export function skipAheadNote(kind: ServerType, android: boolean, flavor: string | null | undefined, byOffset = false): string {
-  if (kind === 'jellyfin') return android ? '' : " Jellyfin converts as the song plays here, so you can't skip ahead in a converted song.";
+  if (kind === 'jellyfin') return android ? '' : t(" Jellyfin converts as the song plays here, so you can't skip ahead in a converted song.");
   if (kind === 'subsonic' && flavor !== undefined && flavor !== null && flavor !== 'navidrome' && !byOffset) {
-    return " This server converts as the song plays and can't start a song part-way, so you can't skip ahead in a converted song.";
+    return t(" This server converts as the song plays and can't start a song part-way, so you can't skip ahead in a converted song.");
   }
   return '';
 }
 
 /** Shown when a seek is ignored (`seekBlockedOnConverted`). */
-export const SEEK_BLOCKED_MESSAGE = 'Skipping ahead needs Original quality on this server';
+export const SEEK_BLOCKED_MESSAGE = msg('Skipping ahead needs Original quality on this server');
 
 /** `uri` is the stream a song plays from; true when it is a converted Navidrome / Jellyfin stream that can't be sought. */
 export function seekBlockedOnConverted(uri: string | null | undefined, t: SourceInfo, server: ServerType): boolean {

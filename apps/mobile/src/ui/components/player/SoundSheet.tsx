@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import {
   EQ_PRESETS,
+  isPresetId,
   formatPitch,
   formatSpeed,
   MAX_PITCH_ST,
@@ -71,12 +72,12 @@ export function SoundSheet() {
         <View style={styles.block}>
           <Text variant="bodyStrong">{t('Equalizer')}</Text>
           {support.eq ? (
-            <Text variant="caption">{support.eq}</Text>
+            <Text variant="caption">{t(support.eq)}</Text>
           ) : (
             <View style={styles.chips}>
               <Chip label={t('Off')} selected={!eqOn} onPress={() => setEqOn(false)} />
               {[...EQ_PRESETS, ...saved].map((p) => (
-                <Chip key={p.id} label={p.name} selected={eqOn && p.id === eqId} onPress={() => selectEq(p.id)} />
+                <Chip key={p.id} label={isPresetId(p.id) ? t(p.name) : p.name} selected={eqOn && p.id === eqId} onPress={() => selectEq(p.id)} />
               ))}
               {eqId === 'manual' ? <Chip label={t('Custom')} selected={eqOn} onPress={() => setEqOn(true)} /> : null}
             </View>
@@ -85,7 +86,7 @@ export function SoundSheet() {
         <View style={styles.block}>
           <Text variant="bodyStrong">{t('Spatial sound')}</Text>
           {support.spatial ? (
-            <Text variant="caption">{support.spatial}</Text>
+            <Text variant="caption">{t(support.spatial)}</Text>
           ) : (
             <Segmented label={t('Spatial sound')} options={SPATIAL_OPTIONS} value={spatial} onChange={setSpatial} />
           )}

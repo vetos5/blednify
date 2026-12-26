@@ -174,7 +174,7 @@ function Transport({ disabled }: { disabled: boolean }) {
       <View>
         <BarButton
           icon="repeat"
-          label={REPEAT[repeat].label}
+          label={t(REPEAT[repeat].label)}
           shortcut="R"
           active={repeat !== 'off'}
           disabled={disabled}

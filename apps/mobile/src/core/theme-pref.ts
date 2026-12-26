@@ -1,3 +1,5 @@
+import { msg, t } from '@/i18n';
+
 // Pure theme-preference model: types, storage parsing (with migration) and the share code. No React, no storage.
 
 export type Backdrop = 'none' | 'stars' | 'night' | 'glow' | 'metal';
@@ -39,7 +41,7 @@ export type ThemePref = {
 
 export type PlayerStyle = 'classic' | 'poster' | 'flat' | 'vinyl' | 'cassette';
 export const PLAYER_STYLES: readonly PlayerStyle[] = ['classic', 'poster', 'flat', 'vinyl', 'cassette'];
-export const PLAYER_STYLE_NAMES: Record<PlayerStyle, string> = { classic: 'Classic', poster: 'Poster', flat: 'Flat', vinyl: 'Vinyl', cassette: 'Cassette' };
+export const PLAYER_STYLE_NAMES: Record<PlayerStyle, string> = { classic: msg('Classic'), poster: msg('Poster'), flat: msg('Flat'), vinyl: msg('Vinyl'), cassette: msg('Cassette') };
 export const isPlayerStyle = (v: unknown): v is PlayerStyle => typeof v === 'string' && (PLAYER_STYLES as readonly string[]).includes(v);
 
 export type CoverColorsMode = 'off' | 'player' | 'all';
@@ -167,8 +169,9 @@ export function newUserThemeId(taken: readonly UserTheme[], rand: () => number =
 /** The default name for the next saved theme: "My theme", "My theme 2", ... */
 export function nextThemeName(custom: readonly UserTheme[]): string {
   const names = new Set(custom.map((t) => t.name.toLowerCase()));
-  if (!names.has('my theme')) return 'My theme';
-  for (let n = 2; ; n++) if (!names.has(`my theme ${n}`)) return `My theme ${n}`;
+  const base = t('My theme');
+  if (!names.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) if (!names.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`;
 }
 
 // --- Share code ----------------------------------------------------------------------------------
@@ -189,22 +192,22 @@ export type ThemeCodeResult = { ok: true; theme: ThemeDraft } | { ok: false; err
 /** Strict inverse of `encodeThemeCode`: anything that is not exactly a v1 code is refused with a reason. */
 export function decodeThemeCode(input: string): ThemeCodeResult {
   const text = input.trim();
-  if (!text) return { ok: false, error: 'Paste a theme code.' };
-  if (text.length > 400) return { ok: false, error: 'That is too long to be a theme code.' };
+  if (!text) return { ok: false, error: t('Paste a theme code.') };
+  if (text.length > 400) return { ok: false, error: t('That is too long to be a theme code.') };
   const parts = text.split(':');
-  if (parts[0] !== CODE_PREFIX) return { ok: false, error: 'This is not a Blednify theme code.' };
-  if (parts[1] !== CODE_VERSION) return { ok: false, error: 'This code is from a different version of the app.' };
-  if (parts.length !== 6) return { ok: false, error: 'The theme code is incomplete.' };
+  if (parts[0] !== CODE_PREFIX) return { ok: false, error: t('This is not a Blednify theme code.') };
+  if (parts[1] !== CODE_VERSION) return { ok: false, error: t('This code is from a different version of the app.') };
+  if (parts.length !== 6) return { ok: false, error: t('The theme code is incomplete.') };
   const [, , encName, bg, accent, backdrop] = parts;
   let decoded: string;
   try {
     decoded = decodeURIComponent(encName);
   } catch {
-    return { ok: false, error: 'The theme name is damaged.' };
+    return { ok: false, error: t('The theme name is damaged.') };
   }
   const name = cleanThemeName(decoded);
-  if (!name) return { ok: false, error: 'The theme has no name.' };
-  if (!/^[0-9a-f]{6}$/i.test(bg) || !/^[0-9a-f]{6}$/i.test(accent)) return { ok: false, error: 'The theme colors are not valid.' };
-  if (!isBackdrop(backdrop)) return { ok: false, error: 'The theme backdrop is not valid.' };
+  if (!name) return { ok: false, error: t('The theme has no name.') };
+  if (!/^[0-9a-f]{6}$/i.test(bg) || !/^[0-9a-f]{6}$/i.test(accent)) return { ok: false, error: t('The theme colors are not valid.') };
+  if (!isBackdrop(backdrop)) return { ok: false, error: t('The theme backdrop is not valid.') };
   return { ok: true, theme: { name, bg: `#${bg.toUpperCase()}`, accent: `#${accent.toUpperCase()}`, backdrop } };
 }

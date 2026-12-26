@@ -68,7 +68,7 @@ export default function PlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t('Playlist')}>
+      <SilverPageWindow title={t(t('Playlist'))}>
       <SelectionScope tracks={tracks} playlistId={playlist.id}>
       <FlashList
         renderScrollComponent={renderScrollComponent}

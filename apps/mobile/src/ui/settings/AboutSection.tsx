@@ -12,14 +12,14 @@ import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
-import { msg, t } from '@/i18n';
+import { t } from '@/i18n';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
 const SOCIALS = [
-  { title: msg('Instagram'), handle: '@blednify', url: 'https://www.instagram.com/blednify/' },
+  { title: 'Instagram', handle: '@blednify', url: 'https://www.instagram.com/blednify/' },
   { title: 'X', handle: '@blednify', url: 'https://x.com/blednify' },
-  { title: msg('Mastodon'), handle: '@blednify@mastodon.social', url: 'https://mastodon.social/@blednify' },
+  { title: 'Mastodon', handle: '@blednify@mastodon.social', url: 'https://mastodon.social/@blednify' },
 ] as const;
 
 /** What the app keeps on this phone, and adding files from it. */

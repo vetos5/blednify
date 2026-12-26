@@ -13,7 +13,7 @@ import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { MetalCard } from '../SilverWindow';
 import { Text } from '../Text';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** Wrapped season: December shows this year's, the first half of January last year's. */
 function seasonYear(now = new Date()): number | null {
@@ -41,10 +41,10 @@ function Banner({ year }: { year: number }) {
       <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.flex}>
           <Text variant="heading" color={colors.onAccent}>
-            Your {year} Encore
+            {t('Your {year} Encore', { year })}
           </Text>
           <Text variant="caption" color={colors.onAccent}>
-            {minutesOf(summary.ms).toLocaleString()} minutes, your top songs and more
+            {tn('{count} minute, your top songs and more', '{count} minutes, your top songs and more', minutesOf(summary.ms))}
           </Text>
         </View>
         <Icon name="play" size={22} color={colors.onAccent} />

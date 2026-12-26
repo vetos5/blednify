@@ -92,7 +92,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   { id: 'bled', name: 'Bled', bg: '#14101C', accent: '#F27DA0' },
   {
     id: 'night',
-    name: 'Stars at night',
+    name: msg('Stars at night'),
     bg: '#1A0038',
     accent: '#A9C1FF',
     backdrop: 'night',
@@ -107,13 +107,13 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       accentDeep: '#2B3F9E',
     },
   },
-  { id: 'oled', name: 'OLED black', bg: '#000000', accent: '#DC3135' },
-  { id: 'ocean', name: 'Deep ocean', bg: '#06111C', accent: '#38BDF8', backdrop: 'glow' },
-  { id: 'light', name: 'Daylight', bg: '#F5F5F7', accent: '#DC3135' },
+  { id: 'oled', name: msg('OLED black'), bg: '#000000', accent: '#DC3135' },
+  { id: 'ocean', name: msg('Deep ocean'), bg: '#06111C', accent: '#38BDF8', backdrop: 'glow' },
+  { id: 'light', name: msg('Daylight'), bg: '#F5F5F7', accent: '#DC3135' },
   // A desktop player of the early 2000s: brushed silver, navy title bars, blue LCDs (see LCD_PALETTE).
   {
     id: 'silver',
-    name: 'Silver 2000s',
+    name: msg('Silver 2000s'),
     bg: '#D8DBE2',
     accent: '#2450A6',
     backdrop: 'metal',
@@ -137,7 +137,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   // The same player in gunmetal, its LCDs turned down for the night (see NIGHT_LCD_PALETTE).
   {
     id: 'graphite',
-    name: 'Graphite 2000s',
+    name: msg('Graphite 2000s'),
     bg: '#20232A',
     accent: '#3D6FD0',
     backdrop: 'metal',
@@ -149,7 +149,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       surface3: '#414651',
       border: 'rgba(226,234,250,0.12)',
       borderStrong: 'rgba(226,234,250,0.24)',
-      text: msg('#EEF1F7'),
+      text: '#EEF1F7',
       textSecondary: '#C3CAD8',
       textTertiary: '#B4BBCA',
       accentDeep: '#143A85',
@@ -190,25 +190,25 @@ export const BACKGROUND_SWATCHES = [
 
 /** Spoken names of the swatches: a screen reader reads the label, and "#DC3135" means nothing aloud. */
 export const SWATCH_NAMES: Readonly<Record<string, string>> = {
-  '#DC3135': 'Red',
-  '#FB923C': 'Orange',
-  '#F5C451': 'Yellow',
-  '#A3E635': 'Lime',
-  '#2EE6A6': 'Mint',
-  '#22D3EE': 'Cyan',
-  '#38BDF8': 'Sky blue',
-  '#6366F1': 'Indigo',
-  '#A78BFA': 'Violet',
-  '#F472B6': 'Pink',
-  '#F5F5F7': 'White',
-  '#0A0A0C': 'Near black',
-  '#000000': 'Black',
-  '#060A1A': 'Midnight blue',
-  '#05110E': 'Deep green',
-  '#0D0A16': 'Deep purple',
-  '#120A06': 'Deep brown',
-  '#1A1A1E': 'Graphite',
-  '#FFF8EE': 'Warm white',
+  '#DC3135': msg('Red'),
+  '#FB923C': msg('Orange'),
+  '#F5C451': msg('Yellow'),
+  '#A3E635': msg('Lime'),
+  '#2EE6A6': msg('Mint'),
+  '#22D3EE': msg('Cyan'),
+  '#38BDF8': msg('Sky blue'),
+  '#6366F1': msg('Indigo'),
+  '#A78BFA': msg('Violet'),
+  '#F472B6': msg('Pink'),
+  '#F5F5F7': msg('White'),
+  '#0A0A0C': msg('Near black'),
+  '#000000': msg('Black'),
+  '#060A1A': msg('Midnight blue'),
+  '#05110E': msg('Deep green'),
+  '#0D0A16': msg('Deep purple'),
+  '#120A06': msg('Deep brown'),
+  '#1A1A1E': msg('Graphite'),
+  '#FFF8EE': msg('Warm white'),
 };
 
 // --- Color math ----------------------------------------------------------------------------------
@@ -364,6 +364,9 @@ function derivePalette(bgHex: string, accentHex: string, backdrop: Backdrop): Pa
   return { ...p, accentText: accentTextFor(p) };
 }
 
+/** A theme's name as shown: the built-in ones are translated, the user's own are theirs. */
+export const themeLabel = (p: Pick<ThemePreset, 'id' | 'name'>): string => (p.id.startsWith(USER_THEME_PREFIX) ? p.name : t(p.name));
+
 export function presetById(id: string): ThemePreset {
   return THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0];
 }
@@ -392,8 +395,8 @@ export function themeWarnings(bgHex: string, accentHex: string): string[] {
   const bg = parseHex(bgHex);
   if (!bg) return [];
   const out: string[] = [];
-  if (settleBackground(bg).bg !== bg) out.push('Mid-tone background: adjusted slightly so text stays readable. A darker or lighter one looks crisper.');
-  if (contrastRatio(bgHex, accentHex) < 2.5) out.push('The accent is too close to the background; buttons and highlights will be hard to see.');
+  if (settleBackground(bg).bg !== bg) out.push(t('Mid-tone background: adjusted slightly so text stays readable. A darker or lighter one looks crisper.'));
+  if (contrastRatio(bgHex, accentHex) < 2.5) out.push(t('The accent is too close to the background; buttons and highlights will be hard to see.'));
   return out;
 }
 
@@ -468,7 +471,7 @@ function lcdPalette(metal: Palette['metal'], glass: LcdGlass): Palette {
     lcd: true,
     border: 'rgba(219,231,255,0.14)',
     borderStrong: 'rgba(219,231,255,0.26)',
-    text: t('#EAF1FF'),
+    text: '#EAF1FF',
     textSecondary: '#BFD0F5',
     textTertiary: '#AEC2EE',
     danger: '#FFB3B5',

@@ -34,7 +34,7 @@ export function promptSaveTheme(draft: Omit<ThemeDraft, 'name'>) {
       title={t('Name your theme')}
       initialValue={nextThemeName(taken)}
       validate={validName}
-      submitLabel="Save theme"
+      submitLabel={t("Save theme")}
       onSubmit={(name) => {
         const saved = addUserTheme({ ...draft, name });
         if (saved) {
@@ -57,7 +57,7 @@ function ThemeActions({ theme }: { theme: UserTheme }) {
       <SheetHeader title={theme.name} subtitle={t('Your theme')} />
       <SheetAction
         icon="pencil-outline"
-        label={t('Rename')}
+        label={t(t('Rename'))}
         onPress={() =>
           showSheet(
             <PromptSheet

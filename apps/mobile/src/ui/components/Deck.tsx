@@ -26,7 +26,7 @@ import { KnobButton, Led, MetalTitleBar, PillButton, SeekGroove, useMetalPill } 
 import { Icon } from './Icon';
 import { Mascot } from './Mascot';
 import { Text } from './Text';
-import { t } from '@/i18n';
+import { t, msg } from '@/i18n';
 
 /**
  * The Deck navigation style: the bottom of the screen as a hardware player of the early 2000s. A title bar, an LCD with
@@ -56,7 +56,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={tab.label}
+              accessibilityLabel={t(tab.label)}
               hitSlop={{ top: 6, bottom: 8, left: 4, right: 4 }}
               style={styles.tab}
               onPress={() => {
@@ -106,7 +106,7 @@ function DeckShell({ track, bottom, children }: { track: AppTrack | null; bottom
   );
 }
 
-export const REPEAT_LABEL: Record<RepeatMode, string> = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' };
+export const REPEAT_LABEL: Record<RepeatMode, string> = { off: msg('Repeat off'), all: msg('Repeat all'), one: msg('Repeat one') };
 
 /** The LCD (tap or swipe up for Now Playing, sideways to skip), the seek groove and the transport. */
 function DeckPlayer({ track }: { track: AppTrack }) {
@@ -154,7 +154,7 @@ function DeckPlayer({ track }: { track: AppTrack }) {
         <View style={styles.modes}>
           <KnobButton icon="shuffle" label={shuffle ? t('Shuffle on') : t('Shuffle off')} size={26} iconSize={13} onPress={player.toggleShuffle} />
           <Led on={shuffle} />
-          <KnobButton icon="repeat" label={REPEAT_LABEL[repeat]} size={26} iconSize={13} onPress={player.cycleRepeat}>
+          <KnobButton icon="repeat" label={t(REPEAT_LABEL[repeat])} size={26} iconSize={13} onPress={player.cycleRepeat}>
             {repeat === 'one' ? <RepeatOne /> : null}
           </KnobButton>
           <Led on={repeat !== 'off'} />
@@ -217,7 +217,7 @@ function TabFace({ tab, index, focused, position }: { tab: (typeof TABS)[string]
     <>
       <Icon name={icon} size={16} color={color} strokeWidth={2.4} />
       <Text variant="caption" color={color} style={styles.tabText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {tab.label}
+        {t(tab.label)}
       </Text>
     </>
   );

@@ -20,7 +20,7 @@ export default function SettingsPageScreen() {
   const page = settingsPageOf(useLocalSearchParams<{ page?: string }>().page);
   const hasNavigation = useHasNavigationPage();
   if (!page || (page === 'navigation' && !hasNavigation)) return <Redirect href="/settings" />;
-  return <SettingsScroll title={SETTINGS_PAGES[page]}>{PAGES[page]}</SettingsScroll>;
+  return <SettingsScroll title={t(SETTINGS_PAGES[page])}>{PAGES[page]}</SettingsScroll>;
 }
 
 const PAGES: Record<SettingsPage, ReactNode> = {

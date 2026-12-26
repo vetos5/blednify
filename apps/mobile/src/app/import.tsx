@@ -139,7 +139,7 @@ export default function ImportScreen() {
             <Warn text={t('Server looks offline; imports will fail until it is reachable.')} />
           ) : null}
           <PrimaryButton
-            label={t('Import')}
+            label={t(t('Import'))}
             icon="playlist-import"
             onPress={() => void submit()}
             loading={busy}
@@ -224,7 +224,7 @@ function ImportCard({ entry }: { entry: ImportEntry }) {
       <PressableScale
         onPress={() => (playlistId ? nav.playlist(playlistId) : setOpen((v) => !v))}
         accessibilityRole="button"
-        accessibilityLabel={spokenLabel(job.name ?? 'Import')}
+        accessibilityLabel={spokenLabel(job.name ?? t('Import'))}
         style={styles.jobMain}>
         <View style={styles.art}>
           {playlistId || cover ? (

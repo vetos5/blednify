@@ -51,7 +51,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 
-  const bitrate = q.kbps ? `${q.estimated ? '≈ ' : ''}${q.kbps} kbps` : null;
+  const bitrate = q.kbps ? t('{n} kbps', { n: `${q.estimated ? '≈ ' : ''}${q.kbps}` }) : null;
   const rows: [string, string][] = [];
   // A converted copy (AAC) has no bit depth, and the server may have resampled it: show what is on the phone, not the original's.
   const rate = served ? (file.sampleRate ? servedSampleRate(file.sampleRate, kind) : null) : file.sampleRate;
@@ -84,7 +84,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
       ) : null}
       {served && !compatibility ? (
         <Text variant="caption" color={colors.textSecondary}>
-          {t(download ? msg('Downloaded below the original: {quality} on the server.') : msg('Streaming below the original: {quality} on the server.'), { quality: [original.format, original.kbps ? `${original.estimated ? '≈ ' : ''}${original.kbps} kbps` : null].filter(Boolean).join(' · ') })}
+          {t(download ? msg('Downloaded below the original: {quality} on the server.') : msg('Streaming below the original: {quality} on the server.'), { quality: [original.format, original.kbps ? t('{n} kbps', { n: `${original.estimated ? '≈ ' : ''}${original.kbps}` }) : null].filter(Boolean).join(' · ') })}
         </Text>
       ) : null}
       {low && q.goodFrom ? (

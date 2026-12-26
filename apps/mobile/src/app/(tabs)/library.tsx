@@ -91,12 +91,12 @@ export default function LibraryScreen() {
             style={styles.chipsScroll}
             contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
             {sectionsFor(fileStorageSupported).map((f) => (
-              <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+              <Chip key={f.key} label={t(f.label)} selected={filter === f.key} onPress={() => select(f.key)} />
             ))}
           </ScrollView>
         ) : null}
         {/* Silver on a phone: an LCD in a metal window, like a player's playlist editor; the chips close it. */}
-        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? t('Library')} fill open bodyStyle={styles.windowBody}>
+        <SilverWindow title={t(sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library')} fill open bodyStyle={styles.windowBody}>
         {filter === 'playlists' ? <PlaylistsList /> : null}
         {filter === 'recents' ? <RecentsList /> : null}
         {filter === 'albums' ? <AlbumsGrid /> : null}

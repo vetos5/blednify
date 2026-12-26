@@ -1,3 +1,5 @@
+import { locale, msg, t } from '@/i18n';
+
 const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n));
 
 /** `3:07`, `1:02:03`. */
@@ -9,7 +11,7 @@ export function formatDuration(ms: number): string {
   return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
 }
 
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+const UNITS = [msg('B'), msg('KB'), msg('MB'), msg('GB'), msg('TB')];
 
 /** `512 B`, `3.4 MB`, `12 GB`. */
 export function formatBytes(n: number): string {
@@ -20,5 +22,7 @@ export function formatBytes(n: number): string {
     u++;
   }
   const digits = u === 0 || v >= 10 ? 0 : 1;
-  return `${v.toFixed(digits)} ${UNITS[u]}`;
+  // The device keeps writing English numbers as it always has; another language writes them its own way.
+  const value = locale() ? v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }) : v.toFixed(digits);
+  return `${value} ${t(UNITS[u])}`;
 }

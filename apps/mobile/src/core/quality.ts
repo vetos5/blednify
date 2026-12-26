@@ -1,6 +1,7 @@
 /** Human-readable audio format and a quality verdict for a track. */
 import { dolbyCodec, type AudioCaps, type Served, type SourceInfo } from './stream-quality-pure';
 import type { AppTrack } from './types';
+import { t } from '@/i18n';
 
 /** `reduced`: lower than the file on purpose (the streaming or download quality setting), not a flaw of the file. */
 export type QualityLevel = 'lossless' | 'high' | 'low' | 'reduced' | 'unknown';
@@ -37,7 +38,7 @@ function formatName(codec: string | null | undefined, mime: string): string {
     'audio/wav': 'WAV',
     'audio/x-wav': 'WAV',
   };
-  return byMime[mime] ?? (mime.replace(/^audio\//, '').toUpperCase() || 'Audio');
+  return byMime[mime] ?? (mime.replace(/^audio\//, '').toUpperCase() || t('Audio'));
 }
 
 /**
@@ -46,19 +47,19 @@ function formatName(codec: string | null | undefined, mime: string): string {
  * (e.g. 126 kbps Opus).
  */
 export function audioQuality(
-  t: Pick<AppTrack, 'mimeType' | 'sizeBytes' | 'durationMs'> & Partial<AppTrack>,
+  track: Pick<AppTrack, 'mimeType' | 'sizeBytes' | 'durationMs'> & Partial<AppTrack>,
   /** What the stream or download really is when it was made below the original (core/stream-quality-pure.ts). */
   served?: Served | null,
 ): AudioQuality {
   if (served) {
-    return { format: served.format ?? 'Transcoded', kbps: served.kbps, estimated: !!served.estimated, level: 'reduced', goodFrom: null };
+    return { format: served.format ?? t('Transcoded'), kbps: served.kbps, estimated: !!served.estimated, level: 'reduced', goodFrom: null };
   }
-  const format = formatName(t.codec, t.mimeType);
-  const lossless = t.lossless || LOSSLESS.has(format);
-  let kbps = t.bitrate ?? null;
+  const format = formatName(track.codec, track.mimeType);
+  const lossless = track.lossless || LOSSLESS.has(format);
+  let kbps = track.bitrate ?? null;
   let estimated = false;
-  if (!kbps && t.sizeBytes > 0 && t.durationMs > 0) {
-    kbps = Math.round((t.sizeBytes * 8) / t.durationMs);
+  if (!kbps && track.sizeBytes > 0 && track.durationMs > 0) {
+    kbps = Math.round((track.sizeBytes * 8) / track.durationMs);
     estimated = true;
   }
   if (lossless) return { format, kbps, estimated, level: 'lossless', goodFrom: null };
@@ -70,7 +71,7 @@ export function audioQuality(
 /** 44100 → "44.1 kHz". */
 export function formatSampleRate(hz: number): string {
   const k = hz / 1000;
-  return `${Number.isInteger(k) ? k : k.toFixed(1)} kHz`;
+  return t('{n} kHz', { n: Number.isInteger(k) ? k : k.toFixed(1) });
 }
 
 
@@ -90,19 +91,19 @@ export function playbackFormat(
   compatibility: boolean,
 ): string | null {
   if (served) {
-    return compatibility ? "Converted to stereo: this phone can't decode it" : null;
+    return compatibility ? t("Converted to stereo: this phone can't decode it") : null;
   }
   const codec = dolbyCodec(track);
   if (track.immersive === 'atmos') {
     if (!caps || !codec) return null;
     if (codec === 'eac3' && !caps.eac3Joc && caps.eac3) {
       const bed = surround(track.channels);
-      return bed ? `Playing the ${bed} core` : 'Playing the Dolby Digital Plus core';
+      return bed ? t('Playing the {layout} core', { layout: bed }) : t('Playing the Dolby Digital Plus core');
     }
     // A decoder and the system spatializer setting cannot confirm that the active route renders objects.
-    if (codec === 'eac3' && caps.eac3Joc) return 'Dolby Atmos decoding available';
+    if (codec === 'eac3' && caps.eac3Joc) return t('Dolby Atmos decoding available');
     return null;
   }
   const layout = surround(track.channels);
-  return layout && (!codec || caps?.[codec]) ? `Playing the ${layout} stream` : null;
+  return layout && (!codec || caps?.[codec]) ? t('Playing the {layout} stream', { layout }) : null;
 }

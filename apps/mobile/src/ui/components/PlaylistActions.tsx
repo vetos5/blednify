@@ -28,7 +28,7 @@ export function promptNewPlaylist() {
     <PromptSheet
       title={t('New playlist')}
       placeholder={t('Playlist name')}
-      submitLabel="Create"
+      submitLabel={t("Create")}
       onSubmit={async (name) => {
         const id = await attempt(createPlaylist(name));
         if (id) nav.playlist(id);

@@ -68,7 +68,7 @@ export function SoundSection() {
       <SpeedCard />
       {support.androidOnly ? (
         <Section setting="between-songs" icon="play-skip-forward">
-          <NoteRow title={t('Crossfade and skip silence')} caption={support.androidOnly} />
+          <NoteRow title={t('Crossfade and skip silence')} caption={t(support.androidOnly)} />
         </Section>
       ) : (
         <TransitionsCard />
@@ -89,13 +89,14 @@ function EqualizerCard() {
   if (support.eq) {
     return (
       <Section setting="equalizer" icon="options-outline">
-        <NoteRow title={t('Equalizer')} caption={support.eq} />
+        <NoteRow title={t('Equalizer')} caption={t(support.eq)} />
       </Section>
     );
   }
 
   const curve = currentCurve({ eqId, manual, saved });
-  const name = eqName({ eqId, saved });
+  const eq = eqName({ eqId, saved });
+  const name = saved.some((s) => s.id === eqId) ? eq : t(eq);
   const custom = !isPresetId(eqId);
   const isSaved = saved.some((s) => s.id === eqId);
 
@@ -110,7 +111,7 @@ function EqualizerCard() {
       />,
     );
   const remove = () =>
-    confirm({ title: `Delete “${name}”?`, confirmLabel: t('Delete'), destructive: true, onConfirm: () => deleteEq(eqId) });
+    confirm({ title: t('Delete “{name}”?', { name }), confirmLabel: t('Delete'), destructive: true, onConfirm: () => deleteEq(eqId) });
 
   return (
     <Section setting="equalizer" anchor={false} icon="options-outline">
@@ -119,7 +120,7 @@ function EqualizerCard() {
         <>
           <View style={styles.chips}>
             {[...EQ_PRESETS, ...saved].map((p) => (
-              <Chip key={p.id} label={p.name} selected={p.id === eqId} onPress={() => selectEq(p.id)} />
+              <Chip key={p.id} label={isPresetId(p.id) ? t(p.name) : p.name} selected={p.id === eqId} onPress={() => selectEq(p.id)} />
             ))}
             {eqId === 'manual' ? <Chip label={t('Custom')} selected onPress={() => {}} /> : null}
           </View>
@@ -293,7 +294,7 @@ function SpatialCard() {
   return (
     <Section setting="spatial-sound" anchor={false} icon="disc-outline">
       {support.spatial ? (
-        <NoteRow title={t('Spatial sound')} caption={support.spatial} />
+        <NoteRow title={t('Spatial sound')} caption={t(support.spatial)} />
       ) : (
         <ChoiceRow
           setting="spatial-sound"
@@ -317,7 +318,7 @@ function SpeedCard() {
   if (support.speed) {
     return (
       <Section setting="speed-and-pitch" icon="play-forward-outline">
-        <NoteRow title={t('Speed and pitch')} caption={support.speed} />
+        <NoteRow title={t('Speed and pitch')} caption={t(support.speed)} />
       </Section>
     );
   }
@@ -333,7 +334,7 @@ function SpeedCard() {
         </View>
       </SearchTarget>
       {support.androidOnly ? (
-        <NoteRow title={t('Pitch')} caption={support.androidOnly} />
+        <NoteRow title={t('Pitch')} caption={t(support.androidOnly)} />
       ) : (
         <SearchTarget id="pitch">
           <View style={styles.block}>

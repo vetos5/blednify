@@ -629,7 +629,7 @@ async function onStall(uid: number, quiet: boolean, answers?: boolean): Promise<
     case 'probe':
       return onStall(uid, quiet, await serverAnswers());
     case 'network-error':
-      onPlaybackError("Can't reach the server", true);
+      onPlaybackError(t(t("Can't reach the server")), true);
       return;
     case 'reload-new-player': {
       quietRetryUid = uid;
@@ -640,7 +640,7 @@ async function onStall(uid: number, quiet: boolean, answers?: boolean): Promise<
     }
     case 'report-recreate':
       // The server answers but this player doesn't play: handle it like a dropped connection, in a new player.
-      onPlaybackError(curLoaded ? 'Playback stalled' : 'Song took too long to load', true, true);
+      onPlaybackError(curLoaded ? t('Playback stalled') : t('Song took too long to load'), true, true);
   }
 }
 
@@ -855,7 +855,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
   if (!src) {
     nat?.pause();
     publishIndex({ isPlaying: false, isBuffering: false });
-    onPlaybackError(cur.track.origin === 'remote' ? 'No server configured' : 'File is missing');
+    onPlaybackError(cur.track.origin === 'remote' ? t('No server configured') : t('File is missing'));
     return;
   }
 
@@ -1034,7 +1034,7 @@ function handleStatus(s: NativeStatus) {
   if (s.error) {
     const e = s.error;
     const network = s.network === true || isNetworkError(e);
-    if (network) onPlaybackError("Can't reach the server", true);
+    if (network) onPlaybackError(t(t("Can't reach the server")), true);
     else {
       console.warn('[player] playback error', errorMessage(e));
       const { message, stop } = describeError(e, entries[index]?.track);
@@ -1226,15 +1226,15 @@ function endOfQueue() {
 function describeError(e: unknown, track: AppTrack | undefined): { message: string; stop: boolean } {
   if (typeof e === 'string') return { message: e, stop: false };
   const { code, httpStatus } = (e && typeof e === 'object' ? e : {}) as { code?: unknown; httpStatus?: unknown };
-  const title = track ? `“${track.title}”` : 'This song';
+  const title = track ? `“${track.title}”` : t('This song');
   if (httpStatus === 401 || httpStatus === 403)
     return { message: t("Your server didn't accept the access token. Check it in Settings."), stop: true };
-  if (httpStatus === 404) return { message: `${title} is no longer on the server`, stop: false };
+  if (httpStatus === 404) return { message: t('{title} is no longer on the server', { title }), stop: false };
   const c = Number(code);
   // 3xxx: the file couldn't be parsed; 4xxx: decoding failed.
-  if (c >= 3000 && c < 5000) return { message: `Can't play ${title}: the file is damaged or unsupported`, stop: false };
-  if (track && playsOffline(track) && c >= 2000 && c < 3000) return { message: `Can't open the file of ${title}`, stop: false };
-  return { message: `Couldn't play ${title}`, stop: false };
+  if (c >= 3000 && c < 5000) return { message: t("Can't play {title}: the file is damaged or unsupported", { title }), stop: false };
+  if (track && playsOffline(track) && c >= 2000 && c < 3000) return { message: t("Can't open the file of {title}", { title }), stop: false };
+  return { message: t("Couldn't play {title}", { title }), stop: false };
 }
 
 /** Android errors carry `{ code, httpStatus }` (see the expo-audio patch). */
@@ -1368,7 +1368,7 @@ function skipToOfflineSongIfOffline(uid: number) {
       const ni = nextOfflineIndex();
       if (ni === null) return;
       cancelNetworkRetry();
-      playerStore.setState({ error: 'Offline · playing your downloads', errorId: S().errorId + 1 });
+      playerStore.setState({ error: t('Offline · playing your downloads'), errorId: S().errorId + 1 });
       setOfflineOnly(true);
       load(ni, true);
     })
@@ -1429,7 +1429,7 @@ function waitForNetwork(message: string) {
     cancelNetworkRetry();
     netRetry = { uid: cur.uid, attempt: 0, since: Date.now(), timer: null, probe: null, answered: false };
     // Only the first failure is announced; retries stay quiet until one works or we give up.
-    playerStore.setState({ error: `${message}. Retrying…`, errorId: S().errorId + 1, retrying: true });
+    playerStore.setState({ error: t('{message}. Retrying…', { message }), errorId: S().errorId + 1, retrying: true });
     if (!playsOffline(cur.track)) skipToOfflineSongIfOffline(cur.uid);
   }
   const r = netRetry;

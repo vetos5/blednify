@@ -17,7 +17,7 @@ import { LyricsView } from './LyricsView';
 import { setPanel, useDesk, type PanelKind } from './store';
 import { Tip } from './Tip';
 import { Pressable } from './web';
-import { t } from '@/i18n';
+import { t, msg } from '@/i18n';
 
 /** Right-hand panel of the wide layout: Up next or lyrics, beside whatever page is open. */
 export function SidePanel({ overlay }: { overlay: boolean }) {
@@ -25,14 +25,14 @@ export function SidePanel({ overlay }: { overlay: boolean }) {
   const panel = useDesk((s) => s.panel);
   if (!panel) return null;
   return (
-    <View style={[styles.root, overlay && styles.overlay]} accessibilityRole="complementary" accessibilityLabel={TITLES[panel]}>
+    <View style={[styles.root, overlay && styles.overlay]} accessibilityRole="complementary" accessibilityLabel={t(TITLES[panel])}>
       <Header panel={panel} />
       {panel === 'queue' ? <QueuePanel /> : <LyricsPanel />}
     </View>
   );
 }
 
-const TITLES: Record<PanelKind, string> = { queue: 'Queue', lyrics: 'Lyrics' };
+const TITLES: Record<PanelKind, string> = { queue: msg('Queue'), lyrics: msg('Lyrics') };
 
 function Header({ panel }: { panel: PanelKind }) {
   const styles = useStyles();
@@ -48,7 +48,7 @@ function Header({ panel }: { panel: PanelKind }) {
             onPress={() => setPanel(p)}
             style={({ hovered }) => [styles.tab, p === panel && styles.tabActive, hovered && p !== panel && styles.hover]}>
             <Text variant="bodyStrong" color={p === panel ? colors.text : colors.textSecondary} style={styles.tabText}>
-              {TITLES[p]}
+              {t(TITLES[p])}
             </Text>
           </Pressable>
         ))}

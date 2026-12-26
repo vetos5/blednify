@@ -34,7 +34,7 @@ import { SETTINGS_PAGES, type SettingsPage } from '@/ui/settings/pages';
 import { RowIcon, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
-import { resolvePreset } from '@/ui/theme';
+import { resolvePreset, themeLabel } from '@/ui/theme';
 import { t, tn } from '@/i18n';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
@@ -66,7 +66,7 @@ export default function SettingsScreen() {
         <ListRow
           leading={<RowIcon name="color-palette-outline" />}
           title={setting('appearance').title}
-          subtitle={resolvePreset(theme).name + (customColors ? ` · ${t('custom colors')}` : '')}
+          subtitle={themeLabel(resolvePreset(theme)) + (customColors ? ` · ${t('custom colors')}` : '')}
           chevron
           onPress={nav.appearance}
         />
@@ -109,5 +109,5 @@ export default function SettingsScreen() {
 }
 
 function PageRow({ page, icon, subtitle }: { page: SettingsPage; icon: IconName; subtitle: string }) {
-  return <ListRow leading={<RowIcon name={icon} />} title={SETTINGS_PAGES[page]} subtitle={subtitle} chevron onPress={() => nav.settingsPage(page)} />;
+  return <ListRow leading={<RowIcon name={icon} />} title={t(SETTINGS_PAGES[page])} subtitle={subtitle} chevron onPress={() => nav.settingsPage(page)} />;
 }

@@ -384,10 +384,10 @@ async function browseFolder(parent: string): Promise<BrowseAnswer> {
     const q = parent.slice(1).trim();
     const found = await serverSearch(q, SEARCH_LIMIT);
     const base = getServerBase();
-    const nodes = trackNodes(parent, await listTracks(parent, true), false, 'Songs');
+    const nodes = trackNodes(parent, await listTracks(parent, true), false, t('Songs'));
     if (found && base) {
-      nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), 'Albums')));
-      nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: 'Artists' })));
+      nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), t('Albums'))));
+      nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: t('Artists') })));
     }
     // Without the server only the phone's own songs matched.
     return { items: nodes, partial: !!base && !found };

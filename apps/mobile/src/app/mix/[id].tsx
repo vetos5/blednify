@@ -66,7 +66,7 @@ export default function MixScreen() {
   const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
   const cover = tracks.map((t) => t.artworkUri).filter((u): u is string => !!u);
   const save = async () => {
-    const pid = await attempt(createPlaylist(mix.title));
+    const pid = await attempt(createPlaylist(t(mix.title)));
     if (!pid) return;
     if (await attempt(addToPlaylist(pid, tracks).then(() => true), t('Saved as “{name}”', { name: t(mix.title) }))) nav.playlist(pid);
   };
@@ -74,7 +74,7 @@ export default function MixScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t('Made for you')}>
+      <SilverPageWindow title={t(t('Made for you'))}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -84,11 +84,11 @@ export default function MixScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
         ListHeaderComponent={
           <DetailHeader
-            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={mix.title} size={size} radius={radius.lg} />}
+            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={t(mix.title)} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
             eyebrow="Made for you"
-            title={mix.title}
-            subtitle={mix.description}
+            title={t(mix.title)}
+            subtitle={t(mix.description)}
             meta={`${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}`}
             onPlay={() => player.playTracks(tracks, 0)}
             onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}

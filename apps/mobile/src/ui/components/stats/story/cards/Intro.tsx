@@ -4,15 +4,15 @@ import { Text } from '@/ui/components/Text';
 import { monthName } from '@/ui/stats-range';
 
 import { ACCENT, Body, contentWidth, fitFont, kit, soft, type CardProps } from '../kit';
-import { t } from '@/i18n';
-
-const MONTHS = Array.from({ length: 12 }, (_, m) => monthName(m));
+import { language, locale, t } from '@/i18n';
 
 /** "Your 2026", "Your December", or the range's own name. */
-export function introCopy(title: string): { kicker: string; giant: string } {
-  if (/^\d{4}$/.test(title)) return { kicker: t('YOUR YEAR IN MUSIC'), giant: `Your ${title}` };
-  if (MONTHS.some((m) => title.startsWith(m))) return { kicker: t('YOUR MONTH IN MUSIC'), giant: `Your ${title}` };
-  return { kicker: t('YOUR MUSIC'), giant: title };
+export function introCopy(title: string): { kicker: string; giant: string; span: 'year' | 'month' | 'other' } {
+  // "Ваш грудень": a month's name is lower case inside a phrase, outside English.
+  const giant = t('Your {title}', { title: language() === 'en' ? title : title.toLocaleLowerCase(locale()) });
+  if (/^\d{4}$/.test(title)) return { kicker: t('YOUR YEAR IN MUSIC'), giant, span: 'year' };
+  if (Array.from({ length: 12 }, (_, m) => monthName(m)).some((m) => title.startsWith(m))) return { kicker: t('YOUR MONTH IN MUSIC'), giant, span: 'month' };
+  return { kicker: t('YOUR MUSIC'), giant: title, span: 'other' };
 }
 
 export function IntroCard({ summary: s, title, box, insets }: CardProps) {

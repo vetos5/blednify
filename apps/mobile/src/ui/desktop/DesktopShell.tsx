@@ -58,12 +58,12 @@ function ShortcutsOverlay() {
           {SHORTCUTS.map((group) => (
             <View key={group.title} style={styles.column}>
               <Text variant="micro" color={colors.textTertiary}>
-                {group.title.toUpperCase()}
+                {t(group.title).toUpperCase()}
               </Text>
               {group.items.map((s) => (
                 <View key={s.label} style={styles.shortcut}>
                   <Text variant="body" style={styles.flex}>
-                    {s.label}
+                    {t(s.label)}
                   </Text>
                   <Kbd>{s.keys}</Kbd>
                 </View>

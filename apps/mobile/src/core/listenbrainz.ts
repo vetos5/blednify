@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /**
  * ListenBrainz (listenbrainz.org) client: request shapes and the offline listen queue, with no React Native imports
  * so the logic is unit-tested on its own (test/listenbrainz.test.ts). Wired to the player, storage and app state in
@@ -132,7 +134,7 @@ export type TokenCheck = { valid: true; user: string } | { valid: false };
 export async function validateToken(token: string, fetchFn: LbFetch, extraHeaders?: Record<string, string>): Promise<TokenCheck> {
   const res = await fetchFn(`${LB_API}/1/validate-token`, { method: 'GET', headers: headers(token.trim(), extraHeaders, false) });
   if (res.status === 401) return { valid: false };
-  if (!res.ok) throw new Error(`ListenBrainz answered ${res.status}`);
+  if (!res.ok) throw new Error(t('ListenBrainz answered {status}', { status: res.status }));
   const body = (await res.json()) as { valid?: boolean; user_name?: string };
   return body.valid && body.user_name ? { valid: true, user: body.user_name } : { valid: false };
 }

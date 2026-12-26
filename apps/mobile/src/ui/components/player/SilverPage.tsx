@@ -105,7 +105,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
           </KnobButton>
           <KnobButton icon="play-skip-forward" label={t('Next')} size={50} iconSize={24} onPress={player.next} />
           <Lamp on={repeat !== 'off'}>
-            <KnobButton icon="repeat" label={REPEAT_LABEL[repeat]} size={36} iconSize={18} onPress={player.cycleRepeat}>
+            <KnobButton icon="repeat" label={t(REPEAT_LABEL[repeat])} size={36} iconSize={18} onPress={player.cycleRepeat}>
               {repeat === 'one' ? <RepeatOne /> : null}
             </KnobButton>
           </Lamp>

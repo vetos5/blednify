@@ -492,7 +492,7 @@ function AutoplayModeChooser() {
         <>
           <SheetHeader title={t('Autoplay mode')} />
           {AUTOPLAY_MODES.map((mode) => (
-            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={mode} onPress={() => setAutoplayMode(mode)} />
+            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={t(mode)} onPress={() => setAutoplayMode(mode)} />
           ))}
         </>
       )} />

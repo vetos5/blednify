@@ -18,7 +18,7 @@ export default function BrowseFolders() {
   const server = source === 'server';
   const { bottom } = useSafeAreaInsets();
   const { folders, tracks, isLoading, isError, retry } = useFolders(server, path);
-  const title = path.split('/').at(-1) || (server ? 'Server folders' : 'Device folders');
+  const title = path.split('/').at(-1) || (server ? t('Server folders') : t('Device folders'));
   const empty = isLoading ? <Loading /> : isError ? (
     <EmptyState icon="folder-open-outline" title={t('Could not load folders')}>
       <PrimaryButton label={t('Try again')} onPress={retry} />

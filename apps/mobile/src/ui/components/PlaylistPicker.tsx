@@ -33,7 +33,7 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
             <PromptSheet
               title={t('New playlist')}
               placeholder={t('Playlist name')}
-              submitLabel="Create"
+              submitLabel={t("Create")}
               onSubmit={(name) => void createAndAdd(name, tracks, onAdded)}
             />,
           )

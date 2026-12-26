@@ -33,12 +33,12 @@ import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
-import { msg, t } from '@/i18n';
+import { t } from '@/i18n';
 
 const SERVER_KINDS: readonly { value: ServerKind; label: string }[] = [
-  { value: 'blednify', label: msg('Blednify') },
-  { value: 'subsonic', label: msg('Navidrome / Subsonic') },
-  { value: 'jellyfin', label: msg('Jellyfin') },
+  { value: 'blednify', label: 'Blednify' },
+  { value: 'subsonic', label: 'Navidrome / Subsonic' },
+  { value: 'jellyfin', label: 'Jellyfin' },
 ];
 
 /** What an address looks like per server type (each one's default port). */

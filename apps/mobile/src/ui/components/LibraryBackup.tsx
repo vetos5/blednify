@@ -82,7 +82,7 @@ function promptRestore() {
     <PromptSheet
       title={t('Library key')}
       placeholder={t('XXXXX-XXXXX-XXXXX-XXXXX-XXXXX')}
-      submitLabel="Restore"
+      submitLabel={t("Restore")}
       // A typo keeps the sheet open with the text, so 25 characters aren't retyped.
       validate={(value) => (normalizeLibraryKey(value) ? null : t('That isn’t a library key. It has 25 letters and digits.'))}
       onSubmit={(value) => {
