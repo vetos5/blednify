@@ -8,7 +8,7 @@ import { Chip } from '@/ui/components/Chip';
 import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { showToast } from '@/ui/overlay';
-import { ToggleRow } from '@/ui/settings/parts';
+import { SwitchRow } from '@/ui/settings/parts';
 import { makeStyles, space } from '@/ui/theme';
 
 import { CAN_BLUR } from './SyncedLyrics';
@@ -59,9 +59,9 @@ export function LyricsOptions({
         <Text variant="caption">Alignment</Text>
         <Segmented label="Alignment" options={ALIGNS} value={align} onChange={(v) => setLyricsPrefs({ align: v })} />
         {synced && CAN_BLUR && !lite ? (
-          <ToggleRow title="Blur other lines" caption="Only the line being sung stays sharp." value={blur} onChange={(v) => setLyricsPrefs({ blur: v })} />
+          <SwitchRow title="Blur other lines" caption="Only the line being sung stays sharp." value={blur} onChange={(v) => setLyricsPrefs({ blur: v })} />
         ) : null}
-        <ToggleRow title="Keep screen on" caption="While this page is open and music plays." value={keepAwake} onChange={(v) => setLyricsPrefs({ keepAwake: v })} />
+        <SwitchRow title="Keep screen on" caption="While this page is open and music plays." value={keepAwake} onChange={(v) => setLyricsPrefs({ keepAwake: v })} />
         {synced && same ? (
           <View style={styles.timing}>
             <View style={styles.timingText}>

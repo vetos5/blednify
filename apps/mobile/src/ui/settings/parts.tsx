@@ -61,32 +61,38 @@ export function Section({ setting, icon, children, anchor = true }: { setting?: 
 }
 
 export function ToggleRow({ setting, caption = settingText(setting).caption, value, onChange }: { setting: SettingId; caption?: string; value: boolean; onChange(v: boolean): void }) {
-  const styles = useSettingsStyles();
-  const colors = useColors();
-  const { title } = settingText(setting);
   return (
     <SearchTarget id={setting}>
-      <View style={styles.toggleRow}>
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">{title}</Text>
-          <Text variant="caption">{noWidow(caption)}</Text>
-        </View>
-        <Switch
-          accessibilityLabel={title}
-          value={value}
-          onValueChange={(v) => {
-            // The change first: turning vibration off is silent, turning it on is felt.
-            onChange(v);
-            haptics.select();
-          }}
-          trackColor={{ false: colors.surface3, true: colors.accent }}
-          thumbColor={colors.white}
-          // react-native-web ignores thumbColor while on and falls back to a teal Material thumb.
-          {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
-          ios_backgroundColor={colors.surface3}
-        />
-      </View>
+      <SwitchRow title={settingText(setting).title} caption={caption} value={value} onChange={onChange} />
     </SearchTarget>
+  );
+}
+
+/** A switch with its title and caption: a row of a sheet, or (as ToggleRow) a setting the search finds. */
+export function SwitchRow({ title, caption, value, onChange }: { title: string; caption: string; value: boolean; onChange(v: boolean): void }) {
+  const styles = useSettingsStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.toggleRow}>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption">{noWidow(caption)}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        onValueChange={(v) => {
+          // The change first: turning vibration off is silent, turning it on is felt.
+          onChange(v);
+          haptics.select();
+        }}
+        trackColor={{ false: colors.surface3, true: colors.accent }}
+        thumbColor={colors.white}
+        // react-native-web ignores thumbColor while on and falls back to a teal Material thumb.
+        {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
+        ios_backgroundColor={colors.surface3}
+      />
+    </View>
   );
 }
 
