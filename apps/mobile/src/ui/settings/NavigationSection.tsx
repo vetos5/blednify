@@ -127,7 +127,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
           {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
         </View>
         <Text variant="caption" numberOfLines={3}>
-          {option.hint}
+          {t(option.hint)}
         </Text>
       </View>
     </PressableScale>

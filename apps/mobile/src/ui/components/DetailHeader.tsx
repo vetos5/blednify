@@ -54,6 +54,8 @@ export function DetailHeader({
   children,
 }: DetailHeaderProps) {
   const [shuffleFits, setShuffleFits] = useState(true);
+  // A longer word in another language needs a wider button before it is shown.
+  const labelWidth = SHUFFLE_LABEL_WIDTH + Math.max(0, t('Shuffle').length - 'Shuffle'.length) * 10;
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -140,7 +142,7 @@ export function DetailHeader({
         {onShuffle === null ? null : inWindow ? (
           <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
         ) : (
-          <View style={styles.flex} onLayout={(e) => setShuffleFits(e.nativeEvent.layout.width >= SHUFFLE_LABEL_WIDTH)}>
+          <View style={styles.flex} onLayout={(e) => setShuffleFits(e.nativeEvent.layout.width >= labelWidth)}>
             <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" iconOnly={!shuffleFits} onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.snug} />
           </View>
         )}

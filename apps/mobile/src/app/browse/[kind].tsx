@@ -25,7 +25,7 @@ export default function BrowseCategory() {
       : byDecade.map((d) => ({ name: d.decade + 's', count: d.years.length, unit: 'year' }));
 
   return (
-    <BrowseScreen title={group ?? (genres ? t('Genres') : decade ? decade + 's' : t('Years'))}>
+    <BrowseScreen title={group ?? (genres ? t('Genres') : decade ? t('{decade}s', { decade }) : t('Years'))}>
       {group ? (
         <LibraryTrackList list="songs" tracks={songs ?? []} bottomInset={bottom} empty={
           isLoading ? <Loading /> : <EmptyState icon="musical-notes-outline" title={t('No songs')} />
