@@ -72,6 +72,8 @@ type Lyrics = {
 | GET | `/api/home-key` | `{ key: string }`: 64 hex characters, the random key behind the home challenge (below). Needs the listen token like every read; open on an open server. |
 | POST | `/api/session` | `204` + `Set-Cookie: blednify_listen=…; Path=/api; HttpOnly; SameSite=Strict` (`Secure` behind https). Needs `Authorization: Bearer <LISTEN_TOKEN>`; `401` otherwise. The web app uses it because `<audio>`/`<img>` cannot send headers: every read also accepts this cookie. No-op `204` without `LISTEN_TOKEN`. |
 | DELETE | `/api/session` | `204`, clears the cookie |
+| POST | `/api/cast-url` | Listen authentication. Issues time-limited media URLs for one track. See Cast below. |
+| GET | `/api/cast/:id/:asset` | Signed Cast read of `stream` or `artwork`. Supports `HEAD` and byte ranges. |
 | POST | `/api/rooms/ticket` | `{ ticket: string }`. Listen authentication, with a 15-second single-use ticket for a WebSocket upgrade. |
 | GET | `/api/rooms/socket` | WebSocket upgrade, subprotocol `blednify-rooms-v1`. See Listen together. |
 | GET | `/api/folders?folder=&flat=0&limit=100&offset=0` | Page of child folders and tracks with relative paths. See Browse music folders below. |
@@ -237,3 +239,16 @@ Commands carry the last seen `revision`, except ping and leave. Stale commands y
 
 Invalid commands get `{type:"error",message}`. Limits are 64 rooms, 16 members per room including reconnect reservations,
 100 queue entries, 256 sockets, 8 KiB per client frame and four messages per second with a burst of 24.
+
+## Cast media URLs
+
+Send `POST /api/cast-url` with JSON `{ "id": "<track id>" }` and the usual listen credentials.
+The response is `{ stream, artwork, contentType, expires }`. The paths are relative to the configured
+server base. Artwork is null for songs without a cover. Expiry is Unix time in seconds, four hours
+after issuance. Restarting the server also invalidates outstanding URLs.
+
+The receiver sends GET or HEAD with no credentials. Send the returned paths and query parameters
+unchanged. The grant covers only the named song and its cover. It cannot authorize other library
+reads or writes. Responses have CORS headers and `Cache-Control: private, no-store`.
+The stream supports byte ranges for original files and converted AAC-LC stereo MP4.
+Issuance returns 415 when conversion is required and disabled. A failed conversion returns 503.
