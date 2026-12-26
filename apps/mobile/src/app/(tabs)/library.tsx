@@ -58,6 +58,7 @@ import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
 import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 
 export default function LibraryScreen() {
@@ -83,7 +84,7 @@ export default function LibraryScreen() {
           {short ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.chipsInline}>
               {sectionsFor(fileStorageSupported).map((f) => (
-                <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+                <Chip key={f.key} nativeID={filter === f.key ? TV_FIRST : undefined} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
               ))}
             </ScrollView>
           ) : null}
@@ -101,7 +102,7 @@ export default function LibraryScreen() {
             style={styles.chipsScroll}
             contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
             {sectionsFor(fileStorageSupported).map((f) => (
-              <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+              <Chip key={f.key} nativeID={filter === f.key ? TV_FIRST : undefined} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
             ))}
           </ScrollView>
         ) : null}

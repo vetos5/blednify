@@ -11,7 +11,7 @@ import { Text } from './Text';
  * `inTrack` is a chip inside a pill track (the Library rail in Expressive): no fill or edge of its own,
  * and the selection is the track's sliding indicator behind it, so only the label changes.
  */
-export function Chip({ label, selected, onPress, icon, inTrack }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; inTrack?: boolean }) {
+export function Chip({ label, selected, onPress, icon, inTrack, nativeID }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; inTrack?: boolean; nativeID?: string }) {
   const styles = useStyles();
   const colors = useColors();
   const finish = useSurfaceFinish();
@@ -19,6 +19,7 @@ export function Chip({ label, selected, onPress, icon, inTrack }: { label: strin
   const fg = inTrack ? (selected ? colors.text : quiet) : selected ? colors.onAccent : colors.text;
   return (
     <PressableScale
+      nativeID={nativeID}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       hitSlop={5}
