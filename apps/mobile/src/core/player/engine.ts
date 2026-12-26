@@ -2235,6 +2235,7 @@ function pushCrossfade() {
 
 soundStore.subscribe((s) => {
   if (!s.bitPerfectUsb) publishUsbReport();
+  if (s.bitPerfectUsb && hasUsbSound && roomDispatch) roomRate = 1;
   pushCrossfade();
   pushSound();
 });

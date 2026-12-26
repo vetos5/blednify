@@ -181,7 +181,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d41263f0f2a2e 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc594c2e3400 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -2,6 +2,7 @@ package expo.modules.audio
@@ -255,7 +255,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
    override val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
    override val supportsNextTrack = true
    override val supportsPreviousTrack = true
-@@ -97,7 +120,43 @@ class AudioPlaylist(
+@@ -97,7 +120,44 @@ class AudioPlaylist(
      sendStatusUpdate(mapOf("isLoaded" to (ref.playbackState == Player.STATE_READY)))
    }
  
@@ -291,6 +291,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
 +  }
 +
    override fun onMediaItemChanged(mediaItem: MediaItem?, reason: Int) {
++    sound.retryUsbAfterTransition()
 +    val gain = mediaItem?.localConfiguration?.uri?.toString()?.let { itemGains[it] }
 +    if (gain != null && !isMuted) {
 +      baseVolume = (gain * itemFade).coerceIn(0f, 1f)
@@ -299,7 +300,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
      val currentIndex = ref.currentMediaItemIndex
      if (currentIndex != previousMediaItemIndex) {
        emitTrackChanged(previousMediaItemIndex, currentIndex)
-@@ -107,11 +166,21 @@ class AudioPlaylist(
+@@ -107,11 +167,21 @@ class AudioPlaylist(
    }
  
    override fun onPlayerError(error: PlaybackException) {
@@ -322,7 +323,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
          )
        )
      )
-@@ -190,6 +259,123 @@ class AudioPlaylist(
+@@ -190,6 +260,129 @@ class AudioPlaylist(
      )
    }
  
@@ -412,8 +413,14 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
 +  // Blednify patch: Settings → Sound (core/player/sound-config.ts).
 +  fun setSound(json: String) {
 +    val config = SoundConfig.parse(json)
-+    val usb = runCatching { org.json.JSONObject(json).optBoolean("bitPerfectUsb") }.getOrDefault(false)
-+    if (usb) crossfader?.cancelMix()
++    val usb = config.bitPerfectUsb
++    if (usb && sound.usbStatus() == null) crossfader?.cancelMix()
++    sound.onUsbDevicesChanged = if (usb) {
++      {
++        crossfader?.setPlan(emptyList(), emptyList(), emptyList())
++        crossfader?.cancelMix()
++      }
++    } else null
 +    sound.enableUsb(ref, usb)
 +    currentRate = config.speed
 +    sound.apply(ref, config)
@@ -446,7 +453,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,12 +383,12 @@ class AudioPlaylist(
+@@ -197,12 +390,12 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -461,14 +468,14 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
      val isLoaded = ref.playbackState == Player.STATE_READY
      val isBuffering = ref.playbackState == Player.STATE_BUFFERING
      val playingStatus = if (isBuffering) {
-@@ -233,5 +419,5 @@ class AudioPlaylist(
+@@ -233,5 +426,5 @@ class AudioPlaylist(
        "volume" to ref.volume,
        "loop" to loopMode.value,
        "didJustFinish" to false
 -    )
 +    ).let { status -> sound.usbStatus()?.let { status + ("usb" to it) } ?: status }
    }
-@@ -248,8 +434,12 @@ class AudioPlaylist(
+@@ -248,8 +441,12 @@ class AudioPlaylist(
    }
  
    override fun releasePlayer() {
@@ -482,7 +489,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..1fd24f18b69150b3c141ef29395d4126
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +447,9 @@ class AudioPlaylist(
+@@ -257,3 +454,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -2810,10 +2817,10 @@ index 0000000000000000000000000000000000000000..6b52aee05a0968bdf144202d44f42909
 +}
 diff --git a/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt b/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..0d884e7f60fca4c1f87cda08fb072c6a5d3e59c2
+index 0000000000000000000000000000000000000000..33255bf8f6d33f4e7dc4a8bf786579ccebf039a1
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,81 @@
 +package expo.modules.audio.sound
 +
 +import org.json.JSONArray
@@ -2825,7 +2832,13 @@ index 0000000000000000000000000000000000000000..0d884e7f60fca4c1f87cda08fb072c6a
 + * coefficients are worked out in JS (core/sound-dsp-pure.ts, one tested implementation for Android and the web) for
 + * every sample rate; here they are only run.
 + */
-+class SoundConfig(val speed: Float, val pitch: Float, val skipSilence: Boolean, val dsp: DspTable?) {
++class SoundConfig(
++  val speed: Float,
++  val pitch: Float,
++  val skipSilence: Boolean,
++  val dsp: DspTable?,
++  val bitPerfectUsb: Boolean = false
++) {
 +  companion object {
 +    val PLAIN = SoundConfig(1f, 1f, false, null)
 +
@@ -2843,7 +2856,8 @@ index 0000000000000000000000000000000000000000..0d884e7f60fca4c1f87cda08fb072c6a
 +        o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 2f),
 +        o.optDouble("pitch", 1.0).toFloat().coerceIn(0.25f, 4f),
 +        o.optBoolean("skipSilence", false),
-+        dsp
++        dsp,
++        o.optBoolean("bitPerfectUsb")
 +      )
 +    }
 +  }
@@ -2890,10 +2904,10 @@ index 0000000000000000000000000000000000000000..0d884e7f60fca4c1f87cda08fb072c6a
 +)
 diff --git a/android/src/main/java/expo/modules/audio/sound/SoundControl.kt b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac87003622550fef
+index 0000000000000000000000000000000000000000..0a08bb9cfa7ecb531839fd92ba56009e69006f3c
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,253 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -2935,8 +2949,10 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +  private var routeCallback: AudioDeviceCallback? = null
 +  private var player: ExoPlayer? = null
 +  private var usbWanted = false
-+  private var routeFailed = false
++  private var routeFailure: String? = null
 +  private var integerFlacFailed = false
++  private var failedUri: String? = null
++  var onUsbDevicesChanged: (() -> Unit)? = null
 +
 +  private var disengage: Runnable? = null
 +
@@ -2990,7 +3006,7 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +    val extractors = object : ExtractorsFactory by standard {
 +      override fun createExtractors(uri: android.net.Uri, responseHeaders: Map<String, List<String>>) =
 +        standard.createExtractors(uri, responseHeaders).let { choices ->
-+          if (Build.VERSION.SDK_INT >= 34 && usb?.enabled == true) {
++          if (Build.VERSION.SDK_INT >= 34 && usb?.let { it.enabled && it.hasRoutedDac() } == true) {
 +            choices.map { if (it is FlacExtractor) IntegerFlacExtractor(it) else it }.toTypedArray()
 +          } else choices
 +        }
@@ -3033,7 +3049,7 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +
 +  fun usbStatus(): Map<String, Any>? = if (Build.VERSION.SDK_INT >= 34 && usbWanted) {
 +    when {
-+      routeFailed -> mapOf("reason" to "other-output")
++      routeFailure != null -> mapOf("reason" to checkNotNull(routeFailure))
 +      integerFlacFailed -> mapOf("reason" to "source")
 +      else -> usb?.status()
 +    }
@@ -3044,14 +3060,16 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +    val sink = usb ?: return
 +    this.player = player
 +    usbWanted = enabled
-+    routeFailed = false
++    routeFailure = null
 +    integerFlacFailed = false
++    failedUri = null
 +    val manager = context.getSystemService(AudioManager::class.java)
 +    routeCallback?.let { manager.unregisterAudioDeviceCallback(it) }
 +    routeCallback = null
 +    sink.enabled = enabled
-+    sink.onRouteLost = if (enabled) ({
-+      routeFailed = true
++    sink.onRouteLost = if (enabled) ({ reason ->
++      routeFailure = reason
++      failedUri = currentUri()
 +      sink.enabled = false
 +      reprepareUsb()
 +    }) else null
@@ -3067,15 +3085,17 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +            return
 +          }
 +          if (addedDevices.any(::isUsb)) {
-+            routeFailed = false
++            onUsbDevicesChanged?.invoke()
++            routeFailure = null
 +            sink.enabled = !integerFlacFailed
 +            reprepareUsb()
 +          }
 +        }
 +        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
 +          if (removedDevices.any(::isUsb)) {
++            onUsbDevicesChanged?.invoke()
 +            if (removedDevices.any { it.id == sink.deviceId }) player.pause()
-+            routeFailed = false
++            routeFailure = null
 +            sink.enabled = !integerFlacFailed
 +            reprepareUsb()
 +          }
@@ -3090,9 +3110,23 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +    val decoderFailed = generateSequence(error) { it.cause }.any { it is IntegerFlacException }
 +    if (!decoderFailed) return false
 +    integerFlacFailed = true
++    failedUri = currentUri()
 +    usb?.enabled = false
 +    player?.prepare()
 +    return true
++  }
++
++  private fun currentUri() = player?.currentMediaItem?.localConfiguration?.uri?.toString()
++
++  fun retryUsbAfterTransition() {
++    if (Build.VERSION.SDK_INT < 34 || !usbWanted || (routeFailure == null && !integerFlacFailed)) return
++    val current = currentUri() ?: return
++    if (current == failedUri) return
++    routeFailure = null
++    integerFlacFailed = false
++    failedUri = null
++    usb?.enabled = true
++    reprepareUsb()
 +  }
 +
 +  private fun reprepareUsb() {
@@ -3112,7 +3146,13 @@ index 0000000000000000000000000000000000000000..76720d72103c946ae44265a2ac870036
 +  }
 +
 +  fun release() {
-+    player?.let(::suspendUsb)
++    if (Build.VERSION.SDK_INT >= 34 && usbWanted) {
++      routeCallback?.let { context.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(it) }
++      routeCallback = null
++      usb?.onRouteLost = null
++      usbWanted = false
++    }
++    onUsbDevicesChanged = null
 +    player = null
 +    cancelDisengage()
 +  }
@@ -3634,10 +3674,10 @@ index 0000000000000000000000000000000000000000..d2bd6d80c28e818e04af72586470dd9e
 +internal class IntegerFlacException(cause: Throwable) : RuntimeException("Could not decode integer FLAC", cause)
 diff --git a/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2155d8c23
+index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5da7ccd8d
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,321 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -3670,10 +3710,10 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +) : ForwardingAudioSink(normal) {
 +  @Volatile var enabled = false
 +  var source: Format? = null
-+  var onRouteLost: (() -> Unit)? = null
++  @Volatile var onRouteLost: ((String) -> Unit)? = null
 +
 +  private val mixer = UsbMixer(context.getSystemService(AudioManager::class.java))
-+  private val provider = AudioTrackAudioOutputProvider.Builder(context).build()
++  private val provider = lazy { AudioTrackAudioOutputProvider.Builder(context).build() }
 +  private var sessionId = C.AUDIO_SESSION_ID_UNSET
 +  private var listening: AudioSink.Listener? = null
 +  private var playing = false
@@ -3694,11 +3734,14 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +  private var attempted = false
 +  private var routed = false
 +  private var checkRouteAt = 0L
++  private var routeDeadline = 0L
 +  @Volatile var deviceId: Int? = null
 +    private set
 +
 +  @Volatile private var report = mapOf<String, Any>("reason" to "pending")
 +  fun status(): Map<String, Any> = report
++
++  fun hasRoutedDac(): Boolean = mixer.hasRoutedDac()
 +
 +  override fun setListener(listener: AudioSink.Listener) {
 +    listening = listener
@@ -3774,6 +3817,7 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +
 +    val current = output ?: return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
 +    val target = match ?: return false
++    if (lease == null) return false
 +    if (startUs == AudioSink.CURRENT_POSITION_NOT_SET) startUs = presentationTimeUs.coerceAtLeast(0)
 +    if (discontinuity) {
 +      positionOffsetUs = presentationTimeUs - startUs - writtenUs()
@@ -3785,7 +3829,7 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +      writePcm(buffer) { current.write(it, 1, presentationTimeUs) }
 +    } catch (_: AudioOutput.WriteException) {
 +      // Restart on the ordinary sink at the last rendered position.
-+      routeLost()
++      routeLost("unavailable")
 +      return false
 +    }
 +    bytesWritten += buffer.position() - before
@@ -3801,8 +3845,10 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +            "rate" to target.pcm.rate, "bits" to target.pcm.bits)
 +        }
 +      } else {
-+        routeLost()
++        routeLost("other-output")
 +      }
++    } else if (playing && routeDeadline > 0 && now >= routeDeadline) {
++      routeLost("unavailable")
 +    }
 +    return complete
 +  }
@@ -3831,27 +3877,33 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +      return
 +    }
 +    try {
-+      val config = provider.getOutputConfig(AudioOutputProvider.FormatConfig.Builder(
++      val config = provider.value.getOutputConfig(AudioOutputProvider.FormatConfig.Builder(
 +        input.format
 +      ).setAudioAttributes(choice.attributes).setAudioSessionId(sessionId).build())
-+      val track = provider.getAudioOutput(config)
++      val track = provider.value.getAudioOutput(config)
 +      output = track
++      val actual = track.audioTrack.format
++      check(chosen.pcm.matches(UsbPcm(actual.sampleRate, UsbMixer.bitsOf(actual.encoding), actual.channelMask)))
 +      match = chosen
 +      deviceId = chosen.device.id
 +      track.setVolume(1f)
-+      if (playing) track.play()
++      if (playing) {
++        routeDeadline = SystemClock.elapsedRealtime() + 1_500
++        track.play()
++      }
 +    } catch (_: Exception) {
 +      releaseOutput()
 +      report = mapOf("reason" to "unavailable")
 +    }
 +  }
 +
-+  private fun routeLost() {
-+    if (report["reason"] == "other-output") return
-+    report = mapOf("reason" to "other-output")
-+    lease?.clear()
++  private fun routeLost(reason: String) {
++    val ownedLease = lease ?: return
++    report = mapOf("reason" to reason)
++    ownedLease.clear()
 +    lease = null
-+    handler.post { onRouteLost?.invoke() }
++    val callback = onRouteLost ?: return
++    handler.post { if (onRouteLost === callback) callback(reason) }
 +  }
 +
 +  private fun writtenUs(): Long {
@@ -3894,7 +3946,9 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +
 +  override fun play() {
 +    playing = true
-+    output?.play() ?: super.play()
++    val track = output ?: return super.play()
++    routeDeadline = SystemClock.elapsedRealtime() + 1_500
++    track.play()
 +  }
 +
 +  override fun pause() {
@@ -3915,6 +3969,7 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +    routed = false
 +    deviceId = null
 +    checkRouteAt = 0L
++    routeDeadline = 0L
 +    ended = false
 +    discontinuity = false
 +    startUs = AudioSink.CURRENT_POSITION_NOT_SET
@@ -3940,16 +3995,16 @@ index 0000000000000000000000000000000000000000..a2b57bfce1ee34da26fbaa14eeb24da2
 +
 +  override fun release() {
 +    releaseOutput()
-+    provider.release()
++    if (provider.isInitialized()) provider.value.release()
 +    super.release()
 +  }
 +}
 diff --git a/android/src/main/java/expo/modules/audio/sound/UsbMixer.kt b/android/src/main/java/expo/modules/audio/sound/UsbMixer.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..66eb6f3e9eedf6ad6ea0e54aaaf44e09dc274799
+index 0000000000000000000000000000000000000000..8977b905b5225e227d185b6341c040b057a7e873
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/UsbMixer.kt
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,72 @@
 +package expo.modules.audio.sound
 +
 +import android.media.AudioAttributes
@@ -3977,16 +4032,13 @@ index 0000000000000000000000000000000000000000..66eb6f3e9eedf6ad6ea0e54aaaf44e09
 +  fun find(pcm: UsbPcm, attributes: AudioAttributes): Pair<String, Match?> = runCatching {
 +    val usb = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.isUsb() }
 +    if (usb.isEmpty()) return "no-usb" to null
-+    val routed = manager.getAudioDevicesForAttributes(attributes).map { it.id }.toSet()
-+    val outputs = usb.filter { it.id in routed }
-+    if (outputs.isEmpty()) return "other-output" to null
-+    for (device in outputs) {
-+      for (mixer in manager.getSupportedMixerAttributes(device)) {
-+        val format = mixer.format
-+        if (mixer.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
-+          pcm.matches(UsbPcm(format.sampleRate, bitsOf(format.encoding), format.channelMask))) {
-+          return "pending" to Match(device, attributes, mixer, pcm)
-+        }
++    val device = manager.getAudioDevicesForAttributes(attributes).singleOrNull()
++    if (device == null || usb.none { it.id == device.id }) return "other-output" to null
++    for (mixer in manager.getSupportedMixerAttributes(device)) {
++      val format = mixer.format
++      if (mixer.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
++        pcm.matches(UsbPcm(format.sampleRate, bitsOf(format.encoding), format.channelMask))) {
++        return "pending" to Match(device, attributes, mixer, pcm)
 +      }
 +    }
 +    "format" to null
@@ -4002,6 +4054,15 @@ index 0000000000000000000000000000000000000000..66eb6f3e9eedf6ad6ea0e54aaaf44e09
 +  fun confirmed(match: Match, route: AudioDeviceInfo?): Boolean = runCatching {
 +    route?.id == match.device.id &&
 +      manager.getPreferredMixerAttributes(match.attributes, match.device) == match.mixer
++  }.getOrDefault(false)
++
++  fun hasRoutedDac(): Boolean = runCatching {
++    val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
++    manager.getAudioDevicesForAttributes(attributes).any { device ->
++      device.isUsb() && manager.getSupportedMixerAttributes(device).any {
++        it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT && bitsOf(it.format.encoding) > 0
++      }
++    }
 +  }.getOrDefault(false)
 +
 +  private fun AudioDeviceInfo.isUsb() = type == AudioDeviceInfo.TYPE_USB_DEVICE ||

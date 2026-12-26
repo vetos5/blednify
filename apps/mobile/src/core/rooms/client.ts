@@ -1,8 +1,8 @@
-import { soundStore } from '../sound';
-import { hasUsbSound } from '../usb-sound';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { soundStore } from '../sound';
+import { hasUsbSound } from '../usb-sound';
 import { apiGet, type ApiHealth, type ApiTrack } from '../api';
 import { roomPlayback } from '../player/engine';
 import { playerStore, progressStore } from '../player/store';
@@ -269,9 +269,10 @@ function correct() {
   if (!player.isPlaying || player.isBuffering) return;
   const duration = player.current?.durationMs ?? 0;
   const target = duration > 0 ? Math.min(duration, roomPosition(state, now(), roomStore.getState().nudge)) : roomPosition(state, now());
-  const correction = driftCorrection(target - roomPlayback.position(), roomPlayback.seekable(), hasUsbSound && soundStore.getState().bitPerfectUsb);
+  const seekOnly = hasUsbSound && soundStore.getState().bitPerfectUsb;
+  const correction = driftCorrection(target - roomPlayback.position(), roomPlayback.seekable(), seekOnly);
   if (correction.seek) roomPlayback.seek(target);
-  roomPlayback.rate(correction.rate);
+  if (!seekOnly) roomPlayback.rate(correction.rate);
 }
 
 export function setRoomNudge(value: number) {
