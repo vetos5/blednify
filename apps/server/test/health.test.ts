@@ -7,7 +7,7 @@ afterAll(() => srv.close());
 test("health", async () => {
   const res = await srv.app.request("/api/health");
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, name: "blednify", version: expect.any(String), authRequired: false, trackCount: 0 });
+  expect(await res.json()).toEqual({ ok: true, name: "blednify", version: expect.any(String), roomsVersion: 1, authRequired: false, trackCount: 0 });
   await srv.ctx.scanner.scan();
   expect(((await (await srv.app.request("/api/health")).json()) as { trackCount: number }).trackCount).toBe(1);
 });

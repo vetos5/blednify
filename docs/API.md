@@ -68,10 +68,12 @@ type Lyrics = {
 
 | Method | Path | Result |
 |---|---|---|
-| GET | `/api/health` | `{ ok: true, name: "blednify", version: string, authRequired: boolean, trackCount?: number }` (count only with a valid token when required) |
+| GET | `/api/health` | `{ ok: true, name: "blednify", version: string, authRequired: boolean, roomsVersion: 1, trackCount?: number }` (count only with a valid token when required) |
 | GET | `/api/home-key` | `{ key: string }`: 64 hex characters, the random key behind the home challenge (below). Needs the listen token like every read; open on an open server. |
 | POST | `/api/session` | `204` + `Set-Cookie: blednify_listen=…; Path=/api; HttpOnly; SameSite=Strict` (`Secure` behind https). Needs `Authorization: Bearer <LISTEN_TOKEN>`; `401` otherwise. The web app uses it because `<audio>`/`<img>` cannot send headers: every read also accepts this cookie. No-op `204` without `LISTEN_TOKEN`. |
 | DELETE | `/api/session` | `204`, clears the cookie |
+| POST | `/api/rooms/ticket` | `{ ticket: string }`. Listen authentication, with a 15-second single-use ticket for a WebSocket upgrade. |
+| GET | `/api/rooms/socket` | WebSocket upgrade, subprotocol `blednify-rooms-v1`. See Listen together. |
 | GET | `/api/folders?folder=&flat=0&limit=100&offset=0` | Page of child folders and tracks with relative paths. See Browse music folders below. |
 | GET | `/api/tracks?q=&limit=50&offset=0&sort=added\|title\|artist` | `Page<Track>` (limit max 500) |
 | GET | `/api/tracks/gone?ids=a,b,…` | `{ gone: string[]; moved: Record<string, string> }` — the given ids this server deleted (max 500; unknown ids are not "gone"), and old id → current id for files a scan found again under another path (same size, duration and type): moved or renamed, copied in an earlier scan and the original deleted now, or deleted in one scan and put back in a later one. A file moved and retagged in one go (new size, same audio) is paired by duration, type, title and artist instead. Only unambiguous pairs count (one missing id and one candidate per fingerprint). Apps rewrite moved ids in likes/playlists instead of dropping them; moved ids are never in `gone` |
@@ -203,3 +205,35 @@ Optionally, to make a Subsonic home address stricter, let your reverse proxy ser
 `/.well-known/blednify-instance` on both addresses (`Content-Type: application/json`, no authentication, no redirect)
 with the same `{"instanceId":"<32 hex characters>"}`, a different random ID for each library. The app then requires
 that ID at home. Forward the same path prefix on both addresses.
+
+## Listen together
+
+Require `roomsVersion === 1` in `GET /api/health`. If absent or different, ask the user to update their server.
+Connect to `/api/rooms/socket` over WS/WSS using `blednify-rooms-v1`. Same-origin browsers use the existing listen
+cookie. Clients that can set headers may use the bearer credential. For cross-origin browsers or clients without
+cookie/header access, request a ticket and offer `ticket.<ticket>` as an additional WebSocket subprotocol. The server
+selects only `blednify-rooms-v1`. Never put credentials or tickets in URLs. The server sends ping frames every 15 seconds.
+
+Frames are JSON text. The first membership message is `{type:"create", name}`, `{type:"join", code, name}` or
+`{type:"resume", code, resume}`. Room codes have six uppercase hexadecimal characters and names have 1–40 characters.
+The server replies `{type:"joined", id, resume}` with a private reconnect credential and then broadcasts
+`{type:"state", code, host, everyone, members:[{id,name}], state:{queue:[{id,addedBy}], index, positionMs, at, playing, revision}}`.
+`id` in a queue entry is a server track ID. `index` is −1 for an empty queue. `at` is Unix milliseconds at the playback
+anchor. A playing transport change has an anchor about 1.1 seconds in the future so clients can preload. Sample the
+clock with `{type:"ping",sent}` and `{type:"pong",sent,now}`; estimate offset from the lowest round trip.
+
+Commands carry the last seen `revision`, except ping and leave. Stale commands yield an error and the current snapshot.
+
+- `transport` takes `index`, `positionMs`, and `playing`.
+- `edit` takes `queue`, `index`, and `playing`. A queue element is a previous queue index (preserving the original
+  attribution) or a server track ID (attributed to the sender). A new current entry starts at zero. An initial edit
+  may include `positionMs` to seed a room from current playback. An edit that preserves the current entry preserves
+  its playback anchor.
+- `finish` takes no additional fields and advances the host's queue at the end of a song. A server timer advances past the scheduled end if the host cannot report it.
+- `permission` takes `everyone` (boolean), default true. `kick` takes a member `id`. Both require the host.
+- `leave` ends membership immediately. A disconnected host hands over to the longest-present connected member.
+  A dropped client may resume for five minutes, and an empty room expires after five minutes. A server restart clears
+  all rooms. A removed member or a failed resume gets `{type:"ended",message}`.
+
+Invalid commands get `{type:"error",message}`. Limits are 64 rooms, 16 members per room including reconnect reservations,
+100 queue entries, 256 sockets, 8 KiB per client frame and four messages per second with a burst of 24.

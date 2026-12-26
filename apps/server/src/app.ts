@@ -1,3 +1,5 @@
+import { createRooms, ROOMS_VERSION, type RoomConnection } from "./rooms";
+import type { Server } from "bun";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
@@ -196,7 +198,9 @@ function storageError(err: unknown): { status: 500 | 507; error: string } | null
   return { status: 500, error: `server could not store the upload (${code})` };
 }
 
-export function createApp(ctx: AppContext): Hono {
+export const roomsFor = (ctx: AppContext) => createRooms((id) => ctx.lib.trackRow(id)?.duration_ms);
+
+export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
   const { config, lib, scanner, art, lyrics, claims, importer, transcoder } = ctx;
   const app = new Hono();
   const admin = adminOnly(config.adminToken, config.allowOpenWrites);
@@ -284,7 +288,7 @@ export function createApp(ctx: AppContext): Hono {
   const artCache = listenDigest ? ART_CACHE_PRIVATE : ART_CACHE;
 
   app.get("/api/health", (c) => {
-    const base = { ok: true, name: "blednify", version: VERSION };
+    const base = { ok: true, name: "blednify", version: VERSION, roomsVersion: ROOMS_VERSION };
     if (!listenDigest) return c.json({ ...base, authRequired: false, trackCount: lib.trackCount() });
     const hasBearer = /^Bearer\s+/i.test(c.req.header("authorization") ?? "");
     if (hasBearer && !bearerMatches(c, listenDigest)) {
@@ -293,6 +297,37 @@ export function createApp(ctx: AppContext): Hono {
     }
     if (!listenMatches(c, listenDigest)) return c.json({ ...base, authRequired: true });
     return c.json({ ...base, authRequired: true, trackCount: lib.trackCount() });
+  });
+
+  app.post("/api/rooms/ticket", (c) => {
+    if (listenDigest && !listenMatches(c, listenDigest)) return fail(401, "unauthorized");
+    const ticket = rooms.issueTicket();
+    if (!ticket) return c.json({ error: "too many room tickets" }, 429);
+    c.header("Cache-Control", "no-store");
+    return c.json({ ticket });
+  });
+
+  app.get("/api/rooms/socket", (c) => {
+    const req = c.req.raw;
+    const protocols = (req.headers.get("sec-websocket-protocol") ?? "").split(",").map((p) => p.trim());
+    const ticket = protocols.find((p) => p.startsWith("ticket."));
+    if (req.headers.get("upgrade")?.toLowerCase() !== "websocket" || !protocols.includes("blednify-rooms-v1"))
+      return fail(400, "room WebSocket required");
+    if (ticket) {
+      if (!rooms.consumeTicket(ticket.slice(7))) return fail(401, "invalid room ticket");
+    } else {
+      if (listenDigest && !listenMatches(c, listenDigest)) return fail(401, "unauthorized");
+      const origin = req.headers.get("origin");
+      const host = req.headers.get("host") ?? new URL(req.url).host;
+      if (origin && ![`https://${host}`, `http://${host}`].includes(origin)) return fail(403, "room ticket required");
+    }
+    const now = Date.now();
+    const server = c.env as Server<RoomConnection> | undefined;
+    if (!server?.upgrade?.(req, {
+      data: { budget: 24, last: now, opened: now },
+      headers: { "Sec-WebSocket-Protocol": "blednify-rooms-v1" },
+    })) return fail(400, "WebSocket upgrade failed");
+    return c.body(null, 204);
   });
 
   // Library reads require the listen token when one is configured. Writes are guarded by ADMIN_TOKEN

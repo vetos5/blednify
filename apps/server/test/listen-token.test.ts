@@ -18,7 +18,7 @@ describe("listen token", () => {
   test("health without a token reveals no track count", async () => {
     const res = await get("/api/health");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, name: "blednify", version: expect.any(String), authRequired: true });
+    expect(await res.json()).toEqual({ ok: true, name: "blednify", version: expect.any(String), roomsVersion: 1, authRequired: true });
   });
 
   test("health with the right token returns the track count", async () => {

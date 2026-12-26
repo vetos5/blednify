@@ -1,4 +1,4 @@
-import { createApp, createContext, VERSION } from "./app";
+import { createApp, createContext, roomsFor, VERSION } from "./app";
 import { DEFAULT_TRUSTED_PROXIES, refreshTrustedHosts } from "./auth-limit";
 import { loadConfig } from "./config";
 import { startPeriodicScan } from "./scan-schedule";
@@ -47,11 +47,17 @@ if (import.meta.main) {
     );
   }
   const ctx = createContext(config);
-  const app = createApp(ctx);
+  const rooms = roomsFor(ctx);
+  const app = createApp(ctx, rooms);
 
   const server = Bun.serve({
     port: config.port,
-    fetch: app.fetch,
+    websocket: rooms.websocket,
+    async fetch(req, server) {
+      const response = await app.fetch(req, server);
+      if (response.status === 204 && new URL(req.url).pathname === "/api/rooms/socket") return undefined;
+      return response;
+    },
     // Hard backstop only: the upload route's bodyLimit enforces MAX_UPLOAD_MB with a JSON 413.
     maxRequestBodySize: config.maxUploadBytes * 4,
     idleTimeout: 60,
