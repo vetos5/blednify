@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { SearchField, SearchResults } from '@/ui/settings/SettingsSearch';
+import { setting } from '@/ui/settings/registry-pure';
 import { Image } from 'expo-image';
 import { Linking } from 'react-native';
 import Constants from 'expo-constants';
@@ -35,6 +38,7 @@ import { resolvePreset } from '@/ui/theme';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
 export default function SettingsScreen() {
+  const [query, setQuery] = useState('');
   const styles = useSettingsStyles();
   const conn = useConnection();
   const kind = useServerKind();
@@ -52,13 +56,15 @@ export default function SettingsScreen() {
 
   return (
     <SettingsScroll title="Settings">
+      <SearchField query={query} onChange={setQuery} />
+      {query.trim() ? <SearchResults query={query} /> : <>
       <SettingsCard>
         <PageRow page="server" icon="server-outline" subtitle={connectionLabel(conn.state, conn.trackCount, { downloads: fileStorageSupported, login: kind !== 'blednify' })} />
       </SettingsCard>
       <SettingsCard>
         <ListRow
           leading={<RowIcon name="color-palette-outline" />}
-          title="Theme and colors"
+          title={setting('appearance').title}
           subtitle={resolvePreset(theme).name + (customColors ? ' · custom colors' : '')}
           chevron
           onPress={nav.appearance}
@@ -67,7 +73,7 @@ export default function SettingsScreen() {
         {appIconSupported ? (
           <ListRow
             leading={<Image source={appIconById(appIcon).image} style={styles.rowAppIcon} />}
-            title="App icon"
+            title={setting('app-icon').title}
             subtitle={appIconById(appIcon).name}
             chevron
             onPress={nav.appIcon}
@@ -96,6 +102,7 @@ export default function SettingsScreen() {
         />
         <PageRow page="about" icon="information-circle-outline" subtitle={`Version ${Constants.expoConfig?.version ?? '—'} · source code, licence`} />
       </SettingsCard>
+      </>}
     </SettingsScroll>
   );
 }

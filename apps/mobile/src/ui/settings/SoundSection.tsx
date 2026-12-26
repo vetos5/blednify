@@ -1,3 +1,5 @@
+import { SearchTarget } from './SearchTarget';
+import { setting } from './registry-pure';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
@@ -64,13 +66,13 @@ export function SoundSection() {
       <SpatialCard />
       <SpeedCard />
       {support.androidOnly ? (
-        <Section title="Between songs" icon="play-skip-forward">
+        <Section setting="between-songs" icon="play-skip-forward">
           <NoteRow title="Crossfade and skip silence" caption={support.androidOnly} />
         </Section>
       ) : (
         <TransitionsCard />
       )}
-      <PrimaryButton label="Turn everything off" variant="surface" onPress={resetSound} />
+      <SearchTarget id="reset-sound"><PrimaryButton label={setting('reset-sound').title} variant="surface" onPress={resetSound} /></SearchTarget>
     </>
   );
 }
@@ -85,7 +87,7 @@ function EqualizerCard() {
 
   if (support.eq) {
     return (
-      <Section title="Equalizer" icon="options-outline">
+      <Section setting="equalizer" icon="options-outline">
         <NoteRow title="Equalizer" caption={support.eq} />
       </Section>
     );
@@ -110,8 +112,8 @@ function EqualizerCard() {
     confirm({ title: `Delete “${name}”?`, confirmLabel: 'Delete', destructive: true, onConfirm: () => deleteEq(eqId) });
 
   return (
-    <Section title="Equalizer" icon="options-outline">
-      <ToggleRow title="Equalizer" caption="Ten bands, presets and AutoEq headphone curves" value={on} onChange={setEqOn} />
+    <Section setting="equalizer" anchor={false} icon="options-outline">
+      <ToggleRow setting="equalizer" value={on} onChange={setEqOn} />
       {on ? (
         <>
           <View style={styles.chips}>
@@ -129,7 +131,7 @@ function EqualizerCard() {
           </View>
         </>
       ) : null}
-      <PrimaryButton label="Import AutoEq" icon="clipboard-paste" variant="surface" onPress={() => showSheet(<ImportSheet />)} />
+      <SearchTarget id="import-autoeq"><PrimaryButton label={setting('import-autoeq').title} icon="clipboard-paste" variant="surface" onPress={() => showSheet(<ImportSheet />)} /></SearchTarget>
     </Section>
   );
 }
@@ -215,16 +217,18 @@ function Preamp({ curve }: { curve: EqCurve }) {
   const chosen = Math.max(-MAX_GAIN_DB, Math.min(0, curve.preamp));
   const applied = headroomPreampDb(curve, 48_000);
   return (
-    <View style={styles.block}>
-      <View style={styles.valueHead}>
-        <Text variant="bodyStrong">Preamp</Text>
-        <Text variant="mono">{formatDb(drag ?? curve.preamp)}</Text>
+    <SearchTarget id="preamp">
+      <View style={styles.block}>
+        <View style={styles.valueHead}>
+          <Text variant="bodyStrong">{setting('preamp').title}</Text>
+          <Text variant="mono">{formatDb(drag ?? curve.preamp)}</Text>
+        </View>
+        <RangeSlider label="Preamp" value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
+        <Text variant="caption">
+          {noWidow(applied < curve.preamp - 0.05 ? `Lowered to ${formatDb(Math.round(applied * 10) / 10)} so the boosts don’t clip.` : 'Lowered by itself when a boost would clip.')}
+        </Text>
       </View>
-      <RangeSlider label="Preamp" value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
-      <Text variant="caption">
-        {noWidow(applied < curve.preamp - 0.05 ? `Lowered to ${formatDb(Math.round(applied * 10) / 10)} so the boosts don’t clip.` : 'Lowered by itself when a boost would clip.')}
-      </Text>
-    </View>
+    </SearchTarget>
   );
 }
 
@@ -286,13 +290,12 @@ function SpatialCard() {
   const support = useSoundSupport();
   const spatial = useSound((s) => s.spatial);
   return (
-    <Section title="Spatial sound" icon="disc-outline">
+    <Section setting="spatial-sound" anchor={false} icon="disc-outline">
       {support.spatial ? (
         <NoteRow title="Spatial sound" caption={support.spatial} />
       ) : (
         <ChoiceRow
-          title="Spatial sound"
-          caption="Widens stereo songs and eases hard left and right mixes, on any headphones. Multichannel and Dolby Atmos files are left as they are."
+          setting="spatial-sound"
           options={SPATIAL_OPTIONS}
           value={spatial}
           onChange={setSpatial}
@@ -312,32 +315,36 @@ function SpeedCard() {
   const [dragPitch, setDragPitch] = useState<number | null>(null);
   if (support.speed) {
     return (
-      <Section title="Speed and pitch" icon="play-forward-outline">
+      <Section setting="speed-and-pitch" icon="play-forward-outline">
         <NoteRow title="Speed and pitch" caption={support.speed} />
       </Section>
     );
   }
   return (
-    <Section title="Speed and pitch" icon="play-forward-outline">
-      <View style={styles.block}>
-        <View style={styles.valueHead}>
-          <Text variant="bodyStrong">Speed</Text>
-          <Text variant="mono">{formatSpeed(dragSpeed ?? speed)}</Text>
+    <Section setting="speed-and-pitch" icon="play-forward-outline">
+      <SearchTarget id="speed">
+        <View style={styles.block}>
+          <View style={styles.valueHead}>
+            <Text variant="bodyStrong">{setting('speed').title}</Text>
+            <Text variant="mono">{formatSpeed(dragSpeed ?? speed)}</Text>
+          </View>
+          <RangeSlider label="Speed" value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
         </View>
-        <RangeSlider label="Speed" value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
-      </View>
+      </SearchTarget>
       {support.androidOnly ? (
         <NoteRow title="Pitch" caption={support.androidOnly} />
       ) : (
-        <View style={styles.block}>
-          <View style={styles.valueHead}>
-            <Text variant="bodyStrong">Pitch</Text>
-            <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
+        <SearchTarget id="pitch">
+          <View style={styles.block}>
+            <View style={styles.valueHead}>
+              <Text variant="bodyStrong">{setting('pitch').title}</Text>
+              <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
+            </View>
+            <RangeSlider label="Pitch in semitones" value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>
-          <RangeSlider label="Pitch in semitones" value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
-        </View>
+        </SearchTarget>
       )}
-      <ToggleRow title="Keep pitch" caption="A faster or slower song stays in tune. Off, it sounds like tape." value={keepPitch} onChange={setKeepPitch} />
+      <ToggleRow setting="keep-pitch" value={keepPitch} onChange={setKeepPitch} />
     </Section>
   );
 }
@@ -350,19 +357,21 @@ function TransitionsCard() {
   const [drag, setDrag] = useState<number | null>(null);
   const label = (s: number) => (s ? `${s} s` : 'Off');
   return (
-    <Section title="Between songs" icon="play-skip-forward">
-      <View style={styles.block}>
-        <View style={styles.valueHead}>
-          <Text variant="bodyStrong">Crossfade</Text>
-          <Text variant="mono">{label(drag ?? crossfade)}</Text>
+    <Section setting="between-songs" icon="play-skip-forward">
+      <SearchTarget id="crossfade">
+        <View style={styles.block}>
+          <View style={styles.valueHead}>
+            <Text variant="bodyStrong">{setting('crossfade').title}</Text>
+            <Text variant="mono">{label(drag ?? crossfade)}</Text>
+          </View>
+          <RangeSlider label="Crossfade" value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
+          <Text variant="caption">{noWidow('The end of a song fades into the start of the next.')}</Text>
         </View>
-        <RangeSlider label="Crossfade" value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
-        <Text variant="caption">{noWidow('The end of a song fades into the start of the next.')}</Text>
-      </View>
+      </SearchTarget>
       {crossfade ? (
-        <ToggleRow title="Keep albums gapless" caption="Songs of one album in album order are not mixed." value={albumGapless} onChange={setAlbumGapless} />
+        <ToggleRow setting="keep-albums-gapless" value={albumGapless} onChange={setAlbumGapless} />
       ) : null}
-      <ToggleRow title="Skip silence" caption="Jumps over silent parts inside and between songs." value={skipSilence} onChange={setSkipSilence} />
+      <ToggleRow setting="skip-silence" value={skipSilence} onChange={setSkipSilence} />
     </Section>
   );
 }

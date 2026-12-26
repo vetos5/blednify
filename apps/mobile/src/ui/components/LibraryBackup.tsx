@@ -1,3 +1,5 @@
+import { SearchTarget } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import type { ReactNode } from 'react';
 import { Platform, Share, View } from 'react-native';
 
@@ -40,29 +42,35 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
           : 'Playlists and likes back up to your server.';
   return (
     <>
-      <ListRow
-        leading={icon('cloud-upload-outline')}
-        title="Library backup"
-        subtitle={status}
-        onPress={base ? () => void syncLibrary() : undefined}
-      />
-      {base && sync.key ? (
+      <SearchTarget id="backup-now">
         <ListRow
-          leading={icon('key-outline')}
-          title="Library key"
-          subtitle="Restores your library on a new phone"
-          chevron
-          onPress={() => showSheet(<LibraryKeySheet keyValue={sync.key!} base={base} />)}
+          leading={icon('cloud-upload-outline')}
+          title={setting('backup-now').title}
+          subtitle={status}
+          onPress={base ? () => void syncLibrary() : undefined}
         />
+      </SearchTarget>
+      {base && sync.key ? (
+        <SearchTarget id="library-key">
+          <ListRow
+            leading={icon('key-outline')}
+            title={setting('library-key').title}
+            subtitle="Restores your library on a new phone"
+            chevron
+            onPress={() => showSheet(<LibraryKeySheet keyValue={sync.key!} base={base} />)}
+          />
+        </SearchTarget>
       ) : null}
       {base ? (
-        <ListRow
-          leading={icon('refresh-outline')}
-          title="Restore a library"
-          subtitle="Use the key from another device"
-          chevron
-          onPress={promptRestore}
-        />
+        <SearchTarget id="restore-backup">
+          <ListRow
+            leading={icon('refresh-outline')}
+            title={setting('restore-backup').title}
+            subtitle="Use the key from another device"
+            chevron
+            onPress={promptRestore}
+          />
+        </SearchTarget>
       ) : null}
     </>
   );

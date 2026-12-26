@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- Search Settings and jump straight to a highlighted control.
 - Pin up to six albums, artists, or playlists at the top of Library.
 - See an artist’s newest known release above their albums.
 - Import M3U, M3U8, PLS, and XSPF playlists and review any unmatched songs.

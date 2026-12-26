@@ -1,5 +1,7 @@
+import { SearchTarget, SettingsTargetScroll } from './SearchTarget';
+import { setting as settingText, type SettingId } from './registry-pure';
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Backdrop } from '@/ui/components/Backdrop';
@@ -24,9 +26,9 @@ export function SettingsScroll({ title, children }: { title: string; children: R
     <View style={styles.page}>
       <Backdrop />
       <ScreenHeader title={title} />
-      <ScrollView contentContainerStyle={[styles.pageContent, readable, { paddingBottom: insets.bottom + space.xxl }]} keyboardShouldPersistTaps="handled">
+      <SettingsTargetScroll contentContainerStyle={[styles.pageContent, readable, { paddingBottom: insets.bottom + space.xxl }]} keyboardShouldPersistTaps="handled">
         {children}
-      </ScrollView>
+      </SettingsTargetScroll>
     </View>
   );
 }
@@ -40,46 +42,51 @@ export function SettingsCard({ children }: { children: ReactNode }) {
 }
 
 /** A card with a padded body and a heading (icon + upper-case title); without one where the page's own title says it. */
-export function Section({ title, icon, children }: { title?: string; icon?: IconName; children: ReactNode }) {
+export function Section({ setting, icon, children, anchor = true }: { setting?: SettingId; anchor?: boolean; icon?: IconName; children: ReactNode }) {
   const styles = useSettingsStyles();
   const colors = useColors();
   return (
     <SettingsCard>
-      {title ? (
-        <View style={styles.sectionHead}>
-          {icon ? <Icon name={icon} size={18} color={colors.accentText} /> : null}
-          <Text variant="micro">{title.toUpperCase()}</Text>
-        </View>
+      {setting ? (
+        <SearchTarget id={anchor ? setting : undefined}>
+          <View style={styles.sectionHead}>
+            {icon ? <Icon name={icon} size={18} color={colors.accentText} /> : null}
+            <Text variant="micro">{settingText(setting).title.toUpperCase()}</Text>
+          </View>
+        </SearchTarget>
       ) : null}
       <View style={styles.sectionBody}>{children}</View>
     </SettingsCard>
   );
 }
 
-export function ToggleRow({ title, caption, value, onChange }: { title: string; caption: string; value: boolean; onChange(v: boolean): void }) {
+export function ToggleRow({ setting, caption = settingText(setting).caption, value, onChange }: { setting: SettingId; caption?: string; value: boolean; onChange(v: boolean): void }) {
   const styles = useSettingsStyles();
   const colors = useColors();
+  const { title } = settingText(setting);
   return (
-    <View style={styles.toggleRow}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong">{title}</Text>
-        <Text variant="caption">{noWidow(caption)}</Text>
+    <SearchTarget id={setting}>
+      <View style={styles.toggleRow}>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">{title}</Text>
+          <Text variant="caption">{noWidow(caption)}</Text>
+        </View>
+        <Switch
+          accessibilityLabel={title}
+          value={value}
+          onValueChange={(v) => {
+            // The change first: turning vibration off is silent, turning it on is felt.
+            onChange(v);
+            haptics.select();
+          }}
+          trackColor={{ false: colors.surface3, true: colors.accent }}
+          thumbColor={colors.white}
+          // react-native-web ignores thumbColor while on and falls back to a teal Material thumb.
+          {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
+          ios_backgroundColor={colors.surface3}
+        />
       </View>
-      <Switch
-        accessibilityLabel={title}
-        value={value}
-        onValueChange={(v) => {
-          // The change first: turning vibration off is silent, turning it on is felt.
-          onChange(v);
-          haptics.select();
-        }}
-        trackColor={{ false: colors.surface3, true: colors.accent }}
-        thumbColor={colors.white}
-        // react-native-web ignores thumbColor while on and falls back to a teal Material thumb.
-        {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.white } as object) : null)}
-        ios_backgroundColor={colors.surface3}
-      />
-    </View>
+    </SearchTarget>
   );
 }
 
@@ -96,25 +103,28 @@ export function NoteRow({ title, caption }: { title: string; caption: string }) 
 
 /** A title, a row of mutually exclusive choices, and a line saying what they do. */
 export function ChoiceRow<T extends string>({
-  title,
-  caption,
+  setting,
+  caption = settingText(setting).caption,
   options,
   value,
   onChange,
 }: {
-  title: string;
-  caption: string;
+  setting: SettingId;
+  caption?: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange(v: T): void;
 }) {
   const styles = useSettingsStyles();
+  const { title } = settingText(setting);
   return (
-    <View style={styles.choiceRow}>
-      <Text variant="bodyStrong">{title}</Text>
-      <Segmented label={title} options={options} value={value} onChange={onChange} />
-      <Text variant="caption">{noWidow(caption)}</Text>
-    </View>
+    <SearchTarget id={setting}>
+      <View style={styles.choiceRow}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Segmented label={title} options={options} value={value} onChange={onChange} />
+        <Text variant="caption">{noWidow(caption)}</Text>
+      </View>
+    </SearchTarget>
   );
 }
 

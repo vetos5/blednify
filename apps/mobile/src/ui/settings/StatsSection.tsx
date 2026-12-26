@@ -1,3 +1,5 @@
+import { SearchTarget } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import { clearListeningStats, setStatsEnabled, useStatsState } from '@/core';
 import { errorMessage } from '@/ui/actions';
 import { confirm } from '@/ui/components/ConfirmSheet';
@@ -9,32 +11,33 @@ import { RowIcon, Section, ToggleRow } from './parts';
 export function StatsSection() {
   const stats = useStatsState();
   return (
-    <Section title="Listening stats" icon="trending-up">
+    <Section setting="listening-stats" icon="trending-up">
       <ToggleRow
-        title="Keep listening stats"
-        caption="Keeps daily play totals for your stats and Encore, never when each song played. The server backup is encrypted with your library key, so the server can’t read it."
+        setting="keep-listening-stats"
         value={stats.enabled}
         onChange={setStatsEnabled}
       />
-      <ListRow leading={<RowIcon name="trending-up" />} title="Your stats" subtitle="Top songs, artists and your Encore" chevron onPress={nav.stats} />
-      <ListRow
-        leading={<RowIcon name="trash-outline" />}
-        title="Clear listening history"
-        subtitle={stats.status === 'error' && stats.error ? stats.error : 'On this device, in the backup and on your other devices'}
-        onPress={() =>
-          confirm({
-            title: 'Clear listening history?',
-            message: 'Your stats start from zero here, in the encrypted backup, and on your other devices when they next sync. Songs, likes and playlists stay.',
-            confirmLabel: 'Clear',
-            destructive: true,
-            onConfirm: () =>
-              void clearListeningStats().then(
-                () => showToast('Listening history cleared', 'success'),
-                (e) => showToast(errorMessage(e), 'error'),
-              ),
-          })
-        }
-      />
+      <SearchTarget id="your-stats"><ListRow leading={<RowIcon name="trending-up" />} title={setting('your-stats').title} subtitle="Top songs, artists and your Encore" chevron onPress={nav.stats} /></SearchTarget>
+      <SearchTarget id="clear-history">
+        <ListRow
+          leading={<RowIcon name="trash-outline" />}
+          title={setting('clear-history').title}
+          subtitle={stats.status === 'error' && stats.error ? stats.error : 'On this device, in the backup and on your other devices'}
+          onPress={() =>
+            confirm({
+              title: 'Clear listening history?',
+              message: 'Your stats start from zero here, in the encrypted backup, and on your other devices when they next sync. Songs, likes and playlists stay.',
+              confirmLabel: 'Clear',
+              destructive: true,
+              onConfirm: () =>
+                void clearListeningStats().then(
+                  () => showToast('Listening history cleared', 'success'),
+                  (e) => showToast(errorMessage(e), 'error'),
+                ),
+            })
+          }
+        />
+      </SearchTarget>
     </Section>
   );
 }

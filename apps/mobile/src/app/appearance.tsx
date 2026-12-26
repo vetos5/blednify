@@ -1,5 +1,7 @@
+import { SearchTarget, SettingsTargetScroll } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { setThemePref, updateUserTheme, useLite, useThemePref, type UserTheme } from '@/core';
@@ -98,8 +100,9 @@ export default function AppearanceScreen() {
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title="Theme and colors" />
-      <ScrollView contentContainerStyle={[styles.content, readable, { paddingBottom: insets.bottom + space.xxl }]}>
+      <ScreenHeader title={setting('appearance').title} />
+      <SettingsTargetScroll contentContainerStyle={[styles.content, readable, { paddingBottom: insets.bottom + space.xxl }]}>
+        <SearchTarget id="appearance">
         {/* In the metal looks the card is one of their LCDs, so it shows the backlight. */}
         {colors.silver ? (
           <LcdScope>
@@ -108,23 +111,28 @@ export default function AppearanceScreen() {
         ) : (
           <Preview />
         )}
-
-        <Text variant="micro" style={styles.label}>
-          PLAYER STYLE
+        </SearchTarget>
+        <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
+          {setting('player-style').title.toUpperCase()}
         </Text>
+        </SearchTarget>
         <PlayerStyleOptions />
-        <Text variant="micro" style={styles.label}>
-          THEME
-        </Text>
+        <SearchTarget id="theme">
+          <Text variant="micro" style={styles.label}>
+            {setting('theme').title.toUpperCase()}
+          </Text>
+        </SearchTarget>
         <View style={styles.grid}>
           {THEME_PRESETS.map((p) => (
             <PresetCard key={p.id} preset={p} selected={p.id === pref.preset && !customized} onPress={() => choosePreset(p)} />
           ))}
         </View>
 
-        <Text variant="micro" style={styles.label}>
-          {metal ? 'BACKLIGHT' : 'ACCENT'}
-        </Text>
+        <SearchTarget id="accent">
+          <Text variant="micro" style={styles.label}>
+            {metal ? 'BACKLIGHT' : setting('accent').title.toUpperCase()}
+          </Text>
+        </SearchTarget>
         <View style={styles.swatches}>
           <Swatch color={preset.accent} selected={pref.accent === null} label={`${accentName}: Theme default`} onPress={() => pickAccent(null)} badge="T" />
           {ACCENT_SWATCHES.filter((c) => c !== preset.accent).map((c) => (
@@ -139,9 +147,11 @@ export default function AppearanceScreen() {
         </View>
         {metal ? <Text variant="caption">Lights the LCDs, the title bars and the selected buttons.</Text> : null}
 
-        <Text variant="micro" style={styles.label}>
-          BACKGROUND
-        </Text>
+        <SearchTarget id="background">
+          <Text variant="micro" style={styles.label}>
+            {setting('background').title.toUpperCase()}
+          </Text>
+        </SearchTarget>
         <View style={styles.swatches}>
           <Swatch color={preset.bg} selected={pref.background === null} label="Background: Theme default" onPress={() => pickBackground(null)} badge="T" />
           {BACKGROUND_SWATCHES.filter((c) => c !== preset.bg).map((c) => (
@@ -159,9 +169,11 @@ export default function AppearanceScreen() {
         {/* "Fewer effects" draws no backdrops, so there is nothing to pick. */}
         {lite ? null : (
           <>
-            <Text variant="micro" style={styles.label}>
-              BACKDROP
-            </Text>
+            <SearchTarget id="backdrop">
+              <Text variant="micro" style={styles.label}>
+                {setting('backdrop').title.toUpperCase()}
+              </Text>
+            </SearchTarget>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {BACKDROPS.map((b) => (
                 <Chip key={b} label={BACKDROP_NAMES[b]} selected={colors.backdrop === b} onPress={() => pickBackdrop(b)} />
@@ -182,9 +194,11 @@ export default function AppearanceScreen() {
           />
         ) : null}
 
-        <Text variant="micro" style={styles.label}>
-          MY THEMES
-        </Text>
+        <SearchTarget id="my-themes">
+          <Text variant="micro" style={styles.label}>
+            {setting('my-themes').title.toUpperCase()}
+          </Text>
+        </SearchTarget>
         {userThemes.length ? (
           <View style={styles.grid}>
             {userThemes.map((t) => (
@@ -221,7 +235,7 @@ export default function AppearanceScreen() {
           ) : null}
           <PrimaryButton label="Import a theme" icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
         </View>
-      </ScrollView>
+      </SettingsTargetScroll>
     </View>
   );
 }

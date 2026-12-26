@@ -1,3 +1,4 @@
+import { setting, type SettingId } from './registry-pure';
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
@@ -6,16 +7,14 @@ import { plural } from '@/ui/format';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
-function QualityRow({ title, caption, value, onChange }: { title: string; caption: string; value: StreamQuality; onChange(v: StreamQuality): void }) {
-  return <ChoiceRow title={title} caption={caption} options={QUALITY_OPTIONS} value={value} onChange={onChange} />;
+function QualityRow({ setting, caption, value, onChange }: { setting: SettingId; caption: string; value: StreamQuality; onChange(v: StreamQuality): void }) {
+  return <ChoiceRow setting={setting} caption={caption} options={QUALITY_OPTIONS} value={value} onChange={onChange} />;
 }
 
 /** Safari on iPhone/iPad ignores the media element's volume; the web app then sets levels through Web Audio, unless that is missing too. */
 const normalizationUnavailable = Platform.OS === 'web' && !gainSupported;
 /** On the iPhone the level goes through Web Audio, which only takes songs from the address the web app is served from. */
 const normalizationOwnServerOnly = Platform.OS === 'web' && typeof navigator !== 'undefined' && ignoresMediaVolume(navigator.userAgent, navigator.maxTouchPoints);
-
-const QUALITY_HELP = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
 
 /** Streaming quality, volume, autoplay, and (on a Navidrome or Jellyfin server) reporting plays. */
 export function PlaybackSection() {
@@ -27,32 +26,32 @@ export function PlaybackSection() {
   const note = skipAheadNote(settings.serverKind, Platform.OS === 'android', flavor, byOffset);
   return (
     <>
-    <Section title="Streaming quality" icon="cellular-outline">
+    <Section setting="streaming-quality" icon="cellular-outline">
       {web ? (
         <QualityRow
-          title="Streaming quality"
-          caption={`${QUALITY_HELP} Browsers can't tell mobile data from Wi-Fi, so this is one choice.${note}`}
+          setting="streaming-quality-web"
+          caption={`${setting('streaming-quality-web').caption}${note}`}
           value={settings.streamQualityWeb}
           onChange={(v) => settings.setQuality('streamQualityWeb', v)}
         />
       ) : (
         <>
           <QualityRow
-            title="On Wi-Fi"
-            caption={`${QUALITY_HELP}${note}`}
+            setting="on-wi-fi"
+            caption={`${setting('on-wi-fi').caption}${note}`}
             value={settings.streamQualityWifi}
             onChange={(v) => settings.setQuality('streamQualityWifi', v)}
           />
           <QualityRow
-            title="On mobile data"
-            caption={`Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.${note}`}
+            setting="on-mobile-data"
+            caption={`${setting('on-mobile-data').caption}${note}`}
             value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind, byOffset)}
             onChange={(v) => settings.setQuality('streamQualityMobile', v)}
           />
         </>
       )}
     </Section>
-    <Section title="Volume" icon="volume-high">
+    <Section setting="volume" icon="volume-high">
       {normalizationUnavailable ? (
         <NoteRow
           title="Volume normalisation"
@@ -61,16 +60,15 @@ export function PlaybackSection() {
       ) : (
         <>
           <ChoiceRow
-            title="Volume normalisation"
-            caption={`Evens out loud and quiet songs using the ReplayGain tags in your files. Song levels every song on its own, Album keeps an album's own dynamics, Auto picks between them. Songs without tags play as they are.${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
+            setting="volume-normalisation"
+            caption={`${setting('volume-normalisation').caption}${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
             options={NORM_OPTIONS}
             value={settings.normalization}
             onChange={settings.setNormalization}
           />
           {settings.normalization !== 'off' ? (
             <ChoiceRow
-              title="Loudness"
-              caption="How loud normalised songs play. Quiet follows the tags exactly; Standard and Loud cut loud songs less. Nothing clips."
+              setting="loudness"
               options={LOUDNESS_OPTIONS}
               value={settings.loudness}
               onChange={settings.setLoudness}
@@ -79,17 +77,15 @@ export function PlaybackSection() {
         </>
       )}
     </Section>
-    <Section title="Queue" icon="queue-list">
+    <Section setting="queue" icon="queue-list">
       <ToggleRow
-        title="Autoplay similar songs"
-        caption="When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library."
+        setting="autoplay-similar-songs"
         value={settings.autoplay}
         onChange={settings.setAutoplay}
       />
       {settings.serverKind !== 'blednify' ? (
         <ToggleRow
-          title="Report plays to the server"
-          caption="Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way."
+          setting="report-plays-to-the-server"
           value={settings.reportPlays}
           onChange={settings.setReportPlays}
         />
@@ -106,13 +102,12 @@ export function DownloadsSection() {
   return (
     <Section>
       <ToggleRow
-        title="Download on Wi-Fi only"
-        caption="Pause downloads on mobile data."
+        setting="download-on-wi-fi-only"
         value={settings.downloadOnWifiOnly}
         onChange={settings.setDownloadOnWifiOnly}
       />
       <QualityRow
-        title="Download quality"
+        setting="download-quality"
         caption={
           settings.serverKind === 'blednify'
             ? "What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
@@ -138,8 +133,8 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
       : '';
   return (
     <ToggleRow
-      title="Download liked songs"
-      caption={`Keeps every song you like on this phone, so it plays without a connection.${left}`}
+      setting="download-liked-songs"
+      caption={`${setting('download-liked-songs').caption}${left}`}
       value={value}
       onChange={onChange}
     />
@@ -149,10 +144,9 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
 export function LyricsSection() {
   const settings = useSettings();
   return (
-    <Section title="Lyrics" icon="text-outline">
+    <Section setting="lyrics" icon="text-outline">
       <ToggleRow
-        title="Find lyrics online"
-        caption="Sends the title and artist of songs imported to this phone to LRCLIB (lrclib.net) to find their lyrics. Server songs use the server’s lookup."
+        setting="find-lyrics-online"
         value={settings.lyricsOnline}
         onChange={settings.setLyricsOnline}
       />

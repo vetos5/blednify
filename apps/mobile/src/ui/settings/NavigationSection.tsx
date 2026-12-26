@@ -1,3 +1,4 @@
+import { SearchTarget } from './SearchTarget';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, View } from 'react-native';
 
@@ -35,31 +36,32 @@ export function NavigationSection() {
   return (
     <>
       {wide ? null : (
-        <View style={styles.navRow} accessibilityRole="radiogroup">
-          {options.map((n) => (
-            <NavStyleCard
-              key={n.id}
-              option={n}
-              selected={n.id === shown}
-              onPress={() => {
-                haptics.select();
-                setNavStyle(n.id);
-              }}
-            />
-          ))}
-        </View>
+        <SearchTarget id="navigation-style">
+          <View style={styles.navRow} accessibilityRole="radiogroup">
+            {options.map((n) => (
+              <NavStyleCard
+                key={n.id}
+                option={n}
+                selected={n.id === shown}
+                onPress={() => {
+                  haptics.select();
+                  setNavStyle(n.id);
+                }}
+              />
+            ))}
+          </View>
+        </SearchTarget>
       )}
       <Section>
         {Platform.OS === 'android' ? (
           <ToggleRow
-            title="Fewer effects"
-            caption="For slower phones: no blur, shadows, backdrops or tiny Bled. Expressive navigation needs the blur, so it becomes Floating."
+            setting="fewer-effects"
             value={lite}
             onChange={setLite}
           />
         ) : null}
-        {wide || lite ? null : <ToggleRow title="Tiny Bled" caption="Sits on the mini player, with any theme. Pick her up or poke her." value={mascot} onChange={setMascot} />}
-        {canVibrate ? <ToggleRow title="Vibration" caption="Light ticks on buttons, swipes and tabs. Off means the app never vibrates." value={vibration} onChange={setVibration} /> : null}
+        {wide || lite ? null : <ToggleRow setting="tiny-bled" value={mascot} onChange={setMascot} />}
+        {canVibrate ? <ToggleRow setting="vibration" value={vibration} onChange={setVibration} /> : null}
       </Section>
     </>
   );

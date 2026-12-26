@@ -1,3 +1,5 @@
+import { SearchTarget } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import { Linking, View } from 'react-native';
 import Constants from 'expo-constants';
 
@@ -25,14 +27,16 @@ export function StorageCard() {
   if (!fileStorageSupported) return null;
   return (
     <SettingsCard>
-      <ListRow
-        leading={<RowIcon name="folder-outline" />}
-        title="Storage used"
-        subtitle={`${formatBytes(bytesUsed)} · ${plural(completedCount, 'download')}`}
-        chevron
-        onPress={nav.downloads}
-      />
-      <ListRow leading={<RowIcon name="add-circle-outline" />} title="Import music" subtitle="Add audio files from this phone" chevron onPress={importMusic} />
+      <SearchTarget id="storage-used">
+        <ListRow
+          leading={<RowIcon name="folder-outline" />}
+          title={setting('storage-used').title}
+          subtitle={`${formatBytes(bytesUsed)} · ${plural(completedCount, 'download')}`}
+          chevron
+          onPress={nav.downloads}
+        />
+      </SearchTarget>
+      <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget>
     </SettingsCard>
   );
 }
@@ -44,27 +48,33 @@ export function AboutSection() {
   return (
     <>
       <SettingsCard>
-        <ListRow
-          leading={<RowIcon name="open-outline" />}
-          title="Source code"
-          subtitle="github.com/vetos5/blednify"
-          chevron
-          onPress={() => void Linking.openURL(SOURCE_URL)}
-        />
-        <ListRow
-          leading={<RowIcon name="information-circle-outline" />}
-          title="Licence: AGPL-3.0"
-          subtitle="Free software. Read the full licence"
-          chevron
-          onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
-        />
-        <ListRow
-          leading={<RowIcon name="musical-notes-outline" />}
-          title="Demo music credits"
-          subtitle="Who made the songs on the demo server"
-          chevron
-          onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
-        />
+        <SearchTarget id="source-code">
+          <ListRow
+            leading={<RowIcon name="open-outline" />}
+            title={setting('source-code').title}
+            subtitle="github.com/vetos5/blednify"
+            chevron
+            onPress={() => void Linking.openURL(SOURCE_URL)}
+          />
+        </SearchTarget>
+        <SearchTarget id="licence">
+          <ListRow
+            leading={<RowIcon name="information-circle-outline" />}
+            title={setting('licence').title}
+            subtitle="Free software. Read the full licence"
+            chevron
+            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
+          />
+        </SearchTarget>
+        <SearchTarget id="demo-credits">
+          <ListRow
+            leading={<RowIcon name="musical-notes-outline" />}
+            title={setting('demo-credits').title}
+            subtitle="Who made the songs on the demo server"
+            chevron
+            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
+          />
+        </SearchTarget>
       </SettingsCard>
 
       <SettingsCard>

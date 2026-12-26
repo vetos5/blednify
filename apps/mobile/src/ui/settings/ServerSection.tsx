@@ -25,6 +25,8 @@ import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, Section, type TestResult } from './parts';
 import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
+import { setting } from './registry-pure';
+import { SearchTarget } from './SearchTarget';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
@@ -174,12 +176,14 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
 
   return (
     <Section>
-      <Segmented
-        label="Server type"
-        options={SERVER_KINDS}
-        value={kind}
-        onChange={changeKind}
-      />
+      <SearchTarget id="server-type">
+        <Segmented
+          label={setting('server-type').title}
+          options={SERVER_KINDS}
+          value={kind}
+          onChange={changeKind}
+        />
+      </SearchTarget>
       <Text variant="caption">
         {kind === 'blednify'
           ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
@@ -187,48 +191,52 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
             ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
             : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
       </Text>
-      <TextInput
-        value={url}
-        onChangeText={(v) => {
-          setUrl(v);
-          setResult(null);
-        }}
-        placeholder={ADDRESS_EXAMPLE[kind]}
-        accessibilityLabel="Server address"
-        placeholderTextColor={colors.textTertiary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        inputMode="url"
-        returnKeyType="done"
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        onSubmitEditing={() => void runTest()}
-        style={styles.input}
-      />
+      <SearchTarget id="server-address">
+        <TextInput
+          value={url}
+          onChangeText={(v) => {
+            setUrl(v);
+            setResult(null);
+          }}
+          placeholder={ADDRESS_EXAMPLE[kind]}
+          accessibilityLabel={setting('server-address').title}
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          inputMode="url"
+          returnKeyType="done"
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          onSubmitEditing={() => void runTest()}
+          style={styles.input}
+        />
+      </SearchTarget>
       {kind === 'blednify' ? (
         <>
           <Text variant="caption">
             Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.
           </Text>
-          <TextInput
-            value={token}
-            onChangeText={(v) => {
-              setToken(v);
-              setResult(null);
-            }}
-            placeholder="Access token (optional)"
-            accessibilityLabel="Access token"
-            placeholderTextColor={colors.textTertiary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-            returnKeyType="done"
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            onSubmitEditing={runTest}
-            style={styles.input}
-          />
+          <SearchTarget id="access-token">
+            <TextInput
+              value={token}
+              onChangeText={(v) => {
+                setToken(v);
+                setResult(null);
+              }}
+              placeholder="Access token (optional)"
+              accessibilityLabel={setting('access-token').title}
+              placeholderTextColor={colors.textTertiary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              returnKeyType="done"
+              selectionColor={colors.accent}
+              cursorColor={colors.accent}
+              onSubmitEditing={runTest}
+              style={styles.input}
+            />
+          </SearchTarget>
         </>
       ) : (
         <LoginFields

@@ -15,6 +15,8 @@ import { nav } from '@/ui/nav';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, RowIcon, Section, ToggleRow, type TestResult } from './parts';
+import { setting } from './registry-pure';
+import { SearchTarget } from './SearchTarget';
 import { useSettingsStyles } from './styles';
 
 /** How often opening Settings asks the server again what its last scan held back. */
@@ -106,8 +108,7 @@ export function AdminSection() {
   return (
     <Section>
       <ToggleRow
-        title="Admin mode"
-        caption="Upload music to your server and manage its library."
+        setting="admin-mode"
         value={settings.adminMode}
         onChange={settings.setAdminMode}
       />
@@ -116,24 +117,26 @@ export function AdminSection() {
           <Text variant="caption">
             The server’s ADMIN_TOKEN. Stored on this phone and sent only with uploads, deletes and rescans.
           </Text>
-          <TextInput
-            value={token}
-            onChangeText={(v) => {
-              setToken(v);
-              setResult(null);
-            }}
-            placeholder="Admin token"
-            accessibilityLabel="Admin token"
-            placeholderTextColor={colors.textTertiary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-            returnKeyType="done"
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
-            onSubmitEditing={check}
-            style={styles.input}
-          />
+          <SearchTarget id="admin-token">
+            <TextInput
+              value={token}
+              onChangeText={(v) => {
+                setToken(v);
+                setResult(null);
+              }}
+              placeholder="Admin token"
+              accessibilityLabel="Admin token"
+              placeholderTextColor={colors.textTertiary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              returnKeyType="done"
+              selectionColor={colors.accent}
+              cursorColor={colors.accent}
+              onSubmitEditing={check}
+              style={styles.input}
+            />
+          </SearchTarget>
           {result ? <ResultLine result={result} /> : null}
           <View style={styles.buttons}>
             <PrimaryButton
@@ -158,36 +161,44 @@ export function AdminSection() {
           </View>
           <View style={styles.adminLinks}>
             {fileStorageSupported ? (
-              <ListRow
-                leading={<RowIcon name="cloud-upload-outline" />}
-                title="Upload music"
-                subtitle={active ? `${plural(active, 'file')} in progress` : 'Send audio files from this phone to the server'}
-                chevron
-                onPress={nav.upload}
-              />
+              <SearchTarget id="upload-music">
+                <ListRow
+                  leading={<RowIcon name="cloud-upload-outline" />}
+                  title={setting('upload-music').title}
+                  subtitle={active ? `${plural(active, 'file')} in progress` : 'Send audio files from this phone to the server'}
+                  chevron
+                  onPress={nav.upload}
+                />
+              </SearchTarget>
             ) : null}
-            <ListRow
-              leading={<RowIcon name="playlist-import" />}
-              title="Import playlist"
-              subtitle="Copy a Spotify, SoundCloud or YouTube playlist to the server"
-              chevron
-              onPress={nav.importPlaylist}
-            />
-            <ListRow
-              leading={<RowIcon name="person-outline" />}
-              title="Duplicate artists"
-              subtitle="Merge artists written differently, like Пошлая Молли and Poshlaya Molly"
-              chevron
-              onPress={nav.duplicates}
-            />
+            <SearchTarget id="import-playlist">
+              <ListRow
+                leading={<RowIcon name="playlist-import" />}
+                title={setting('import-playlist').title}
+                subtitle="Copy a Spotify, SoundCloud or YouTube playlist to the server"
+                chevron
+                onPress={nav.importPlaylist}
+              />
+            </SearchTarget>
+            <SearchTarget id="duplicate-artists">
+              <ListRow
+                leading={<RowIcon name="person-outline" />}
+                title={setting('duplicate-artists').title}
+                subtitle="Merge artists written differently, like Пошлая Молли and Poshlaya Molly"
+                chevron
+                onPress={nav.duplicates}
+              />
+            </SearchTarget>
             {/* Songs held back by the last scan (an unmounted drive?): rescanning shows them again, or asks to remove them. */}
-            <ListRow
-              leading={<RowIcon name={held > 0 ? 'alert-circle-outline' : 'refresh'} color={held > 0 ? colors.warning : undefined} />}
-              title={rescanning ? 'Rescanning…' : held > 0 ? 'Review missing songs' : 'Rescan server library'}
-              subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : 'Pick up files added to the music folder directly'}
-              subtitleColor={held > 0 ? colors.warning : undefined}
-              onPress={rescanning ? undefined : () => void rescan()}
-            />
+            <SearchTarget id="rescan-library">
+              <ListRow
+                leading={<RowIcon name={held > 0 ? 'alert-circle-outline' : 'refresh'} color={held > 0 ? colors.warning : undefined} />}
+                title={rescanning ? 'Rescanning…' : held > 0 ? 'Review missing songs' : setting('rescan-library').title}
+                subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : 'Pick up files added to the music folder directly'}
+                subtitleColor={held > 0 ? colors.warning : undefined}
+                onPress={rescanning ? undefined : () => void rescan()}
+              />
+            </SearchTarget>
           </View>
         </>
       ) : null}
