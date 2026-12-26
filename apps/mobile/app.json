@@ -3,7 +3,7 @@
     "name": "Blednify",
     "slug": "blednify",
     "version": "0.2.3",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "blednify",
     "userInterfaceStyle": "dark",

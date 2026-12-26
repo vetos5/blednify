@@ -83,7 +83,8 @@ function QueueScreenContent() {
   );
 }
 
-function QueueList() {
+/** The queue itself; a tablet's player also shows it beside the song. */
+export function QueueList() {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -290,7 +291,8 @@ const QueueRow = memo(function QueueRow({
   const styles = useStyles();
   const colors = useColors();
   const { track, abs, rel } = item;
-  const { width } = useWindowDimensions();
+  // A swipe's length, not the whole window's: the list is a narrow pane beside the player on a tablet.
+  const width = Math.min(useWindowDimensions().width, 480);
   const tx = useSharedValue(0);
   const pressRef = useRef<ComponentRef<typeof Pressable>>(null);
 

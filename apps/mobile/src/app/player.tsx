@@ -63,9 +63,11 @@ import { PressableScale } from '@/ui/components/PressableScale';
 import { SeekBar } from '@/ui/components/SeekBar';
 import { StatusBarScrim } from '@/ui/components/StatusBarScrim';
 import { Text } from '@/ui/components/Text';
+import { SidePane, type PaneTab } from '@/ui/components/player/SidePane';
 import { DesktopNowPlaying } from '@/ui/desktop/NowPlaying';
 import { haptics } from '@/ui/haptics';
-import { useIsWide } from '@/ui/layout';
+import { useIsWide, useScreenShape } from '@/ui/layout';
+import { playerArtPane, readableMargin, tabletPlayerWidth } from '@/ui/layout-pure';
 import { useLook, usePlayerStyle, type Look } from '@/ui/look';
 import { goBack, nav } from '@/ui/nav';
 import { dropScreenToast, showSheet, veilScreenToast } from '@/ui/overlay';
@@ -74,7 +76,14 @@ import { titleFont, useTitleFonts } from '@/ui/title-font';
 import { blend, ForceDark, makeStyles, PaletteScope, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 
+import { QueueList } from './queue';
+
 const DISMISS_DISTANCE = 140;
+/** The widest the player's controls and cards grow on a tablet. */
+const TABLET_CONTROLS = 600;
+const TABLET_CARDS = 720;
+/** The widest art of a turned phone's player to its height: the cassette's shape. */
+const CASSETTE_ASPECT = 1.56;
 const IS_WEB = Platform.OS === 'web';
 
 const dismiss = goBack;
@@ -82,7 +91,8 @@ const dismiss = goBack;
 /** Finishes a pull-down: closes past the distance or on a flick, otherwise springs back. */
 function settleSheet(y: SharedValue<number>, translationY: number, velocityY: number, screenH: number) {
   'worklet';
-  if (translationY > DISMISS_DISTANCE || velocityY > 1100) {
+  // A turned phone is short: the same share of the screen closes it.
+  if (translationY > Math.min(DISMISS_DISTANCE, screenH * 0.3) || velocityY > 1100) {
     // The route changes only after the slide-out; the player's own note goes with the sheet now: hidden on this
     // thread at once, then dropped on JS.
     veilScreenToast();
@@ -212,8 +222,13 @@ function PlayerSheet({
   onSheetDownChange: (down: boolean) => void;
 }) {
   const styles = useStyles();
-  const { height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const shape = useScreenShape();
+  // A landscape tablet keeps the song in a column and shows the lyrics or the queue beside it.
+  const twoPanes = shape.tablet && shape.split && current !== null;
+  const paneW = twoPanes ? tabletPlayerWidth(screenW) : screenW;
+  const [paneTab, setPaneTab] = useState<PaneTab>('lyrics');
   const y = useSharedValue(0);
   // Once the sheet's top edge passes the middle of the status bar the clock sits over the page beneath, so the
   // player's light bar hands back to the theme's (it was white on white while dismissing over a Daylight page).
@@ -283,8 +298,12 @@ function PlayerSheet({
         track={current}
         look={look}
         pageHeight={pageH}
+        width={paneW}
+        side={shape.short}
+        twoPanes={twoPanes}
         onScrollToLyrics={() => {
-          scrollRef.current?.scrollTo({ y: pageH, animated: true });
+          if (twoPanes) setPaneTab('lyrics');
+          else scrollRef.current?.scrollTo({ y: pageH, animated: true });
         }}
       />
     </Animated.ScrollView>
@@ -292,12 +311,16 @@ function PlayerSheet({
 
   return (
     <Animated.View ref={sheetRef} style={[styles.sheet, sheetStyle]}>
-      <Backdrop uri={current?.artworkUri ?? null} look={look} />
-      {page && IS_WEB ? (
-        // Web scrolls natively and closes via useWebPullToDismiss: the detector would block touch scrolling.
-        page
-      ) : page ? (
-        <GestureDetector gesture={gesture}>{page}</GestureDetector>
+      <Backdrop uri={current?.artworkUri ?? null} look={look} split={shape.split} />
+      {page ? (
+        // The same views in every shape, so turning the screen keeps the page and its scroll.
+        <View style={styles.columns}>
+          <View style={twoPanes ? { width: paneW } : styles.scrollView}>
+            {/* Web scrolls natively and closes via useWebPullToDismiss: the detector would block touch scrolling. */}
+            {IS_WEB ? page : <GestureDetector gesture={gesture}>{page}</GestureDetector>}
+          </View>
+          {twoPanes ? <SidePane track={current!} tab={paneTab} onTab={setPaneTab} queue={<QueueList />} /> : null}
+        </View>
       ) : (
         <GestureDetector gesture={pan}>
           <View style={styles.empty}>
@@ -316,7 +339,7 @@ function PlayerSheet({
         <StatusBarScrim
           scrollY={scrollY}
           lazy
-          surface={<Backdrop uri={current?.artworkUri ?? null} look={look} />}
+          surface={<Backdrop uri={current?.artworkUri ?? null} look={look} split={shape.split} />}
         />
       ) : null}
     </Animated.View>
@@ -327,17 +350,25 @@ function NowPlaying({
   track,
   look,
   pageHeight: height,
+  width,
+  side,
+  twoPanes,
   onScrollToLyrics,
 }: {
   track: AppTrack;
   look: ReturnType<typeof usePlayerLook>;
   pageHeight: number;
+  /** The width of the column the player is in. */
+  width: number;
+  /** A turned phone: the art on the left at full height, everything else in a column on the right. */
+  side: boolean;
+  twoPanes: boolean;
   onScrollToLyrics: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { tablet } = useScreenShape();
   const silver = colors.silver;
   const { style } = look;
   const flat = style === 'flat';
@@ -359,8 +390,17 @@ function NowPlaying({
   // The cover fills the space left for it (the same for every song); until that is measured, a safe guess.
   const [box, setBox] = useState({ y: 0, h: 0 });
   const artBox = box.h;
-  const art = Math.min(width - space.xl * 2, artBox > 0 ? artBox - space.sm : height * (isSmallScreen ? 0.3 : 0.33));
   const gap = isSmallScreen ? space.sm : space.md;
+  const padTop = insets.top + (side ? space.xxs : isSmallScreen ? space.xxs : space.xs);
+  const padBottom = insets.bottom + (isSmallScreen ? space.sm : space.md);
+  const padX = tablet ? Math.max(space.xl, readableMargin(width, TABLET_CONTROLS)) : space.xl;
+  // Turned: the art's column, at the page's full usable height.
+  const sideH = height - padTop - padBottom;
+  const sideW = playerArtPane(width - insets.left - insets.right - space.md * 3, sideH, style === 'cassette' ? CASSETTE_ASPECT : 1);
+  const sideLeft = insets.left + space.md;
+  const coverW = side ? sideW : width - padX * 2;
+  const coverH = side ? sideH : artBox;
+  const art = side ? Math.min(sideW, sideH) : Math.min(width - padX * 2, artBox > 0 ? artBox - space.sm : height * (isSmallScreen ? 0.3 : 0.33));
   // Poster art runs from the top of the screen to a little under the title. A square cover takes only so much
   // stretching before its sides are lost; an upright poster of the user's own may run longer.
   // Never past two thirds of the page: a split screen or an unfolded phone can be short and wide despite the portrait lock.
@@ -378,20 +418,29 @@ function NowPlaying({
   return (
     <>
       {silver ? (
-        <SilverPage track={track} height={height} withLyrics={withLyrics} onScrollToLyrics={onScrollToLyrics} />
+        <SilverPage track={track} height={height} width={width} side={side} withLyrics={withLyrics} onScrollToLyrics={onScrollToLyrics} />
       ) : (
       <View
         style={[
           styles.firstPage,
-          {
-            height,
-            paddingTop: insets.top + (isSmallScreen ? space.xxs : space.xs),
-            paddingBottom: insets.bottom + (isSmallScreen ? space.sm : space.md),
-            gap: isSmallScreen ? space.sm : space.md,
-          },
+          { paddingTop: padTop, paddingBottom: padBottom, gap, paddingHorizontal: padX },
+          // Turned, the page may grow past the screen (a tiny split-screen window) rather than overlap the cards.
+          side ? { minHeight: height, paddingLeft: sideLeft + sideW + space.md, paddingRight: insets.right + space.lg, gap: space.xxs } : { height },
         ]}>
         {style === 'poster' ? (
-          <PosterArt uri={look.art} label={track.album || track.title} width={width} height={posterH} solidAt={box.y + box.h + gap} recyclingKey={track.key} />
+          side ? (
+            <PosterArt uri={look.art} label={track.album || track.title} width={sideLeft + sideW} height={height} solidAt={height} fade="right" recyclingKey={track.key} />
+          ) : (
+            <PosterArt
+              uri={look.art}
+              label={track.album || track.title}
+              width={width}
+              height={posterH}
+              solidAt={box.y + box.h + gap}
+              fade={twoPanes ? 'both' : 'down'}
+              recyclingKey={track.key}
+            />
+          )
         ) : null}
 
         <View style={styles.topBar}>
@@ -414,23 +463,23 @@ function NowPlaying({
         </View>
 
         <View
-          style={styles.artArea}
+          style={[styles.artArea, side && [styles.sideArt, { left: sideLeft, top: padTop, width: sideW, height: sideH }]]}
           onLayout={(e) => setBox({ y: Math.floor(e.nativeEvent.layout.y), h: Math.floor(e.nativeEvent.layout.height) })}>
           {style === 'classic' ? <PulsingArtwork track={track} size={art} playing={isPlaying} /> : null}
-          {flat && artBox > 0 ? (
+          {flat && coverH > 0 ? (
             <View style={[styles.flatShadow, lite && styles.flat]}>
               <Artwork
                 uri={track.artworkUri}
                 label={track.album || track.title}
-                size={Math.min(width - space.xl * 2, artBox - space.sm)}
+                size={side ? art - space.sm : Math.min(width - padX * 2, artBox - space.sm)}
                 radius={radius.sm}
                 recyclingKey={track.key}
                 priority="high"
               />
             </View>
           ) : null}
-          {style === 'vinyl' ? <VinylArt track={track} width={width - space.xl * 2} height={artBox} playing={isPlaying} /> : null}
-          {style === 'cassette' ? <CassetteArt track={track} width={width - space.xl * 2} height={artBox} playing={isPlaying} /> : null}
+          {style === 'vinyl' ? <VinylArt track={track} width={coverW} height={coverH} playing={isPlaying} /> : null}
+          {style === 'cassette' ? <CassetteArt track={track} width={coverW} height={coverH} playing={isPlaying} /> : null}
         </View>
 
         <View style={styles.titleRow}>
@@ -457,7 +506,7 @@ function NowPlaying({
 
         <SeekBar key={track.key} fallbackDurationMs={track.durationMs} thin={flat} center={extras ? <QualityLabel track={track} /> : undefined} />
 
-        <Transport flat={flat} />
+        <Transport flat={flat} compact={side} />
 
         {/* Always laid out (hidden without lyrics) so the screen doesn't shift when it comes and goes. */}
         <LyricSlot lyrics={lyrics} has={withLyrics} line={extras} onScroll={onScrollToLyrics} />
@@ -483,11 +532,16 @@ function NowPlaying({
           {
             paddingBottom: insets.bottom + space.xxl,
           },
+          (side || tablet) && {
+            paddingLeft: Math.max(insets.left + space.lg, readableMargin(width, TABLET_CARDS)),
+            paddingRight: Math.max((twoPanes ? 0 : insets.right) + space.lg, readableMargin(width, TABLET_CARDS)),
+          },
         ]}>
         {settled ? (
           <>
-            {withLyrics && lyrics ? <LyricsCard track={track} lyrics={lyrics} /> : null}
-            <UpNextCard />
+            {/* Beside a tablet's player they are already in the side pane. */}
+            {!twoPanes && withLyrics && lyrics ? <LyricsCard track={track} lyrics={lyrics} /> : null}
+            {twoPanes ? null : <UpNextCard />}
             <ArtistCard track={track} />
             <FileInfoCard track={track} />
           </>
@@ -497,18 +551,20 @@ function NowPlaying({
   );
 }
 
-function Backdrop({ uri: cover, look }: { uri: string | null; look: Look }) {
+function Backdrop({ uri: cover, look, split }: { uri: string | null; look: Look; split: boolean }) {
   const colors = useColors();
   const lite = useLite();
   const uri = lite ? null : cover;
   // Bare metal, no blurred cover.
   if (colors.silver) return <ThemeBackdrop still />;
   if (look.style !== 'classic') {
-    // A flat page of the cover's color: no blurred copy to draw.
-    const top = look.top ?? colors.bg;
+    // A flat page of the cover's color: no blurred copy to draw. Beside a column of poster art it stays the page color,
+    // which the art fades into.
+    const tint = split && look.style === 'poster' ? null : look.top;
+    const top = tint ?? colors.bg;
     return (
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} pointerEvents="none">
-        {look.top ? (
+        {tint ? (
           <LinearGradient colors={[top, blend(top, colors.bg, 0.5), colors.bg]} locations={[0, 0.48, 0.86]} style={StyleSheet.absoluteFill} />
         ) : null}
       </View>
@@ -584,7 +640,7 @@ const REPEAT_ICON: Record<RepeatMode, { label: string; badge?: string }> = {
   one: { label: 'Repeat one', badge: '1' },
 };
 
-function Transport({ flat }: { flat: boolean }) {
+function Transport({ flat, compact }: { flat: boolean; compact: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const { mode, label } = usePlayButton();
@@ -622,10 +678,10 @@ function Transport({ flat }: { flat: boolean }) {
           haptics.press();
           player.togglePlay();
         }}
-        style={[styles.playButton, flat && styles.playWhite, lite && styles.flat]}>
+        style={[styles.playButton, compact && styles.playSmall, flat && styles.playWhite, lite && styles.flat]}>
         {/* Busy is the same Pause with a ring around the button's edge: tapping stops the load or a network retry. */}
-        {mode === 'busy' && <BusyRing size={70} color={flat ? colors.bg : colors.onAccent} />}
-        <Icon name={mode === 'play' ? 'play' : 'pause'} size={34} color={flat ? colors.bg : colors.onAccent} />
+        {mode === 'busy' && <BusyRing size={compact ? 54 : 70} color={flat ? colors.bg : colors.onAccent} />}
+        <Icon name={mode === 'play' ? 'play' : 'pause'} size={compact ? 28 : 34} color={flat ? colors.bg : colors.onAccent} />
       </PressableScale>
       <IconButton
         icon="play-skip-forward"
@@ -656,13 +712,12 @@ function Transport({ flat }: { flat: boolean }) {
 
 const useStyles = makeStyles((colors) => ({
   sheet: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden', ...webLayer },
+  columns: { flex: 1, flexDirection: 'row' },
   scrollView: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   empty: { flex: 1, justifyContent: 'center' },
-  firstPage: {
-    paddingHorizontal: space.xl,
-    justifyContent: 'space-between',
-  },
+  firstPage: { justifyContent: 'space-between' },
+  sideArt: { position: 'absolute', flex: 0 },
   topBar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -space.md },
   topCenter: { flex: 1, alignItems: 'center', gap: 2 },
   bold: { fontWeight: '700' },
@@ -704,6 +759,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
+  playSmall: { width: 60, height: 60, borderRadius: 30 },
   playWhite: { backgroundColor: colors.text, shadowColor: colors.black, shadowOpacity: 0.35 },
   repeatBadge: {
     position: 'absolute',
