@@ -1,0 +1,91 @@
+package pro.vetos.blednify.tv
+
+import android.content.Context
+import android.view.FocusFinder
+import android.view.View
+import android.view.ViewGroup
+import com.facebook.react.uimanager.util.ReactFindViewUtil
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.views.ExpoView
+import java.lang.ref.WeakReference
+
+/**
+ * A region of the screen that looks after its own focus. It remembers the last control focused in it, gives the focus
+ * back there (or to the control marked `tv-first`, or to the first one) when the screen needs it, keeps it inside
+ * when `trap` (sheets), and takes nothing while not `active` (screens under another one, hidden tab pages).
+ */
+class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  var trap = false
+  var autoFocus = true
+  /** Coming in from outside lands on the marked control, not on the one left last (the navigation rail). */
+  var enterPreferred = false
+  var active = true
+    set(value) {
+      field = value
+      descendantFocusability = if (value) FOCUS_AFTER_DESCENDANTS else FOCUS_BLOCK_DESCENDANTS
+    }
+
+  var lastFocused: WeakReference<View>? = null
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    TvFocus.scopes.add(this)
+  }
+
+  override fun onDetachedFromWindow() {
+    TvFocus.scopes.remove(this)
+    super.onDetachedFromWindow()
+  }
+
+  override fun focusSearch(focused: View?, direction: Int): View? {
+    if (!trap) return super.focusSearch(focused, direction)
+    return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
+  }
+
+  fun contains(view: View?): Boolean {
+    var parent = view?.parent
+    while (parent != null) {
+      if (parent === this) return true
+      parent = parent.parent
+    }
+    return false
+  }
+
+  fun preferred(): View? = ReactFindViewUtil.findView(this, FIRST_ID)?.takeIf { TvFocus.usable(it) }
+
+  /** The control to start on: the marked one, else the topmost below the header row, else the topmost. */
+  fun first(): View? {
+    preferred()?.let { return it }
+    val all = ArrayList<View>()
+    addFocusables(all, FOCUS_FORWARD)
+    val own = IntArray(2)
+    getLocationInWindow(own)
+    val header = own[1] + (HEADER_DP * resources.displayMetrics.density).toInt()
+    val spot = IntArray(2)
+    val placed = all
+      .filter { it !== this && TvFocus.usable(it) && !TvFocus.scrolls(it) }
+      .map {
+        it.getLocationInWindow(spot)
+        Triple(it, spot[1], spot[0])
+      }
+      .filter { it.second >= own[1] }
+      .sortedWith(compareBy({ it.second }, { it.third }))
+    return (placed.firstOrNull { it.second >= header } ?: placed.firstOrNull())?.first
+  }
+
+  fun depth(): Int {
+    var n = 0
+    var parent: ViewGroup? = this.parent as? ViewGroup
+    while (parent != null) {
+      n++
+      parent = parent.parent as? ViewGroup
+    }
+    return n
+  }
+
+  companion object {
+    /** React's `nativeID` of the control a screen starts on. */
+    const val FIRST_ID = "tv-first"
+    private const val HEADER_DP = 96
+  }
+}

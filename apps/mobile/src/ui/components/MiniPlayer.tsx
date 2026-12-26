@@ -23,6 +23,7 @@ import { IconButton } from './IconButton';
 import { Mascot } from './Mascot';
 import { useOwnSideInsets } from './PageFrame';
 import { Text } from './Text';
+import { isTv } from '../tv/tv';
 
 /**
  * Mini player above the tab bar: a docked card, or a pill with the floating navigation styles.
@@ -57,7 +58,8 @@ export function MiniPlayer({ style }: { style?: StyleProp<ViewStyle> } = {}) {
     transform: [{ translateY: Math.max(y.get() * 0.4, -24) + bump.get() }],
   }));
 
-  if (!current || selecting) return null;
+  // The TV's rail shows the song.
+  if (!current || selecting || isTv) return null;
 
   const card = (
       <GestureDetector gesture={pan}>
@@ -135,7 +137,7 @@ export function DockedMiniPlayer() {
   const chrome = useChromeStyle();
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
-  if (!hasTrack || wide || selecting) return null;
+  if (!hasTrack || wide || selecting || isTv) return null;
   if (chrome === 'deck') return <DockedDeck />;
   if (chrome !== 'classic') {
     return (

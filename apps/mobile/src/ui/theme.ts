@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { useStore } from 'zustand';
+import { TV_ROW_HEIGHT, TV_TYPE_SCALE } from './tv/tv-pure';
 
 import { themeStore, type ThemePref } from '@/core';
 import { USER_THEME_PREFIX, type Backdrop } from '@/core/theme-pref';
@@ -637,9 +638,11 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xx
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
+const TV = Platform.OS === 'android' && Platform.isTV;
+
 export const useType = makeStyles(
   (colors) =>
-    ({
+    scaledType({
       display: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1.1, color: colors.text },
       title: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.8, color: colors.text },
       heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.4, color: colors.text },
@@ -655,14 +658,24 @@ export const useType = makeStyles(
         fontVariant: ['tabular-nums'],
         color: colors.textSecondary,
       },
-    }) satisfies Record<string, TextStyle>,
+    }),
 );
+
+/** A TV is read from the sofa: its type is larger, everywhere. */
+function scaledType<T extends Record<string, TextStyle & { fontSize: number; lineHeight: number }>>(type: T): T {
+  if (!TV) return type;
+  for (const style of Object.values(type)) {
+    style.fontSize = Math.round(style.fontSize * TV_TYPE_SCALE);
+    style.lineHeight = Math.round(style.lineHeight * TV_TYPE_SCALE);
+  }
+  return type;
+}
 
 export type TypeVariant = keyof ReturnType<typeof useType>;
 
 export const TAB_BAR_HEIGHT = 56;
 export const MINI_PLAYER_HEIGHT = 60;
-export const TRACK_ROW_HEIGHT = 64;
+export const TRACK_ROW_HEIGHT = TV ? TV_ROW_HEIGHT : 64;
 
 /**
  * Height of a two-line song row at the system font scale: the title and artist lines (bodyStrong 20 + caption 18 +

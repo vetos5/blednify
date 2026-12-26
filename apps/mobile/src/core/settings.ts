@@ -391,10 +391,10 @@ const K_LITE = 'settings.lite.v1';
 
 /**
  * Fewer effects, for slow phones: no blur, soft shadows, backdrops or endless animations. Android only. Off until turned
- * on, unless the bundle is built with `EXPO_PUBLIC_LITE_DEFAULT=1` (a test build).
+ * on, except on a TV (their boxes are slow) and in a bundle built with `EXPO_PUBLIC_LITE_DEFAULT=1` (a test build).
  */
 export const liteStore = create<{ on: boolean }>(() => ({
-  on: Platform.OS === 'android' && (kv.getBoolean(K_LITE) ?? process.env.EXPO_PUBLIC_LITE_DEFAULT === '1'),
+  on: Platform.OS === 'android' && (kv.getBoolean(K_LITE) ?? (Platform.isTV || process.env.EXPO_PUBLIC_LITE_DEFAULT === '1')),
 }));
 
 export function setLite(on: boolean): void {
