@@ -8,12 +8,13 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { player, useMascot, usePlayButton, usePlayer, type AppTrack, type RepeatMode } from '@/core';
 
-import { DECK_TABS_HEIGHT, DECK_TITLE_HEIGHT } from '../chrome-geometry';
+import { DECK_ROW_HEIGHT, DECK_TABS_HEIGHT, DECK_TITLE_HEIGHT, ROW_NAV_WIDTH } from '../chrome-geometry';
 import { deckPalette } from '../deck-palette';
 import { haptics } from '../haptics';
 import { lcdTitleOf } from '../lcd-title';
 import { useMiniPan } from '../mini-pan';
 import { nav } from '../nav';
+import { useScreenShape } from '../layout';
 import { nowPlayingLabel } from '../now-playing-label';
 import { useIsSelecting } from '../selection';
 import { shouldJumpToTab } from '../tab-focus';
@@ -37,6 +38,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
   usePublishTabs({ state, position, jumpTo });
   const styles = useStyles();
   const shows = useShownTrack();
+  const row = useScreenShape().row;
   // One tick per tab change, whether it came from a tap or a swipe of the pager.
   const lastIndex = useRef(state.index);
   useEffect(() => {
@@ -45,7 +47,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
   }, [state.index]);
   return (
     <DeckShell track={shows} bottom={insets.bottom}>
-      <View role="navigation" style={styles.tabs} accessibilityRole="tablist">
+      <View role="navigation" style={[styles.tabs, row && styles.tabsRow, row && (shows ? styles.tabsBeside : styles.tabsAlone)]} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -92,12 +94,24 @@ function DeckShell({ track, bottom, children }: { track: AppTrack | null; bottom
   /** The jolt (dp, vertical) when tiny Bled lands hard on her backside. */
   const bump = useSharedValue(0);
   const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: bump.get() }] }));
+  const row = useScreenShape().row;
+  const insets = useSafeAreaInsets();
   return (
     <Animated.View style={jolt}>
-      <View>
-        <MetalTitleBar title="Blednify" height={DECK_TITLE_HEIGHT} round="top" />
-        {track ? <DeckPlayer track={track} /> : null}
-        {children}
+      <View style={row && [styles.shellRow, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        {row ? null : <MetalTitleBar title="Blednify" height={DECK_TITLE_HEIGHT} round="top" />}
+        {row ? (
+          // One row, the mini deck first in the tree and drawn on the right of the tabs.
+          <View style={styles.rowBody}>
+            {track ? <DeckMini track={track} /> : null}
+            {children}
+          </View>
+        ) : (
+          <>
+            {track ? <DeckPlayer track={track} /> : null}
+            {children}
+          </>
+        )}
         <View style={[styles.foot, { height: bottom }]} />
       </View>
       {track && mascot ? <Mascot playing={mode !== 'play'} bump={bump} /> : null}
@@ -160,6 +174,43 @@ function DeckPlayer({ track }: { track: AppTrack }) {
           <PillButton icon="list" label="Queue" height={28} onPress={nav.queue} />
         </View>
       </View>
+    </View>
+  );
+}
+
+/** The deck beside its tabs on a turned phone or a tablet: the LCD (to Now Playing) and the three transport knobs. */
+function DeckMini({ track }: { track: AppTrack }) {
+  const styles = useStyles();
+  const d = deckPalette(useColors());
+  const { mode, label } = usePlayButton();
+  const { pan, x, y } = useMiniPan();
+  const dragged = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() * 0.6 }, { translateY: Math.max(y.get() * 0.2, -8) }],
+    opacity: interpolate(Math.abs(x.get()), [0, 160], [1, 0.4], 'clamp'),
+  }));
+  return (
+    <View style={styles.mini}>
+      <GestureDetector gesture={pan}>
+        <View style={styles.miniScreen}>
+          <Pressable accessibilityRole="button" accessibilityLabel={nowPlayingLabel(track.title, track.artist, Platform.OS === 'web')} onPress={nav.player}>
+            <LcdPanel style={styles.miniLcd}>
+              <View style={styles.clip}>
+                <Animated.View style={[styles.fill, dragged]}>
+                  <LcdReadout track={track} playing={mode !== 'play'} height={19} bars={14} />
+                  <View style={styles.lcdTitle}>
+                    <LcdTitle text={lcdTitleOf(track)} size={15} />
+                  </View>
+                </Animated.View>
+              </View>
+            </LcdPanel>
+          </Pressable>
+        </View>
+      </GestureDetector>
+      <KnobButton icon="play-skip-back" label="Previous song" size={32} iconSize={15} onPress={player.previous} />
+      <KnobButton icon={mode === 'play' ? 'play' : 'pause'} label={label} busy={mode === 'busy'} size={36} iconSize={17} lit onPress={player.togglePlay}>
+        {mode === 'busy' ? <BusyRing size={34} stroke={2.5} color={d.glyph} /> : null}
+      </KnobButton>
+      <KnobButton icon="play-skip-forward" label="Next song" size={32} iconSize={15} onPress={player.next} />
     </View>
   );
 }
@@ -262,6 +313,14 @@ const useStyles = makeStyles((colors) => {
       ...gradientFill([d.m1, d.m2]),
     },
     tab: { flex: 1 },
+    shellRow: { backgroundColor: d.m2, borderTopWidth: 1, borderTopColor: d.edge },
+    rowBody: { flexDirection: 'row-reverse', alignItems: 'center' },
+    tabsRow: { height: DECK_ROW_HEIGHT, borderTopWidth: 0 },
+    tabsBeside: { width: ROW_NAV_WIDTH },
+    tabsAlone: { flex: 1 },
+    mini: { flex: 1, height: DECK_ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8, backgroundColor: d.m2, ...gradientFill([d.m1, d.m2]) },
+    miniScreen: { flex: 1, minWidth: 0, marginLeft: 6 },
+    miniLcd: { height: 46 },
     tabRing: { height: 36, borderRadius: 18, padding: 1.5, backgroundColor: d.ring },
     tabFace: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
     tabLit: { position: 'absolute', top: 1.5, left: 1.5, right: 1.5, bottom: 1.5 },

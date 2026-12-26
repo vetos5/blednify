@@ -7,7 +7,7 @@ import { useStore } from 'zustand';
 
 import { useLite, useNavStyle, usePlayer, type NavStyle } from '@/core';
 
-import { useIsWide } from './layout';
+import { useIsWide, useScreenShape } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, navStyleShown, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
 import { movingList } from './scroll-glass';
 import { minimizeStore } from './chrome-minimize';
@@ -43,14 +43,21 @@ export function useChromeLook(): ChromeLook {
   return style === 'expressive' && isIosWeb ? 'liquid' : style;
 }
 
+/** The navigation and the mini player share one row (turned phones, tablets). */
+export function useChromeRow(): boolean {
+  return useScreenShape().row;
+}
+
 /** Liquid Glass's tab bar is folded into its active tab's button (see chrome-minimize.ts); never on other looks. */
 export function useChromeMinimized(): boolean {
   const liquid = useChromeLook() === 'liquid';
-  return useStore(minimizeStore, (s) => s.minimized) && liquid;
+  // In one row it is already beside the mini player.
+  const row = useChromeRow();
+  return useStore(minimizeStore, (s) => s.minimized) && liquid && !row;
 }
 
 export function usePillGeometry(): PillGeometry {
-  return pillGeometryFor(useChromeLook());
+  return pillGeometryFor(useChromeLook(), useChromeRow());
 }
 
 /** Styles whose pills are translucent and blur the content behind them. */
@@ -84,7 +91,8 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
   const chrome = useChromeLook();
   const insets = useSafeAreaInsets();
   const hasTrack = useShowsMini();
-  return chromeInset(chrome, kind, insets.bottom, hasTrack) + useSelectionInset(kind);
+  const row = useChromeRow();
+  return chromeInset(chrome, kind, insets.bottom, hasTrack, row) + useSelectionInset(kind);
 }
 
 /** A song is loaded and the mini player shows: it gives way to the selection bar while songs are being selected. */
@@ -100,7 +108,8 @@ export function useSelectionInset(kind: 'tabs' | 'detail'): number {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const selecting = useIsSelecting();
-  return selecting ? selectionInset(chrome, kind, insets.bottom, wide) : 0;
+  const row = useChromeRow();
+  return selecting ? selectionInset(chrome, kind, insets.bottom, wide, row) : 0;
 }
 
 /** Browsers blur what is painted behind the element. */
@@ -164,8 +173,11 @@ export function ChromeDock({ children }: { children: ReactNode }) {
   const lite = useLite();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
+  const row = useChromeRow();
   return (
-    <View pointerEvents="box-none" style={[styles.dock, { paddingHorizontal: g.margin, paddingBottom: dockBottom(g, insets.bottom) }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.dock, { paddingLeft: g.margin + insets.left, paddingRight: g.margin + insets.right, paddingBottom: dockBottom(g, insets.bottom) }, row && styles.dockRow]}>
       {chrome === 'floating' && !lite ? (
         // Opaque pills over moving rows: the rows fade out as they pass behind. Glass wants them visible.
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -312,6 +324,8 @@ const useStyles = makeStyles((colors) => ({
     paddingTop: DOCK_FADE,
     gap: CHROME_GAP,
   },
+  // Reversed: the mini player comes first in the tree, above the navigation in the column and right of it in the row.
+  dockRow: { flexDirection: 'row-reverse', justifyContent: 'center' },
   fade: { height: DOCK_FADE },
   // Gesture handler (the rows' pressables) lets a touch through a view with no background, so the touch stop has a
   // background nobody can see: core RN alone would stop at any view.

@@ -231,3 +231,39 @@ test('fewer effects shows Expressive as Floating and leaves the other styles alo
   expect(navStyleShown('expressive', false)).toBe('expressive');
   for (const s of ['classic', 'floating', 'deck'] as const) expect(navStyleShown(s, true)).toBe(s);
 });
+
+describe('one row (turned phones and tablets)', () => {
+  test('portrait sizes are untouched', () => {
+    for (const style of ['classic', 'floating', 'expressive', 'liquid', 'deck'] as const) expect(pillGeometryFor(style, false)).toBe(pillGeometryFor(style));
+  });
+
+  test('the row pills are one 56 dp height and the same object every time', () => {
+    for (const style of ['floating', 'expressive', 'liquid'] as const) {
+      const g = pillGeometryFor(style, true);
+      expect(g).toBe(pillGeometryFor(style, true));
+      expect(g.navHeight).toBe(56);
+      expect(g.miniHeight).toBe(56);
+      expect(g.navHeight - g.navPad * 2).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('the mini player adds no height under tabs, and detail pages still clear it', () => {
+    for (const style of ['floating', 'expressive', 'liquid'] as const) {
+      const g = pillGeometryFor(style, true);
+      for (const inset of [0, 24]) {
+        const bare = chromeInset(style, 'tabs', inset, false, true);
+        expect(bare).toBe(dockBottom(g, inset) + g.navHeight + CHROME_GAP);
+        expect(chromeInset(style, 'tabs', inset, true, true)).toBe(bare);
+        expect(chromeInset(style, 'detail', inset, true, true)).toBe(g.miniHeight + CHROME_GAP + dockBottom(g, inset) - inset);
+        expect(libraryRailBottom(style, inset, true, false, true)).toBe(bare);
+        expect(libraryListInset(style, inset, true, false, true)).toBe(bare);
+      }
+    }
+  });
+
+  test('the whole bottom chrome leaves most of a 360 dp screen to the page', () => {
+    for (const style of ['floating', 'expressive', 'liquid'] as const) expect(chromeInset(style, 'tabs', 24, true, true)).toBeLessThanOrEqual(96);
+    expect(selectionBarBox('deck', 0, true)).toEqual({ bottom: 0, height: 56 });
+    expect(selectionInset('deck', 'detail', 0, false, true)).toBe(56);
+  });
+});
