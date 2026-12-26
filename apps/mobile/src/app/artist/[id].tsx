@@ -14,7 +14,8 @@ import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { showSheet } from '@/ui/overlay';
 import { openArtistAdmin } from '@/ui/components/ArtistAdmin';
 import { Artwork } from '@/ui/components/Artwork';
-import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DETAIL_GLOW_HEIGHT, DetailGlow, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { IconButton } from '@/ui/components/IconButton';
 import { Loading } from '@/ui/components/Loading';
@@ -46,7 +47,8 @@ export default function ArtistScreen() {
   const params = useLocalSearchParams<{ id: string; origin?: string }>();
   const origin = parseOrigin(params.origin);
   const insets = useSafeAreaInsets();
-  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(DETAIL_GLOW_HEIGHT);
+  const pane = useDetailPane();
+  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(pane ? 0 : DETAIL_GLOW_HEIGHT);
   const chromeInset = useChromeInset('detail');
   const cardW = useRailCardWidth();
   const { artist, albums, tracks, isLoading, unreachable, retry } = useArtist(params.id, origin);
@@ -82,10 +84,49 @@ export default function ArtistScreen() {
   };
   const backdrop = artist.artworkUri ?? albums.find((a) => a.artworkUri)?.artworkUri ?? null;
 
+  const header = (
+    <DetailHeader
+      renderArtwork={(size) => <Artwork uri={backdrop} label={artist.name} size={size} round priority="high" />}
+      round
+      backdropUri={backdrop}
+      eyebrow="Artist"
+      title={artist.name}
+      meta={[plural(artist.albumCount || albums.length, 'album'), plural(artist.trackCount || tracks.length, 'song')].join(' · ')}
+      onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
+      onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
+      pane={pane}
+      actions={
+        <>
+          <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
+            <>
+              <SheetHeader title={artist.name} />
+              <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
+              {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
+              {admin && artist.origin === 'remote' ? (
+                <SheetAction icon="shield-checkmark-outline" label="Manage artist" keepOpen onPress={() => openArtistAdmin(artist)} />
+              ) : null}
+            </>
+          )} />
+          {artist.origin === 'remote' ? (
+            <IconButton
+              icon="share-outline"
+              label="Share artist"
+              variant="filled"
+              onPress={() =>
+                openShare({ target: { kind: 'artist', id: artist.id }, title: artist.name, subtitle: 'Artist', artworkUri: backdrop })
+              }
+            />
+          ) : null}
+        </>
+      }
+    />
+  );
+
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
       <SilverPageWindow title="Artist">
+      <DetailColumns pane={pane} header={header} backdrop={<DetailGlow uri={backdrop} />}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -95,40 +136,7 @@ export default function ArtistScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
         ListHeaderComponent={
           <>
-            <DetailHeader
-              renderArtwork={(size) => <Artwork uri={backdrop} label={artist.name} size={size} round priority="high" />}
-              round
-              backdropUri={backdrop}
-              eyebrow="Artist"
-              title={artist.name}
-              meta={[plural(artist.albumCount || albums.length, 'album'), plural(artist.trackCount || tracks.length, 'song')].join(' · ')}
-              onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
-              onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
-              actions={
-                <>
-                  <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
-                    <>
-                      <SheetHeader title={artist.name} />
-                      <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
-                      {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
-                      {admin && artist.origin === 'remote' ? (
-                        <SheetAction icon="shield-checkmark-outline" label="Manage artist" keepOpen onPress={() => openArtistAdmin(artist)} />
-                      ) : null}
-                    </>
-                  )} />
-                  {artist.origin === 'remote' ? (
-                    <IconButton
-                      icon="share-outline"
-                      label="Share artist"
-                      variant="filled"
-                      onPress={() =>
-                        openShare({ target: { kind: 'artist', id: artist.id }, title: artist.name, subtitle: 'Artist', artworkUri: backdrop })
-                      }
-                    />
-                  ) : null}
-                </>
-              }
-            />
+            {pane ? null : header}
             {newest ? (
               <View style={styles.newest}>
                 <SectionHeader title="Newest release" />
@@ -163,6 +171,7 @@ export default function ArtistScreen() {
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} />}
       />
       </SelectionScope>
+      </DetailColumns>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={backdrop} offsetY={offsetY} />} />
       <FloatingBack />
       </SilverPageWindow>

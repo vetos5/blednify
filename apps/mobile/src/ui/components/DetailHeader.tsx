@@ -11,6 +11,7 @@ import { useGutter, useIsWide } from '../layout';
 import { isLcd, makeStyles, radius, space, useColors, withAlpha } from '../theme';
 import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
+import type { DetailPane } from './DetailColumns';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 
@@ -32,6 +33,8 @@ export type DetailHeaderProps = {
   /** Extra action buttons rendered next to Play / Shuffle. */
   actions?: ReactNode;
   children?: ReactNode;
+  /** Set while the header has a column of its own beside the list (see DetailColumns). */
+  pane?: DetailPane | null;
 };
 
 /** The Shuffle button needs this much width for its icon and word; narrower (small phones, many actions) it is only the icon. */
@@ -51,6 +54,7 @@ export function DetailHeader({
   onShuffle,
   actions,
   children,
+  pane,
 }: DetailHeaderProps) {
   const [shuffleFits, setShuffleFits] = useState(true);
   const styles = useStyles();
@@ -59,7 +63,10 @@ export function DetailHeader({
   const { width } = useWindowDimensions();
   const wide = useIsWide();
   const gutter = useGutter();
-  const art = wide ? 232 : Math.min(240, Math.round(width * 0.6));
+  // In its own column: small enough to leave the titles and buttons on screen, and clear of the back button beside it.
+  const art = pane
+    ? Math.round(Math.max(88, Math.min(pane.height - insets.top - 184, pane.width - pane.left - 112, 280)))
+    : wide ? 232 : Math.min(240, Math.round(width * 0.6));
   const disabled = !onPlay;
   const inWindow = isLcd(colors);
 
@@ -110,8 +117,9 @@ export function DetailHeader({
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.xxxl }]}>
-      {backdrop}
+    <View style={[styles.root, { paddingTop: insets.top + space.xxxl }, pane && [styles.rootPane, { paddingTop: insets.top + space.md }]]}>
+      {/* Behind both columns there, not just this one. */}
+      {pane ? null : backdrop}
       <View style={[styles.art, round && styles.round, { width: art, height: art }]}>{renderArtwork(art)}</View>
       <View style={styles.text}>
         <Text variant="micro" color={colors.accentText}>
@@ -133,17 +141,20 @@ export function DetailHeader({
           </Text>
         ) : null}
       </View>
-      {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. */}
-      <View style={[styles.buttons, inWindow && styles.buttonsWrap]}>
-        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
-        {onShuffle === null ? null : inWindow ? (
+      {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. In
+          a column of its own everything flows in one wrapping row, Shuffle as its icon. */}
+      <View style={[styles.buttons, inWindow && styles.buttonsWrap, pane && styles.buttonsPane]}>
+        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={pane ? [styles.playPane, styles.snug] : inWindow ? styles.half : [styles.flex, styles.snug]} />
+        {onShuffle === null ? null : pane ? (
+          <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.shufflePane} />
+        ) : inWindow ? (
           <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
         ) : (
           <View style={styles.flex} onLayout={(e) => setShuffleFits(e.nativeEvent.layout.width >= SHUFFLE_LABEL_WIDTH)}>
             <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly={!shuffleFits} onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.snug} />
           </View>
         )}
-        {inWindow && actions ? <View style={styles.actionsRow}>{actions}</View> : actions}
+        {inWindow && !pane && actions ? <View style={styles.actionsRow}>{actions}</View> : actions}
       </View>
       {children}
     </View>
@@ -155,9 +166,10 @@ export const DETAIL_GLOW_HEIGHT = 460;
 
 /**
  * The cover-tinted glow behind the top of a detail page: the blurred cover (or an accent wash without one) fading
- * into the theme background. DetailHeader draws it inside the list, so it scrolls with the content.
+ * into the theme background. DetailHeader draws it inside the list, so it scrolls with the content; with the header in a
+ * column of its own the page draws it behind both.
  */
-function DetailGlow({ uri: cover }: { uri: string | null | undefined }) {
+export function DetailGlow({ uri: cover }: { uri: string | null | undefined }) {
   const lite = useLite();
   const uri = lite ? null : cover;
   const styles = useStyles();
@@ -225,6 +237,10 @@ const useStyles = makeStyles((colors) => ({
   buttons: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
   snug: { paddingHorizontal: space.sm },
+  rootPane: { gap: space.md, paddingBottom: space.md },
+  buttonsPane: { flexWrap: 'wrap', gap: space.sm },
+  playPane: { flexGrow: 1, flexBasis: 88 },
+  shufflePane: { width: 48, paddingHorizontal: 0 },
   buttonsWrap: { flexWrap: 'wrap' },
   actionsRow: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: space.md },
   half: { flexGrow: 1, flexBasis: '40%' },

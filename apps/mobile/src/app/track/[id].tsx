@@ -6,7 +6,8 @@ import { formatDuration, player, useServerBase, useServerTrack } from '@/core';
 import { ChromeHost, useChromeInset } from '@/ui/chrome';
 import { Artwork } from '@/ui/components/Artwork';
 import { Backdrop } from '@/ui/components/Backdrop';
-import { DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DetailGlow, DetailHeader } from '@/ui/components/DetailHeader';
 import { IconButton } from '@/ui/components/IconButton';
 import { ListRow } from '@/ui/components/ListRow';
 import { Loading } from '@/ui/components/Loading';
@@ -27,6 +28,7 @@ export default function TrackScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const pane = useDetailPane();
   const chromeInset = useChromeInset('detail');
   const hasServer = !!useServerBase();
   const { track, isLoading } = useServerTrack(id);
@@ -50,39 +52,44 @@ export default function TrackScreen() {
   }
 
   const meta = [track.year, track.durationMs > 0 ? formatDuration(track.durationMs) : null].filter(Boolean).join(' · ');
+  const header = (
+    <DetailHeader
+      pane={pane}
+      renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}
+      backdropUri={track.artworkUri}
+      eyebrow="Song"
+      title={track.title}
+      subtitle={track.artist}
+      onSubtitlePress={() => nav.artist(track.artistId, track.origin)}
+      meta={meta}
+      onPlay={() => {
+        haptics.tap();
+        player.playTracks([track], 0);
+      }}
+      onShuffle={null}
+      actions={
+        <>
+          <IconButton icon="add" label="Add to playlist" variant="filled" onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+          <IconButton
+            icon="share-outline"
+            label="Share song"
+            variant="filled"
+            onPress={() =>
+              openShare({ target: { kind: 'track', id: track.id }, title: track.title, subtitle: track.artist, artworkUri: track.artworkUri })
+            }
+          />
+          <IconButton icon="ellipsis-horizontal" label="More options" variant="filled" onPress={() => openTrackActions(track, { hideArtist: true })} />
+        </>
+      }
+    />
+  );
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
       <SilverPageWindow title="Song">
+      <DetailColumns pane={pane} header={header} backdrop={<DetailGlow uri={track.artworkUri} />}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}>
-        <DetailHeader
-          renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}
-          backdropUri={track.artworkUri}
-          eyebrow="Song"
-          title={track.title}
-          subtitle={track.artist}
-          onSubtitlePress={() => nav.artist(track.artistId, track.origin)}
-          meta={meta}
-          onPlay={() => {
-            haptics.tap();
-            player.playTracks([track], 0);
-          }}
-          onShuffle={null}
-          actions={
-            <>
-              <IconButton icon="add" label="Add to playlist" variant="filled" onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
-              <IconButton
-                icon="share-outline"
-                label="Share song"
-                variant="filled"
-                onPress={() =>
-                  openShare({ target: { kind: 'track', id: track.id }, title: track.title, subtitle: track.artist, artworkUri: track.artworkUri })
-                }
-              />
-              <IconButton icon="ellipsis-horizontal" label="More options" variant="filled" onPress={() => openTrackActions(track, { hideArtist: true })} />
-            </>
-          }
-        />
+        {pane ? null : header}
         {track.album ? (
           <View style={styles.albumRow}>
             <ListRow
@@ -95,6 +102,7 @@ export default function TrackScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </DetailColumns>
       <FloatingBack />
       </SilverPageWindow>
       <OpenInApp path={path} />
