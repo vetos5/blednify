@@ -1,3 +1,4 @@
+import { RoomIndicator } from './player/RoomsSheet';
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Animated as RNAnimated, Platform, Pressable, View, type ViewStyle } from 'react-native';
@@ -137,6 +138,7 @@ function DeckPlayer({ track }: { track: AppTrack }) {
           </Pressable>
         </View>
       </GestureDetector>
+      <RoomIndicator />
       <View style={styles.seek}>
         <SeekGroove key={track.key} fallbackDurationMs={track.durationMs} slop={4} />
       </View>

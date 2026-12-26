@@ -1,3 +1,4 @@
+import { RoomIndicator } from './player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
@@ -92,6 +93,7 @@ export function MiniPlayer() {
               </View>
             </Animated.View>
           </Pressable>
+          <RoomIndicator />
           {/* Busy (loading, or retrying for as long as an outage lasts) is the same Pause with a ring around it, so
               the only way to stop it stays visible and the glyph doesn't jump. */}
           <View>

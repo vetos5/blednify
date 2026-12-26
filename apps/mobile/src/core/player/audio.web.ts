@@ -71,6 +71,7 @@ class WebPlaylist {
   private isLoaded = false;
   private buffering = false;
   private wantPlay = false;
+  roomControls = false;
   private loopMode: LoopMode = 'none';
   private listeners = new Set<Listener>();
   private lastEmit = 0;
@@ -284,9 +285,9 @@ class WebPlaylist {
         // Action not supported by this browser.
       }
     };
-    handle('play', () => this.play());
-    handle('pause', () => this.pause());
-    handle('stop', () => this.pause());
+    handle('play', () => this.roomControls ? player.play() : this.play());
+    handle('pause', () => this.roomControls ? player.pause() : this.pause());
+    handle('stop', () => this.roomControls ? player.pause() : this.pause());
     handle('nexttrack', () => player.next());
     handle('previoustrack', () => player.previous());
     // Through the engine, like a seek in the app: a stream that can't be sought is reloaded at the place or the seek ignored.
@@ -553,4 +554,12 @@ export async function setAudioModeAsync(_mode: unknown): Promise<void> {}
 /** No media notification permission on the web. */
 export async function requestNotificationPermissionsAsync(): Promise<{ granted: boolean }> {
   return { granted: true };
+}
+
+export function setRoomControls(p: AudioPlaylist, enabled: boolean): void {
+  (p as unknown as WebPlaylist).roomControls = enabled;
+}
+
+export function addRemoteTransportListener(_p: AudioPlaylist, _fn: (playing: boolean) => void): { remove(): void } {
+  return { remove() {} };
 }

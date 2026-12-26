@@ -1,3 +1,4 @@
+import { RoomIndicator, RoomMenuEntry } from '../components/player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -43,7 +44,10 @@ export function DesktopNowPlaying() {
         <Stage track={current} />
       ) : (
         <View style={styles.center}>
-          <EmptyState icon="musical-notes-outline" title="Nothing playing" message="Pick something from your library to start listening." />
+          <EmptyState icon="musical-notes-outline" title="Nothing playing" message="Pick something from your library to start listening.">
+            <RoomIndicator />
+            <RoomMenuEntry />
+          </EmptyState>
         </View>
       )}
     </View>
@@ -69,7 +73,7 @@ function Stage({ track }: { track: AppTrack }) {
           {...({
             onContextMenu: (e: MouseEvent) => {
               e.preventDefault();
-              openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY }, beforeNavigate: closeNowPlaying });
+              openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY }, beforeNavigate: closeNowPlaying, extra: <RoomMenuEntry /> });
             },
           } as object)}>
           <Artwork uri={track.artworkUri} label={track.album || track.title} size={art} radius={radius.lg} recyclingKey={track.key} priority="high" />
@@ -85,7 +89,7 @@ function Stage({ track }: { track: AppTrack }) {
           {track.album ? <LinkLine label={track.album} onPress={() => go(() => nav.album(track.albumId, track.origin))} /> : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => openTrackActions(track, { beforeNavigate: closeNowPlaying })}
+            onPress={() => openTrackActions(track, { beforeNavigate: closeNowPlaying, extra: <RoomMenuEntry /> })}
             style={({ hovered }) => [styles.more, hovered && styles.closeHover]}>
             <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
             <Text variant="caption">More</Text>

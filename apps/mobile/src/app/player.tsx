@@ -1,3 +1,4 @@
+import { RoomIndicator, RoomMenuEntry } from '@/ui/components/player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -306,6 +307,8 @@ function PlayerSheet({
               title="Nothing playing"
               message="Pick something from your library to start listening.">
               <IconButton icon="chevron-down" label="Close" variant="filled" onPress={dismiss} />
+              <RoomIndicator />
+              <RoomMenuEntry />
             </EmptyState>
           </View>
         </GestureDetector>
@@ -435,6 +438,7 @@ function NowPlaying({
 
         <View style={styles.titleRow}>
           <View style={styles.titleText}>
+            <RoomIndicator />
             <Text variant="title" numberOfLines={1} style={titleFont(look.font)}>
               {track.title}
             </Text>

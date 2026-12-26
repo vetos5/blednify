@@ -1,3 +1,5 @@
+import { useStore } from 'zustand';
+import { roomStore } from '@/core/rooms/client';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -89,6 +91,7 @@ function QueueList() {
   const insets = useSafeAreaInsets();
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
+  const currentAddedBy = useStore(roomStore, (s) => s.snapshot?.state.queue[index]?.addedBy);
   const isPlaying = usePlayer((s) => s.isPlaying);
   const repeatAll = usePlayer((s) => s.repeat === 'all');
   const autoFrom = usePlayer((s) => s.autoFrom);
@@ -223,7 +226,7 @@ function QueueList() {
                         {current.title}
                       </Text>
                       <Text variant="caption" numberOfLines={1}>
-                        {current.artist}
+                        {current.artist}{currentAddedBy ? ` · Added by ${currentAddedBy}` : ''}
                       </Text>
                     </View>
                     <Equalizer playing={isPlaying} size={18} />
@@ -267,7 +270,7 @@ function QueueList() {
             ) : undefined
           }
           extraData={selected}
-          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
+          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} index={item.abs} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>
@@ -410,7 +413,7 @@ const QueueRow = memo(function QueueRow({
               haptics.tap();
               player.jumpTo(abs);
             }}>
-            <RowBody track={track} />
+            <RowBody track={track} index={item.abs} />
           </Pressable>
           <GestureDetector gesture={handle}>
             <View style={[styles.handle, { height: rowH }]} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
@@ -471,7 +474,7 @@ function MoreSection({
             haptics.tap();
             player.jumpTo(i);
           }}>
-          <RowBody track={queue[i]} />
+          <RowBody track={queue[i]} index={i} />
         </Pressable>
       ))}
       {more > 0 ? (
@@ -499,7 +502,8 @@ function AutoplayModeChooser() {
   );
 }
 
-function RowBody({ track }: { track: AppTrack }) {
+function RowBody({ track, index }: { track: AppTrack; index?: number }) {
+  const addedBy = useStore(roomStore, (s) => index === undefined ? undefined : s.snapshot?.state.queue[index]?.addedBy);
   const styles = useStyles();
   return (
     <>
@@ -509,7 +513,7 @@ function RowBody({ track }: { track: AppTrack }) {
           {track.title}
         </Text>
         <Text variant="caption" numberOfLines={1}>
-          {track.artist}
+          {track.artist}{addedBy ? ` · Added by ${addedBy}` : ''}
         </Text>
       </View>
     </>

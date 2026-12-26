@@ -6,6 +6,7 @@ import { useAllRemoteTracks } from '@/core/catalog';
 import { fetchLocalLibrary, toggleLike } from '@/core/library';
 import { player } from '@/core/player/engine';
 import { playerStore } from '@/core/player/store';
+import { roomStore } from '@/core/rooms/client';
 import { startCore } from '@/core/startup';
 import { dedupeByKey } from '@/core/tracks';
 import type { AppTrack } from '@/core/types';
@@ -32,7 +33,7 @@ function PlaybackAction({ command }: { command: 'continue' | 'previous' | 'next'
       } else {
         if (command === 'previous') player.previous();
         if (command === 'next') player.next();
-        player.play();
+        if (command === 'continue' || !roomStore.getState().snapshot) player.play();
       }
       router.replace('/player');
     });

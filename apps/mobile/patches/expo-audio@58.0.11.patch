@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..e61f452307497a40e1081b43e7fbfda8b1891298 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..d269e0be1fa9002af4fd386514f22d17cbfa1ea8 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -102,7 +102,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..e61f452307497a40e1081b43e7fbfda8
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1111,49 @@ class AudioModule : Module() {
+@@ -1059,6 +1111,55 @@ class AudioModule : Module() {
          }
        }
  
@@ -132,6 +132,12 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..e61f452307497a40e1081b43e7fbfda8
 +      Function("setSeekRelay") { playlist: AudioPlaylist, uris: List<String>, durationsMs: List<Double>, offsetsMs: List<Double> ->
 +        runOnMain {
 +          playlist.setSeekRelay(uris, durationsMs, offsetsMs)
++        }
++      }
++
++      Function("setRoomControls") { playlist: AudioPlaylist, enabled: Boolean ->
++        runOnMain {
++          playlist.relaysRoomControls = enabled
 +        }
 +      }
 +
@@ -175,7 +181,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab6606615a5f 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..79e4648e4b4af9f83d234d4f0fe9643760c7158b 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -2,6 +2,7 @@ package expo.modules.audio
@@ -186,7 +192,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
  import androidx.media3.common.MediaItem
  import androidx.media3.common.PlaybackException
  import androidx.media3.common.Player
-@@ -11,25 +12,46 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+@@ -11,25 +12,47 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
  import androidx.media3.datasource.DataSource
  import androidx.media3.session.MediaSession
  import expo.modules.audio.service.AudioPlaybackServiceConnection
@@ -200,6 +206,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
  private const val PLAYLIST_STATUS_UPDATE = "playlistStatusUpdate"
  private const val TRACK_CHANGED = "trackChanged"
 +private const val REMOTE_SKIP = "remoteSkip"
++private const val REMOTE_TRANSPORT = "remoteTransport"
 +private const val REMOTE_SEEK = "remoteSeek"
 +private const val EDIT_CLEAR = 0
 +private const val EDIT_ADD = 1
@@ -239,7 +246,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
      .build(),
    appContext = appContext,
    updateInterval = updateInterval,
-@@ -43,7 +65,7 @@ class AudioPlaylist(
+@@ -43,7 +66,7 @@ class AudioPlaylist(
    override var isActiveForLockScreen = false
    override var metadata: Metadata? = null
    override var lockScreenOptions: AudioLockScreenOptions? = null
@@ -248,7 +255,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
    override val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
    override val supportsNextTrack = true
    override val supportsPreviousTrack = true
-@@ -97,7 +119,43 @@ class AudioPlaylist(
+@@ -97,7 +120,43 @@ class AudioPlaylist(
      sendStatusUpdate(mapOf("isLoaded" to (ref.playbackState == Player.STATE_READY)))
    }
  
@@ -292,7 +299,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
      val currentIndex = ref.currentMediaItemIndex
      if (currentIndex != previousMediaItemIndex) {
        emitTrackChanged(previousMediaItemIndex, currentIndex)
-@@ -107,11 +165,20 @@ class AudioPlaylist(
+@@ -107,11 +166,20 @@ class AudioPlaylist(
    }
  
    override fun onPlayerError(error: PlaybackException) {
@@ -314,7 +321,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
          )
        )
      )
-@@ -190,6 +257,112 @@ class AudioPlaylist(
+@@ -190,6 +258,118 @@ class AudioPlaylist(
      )
    }
  
@@ -389,7 +396,13 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
 +    return seekRelay[uri]
 +  }
 +
-+  fun relaysSeek(): Boolean = seekRelayItem() != null
++  @Volatile var relaysRoomControls = false
++
++  fun requestRemoteTransport(playing: Boolean) {
++    emit(REMOTE_TRANSPORT, mapOf("playing" to playing))
++  }
++
++  fun relaysSeek(): Boolean = relaysRoomControls || seekRelayItem() != null
 +
 +  fun requestRemoteSeek(positionMs: Long) {
 +    emit(REMOTE_SEEK, mapOf("positionMs" to positionMs.toDouble()))
@@ -427,7 +440,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,12 +370,12 @@ class AudioPlaylist(
+@@ -197,12 +377,12 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -442,7 +455,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
      val isLoaded = ref.playbackState == Player.STATE_READY
      val isBuffering = ref.playbackState == Player.STATE_BUFFERING
      val playingStatus = if (isBuffering) {
-@@ -248,8 +421,12 @@ class AudioPlaylist(
+@@ -248,8 +428,12 @@ class AudioPlaylist(
    }
  
    override fun releasePlayer() {
@@ -456,7 +469,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab66
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +434,9 @@ class AudioPlaylist(
+@@ -257,3 +441,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -2281,10 +2294,10 @@ index 18203a364d17dcf3de95d22a20175308e3363889..795fa6f44027e28d1670badeeb0eca39
      }
 diff --git a/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7434cec94b9fdbd12d855e0c84961e35f24e92ba
+index 0000000000000000000000000000000000000000..1a1a54ae295407f468aa1c824f3eebf1d3904aab
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/PlaylistSessionPlayer.kt
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,228 @@
 +package expo.modules.audio.service
 +
 +import android.os.Handler
@@ -2341,6 +2354,23 @@ index 0000000000000000000000000000000000000000..7434cec94b9fdbd12d855e0c84961e35
 +    } catch (_: IllegalStateException) {
 +      // The player was released while this was queued.
 +    }
++  }
++
++  override fun play() {
++    if (playlist.relaysRoomControls) playlist.requestRemoteTransport(true) else super.play()
++  }
++
++  override fun pause() {
++    if (playlist.relaysRoomControls) playlist.requestRemoteTransport(false) else super.pause()
++  }
++
++  override fun stop() {
++    if (playlist.relaysRoomControls) playlist.requestRemoteTransport(false) else super.stop()
++  }
++
++  override fun setPlayWhenReady(playWhenReady: Boolean) {
++    if (playlist.relaysRoomControls) playlist.requestRemoteTransport(playWhenReady)
++    else super.setPlayWhenReady(playWhenReady)
 +  }
 +
 +  override fun getSeekForwardIncrement(): Long = forwardMs

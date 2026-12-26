@@ -1,3 +1,4 @@
+import { RoomIndicator } from './RoomsSheet';
 import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,6 +72,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
             </Text>
           </Pressable>
           <Knob size={36}>
+            <RoomIndicator />
             <IconButton icon="ellipsis-horizontal" label="More options" size={20} diameter={36} onPress={() => openPlayerMenu(track)} />
           </Knob>
         </View>

@@ -1,3 +1,4 @@
+import { RoomIndicator } from '../components/player/RoomsSheet';
 import { usePathname } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
@@ -45,6 +46,7 @@ export function PlayerBar() {
         <Progress track={current} />
       </View>
       <View style={styles.right}>
+        <RoomIndicator />
         <SleepButton />
         <PanelButton panel="lyrics" icon="lyrics" label="Lyrics" shortcut="Y" disabled={!current} />
         <PanelButton panel="queue" icon="queue-list" label="Queue" shortcut="Q" />

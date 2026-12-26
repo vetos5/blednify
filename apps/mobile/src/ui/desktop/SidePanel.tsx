@@ -1,3 +1,5 @@
+import { useStore } from 'zustand';
+import { roomStore } from '@/core/rooms/client';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -84,6 +86,7 @@ function QueuePanel() {
   const colors = useColors();
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
+  const currentAddedBy = useStore(roomStore, (s) => s.snapshot?.state.queue[index]?.addedBy);
   const autoFrom = usePlayer((s) => Math.max(s.autoFrom, s.index + 1));
   const isPlaying = usePlayer((s) => s.isPlaying);
   const current = queue[index] ?? null;
@@ -147,7 +150,7 @@ function QueuePanel() {
             {current.title}
           </Text>
           <Text variant="caption" numberOfLines={1} style={styles.sub}>
-            {current.artist}
+            {current.artist}{currentAddedBy ? ` · Added by ${currentAddedBy}` : ''}
           </Text>
         </View>
         <Equalizer playing={isPlaying} size={16} />
@@ -198,6 +201,7 @@ function QueueRow({ track, abs, dragging, offset, handle }: { track: AppTrack; a
   const styles = useStyles();
   const colors = useColors();
   const [hovered, setHovered] = useState(false);
+  const addedBy = useStore(roomStore, (s) => s.snapshot?.state.queue[abs]?.addedBy);
   return (
     <View style={[styles.rowWrap, { transform: [{ translateY: offset }] }, dragging ? styles.dragging : styles.settle]}>
       {/* The remove button is a sibling of the row's play button, not nested in it: a screen reader on web can't
@@ -229,7 +233,7 @@ function QueueRow({ track, abs, dragging, offset, handle }: { track: AppTrack; a
               {track.title}
             </Text>
             <Text variant="caption" numberOfLines={1} style={styles.sub}>
-              {track.artist}
+              {track.artist}{addedBy ? ` · Added by ${addedBy}` : ''}
             </Text>
           </View>
         </Pressable>

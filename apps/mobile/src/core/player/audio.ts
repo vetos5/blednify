@@ -32,6 +32,8 @@ type PatchedPlaylist = {
   editWindow(ops: number[], sources: EditSource[], metadata: AudioMetadata | null): void;
   setItemGains(gains: Record<string, number>, fade: number): void;
   setSeekRelay(uris: string[], durationsMs: number[], offsetsMs: number[]): void;
+  setRoomControls?: (enabled: boolean) => void;
+  addListener(event: 'remoteTransport', fn: (e: { playing: boolean }) => void): { remove(): void };
   setSound(json: string): void;
   setCrossfade(from: string[], to: string[], fadeMs: number[]): void;
   addListener(event: 'remoteSkip', fn: (e: { direction: string }) => void): { remove(): void };
@@ -114,5 +116,17 @@ export function setSeekRelay(p: AudioPlaylist, items: SeekRelayItem[]): void {
 export function addRemoteSeekListener(p: AudioPlaylist, fn: (positionMs: number) => void): { remove(): void } {
   return (p as unknown as PatchedPlaylist).addListener('remoteSeek', (e) => {
     if (typeof e?.positionMs === 'number' && Number.isFinite(e.positionMs)) fn(e.positionMs);
+  });
+}
+
+export function setRoomControls(p: AudioPlaylist, enabled: boolean): void {
+  (p as unknown as PatchedPlaylist).setRoomControls?.(enabled);
+}
+
+export function addRemoteTransportListener(p: AudioPlaylist, fn: (playing: boolean) => void): { remove(): void } {
+  const playlist = p as unknown as PatchedPlaylist;
+  if (!playlist.setRoomControls) return { remove() {} };
+  return playlist.addListener('remoteTransport', (e) => {
+    if (typeof e?.playing === 'boolean') fn(e.playing);
   });
 }

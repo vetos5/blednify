@@ -202,6 +202,8 @@ const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] 
 const soundCalls: { p: FakePlaylist; speed: number; pitch: number; skipSilence: boolean; dsp: unknown }[] = [];
 const mixCalls: { p: FakePlaylist; plan: { from: string; to: string; ms: number }[] }[] = [];
 register('../src/core/player/audio', () => ({
+  addRemoteTransportListener: () => ({ remove() {} }),
+  setRoomControls: () => {},
   setSoundConfig: (p: FakePlaylist, c: { speed: number; pitch: number; skipSilence: boolean; dsp: unknown }) => void soundCalls.push({ p, ...c }),
   setCrossfadePlan: (p: FakePlaylist, plan: { from: string; to: string; ms: number }[]) => void mixCalls.push({ p, plan: plan.map((x) => ({ ...x })) }),
   setSeekRelay: (_p: FakePlaylist, items: { uri: string; durationMs: number; offsetMs: number }[]) =>
@@ -1697,4 +1699,21 @@ test('radio starts on the seed and refills from a small device library with ordi
   await flush();
   expect(S().queue[3]).toBeDefined();
   expect(S().queue[3]?.key).not.toBe(S().current?.key);
+});
+
+test('room transport relays commands and preserves the personal queue and sound settings', async () => {
+  const E = await fresh();
+  const tracks = remotes(2);
+  await startPlaying(E, tracks);
+  soundStore.setState({ speed: 1.25, skipSilence: true });
+  const actions: string[] = [];
+  E.roomPlayback.enter((action) => actions.push(action.type));
+  E.roomPlayback.queue([remote(4)], 0, 500, true);
+  E.player.next();
+  E.player.pause();
+  expect(actions).toEqual(['next', 'pause']);
+  expect(soundCalls.at(-1)).toMatchObject({ speed: 1, skipSilence: false });
+  E.roomPlayback.leave();
+  expect(playerStore.getState().queue.map((track) => track.id)).toEqual(tracks.map((track) => track.id));
+  expect(soundCalls.at(-1)).toMatchObject({ speed: 1.25, skipSilence: true });
 });

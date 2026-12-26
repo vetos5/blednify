@@ -1,3 +1,4 @@
+import { RoomLinks } from '@/ui/components/player/RoomsSheet';
 import { StartupFolderCheck } from '@/ui/components/LibraryImportActions';
 import { View , Platform } from 'react-native';
 import { Stack, ThemeProvider } from 'expo-router';
@@ -69,6 +70,7 @@ export default function RootLayout() {
             <ActionSheetHost />
             <ToastHost />
             <StartupFolderCheck />
+            <RoomLinks />
           </ThemeProvider>
         </CoreProvider>
       </GestureHandlerRootView>

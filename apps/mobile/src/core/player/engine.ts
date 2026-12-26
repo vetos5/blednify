@@ -32,6 +32,7 @@
  */
 import {
   addRemoteSeekListener,
+  addRemoteTransportListener,
   addRemoteSkipListener,
   createAudioPlaylist,
   editPlaylist,
@@ -39,6 +40,7 @@ import {
   setAudioModeAsync,
   setCrossfadePlan,
   setItemGains,
+  setRoomControls,
   setSeekRelay,
   setSoundConfig,
   type AudioMetadata,
@@ -60,6 +62,7 @@ import { reportNowPlaying, reportPlayed, reportProgress } from '../remote-sync';
 import { isLocalHost } from '../hosts';
 import { queryClient } from '../query-client';
 import { getServerBase, kv, settingsStore } from '../settings';
+import type { RoomAction } from '../rooms/rooms-pure';
 import { watchNetKind } from '../net-kind';
 import { gainForQueue } from '../normalize-pure';
 import { createGainLookup, preampDb } from './normalise';
@@ -133,6 +136,8 @@ let uidSeq = 0;
 const toEntry = (track: AppTrack): Entry => ({ uid: ++uidSeq, track });
 
 let entries: Entry[] = [];
+let roomDispatch: ((action: RoomAction) => void) | undefined;
+let roomRate = 1;
 /** Unshuffled order; restored when shuffle is turned off. Same Entry objects as `entries`. */
 let original: Entry[] = [];
 let index = -1;
@@ -148,6 +153,7 @@ let autoFrom = 0;
 let nat: AudioPlaylist | null = null;
 let natSub: { remove(): void } | null = null;
 let natSkipSub: { remove(): void } | null = null;
+let natTransportSub: { remove(): void } | null = null;
 let natSeekSub: { remove(): void } | null = null;
 /** Entry uid and loaded URI per native slot (URIs change when a download lands or the server moves). */
 let natUids: number[] = [];
@@ -370,6 +376,7 @@ function autoplayCount(): number {
 }
 
 function scheduleAutoplay() {
+  if (roomDispatch) return;
   if (!restored || autoFill || Date.now() < autoEmptyUntil || autoplayCount() === 0) return;
   autoFill = fillAutoplay()
     .catch((e) => {
@@ -654,6 +661,8 @@ function destroyNative() {
   natSkipSub = null;
   natSeekSub?.remove();
   natSeekSub = null;
+  natTransportSub?.remove();
+  natTransportSub = null;
   nat = null;
   natReady = false;
   lockActive = false;
@@ -670,7 +679,9 @@ function createNative(): AudioPlaylist {
   const p = createAudioPlaylist({ updateInterval: UPDATE_INTERVAL_MS, loop: 'none' });
   natSub = p.addListener('playlistStatusUpdate', onStatus);
   natSkipSub = addRemoteSkipListener(p, (direction) => (direction === 'next' ? player.next() : player.previous()));
-  natSeekSub = addRemoteSeekListener(p, (ms) => seekFromOutside(ms, true));
+  natSeekSub = addRemoteSeekListener(p, (ms) => player.seekFromOutside(ms, true));
+  natTransportSub = addRemoteTransportListener(p, (playing) => playing ? player.play() : player.pause());
+  setRoomControls(p, !!roomDispatch);
   nat = p;
   natUids = [];
   natUris = [];
@@ -769,6 +780,7 @@ type Slot = WindowSlot<Source>;
  * While the phone is offline (`offlineOnly`) streamed entries are left out, so native doesn't fail into each one.
  */
 function desiredTail(): Slot[] {
+  if (roomDispatch) return [];
   // "End of song" armed: native ends at the current song and stops by itself (see `chainsNext`).
   if (!chainsNext(sleepTimer())) return [];
   // Repeat-one over a stream that starts part-way: nothing may follow, or native would advance instead of ending.
@@ -849,7 +861,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
   }
   setProgress(positionMs, cur.track.durationMs);
 
-  kv.set(POSITION_KEY, Math.round(positionMs));
+  savePersonalPosition(Math.round(positionMs));
 
   if (!src) {
     nat?.pause();
@@ -866,7 +878,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
   // The slot behind is what Previous plays (`prevIndexOf`, the same rule `syncWindow` keeps it to): offline the
   // previous downloaded song, with repeat-all on the first song the last one (a short queue then holds that song both
   // behind and ahead, as `syncWindow` would leave it).
-  const pi = prevIndexOf(idx);
+  const pi = roomDispatch ? null : prevIndexOf(idx);
   const prev = pi !== null && pi !== idx ? entries[pi] : undefined;
   const prevSrc = prev ? sourceOf(prev.track) : null;
   if (prev && prevSrc) {
@@ -962,7 +974,7 @@ function onNativeIndex(ci: number) {
     const ni = forward ? nextIndex() : (prevIndexOf(index) ?? Math.max(index, 0));
     if (ni === null) {
       wantPlay = false;
-      kv.set(POSITION_KEY, 0);
+      savePersonalPosition(0);
       load(0, false);
       return;
     }
@@ -981,7 +993,7 @@ function onNativeIndex(ci: number) {
     repeatAll: S().repeat === 'all',
   });
   if (move.kind !== 'accept') {
-    kv.set(POSITION_KEY, 0);
+    savePersonalPosition(0);
     if (move.kind === 'stop') {
       wantPlay = false;
       load(0, false);
@@ -995,7 +1007,7 @@ function onNativeIndex(ci: number) {
   if (!expected) {
     resetTrackCounters();
     setProgress(0, t.durationMs);
-    kv.set(POSITION_KEY, 0);
+    savePersonalPosition(0);
   }
   publishIndex();
   if (lockActive) nat?.updateLockScreenMetadata(metadataOf(t));
@@ -1149,7 +1161,7 @@ function handleStatus(s: NativeStatus) {
     const now = Date.now();
     if (now - lastPositionSave > POSITION_SAVE_MS) {
       lastPositionSave = now;
-      kv.set(POSITION_KEY, Math.round(positionMs));
+      savePersonalPosition(Math.round(positionMs));
     }
   }
   lastTimeS = s.currentTime;
@@ -1168,6 +1180,16 @@ function handleStatus(s: NativeStatus) {
 }
 
 function onNativeFinished() {
+  if (roomDispatch) {
+    if (sleepTimer()?.kind === 'endOfSong') {
+      clearSleep();
+      roomDispatch({ type: 'localPause' });
+    }
+    wantPlay = false;
+    playerStore.setState({ isPlaying: false, isBuffering: false });
+    roomDispatch({ type: 'finish' });
+    return;
+  }
   // Native window ended. Either the queue really ended, or the next entry had no playable source.
   const ni = nextIndex();
   const end = songEndAction(sleepTimer(), ni);
@@ -1179,7 +1201,7 @@ function onNativeFinished() {
     wantPlay = false;
     if (end.at === null) endOfQueue();
     else {
-      kv.set(POSITION_KEY, 0);
+      savePersonalPosition(0);
       load(end.at, false);
     }
     return;
@@ -1213,7 +1235,7 @@ function onNativeFinished() {
 
 function endOfQueue() {
   wantPlay = false;
-  kv.set(POSITION_KEY, 0);
+  savePersonalPosition(0);
   load(0, false);
 }
 
@@ -1495,7 +1517,7 @@ function onPlaybackError(message: string, network = false, recreate = false, sto
   cancelNetworkRetry();
   errorStreak++;
   playerStore.setState({ error: message, errorId: S().errorId + 1, isBuffering: false });
-  const ni = nextIndex();
+  const ni = roomDispatch ? null : nextIndex();
   if (stop || !resume || errorStreak >= Math.min(MAX_ERROR_STREAK, entries.length) || ni === null) {
     wantPlay = false;
     playerStore.setState({ isPlaying: false });
@@ -1523,14 +1545,14 @@ let persistPendingSince = 0;
 let lastQueueJson: string | null = null;
 
 function persistState() {
-  if (!restored) return;
+  if (roomDispatch || !restored) return;
   const { repeat, shuffle } = S();
   const cur = entries[index]?.track;
   kv.set(STATE_KEY, JSON.stringify({ index, repeat, shuffle, radio: radio ? true : undefined, cur: cur ? toRow(cur) : undefined } satisfies PersistedState));
 }
 
 function scheduleQueuePersist() {
-  if (!restored) return;
+  if (roomDispatch || !restored) return;
   const now = Date.now();
   if (persistTimer) {
     // Keep pushing the save back while edits keep coming, but not forever.
@@ -1563,8 +1585,12 @@ function persistQueueNow() {
   kv.set(QUEUE_KEY, json);
 }
 
+function savePersonalPosition(ms: number) {
+  if (!roomDispatch) kv.set(POSITION_KEY, ms);
+}
+
 function savePosition() {
-  kv.set(POSITION_KEY, Math.round(progressStore.getState().positionMs));
+  savePersonalPosition(Math.round(progressStore.getState().positionMs));
 }
 
 function readState(): Partial<PersistedState> {
@@ -1881,7 +1907,7 @@ function next() {
     // song ending on its own stops there.
     const first = firstIndex();
     if (first !== null) {
-      kv.set(POSITION_KEY, 0);
+      savePersonalPosition(0);
       load(first, playing);
     }
     return;
@@ -2139,7 +2165,8 @@ let sentCrossfade = '';
 
 function pushSound() {
   if (!nat) return;
-  const s = soundStore.getState();
+  const sound = soundStore.getState();
+  const s = roomDispatch ? { ...sound, speed: roomRate, skipSilence: false, keepPitch: true } : sound;
   const key = soundKey(s);
   if (key === sentSound) return;
   sentSound = key;
@@ -2156,7 +2183,7 @@ function pushCrossfade() {
   const { crossfadeSec, albumGapless } = soundStore.getState();
   const plan: { from: string; to: string; ms: number }[] = [];
   const server = settingsStore.getState().serverKind ?? 'blednify';
-  const byUid = crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  const byUid = !roomDispatch && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
   for (let k = 0; byUid && k + 1 < natUids.length; k++) {
     const cur = byUid.get(natUids[k]!);
     if (!cur) continue;
@@ -2243,7 +2270,8 @@ function tickSleep() {
   if (step.kind === 'run') applySleepGain(step.gain);
   else if (step.kind === 'fire') {
     // Pause first, then restore the volume, so the restore can't be heard; both reach native in this order.
-    pause();
+    if (roomDispatch) roomDispatch({ type: 'localPause' });
+    else pause();
     clearSleep();
     applyLoop();
   } else {
@@ -2298,23 +2326,109 @@ const restoring =
     return fn(...args);
   };
 
+let personal: {
+  entries: Entry[]; original: Entry[]; index: number; autoFrom: number; radio: boolean;
+  repeat: RepeatMode; shuffle: boolean; position: number;
+} | undefined;
+
+export const roomPlayback = {
+  enter(dispatch: (action: RoomAction) => void) {
+    if (roomDispatch) return;
+    restoreQueue();
+    persistState();
+    flushQueuePersist();
+    savePersonalPosition(Math.round(livePositionMs()));
+    personal = { entries, original, index, autoFrom, radio, repeat: S().repeat, shuffle: S().shuffle, position: livePositionMs() };
+    roomDispatch = dispatch;
+    if (nat) setRoomControls(nat, true);
+    queueGen++;
+    stopAll();
+    entries = [];
+    original = [];
+    autoFrom = 0;
+    index = -1;
+    radio = false;
+    publishQueue({ repeat: 'off', shuffle: false, error: null });
+    pushSound();
+    pushCrossfade();
+  },
+  leave() {
+    if (!personal) return;
+    stopAll();
+    ({ entries, original, index, autoFrom, radio } = personal);
+    const { position, repeat, shuffle } = personal;
+    personal = undefined;
+    roomDispatch = undefined;
+    if (nat) setRoomControls(nat, false);
+    roomRate = 1;
+    publishQueue({ repeat, shuffle, error: null });
+    if (index >= 0) load(index, false, position);
+    else setProgress(0, 0);
+    pushSound();
+    pushCrossfade();
+  },
+  queue(tracks: AppTrack[], at: number, position: number, reload: boolean) {
+    if (!roomDispatch) return;
+    entries = tracks.map(toEntry);
+    original = entries.slice();
+    autoFrom = entries.length;
+    // Keep the existing native slot when an edit only adds/reorders other songs.
+    if (!reload && natUids.length && entries[at]) {
+      entries[at].uid = natUids[natCur] ?? entries[at].uid;
+    }
+    index = at;
+    publishQueue({ error: null });
+    if (reload) {
+      pause();
+      if (at >= 0) load(at, false, position);
+      else stopAll();
+    }
+  },
+  play, pause, seek: seekTo,
+  position: livePositionMs,
+  active: isActive,
+  loaded: () => curLoaded,
+  seekable: () => !seekBlocked(),
+  rate(rate: number) {
+    if (roomRate === rate) return;
+    roomRate = rate;
+    pushSound();
+  },
+};
+
+function roomAction(action: RoomAction): boolean {
+  if (!roomDispatch) return false;
+  roomDispatch(action);
+  return true;
+}
+
+const sharedIds = (tracks: AppTrack[]) => tracks.map((track) => track.origin === 'remote' ? track.id : null);
+
 export const player = {
-  playTracks: restoring(playTracks),
-  togglePlay: restoring(() => (isActive() ? pause() : play())),
-  play: restoring(play),
-  pause: restoring(pause),
-  next: restoring(next),
-  previous: restoring(previous),
-  seekTo: restoring(seekTo),
-  seekFromOutside: restoring(seekFromOutside),
-  playNext: restoring(playNext),
-  addToQueue: restoring(addToQueue),
-  removeFromQueue: restoring(removeFromQueue),
-  moveInQueue: restoring(moveInQueue),
-  jumpTo: restoring(jumpTo),
-  setRepeat: restoring(setRepeat),
-  cycleRepeat: restoring(cycleRepeat),
-  toggleShuffle: restoring(toggleShuffle),
+  playTracks: restoring((tracks: AppTrack[], startIndex?: number, opts?: { shuffle?: boolean; radio?: boolean }) => {
+    if (!roomAction({ type: 'replace', ids: sharedIds(tracks), index: startIndex })) playTracks(tracks, startIndex, opts);
+  }),
+  togglePlay: restoring(() => {
+    if (roomAction({ type: 'toggle' })) return;
+    if (isActive()) pause();
+    else play();
+  }),
+  play: restoring(() => { if (!roomAction({ type: 'play' })) play(); }),
+  pause: restoring(() => { if (!roomAction({ type: 'pause' })) pause(); }),
+  next: restoring(() => { if (!roomAction({ type: 'next' })) next(); }),
+  previous: restoring(() => { if (!roomAction({ type: 'previous' })) previous(); }),
+  seekTo: restoring((ms: number) => roomAction({ type: 'seek', ms }) || seekTo(ms)),
+  seekFromOutside: restoring((ms: number, inSong: boolean = false) => {
+    if (!roomAction({ type: 'seek', ms })) seekFromOutside(ms, inSong);
+  }),
+  playNext: restoring((tracks: AppTrack[]) => { if (!roomAction({ type: 'insert', ids: sharedIds(tracks) })) playNext(tracks); }),
+  addToQueue: restoring((tracks: AppTrack[]) => { if (!roomAction({ type: 'add', ids: sharedIds(tracks) })) addToQueue(tracks); }),
+  removeFromQueue: restoring((index: number) => { if (!roomAction({ type: 'remove', index })) removeFromQueue(index); }),
+  moveInQueue: restoring((from: number, to: number) => { if (!roomAction({ type: 'move', from, to })) moveInQueue(from, to); }),
+  jumpTo: restoring((index: number) => { if (!roomAction({ type: 'jump', index })) jumpTo(index); }),
+  setRepeat: restoring((mode: RepeatMode) => { if (!roomAction({ type: 'unsupported' })) setRepeat(mode); }),
+  cycleRepeat: restoring(() => { if (!roomAction({ type: 'unsupported' })) cycleRepeat(); }),
+  toggleShuffle: restoring(() => { if (!roomAction({ type: 'unsupported' })) toggleShuffle(); }),
   sleepIn: (minutes: number) => setSleep(armSleep(minutes, Date.now())),
   sleepAtEndOfSong: () => setSleep({ kind: 'endOfSong' }),
   extendSleep: (minutes: number) => {
