@@ -5,6 +5,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
+  or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.
+  First run shows a QR code to set the server up from your phone. Nothing changes on phones.
 - **Listen together.** Start or join a room from the player on a Blednify server. Share the queue and playback controls, and adjust the timing for your device.
 - **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Landscape and tablets.** Turn the phone: the player puts the cover on the left and the controls on the right in every

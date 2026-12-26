@@ -313,6 +313,19 @@ src/app/downloads.tsx
 src/app/settings.tsx           Server URL + tokens, Wi-Fi only downloads, lyrics, admin mode (token, upload, rescan), storage, about
 ```
 
+## Android TV
+
+The same APK. `isTv` (`ui/tv/tv.ts`) is Android with `Platform.isTV`; there is no react-native-tvos fork.
+
+- `modules/tv` adds what stock React Native lacks for a remote: the focus ring, focus scopes (first focus, restore on
+  Back, trap in sheets, screens underneath blocked), Menu and held OK as a long press, keys a focused control keeps
+  (seek bars, sliders), and the pairing page's little server.
+- A screen needs no TV code to be usable: every `Pressable` takes focus. Mark where a screen should start with
+  `nativeID={TV_FIRST}`, and give anything behind a swipe or drag a long-press menu.
+- `ui/tv/TvShell.tsx` replaces the bottom bar and mini player with a navigation rail and keeps pages inside the overscan
+  margins; `TvPlayer.tsx` is the player. Pure decisions are in `tv-pure.ts` and `pair-pure.ts`.
+- `plugins/with-android-tv.js` adds the leanback launcher entry and banner (`tools/brand/build-tv-banner.ts`).
+
 ## Performance rules (both owners)
 - Lists: `@shopify/flash-list` v2 only. Rows are memo-cheap, fixed height, no inline object churn.
 - Images: `expo-image` with `cachePolicy="memory-disk"`, `recyclingKey`, small `transition`.
