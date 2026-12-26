@@ -20,7 +20,7 @@ import { IconButton } from '../IconButton';
 import { LikeButton } from '../LikeButton';
 import { PlaylistPicker } from '../PlaylistPicker';
 import { Text } from '../Text';
-import { openTrackActions } from '../TrackActions';
+import { openPlayerMenu } from './player-menu';
 import { SleepTimerButton } from './SleepTimer';
 
 /**
@@ -71,7 +71,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
             </Text>
           </Pressable>
           <Knob size={36}>
-            <IconButton icon="ellipsis-horizontal" label="More options" size={20} diameter={36} onPress={() => openTrackActions(track, { beforeNavigate: goBack })} />
+            <IconButton icon="ellipsis-horizontal" label="More options" size={20} diameter={36} onPress={() => openPlayerMenu(track)} />
           </Knob>
         </View>
 

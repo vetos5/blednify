@@ -27,11 +27,30 @@ export type ThemePref = {
   backdrop?: Backdrop | null;
   /** The user's saved themes. Absent on installs from before 2026-12-12 (= none). */
   custom?: readonly UserTheme[];
-  /** Opt-in phone album and player layout. */
-  poster?: boolean;
+  /** The look of the phone player (and, for Poster and Flat, the album page). Absent = classic. */
+  playerStyle?: PlayerStyle;
+  /** Colors from the cover art. Absent = what the player style does on its own (see `coverColorsFor`). */
+  coverColors?: CoverColorsMode;
+  /** Classic only: the sung line and the file's format on the player (the other styles always show them). */
+  lyricLine?: boolean;
   /** Storage layout version; see `parseThemePref`. */
   v?: number;
 };
+
+export type PlayerStyle = 'classic' | 'poster' | 'flat' | 'vinyl' | 'cassette';
+export const PLAYER_STYLES: readonly PlayerStyle[] = ['classic', 'poster', 'flat', 'vinyl', 'cassette'];
+export const PLAYER_STYLE_NAMES: Record<PlayerStyle, string> = { classic: 'Classic', poster: 'Poster', flat: 'Flat', vinyl: 'Vinyl', cassette: 'Cassette' };
+export const isPlayerStyle = (v: unknown): v is PlayerStyle => typeof v === 'string' && (PLAYER_STYLES as readonly string[]).includes(v);
+
+export type CoverColorsMode = 'off' | 'player' | 'all';
+export const isCoverColorsMode = (v: unknown): v is CoverColorsMode => v === 'off' || v === 'player' || v === 'all';
+
+/** Where the cover's colors go: the pick, else Poster and Flat color both screens, Vinyl and Cassette the player, Classic none. */
+export function coverColorsFor(pref: Pick<ThemePref, 'playerStyle' | 'coverColors'>): CoverColorsMode {
+  if (pref.coverColors) return pref.coverColors;
+  const style = pref.playerStyle ?? 'classic';
+  return style === 'classic' ? 'off' : style === 'poster' || style === 'flat' ? 'all' : 'player';
+}
 
 export const THEME_PREF_VERSION = 2;
 export const USER_THEME_PREFIX = 'user:';
@@ -124,7 +143,17 @@ export function parseThemePref(raw: string | null | undefined): ThemePref {
       backdrop ??= retired.backdrop;
     }
   }
-  return { preset, accent, background, backdrop, custom, ...(d.poster === true ? { poster: true } : {}), v: THEME_PREF_VERSION };
+  return {
+    preset,
+    accent,
+    background,
+    backdrop,
+    custom,
+    ...(isPlayerStyle(d.playerStyle) && d.playerStyle !== 'classic' ? { playerStyle: d.playerStyle } : null),
+    ...(isCoverColorsMode(d.coverColors) ? { coverColors: d.coverColors } : null),
+    ...(d.lyricLine === true ? { lyricLine: true } : null),
+    v: THEME_PREF_VERSION,
+  };
 }
 
 /** A fresh theme id. `rand` is injectable for tests. */

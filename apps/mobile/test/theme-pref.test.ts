@@ -6,6 +6,7 @@ import {
   MAX_USER_THEMES,
   THEME_PREF_VERSION,
   cleanThemeName,
+  coverColorsFor,
   decodeThemeCode,
   encodeThemeCode,
   hexOrNull,
@@ -176,8 +177,31 @@ describe('theme share code', () => {
   });
 });
 
-test('Poster is opt-in and survives theme reloads only for a true flag', () => {
-  expect(parseThemePref('{}').poster).toBeUndefined();
-  expect(parseThemePref('{"poster":"false"}').poster).toBeUndefined();
-  expect(parseThemePref('{"poster":true}').poster).toBe(true);
+describe('player style, cover colors, lyric line', () => {
+  test('only known values survive a reload; classic is stored as nothing', () => {
+    for (const playerStyle of ['poster', 'flat', 'vinyl', 'cassette']) {
+      expect(parseThemePref(JSON.stringify({ playerStyle })).playerStyle).toBe(playerStyle as never);
+    }
+    for (const bad of ['classic', 'Poster', 'ipod', 1, true, null, {}]) {
+      expect(parseThemePref(JSON.stringify({ playerStyle: bad })).playerStyle).toBeUndefined();
+    }
+    expect(parseThemePref('{"coverColors":"off"}').coverColors).toBe('off');
+    expect(parseThemePref('{"coverColors":"yes"}').coverColors).toBeUndefined();
+    expect(parseThemePref('{"lyricLine":true}').lyricLine).toBe(true);
+    expect(parseThemePref('{"lyricLine":"true"}').lyricLine).toBeUndefined();
+  });
+
+  test('a user who touched nothing keeps exactly the old preference', () => {
+    expect(parseThemePref('{}')).toEqual(DEFAULT_THEME_PREF);
+  });
+
+  test('cover colors follow the style until picked', () => {
+    expect(coverColorsFor({})).toBe('off');
+    expect(coverColorsFor({ playerStyle: 'poster' })).toBe('all');
+    expect(coverColorsFor({ playerStyle: 'flat' })).toBe('all');
+    expect(coverColorsFor({ playerStyle: 'vinyl' })).toBe('player');
+    expect(coverColorsFor({ playerStyle: 'cassette' })).toBe('player');
+    expect(coverColorsFor({ playerStyle: 'poster', coverColors: 'off' })).toBe('off');
+    expect(coverColorsFor({ coverColors: 'all' })).toBe('all');
+  });
 });

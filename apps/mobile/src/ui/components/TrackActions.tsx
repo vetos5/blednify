@@ -1,4 +1,6 @@
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   cancelDownload,
@@ -22,7 +24,7 @@ import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { openEditTrack } from './ArtistAdmin';
 import { confirm } from './ConfirmSheet';
 import { useColors } from '../theme';
-import { SheetAction, SheetHeader } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
 import { PlaylistPicker } from './PlaylistPicker';
 import { openShare } from './ShareSheet';
 import { Text } from './Text';
@@ -39,6 +41,8 @@ export type TrackActionContext = {
   anchor?: SheetAnchor;
   /** Starts selecting songs with this one selected (TrackRow passes it when its list can be selected from): adds "Select". */
   select?: () => void;
+  /** Entries of the screen that opened it, shown first (the player's "Player style"). */
+  extra?: ReactNode;
 };
 
 /** Open the long-press / "more" action sheet for a track. */
@@ -58,6 +62,8 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
   const admin = adminMode && !!adminToken;
   const download = useDownloadState(track.key);
   const { playlist } = context;
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const go = (fn: () => void) => {
     context.beforeNavigate?.();
     fn();
@@ -71,6 +77,9 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         artworkUri={track.artworkUri}
         artworkLabel={track.album || track.title}
       />
+      {/* With a screen's own entries the list can pass a short phone's sheet: it scrolls. */}
+      <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
+      {context.extra}
       <SheetAction
         icon="play-forward-outline"
         label="Play next"
@@ -138,6 +147,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {track.origin === 'local' ? (
         <SheetAction icon="trash-outline" label="Delete from device" destructive onPress={() => confirmDeleteLocal(track)} />
       ) : null}
+      </SheetScrollView>
     </View>
   );
 }

@@ -577,11 +577,37 @@ export function silverEdge(colors: Palette): ViewStyle | null {
 /** The inside of an LCD panel. Only the metal themes draw panels, and there the dark palette is the LCD's. */
 export const LcdScope = ForceDark;
 
+const scopes = new Map<string, Palette>();
+const MAX_SCOPES = 60;
+
+/** A palette of one page's own background and accent (a cover's colors); one object per pair, so it is a cache key too. */
+export function scopedPalette(bg: string, accent: string): Palette {
+  const key = `${bg}|${accent}`;
+  let p = scopes.get(key);
+  if (!p) {
+    p = derivePalette(bg, accent, 'none');
+    scopes.set(key, p);
+    if (scopes.size > MAX_SCOPES) scopes.delete(scopes.keys().next().value!);
+  }
+  return p;
+}
+
+const PaletteContext = createContext<Palette | null>(null);
+
+/**
+ * Children take `value` as their palette, over the theme and ForceDark; null changes nothing. Always rendered, so colors
+ * arriving after the first frame don't remount the page. Sheets and toasts are hosted outside and keep the theme's.
+ */
+export function PaletteScope({ value, children }: { value: Palette | null; children: ReactNode }) {
+  return createElement(PaletteContext.Provider, { value }, children);
+}
+
 export function useColors(): Palette {
   const forceDark = useContext(ForceDarkContext);
+  const scoped = useContext(PaletteContext);
   // Pass the store value through so the React Compiler sees the dependency.
   const palette = paletteOf(useStore(themeStore, (s) => s));
-  return forceDark ? darkVariantOf(palette) : palette;
+  return scoped ?? (forceDark ? darkVariantOf(palette) : palette);
 }
 
 /**

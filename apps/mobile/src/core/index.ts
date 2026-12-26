@@ -244,6 +244,12 @@ export { refreshServerLikes } from './remote-sync';
 // Launcher icon
 export { APP_ICONS, appIconById, appIconSupported, setAppIcon, useAppIcon, type AppIconId } from './app-icon';
 
+// Looks: colors from cover art, custom album looks
+export { useCoverColors, type CoverColors } from './cover-colors';
+export { fitAccent, fitGround, LIGHT_INK, DARK_INK } from './cover-palette-pure';
+export { albumLookKey, pickAlbumImage, setAlbumLook, TITLE_FONTS, useAlbumLook, useLookImage, type AlbumLook, type TitleFont } from './album-look';
+export { coverColorsFor, PLAYER_STYLE_NAMES, PLAYER_STYLES, type CoverColorsMode, type PlayerStyle } from './theme-pref';
+
 // Images (adds the access token for server URLs)
 export { fileStorageSupported } from './platform';
 export { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl } from './cover-size';
