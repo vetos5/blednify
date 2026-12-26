@@ -28,4 +28,3 @@ export type NativeCast = {
   surface(key: string, title: string, artist: string, duration: number, position: number, state: string, artwork: string | null): void;
 };
 export const nativeCast = Platform.OS === 'android' ? requireOptionalNativeModule<NativeCast>('BlednifyCast') : null;
-

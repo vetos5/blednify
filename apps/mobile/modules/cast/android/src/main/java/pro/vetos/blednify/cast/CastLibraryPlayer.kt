@@ -24,6 +24,7 @@ internal class CastLibraryPlayer(
 
     private var view = View()
     private var volume = 100
+    private var lastAudibleVolume = 100
 
     private val commands = Player.Commands.Builder().addAll(
         Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP, Player.COMMAND_RELEASE,
@@ -38,6 +39,7 @@ internal class CastLibraryPlayer(
     fun update(next: View, level: Int) {
         view = next
         volume = level
+        if (level > 0) lastAudibleVolume = level
         invalidateState()
     }
 
@@ -50,6 +52,7 @@ internal class CastLibraryPlayer(
         val state = State.Builder().setAvailableCommands(commands)
             .setDeviceInfo(DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMinVolume(0).setMaxVolume(100).build())
             .setDeviceVolume(volume)
+            .setIsDeviceMuted(volume == 0)
             .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         if (current.key.isEmpty()) return state.setPlaybackState(Player.STATE_IDLE).build()
         val durationUs = if (current.duration > 0) current.duration * 1000 else C.TIME_UNSET
@@ -81,6 +84,8 @@ internal class CastLibraryPlayer(
         return Futures.immediateVoidFuture()
     }
 
+    override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
+
     override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
     override fun handleSetDeviceVolume(deviceVolume: Int, flags: Int): ListenableFuture<*> {
@@ -93,4 +98,7 @@ internal class CastLibraryPlayer(
 
     override fun handleDecreaseDeviceVolume(flags: Int): ListenableFuture<*> =
         handleSetDeviceVolume((volume - 4).coerceAtLeast(0), flags)
+
+    override fun handleSetDeviceMuted(muted: Boolean, flags: Int): ListenableFuture<*> =
+        handleSetDeviceVolume(if (muted) 0 else lastAudibleVolume, flags)
 }

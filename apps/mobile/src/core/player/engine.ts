@@ -140,6 +140,7 @@ let uidSeq = 0;
 const toEntry = (track: AppTrack): Entry => ({ uid: ++uidSeq, track });
 
 let entries: Entry[] = [];
+const CAST_RESUME = 'player.cast.resume';
 let casting: CastSession | undefined;
 let castWork = Promise.resolve();
 let retryCastNetwork: { remove(): void } | undefined;
@@ -858,7 +859,8 @@ function syncWindow() {
  * (Re)load the native window around `idx`. The only path that touches the playing item, so it is used
  * for explicit jumps, never for ordinary auto-advance.
  */
-function load(idx: number, play: boolean, positionMs = 0) {
+function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false) {
+  if (!casting && !keepCastResume && nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   const cur = entries[idx];
   if (!cur) return stopAll();
   clearWatchdog();
@@ -958,7 +960,8 @@ function seekNativeEarly() {
 }
 
 function stopAll() {
-  if (casting) void finishCast("empty");
+  if (casting) void finishCast('empty');
+  else if (nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   clearWatchdog();
   cancelNetworkRetry();
   advancingTo = null;
@@ -1884,8 +1887,6 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
   }
 }
 
-const CAST_RESUME = 'player.cast.resume';
-
 type CastResumeTrack = { key: string; expires: number; contentId: string; relayed?: boolean };
 type CastResume = { owner: string; base: string; current: CastResumeTrack; next?: CastResumeTrack };
 
@@ -1997,9 +1998,13 @@ export async function restoreCast(roomBusy = false) {
 
 function watchCastReconnect() {
   retryCastNetwork?.remove();
-  retryCastNetwork = addNetworkStateListener((state) => {
+  const tryOnWifi = (state: NetState) => {
     if (state.isConnected && state.type === 'WIFI') void restoreCast();
-  });
+  };
+  const listener = addNetworkStateListener(tryOnWifi);
+  // A brief drop may have changed the Wi-Fi network before TCP detected the loss.
+  const timer = setTimeout(() => void getNetworkStateAsync().then(tryOnWifi).catch(() => undefined), 2_000);
+  retryCastNetwork = { remove() { clearTimeout(timer); listener.remove(); } };
 }
 
 async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?: string) {
@@ -2028,7 +2033,7 @@ async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?
   }
   if (reconnect) watchCastReconnect();
   if (reason !== 'empty' && uid !== undefined && entries[index]?.uid === uid) {
-    load(index, stopped && playing, position);
+    load(index, stopped && playing, position, reconnect);
     if (!stopped || message) playerStore.setState({ error: castStore.getState().error });
   }
 }
