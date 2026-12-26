@@ -68,7 +68,35 @@ register('../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
   relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),
 }));
-register('../src/core/auth', () => ({ authHeadersFor: () => ({}) }));
+register('../src/core/auth', () => ({ authHeadersFor: () => ({}), imageSourceFor: (uri: string) => ({ uri }) }));
+const castEvents = new Map<string, ((event: unknown) => void)[]>();
+const castLoads: { seconds: number; playing: boolean }[] = [];
+const castCommands: { command: string; value: number | null }[] = [];
+const fakeCast = {
+  addListener(event: string, callback: (event: unknown) => void) {
+    const listeners = castEvents.get(event) ?? [];
+    listeners.push(callback);
+    castEvents.set(event, listeners);
+    return { remove() {} };
+  },
+  connect: async () => ({ session: 'session', name: 'Fake receiver' }),
+  disconnect: async () => {},
+  expose: async () => 'http://192.0.2.9:8080/private-media',
+  revoke() {},
+  forget() {},
+  surface() {},
+  load: async (json: string, seconds: number, playing: boolean) => {
+    castLoads.push({ seconds, playing });
+    return JSON.stringify({ type: 'MEDIA_STATUS', status: [{
+      mediaSessionId: 1, playerState: playing ? 'PLAYING' : 'PAUSED', currentTime: seconds,
+      media: JSON.parse(json),
+    }] });
+  },
+  command: async (command: string, value: number | null) => {
+    castCommands.push({ command, value });
+    return '{}';
+  },
+};
 register('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000000' }));
 register('../src/core/query-client', () => ({
   queryClient: { getQueryData: () => undefined, invalidateQueries: () => Promise.resolve() },
@@ -202,6 +230,7 @@ const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] 
 const soundCalls: { p: FakePlaylist; speed: number; pitch: number; skipSilence: boolean; dsp: unknown }[] = [];
 const mixCalls: { p: FakePlaylist; plan: { from: string; to: string; ms: number }[] }[] = [];
 register('../src/core/player/audio', () => ({
+  nativeCast: fakeCast,
   addRemoteTransportListener: () => ({ remove() {} }),
   setRoomControls: () => {},
   setSoundConfig: (p: FakePlaylist, c: { speed: number; pitch: number; skipSilence: boolean; dsp: unknown }) => void soundCalls.push({ p, ...c }),
@@ -287,6 +316,8 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   installMocks();
   disk.clear();
+  castLoads.length = 0;
+  castCommands.length = 0;
   playlists.length = 0;
   batches.length = 0;
   itemGainCalls.length = 0;
@@ -325,6 +356,47 @@ const fresh = async () => {
   engines.push(E);
   return E;
 };
+
+describe('Cast output handoff', () => {
+  const device = { id: 'receiver', name: 'Fake receiver', model: 'Fixture' };
+
+  test('playing moves from native to Cast at the live position and back on explicit stop', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1)]);
+    const phone = nat();
+    phone.currentTime = 37;
+    await E.selectCastDevice(device);
+    await flush();
+    expect(phone.playing).toBe(false);
+    expect(phone.destroyed).toBe(true);
+    expect(castLoads).toEqual([{ seconds: 37, playing: true }]);
+    E.player.seekTo(45_000);
+    await flush();
+    expect(castCommands).toContainEqual({ command: 'SEEK', value: 45 });
+    await E.stopCasting();
+    expect(nat()).not.toBe(phone);
+    expect(S().isPlaying).toBe(true);
+    expect(progressStore.getState().positionMs).toBe(45_000);
+  });
+
+  test('entering Cast paused and losing the receiver never resume the phone', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1)]);
+    E.player.pause();
+    nat().currentTime = 22;
+    await E.selectCastDevice(device);
+    await flush();
+    expect(castLoads).toEqual([{ seconds: 22, playing: false }]);
+    E.player.play();
+    await flush();
+    expect(castCommands).toContainEqual({ command: 'PLAY', value: null });
+    castEvents.get('castLost')?.at(-1)?.(undefined);
+    await flush();
+    expect(S().isPlaying).toBe(false);
+    expect(nat().playing).toBe(false);
+    expect(progressStore.getState().positionMs).toBe(22_000);
+  });
+});
 
 // --- Enqueue and play -------------------------------------------------------------------------------------------
 

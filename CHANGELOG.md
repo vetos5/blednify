@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Cast on Android.** Use Audio output in the player to send music to a Google Cast device on your Wi-Fi network.
 - **Listen together.** Start or join a room from the player on a Blednify server. Share the queue and playback controls, and adjust the timing for your device.
 - **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are

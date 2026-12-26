@@ -1,3 +1,5 @@
+import { useStore } from 'zustand';
+import { castStore } from '@/core/player/cast';
 import { SearchTarget } from './SearchTarget';
 import { setting } from './registry-pure';
 import { useState } from 'react';
@@ -60,8 +62,10 @@ import { RangeSlider } from './RangeSlider';
 /** Settings → Sound. Everything is off until it is turned on here (or in the player's Sound sheet). */
 export function SoundSection() {
   const support = useSoundSupport();
+  const casting = useStore(castStore, (s) => !!s.name);
   return (
     <>
+      {casting ? <NoteRow title="Sound while casting" caption="Equalizer, speed, crossfade, spatial audio and loudness normalization apply only to playback on this phone." /> : null}
       <EqualizerCard />
       <SpatialCard />
       <SpeedCard />

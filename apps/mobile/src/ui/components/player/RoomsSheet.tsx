@@ -4,6 +4,7 @@ import { Platform, Share, Switch, TextInput, View } from 'react-native';
 import { useStore } from 'zustand';
 
 import { leaveRoom, openRoom, restoreRoom, roomCommand, roomName, roomStore, setRoomNudge } from '@/core/rooms/client';
+import { restoreCast } from '@/core/player/engine';
 import { getServerBase, settingsStore } from '@/core/settings';
 import { showSheet, showToast } from '@/ui/overlay';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
@@ -31,6 +32,7 @@ function readInvite(url: string) {
 export function RoomLinks() {
   useEffect(() => {
     restoreRoom();
+    void restoreCast(roomStore.getState().busy);
     if (Platform.OS === 'web' && typeof location !== 'undefined') readInvite(location.href);
     else void Linking.getInitialURL().then((url) => { if (url) readInvite(url); });
     const listener = Linking.addEventListener('url', ({ url }) => readInvite(url));

@@ -8,6 +8,8 @@ import { Platform } from 'react-native';
 import type { SeekRelayItem } from '../stream-quality-pure';
 import type { SoundConfig } from './sound-config';
 
+export { nativeCast } from '../../../modules/cast';
+
 export {
   createAudioPlaylist,
   requestNotificationPermissionsAsync,

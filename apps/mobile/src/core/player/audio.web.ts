@@ -563,3 +563,6 @@ export function setRoomControls(p: AudioPlaylist, enabled: boolean): void {
 export function addRemoteTransportListener(_p: AudioPlaylist, _fn: (playing: boolean) => void): { remove(): void } {
   return { remove() {} };
 }
+
+// Cast is available through the Android audio backend.
+export const nativeCast: import('../../../modules/cast').NativeCast | null = null;
