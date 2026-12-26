@@ -8,7 +8,7 @@ import {
 } from '@/core/import/folder';
 import { errorMessage, importMusic } from '@/ui/actions';
 import { plural } from '@/ui/format';
-import { dismissToast, showSheet, showToast } from '@/ui/overlay';
+import { dismissToast, showSheet, showToast, updateToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
 
@@ -55,8 +55,8 @@ async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
   let toast = showToast(`Copying 0 of ${songs.length}…`, 'progress', action);
   try {
     const { imported, skipped } = await importFolderSongs(songs, controller.signal, (done) => {
-      dismissToast(toast);
-      toast = showToast(`Copying ${done} of ${songs.length}…`, 'progress', action);
+      const message = `Copying ${done} of ${songs.length}…`;
+      if (!updateToast(toast, message)) toast = showToast(message, 'progress', action);
     });
     const result = `Copied ${plural(imported, 'song')}` + (skipped ? ` · ${skipped} skipped` : '');
     showToast(controller.signal.aborted ? `Stopped · ${result}` : result, imported ? 'success' : 'info');
