@@ -1,6 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+
+import { useGlassPills } from '@/ui/chrome';
+import { onGlassListScroll } from '@/ui/scroll-glass';
 
 import { player, type AppTrack } from '@/core';
 import { haptics } from '@/ui/haptics';
@@ -50,12 +53,10 @@ const TRACK_SORTS: Record<string, SortOption[]> = {
   ],
 };
 
-/** Lists long enough to want a filter box. */
-
-
 export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode; bottomInset: number }) {
   const styles = useStyles();
 
+  const glass = useGlassPills();
   const wide = useIsWide();
   const gutter = useGutter();
   const options = TRACK_SORTS[list]!;
@@ -72,6 +73,7 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
     <SelectionScope tracks={shown}>
     <FlashList
       data={shown}
+      onScroll={Platform.OS === 'android' && glass ? onGlassListScroll : undefined}
       keyExtractor={(t) => t.key}
       contentContainerStyle={{ paddingBottom: space.xl + bottomInset }}
       keyboardShouldPersistTaps="handled"

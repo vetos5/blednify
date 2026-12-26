@@ -290,3 +290,23 @@ grew (a `libhermes` or `[anon:...]` region for the JS heap, `libc_malloc` for na
   This is not yet a proven plateau: PSS still rose about 0.7 MB a minute between minutes 20 and 30, and the soak cannot
   tell garbage Hermes has not collected yet from objects the app keeps.
 - **Jank** is unchanged: Songs 1.0-1.2%, Albums 0.4-0.9% (r7 0.7-1.4%).
+
+## Android Library scroll, 2026-12-26
+
+Blednify_Pixel on Legion, x86_64 release, 1080 × 2400, SwiftShader, 226 staging songs, Tiny Bled on, Fewer effects
+off. Open Library → Songs, play 13 Beaches, wait for playback, reset gfxinfo, fling from (540,1700) to (540,700)
+eight times with a 600 ms pause and then eight times back, and read gfxinfo. Check the same song is still playing.
+Each row is one run. The host had other work, so use these to prioritize profiling and repeat on hardware before
+drawing battery or frame-rate conclusions. Earlier runs with a different gesture driver aren't comparable.
+
+| Build and navigation | p50 | p90 | Janky frames |
+|---|---:|---:|---:|
+| d46b9ae Expressive | 81 ms | 113 ms | 338 / 385 (87.79%) |
+| ad9e99f Expressive | 69 ms | 89 ms | 359 / 419 (85.68%) |
+| ad9e99f Classic | 31 ms | 40 ms | 64 / 736 (8.70%) |
+| Expressive with blur suspended during scroll | 36 ms | 57 ms | 205 / 623 (32.91%) |
+
+The last change keeps the existing glass layout and switches the backing to a stronger tint while a song list
+moves. The blur returns after 200 ms without a scroll event. All runs still missed the 5% jank goal here.
+The first optimization removed periodic paused audio ticks, but the 10-second paused Library CPU samples
+(15% and 17% of a core for the first two rows) showed no clear CPU saving.

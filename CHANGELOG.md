@@ -53,6 +53,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Skip silence (Android).**
 
 ### Changed
+- On Android, Expressive uses a tint while song lists scroll and restores the glass blur when they stop.
 - Library search reuses the sorted song list. Android skips fades on small covers during scrolling, and the player stops polling the playback clock on pause.
 - **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library
   backup, Admin and About each have their own page instead of one long scroll. "Open settings" buttons go to the page they mean.

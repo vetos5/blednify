@@ -9,6 +9,7 @@ import { useLite, useNavStyle, usePlayer, type NavStyle } from '@/core';
 
 import { useIsWide } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, navStyleShown, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
+import { movingList } from './scroll-glass';
 import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface } from './liquid';
 import { isIosWeb } from './platform';
@@ -226,6 +227,7 @@ export function ChromeSurface({
   const lite = useLite();
   const glass = useGlassPills();
   const target = useContext(BlurTargetContext);
+  const suspendBlur = useStore(movingList, (moving) => NATIVE_BLUR && glass && moving);
   if (chrome === 'liquid') return <LiquidSurface radius={radius} style={style} bar={bar}>{children}</LiquidSurface>;
   if (!glass) return <View style={[bar ? styles.solidBar : styles.solid, !bar && !lite && styles.solidShadow, { borderRadius: radius }, style]}>{children}</View>;
   const round = { borderRadius: radius };
@@ -237,7 +239,9 @@ export function ChromeSurface({
   return (
     <View style={[bar || (inContent && NATIVE_BLUR) ? null : styles.glass, round, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, round]}>
-        {NATIVE_BLUR ? (
+        {suspendBlur ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(bar ? colors.surface : colors.surface2, 0.91) }]} />
+        ) : NATIVE_BLUR ? (
           <BlurView
             blurTarget={target ?? undefined}
             blurMethod="dimezisBlurViewSdk31Plus"
