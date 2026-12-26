@@ -418,7 +418,7 @@ function NowPlaying({
   return (
     <>
       {silver ? (
-        <SilverPage track={track} height={height} width={width} side={side} withLyrics={withLyrics} onScrollToLyrics={onScrollToLyrics} />
+        <SilverPage track={track} height={height} width={width} side={side} withLyrics={withLyrics && !twoPanes} onScrollToLyrics={onScrollToLyrics} />
       ) : (
       <View
         style={[
@@ -509,7 +509,7 @@ function NowPlaying({
         <Transport flat={flat} compact={side} />
 
         {/* Always laid out (hidden without lyrics) so the screen doesn't shift when it comes and goes. */}
-        <LyricSlot lyrics={lyrics} has={withLyrics} line={extras} onScroll={onScrollToLyrics} />
+        <LyricSlot lyrics={lyrics} has={withLyrics && !twoPanes} line={extras} onScroll={onScrollToLyrics} />
 
         <View style={styles.bottomRow}>
           <DownloadButton track={track} size={flat ? 22 : 24} />

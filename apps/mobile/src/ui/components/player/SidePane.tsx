@@ -33,7 +33,8 @@ export function SidePane({ track, tab, onTab, queue }: { track: AppTrack; tab: P
         </View>
       ) : null}
       {shown === 'queue' ? (
-        <View style={styles.flex}>{queue}</View>
+        // The queue's rows are opaque (the swipe action hides behind them), so the whole list gets a panel of its own.
+        <View style={[styles.queue, { marginBottom: insets.bottom + space.md }]}>{queue}</View>
       ) : (
         <LyricsPane track={track} silver={silver} />
       )}
@@ -66,6 +67,7 @@ const useStyles = makeStyles((colors) => ({
   pane: { flex: 1, minWidth: 0, gap: space.sm },
   tabs: { alignSelf: 'center', width: '100%', maxWidth: 320 },
   flex: { flex: 1 },
+  queue: { flex: 1, backgroundColor: colors.bg, borderRadius: radius.lg, overflow: 'hidden', paddingTop: space.xs },
   screen: { backgroundColor: colors.black, borderRadius: radius.lg, overflow: 'hidden', marginBottom: space.lg, opacity: 0.94 },
   plain: { padding: space.xl },
   words: { color: colors.white, lineHeight: 30 },
