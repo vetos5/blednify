@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { extname } from "node:path";
+import { readdir, readFile } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
 import { parseFile } from "music-metadata";
 import type { Db } from "./db";
 import type { TrackRow } from "./library";
@@ -14,11 +14,20 @@ export type Lyrics = {
   /** The track is known to have no vocals. */
   instrumental: boolean;
   source: LyricsSource | null;
+  /** The LRC text itself, sent when it says more than `synced` can: word times, duet voices, background parts. */
+  lrc?: string;
+  /** LRC text of a sidecar with a translation (`song.translation.lrc`, `song.uk.lrc`) / a romanisation. */
+  translation?: string;
+  romanized?: string;
 };
 
 export const NO_LYRICS: Lyrics = { synced: null, plain: null, instrumental: false, source: null };
 
 const MAX_TEXT = 200_000;
+
+/** Word times, duet voices or background rows. */
+const RICH = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>|\]\s*v\d+\s*:|\[bg\s*:/i;
+const SIDECAR = /^\.(translation|romaji|romanized|[a-z]{2,3}(?:-[a-z]{2,4})?)\.lrc$/i;
 
 /** True when the text has at least one `[mm:ss.xx]` line tag. */
 export function isLrc(text: string): boolean {
@@ -48,7 +57,7 @@ export function parseLrc(text: string): LyricLine[] | null {
       rest = rest.slice(m[0].length);
     }
     if (!times.length) continue;
-    const line = rest.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").trim();
+    const line = rest.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").replace(/^\s*v\d+\s*:/i, "").trim();
     for (const t of times) out.push({ timeMs: Math.max(0, t - offset), text: line });
   }
   if (!out.some((l) => l.text)) return null;
@@ -65,7 +74,10 @@ export function lyricsFromText(text: string, source: LyricsSource): Lyrics | nul
   if (!t) return null;
   if (isLrc(t)) {
     const synced = parseLrc(t);
-    if (synced) return { synced, plain: plainFromSynced(synced), instrumental: false, source };
+    if (synced) {
+      const lrc = RICH.test(t) ? { lrc: t.slice(0, MAX_TEXT) } : {};
+      return { synced, plain: plainFromSynced(synced), instrumental: false, source, ...lrc };
+    }
   }
   return { synced: null, plain: t.slice(0, MAX_TEXT).replace(/\r\n?/g, "\n"), instrumental: false, source };
 }
@@ -83,6 +95,28 @@ async function sidecar(abs: string): Promise<Lyrics | null> {
     }
   }
   return null;
+}
+
+/**
+ * Sidecars next to a song with synced lyrics: `song.translation.lrc` or `song.<language>.lrc` (the first by name;
+ * `.translation` wins) under the lines, and `song.romaji.lrc` / `song.romanized.lrc` / `song.<language>-Latn.lrc`.
+ */
+async function extras(abs: string): Promise<Pick<Lyrics, "translation" | "romanized">> {
+  const stem = basename(abs, extname(abs));
+  const names = await readdir(dirname(abs)).catch(() => [] as string[]);
+  const found = names
+    .filter((n) => n.startsWith(stem))
+    .map((n) => ({ name: n, tag: SIDECAR.exec(n.slice(stem.length))?.[1]?.toLowerCase() }))
+    .filter((f): f is { name: string; tag: string } => !!f.tag)
+    .sort((a, b) => Number(b.tag === "translation") - Number(a.tag === "translation") || a.name.localeCompare(b.name));
+  const out: Pick<Lyrics, "translation" | "romanized"> = {};
+  for (const { name, tag } of found) {
+    const field = /^roma|-latn$/.test(tag) ? "romanized" : "translation";
+    if (out[field]) continue;
+    const text = await readFile(join(dirname(abs), name), "utf8").catch(() => "");
+    if (isLrc(text)) out[field] = text.replace(/^\uFEFF/, "").slice(0, MAX_TEXT);
+  }
+  return out;
 }
 
 /** USLT / SYLT (ID3), LYRICS / UNSYNCEDLYRICS (Vorbis), ©lyr (MP4). */
@@ -154,6 +188,11 @@ export class LyricsService {
   }
 
   private async find(row: TrackRow, abs: string): Promise<Lyrics> {
+    const found = await this.main(row, abs);
+    return found.synced ? { ...found, ...(await extras(abs)) } : found;
+  }
+
+  private async main(row: TrackRow, abs: string): Promise<Lyrics> {
     const local = (await sidecar(abs)) ?? (await embedded(abs));
     if (local) return local;
     if (!this.opts.online) return NO_LYRICS;
@@ -161,7 +200,9 @@ export class LyricsService {
   }
 
   private async online(row: TrackRow): Promise<Lyrics> {
-    const sig = `${row.artist}\u0000${row.title}\u0000${row.album}\u0000${Math.round(row.duration_ms / 1000)}`;
+    const song = `${row.artist}\u0000${row.title}\u0000${row.album}\u0000${Math.round(row.duration_ms / 1000)}`;
+    // v2: answers keep the LRC text when it has word times. Older rows are asked again, and kept if that fails.
+    const sig = `v2\u0000${song}`;
     const cached = this.db.sql
       .query<{ sig: string; body: string | null; expires_at: number }, [string]>(
         "SELECT sig, body, expires_at FROM lyrics_cache WHERE track_id = ?",
@@ -177,7 +218,7 @@ export class LyricsService {
       ttl = result ? HIT_TTL_MS : MISS_TTL_MS;
     } catch (err) {
       console.warn(`[lyrics] lrclib lookup failed for ${row.id}: ${(err as Error).message}`);
-      result = null;
+      result = cached?.sig === song && cached.body ? (JSON.parse(cached.body) as Lyrics) : null;
       ttl = ERROR_TTL_MS;
     }
     this.db.sql

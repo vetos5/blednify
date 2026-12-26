@@ -97,6 +97,7 @@ function Synced({ lines, source, size }: { lines: LyricLine[]; source: Lyrics['s
           key={i}
           index={i}
           text={l.text}
+          under={[l.back?.text, l.romanized, l.translation].filter(Boolean).join('\n')}
           size={size}
           state={i === active ? 'active' : i < active ? 'past' : 'future'}
           onPress={seek}
@@ -113,6 +114,7 @@ type LineState = 'past' | 'active' | 'future';
 const Line = memo(function Line({
   index,
   text,
+  under,
   size,
   state,
   onPress,
@@ -120,6 +122,8 @@ const Line = memo(function Line({
 }: {
   index: number;
   text: string;
+  /** Background vocals, romanisation and translation, when the file has them. */
+  under: string;
   size: Size;
   state: LineState;
   onPress: (i: number) => void;
@@ -132,7 +136,7 @@ const Line = memo(function Line({
       onPress={() => onPress(index)}
       onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y)}
       accessibilityRole="button"
-      accessibilityLabel={text || 'Instrumental break'}
+      accessibilityLabel={[text, under].filter(Boolean).join('. ') || 'Instrumental break'}
       accessibilityState={{ selected: state === 'active' }}>
       {({ hovered }) => (
         <Text
@@ -145,6 +149,7 @@ const Line = memo(function Line({
             },
           ]}>
           {text || '♪'}
+          {under ? <Text style={size === 'stage' ? styles.stageUnder : styles.panelUnder}>{`\n${under}`}</Text> : null}
         </Text>
       )}
     </Pressable>
@@ -183,6 +188,8 @@ const useStyles = makeStyles((colors) => ({
   panelLine: { fontSize: 20, lineHeight: 27, fontWeight: '800', letterSpacing: -0.3 },
   stageLine: { fontSize: 34, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8, maxWidth: 760 },
   lineMotion: { transitionProperty: 'color, opacity', transitionDuration: '260ms', cursor: 'pointer' } as object,
+  panelUnder: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  stageUnder: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.2 },
   panelPlain: { fontSize: 17, lineHeight: 26, fontWeight: '600' },
   stagePlain: { fontSize: 24, lineHeight: 36, fontWeight: '700', maxWidth: 760 },
   credit: { marginTop: space.lg, color: colors.textTertiary },

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 
 import { apiGet } from './api';
 import { openReader } from './import/importer';
+import { useLyricsOffset } from './lyrics-prefs';
 import { progressStore } from './player/store';
 import { readTags } from './import/tags';
 import { isBlednifyServer, settingsStore, useServerBase } from './settings';
@@ -16,15 +17,17 @@ import {
   hasLyrics,
   lrclibGetParams,
   lyricsFromLrclibHit,
+  lyricsFromServer,
   lyricsFromText,
   NONE,
   pickLrclibHit,
+  shiftLines,
 } from './lyrics-pure';
-import type { Cached, LrclibHit, LyricLine, Lyrics } from './lyrics-pure';
+import type { Cached, LrclibHit, LyricLine, Lyrics, ServerLyrics } from './lyrics-pure';
 import type { AppTrack } from './types';
 
 export { activeLyricIndex, hasLyrics, parseLrc } from './lyrics-pure';
-export type { LyricLine, Lyrics } from './lyrics-pure';
+export type { LyricLine, LyricPart, Lyrics } from './lyrics-pure';
 
 /** Lyrics are kept apart from settings: a few KB each, read back when the server is unreachable. */
 const cache = createMMKV({ id: 'blednify-lyrics' });
@@ -41,6 +44,9 @@ function readCache(key: string): Cached | null {
   }
 }
 
+/** 2: word times, duet and background marks. Older entries of a file's own tag are read from the file again. */
+const CACHE_VERSION = 2;
+
 /** Entries kept. On web the cache lives in localStorage (about 5 MB per site, shared with the player). */
 const CACHE_CAP = Platform.OS === 'web' ? 300 : 3000;
 let writesSincePrune = Number.POSITIVE_INFINITY;
@@ -56,7 +62,7 @@ function pruneCache() {
 
 function writeCache(key: string, lyrics: Lyrics) {
   if (++writesSincePrune > 50) pruneCache();
-  cache.set(key, JSON.stringify({ at: Date.now(), lyrics } satisfies Cached));
+  cache.set(key, JSON.stringify({ at: Date.now(), v: CACHE_VERSION, lyrics } satisfies Cached));
 }
 
 // --- Sources ---------------------------------------------------------------------------------
@@ -108,7 +114,7 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
   if (t.origin === 'remote') {
     if (!base) return cached?.lyrics ?? NONE;
     try {
-      let l = await apiGet<Lyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000);
+      let l = lyricsFromServer(await apiGet<ServerLyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000));
       // A Blednify server already asked LRCLIB; a Navidrome or Jellyfin server only knows the file's own lyrics.
       if (!isBlednifyServer() && !hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
         l = (await fromLrclib(t).catch(() => null)) ?? l;
@@ -122,9 +128,12 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
     }
   }
   // Imported tracks: the file's own tag never changes, so a hit is final; misses retry later.
-  if (cached && canReuseLocalAnswer(cached, Date.now())) return cached.lyrics;
+  const outdated = cached?.v !== CACHE_VERSION && cached?.lyrics.source === 'embedded' && !!t.localUri;
+  if (cached && !outdated && canReuseLocalAnswer(cached, Date.now())) return cached.lyrics;
   let l = t.localUri ? await fromFile(t.localUri) : null;
   if (!l && settingsStore.getState().lyricsOnline) l = await fromLrclib(t);
+  // The file is gone (or unreadable): what was read from it before is better than nothing.
+  if (!l && outdated) return cached!.lyrics;
   writeCache(cacheKey, l ?? NONE);
   return l ?? NONE;
 }
@@ -150,8 +159,14 @@ export function useLyrics(track: AppTrack | null): {
   const base = useServerBase();
   const online = useStore(settingsStore, (s) => s.lyricsOnline);
   const q = useQuery({ ...lyricsQuery(track, base, online), enabled: !!track });
-  const { refetch } = q;
-  return { lyrics: q.data ?? null, isLoading: q.isLoading, isError: q.isError, refetch: () => void refetch() };
+  const { refetch, data } = q;
+  // The song's timing nudge is applied here, so the player's line, the card and the panels all agree.
+  const offset = useLyricsOffset(track?.key);
+  const lyrics = useMemo(
+    () => (data?.synced && offset ? { ...data, synced: shiftLines(data.synced, offset) } : (data ?? null)),
+    [data, offset],
+  );
+  return { lyrics, isLoading: q.isLoading, isError: q.isError, refetch: () => void refetch() };
 }
 
 /** Warm the cache for the song that plays next, so skipping shows its lyrics at once instead of a spinner. */

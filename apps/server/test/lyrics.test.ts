@@ -58,6 +58,20 @@ describe("GET /api/tracks/:id/lyrics", () => {
       source: "file",
     });
   });
+  test("word times travel as the LRC text, with translation and romanisation sidecars", async () => {
+    const RICH = "Artist/Album/06 - Rich.wav";
+    const lrc = "[00:01.00]v1: <00:01.00>one <00:01.50>two\n[bg: <00:02.00>ooh]";
+    srv.write(RICH, wav({ title: "Rich", artist: "Artist", album: "Album" }));
+    srv.write("Artist/Album/06 - Rich.lrc", Buffer.from(lrc));
+    srv.write("Artist/Album/06 - Rich.uk.lrc", Buffer.from("[00:01.00]раз два"));
+    srv.write("Artist/Album/06 - Rich.romaji.lrc", Buffer.from("[00:01.00]wan tsuu"));
+    await srv.ctx.scanner.scan();
+    const l = await lyricsOf(RICH);
+    expect(l.synced).toEqual([{ timeMs: 1000, text: "one two" }]);
+    expect(l.lrc).toBe(lrc);
+    expect(l.translation).toBe("[00:01.00]раз два");
+    expect(l.romanized).toBe("[00:01.00]wan tsuu");
+  });
   test("embedded USLT gives plain text", async () => {
     const l = await lyricsOf(EMBEDDED);
     expect(l.source).toBe("embedded");

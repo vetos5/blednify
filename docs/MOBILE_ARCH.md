@@ -165,7 +165,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - `deleteLocalTrack(key: string): Promise<void>`
 
 ### Lyrics
-- `useLyrics(track: AppTrack | null): { lyrics: Lyrics | null; isLoading: boolean; isError: boolean }` — server tracks via `GET /api/tracks/:id/lyrics`; imported tracks from their embedded tag, then LRCLIB when `lyricsOnline`. Answers are cached in MMKV so downloaded tracks keep lyrics offline.
+- `useLyrics(track: AppTrack | null): { lyrics: Lyrics | null; isLoading: boolean; isError: boolean }` — server tracks via `GET /api/tracks/:id/lyrics`; imported tracks from their embedded tag, then LRCLIB when `lyricsOnline`. Answers are cached in MMKV so downloaded tracks keep lyrics offline. Parsing (word times, `v1:`/`v2:`, `[bg: …]`, translations) is all in `core/lyrics-pure.ts`; `useLyrics` applies the song's timing nudge, the page's options live in `core/lyrics-prefs.ts`, its parts in `ui/components/lyrics/`.
 - `activeLyricIndex(lines, positionMs): number`, `hasLyrics(l): boolean`
 
 ### Admin (only shown when `adminMode` is on)
@@ -257,8 +257,8 @@ rest: no backup, share, stats upload or admin).
   runs on Navidrome): ids are `s-`/`a-`/`r-` plus the base64url of the file path or names (up to ~250 characters for a long
   non-Latin path) and `mix-…` for mixes, so `cover-ids.ts` knows that shape as a Subsonic one and `downloadStem` (download-names.ts)
   keeps a long id from becoming a file name over 255 bytes. Mixes are `getPlaylists` entries (`readonly`), so they show as server
-  playlists. Durations are whole seconds, lyrics come as `structuredLyrics` by line only (an enhanced-LRC word tag is left in
-  the text: `stripWordTags`), converted streams are chunked with no length, and `timeOffset` is ignored on an unconverted
+  playlists. Durations are whole seconds, lyrics come as `structuredLyrics` by line (an enhanced-LRC word tag left in
+  the text becomes word times: `linesFromTimed`), converted streams are chunked with no length, and `timeOffset` is ignored on an unconverted
   stream (`seekBlockedOnConverted` is false there, so the app never sends one).
 - After a switch the old server's rows are hidden, not deleted: `onSavedServer` (library.ts) drops the server songs of
   `fetchRecents`, `fetchLikes` and the car's playlist lists whose id `rowFitsServer` (cover-ids.ts) says the saved server

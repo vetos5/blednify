@@ -14,7 +14,7 @@
  */
 import type { ApiAlbum, ApiArtist, ApiHealth, ApiPage, ApiSearch, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
 import type { Lyrics } from './lyrics';
-import { stripWordTags } from './lyrics-pure';
+import { linesFromTimed, stripWordTags } from './lyrics-pure';
 import { isJellyfinId } from './jellyfin-pure';
 import { md5 } from './md5';
 import type { SubsonicAuth } from './settings';
@@ -255,9 +255,14 @@ export function mapLyrics(r: SubResponse): Lyrics | null {
   const list = r.lyricsList?.structuredLyrics ?? [];
   const pick = list.find((l) => l.synced && l.line?.length) ?? list.find((l) => l.line?.length);
   if (pick?.line?.length) {
-    const lines = pick.line.map((l) => ({ timeMs: Math.max(0, (l.start ?? 0) - (pick.offset ?? 0)), text: pick.synced ? stripWordTags(l.value ?? '').trim() : (l.value ?? '') }));
-    const plain = lines.map((l) => l.text).join('\n').trim() || null;
-    if (pick.synced) return { synced: lines.sort((a, b) => a.timeMs - b.timeMs), plain, instrumental: false, source: 'embedded' };
+    const offset = pick.offset ?? 0;
+    if (pick.synced) {
+      const synced = linesFromTimed(pick.line.map((l) => ({ timeMs: l.start ?? 0, text: l.value ?? '' })), offset);
+      // The plain text keeps the server's order.
+      const given = pick.line.map((l) => stripWordTags(l.value ?? '').trim()).join('\n').trim();
+      return { synced, plain: given || null, instrumental: false, source: 'embedded' };
+    }
+    const plain = pick.line.map((l) => l.value ?? '').join('\n').trim() || null;
     return { synced: null, plain, instrumental: false, source: 'embedded' };
   }
   const text = r.lyrics?.value?.trim();
