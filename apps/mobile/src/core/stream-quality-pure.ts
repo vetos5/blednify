@@ -8,6 +8,15 @@
  * (`maxStreamingBitrate`) converts lossless files and anything above the cap to AAC at that rate.
  */
 
+export type AudioCaps = {
+  ac3: boolean;
+  eac3: boolean;
+  eac3Joc: boolean;
+  ac4: boolean;
+  truehd: boolean;
+  spatializer: { available: boolean; enabled: boolean };
+};
+
 export type StreamQuality = 'original' | 'high' | 'normal' | 'low';
 
 export const QUALITY_OPTIONS: readonly { value: StreamQuality; label: string }[] = [
