@@ -75,6 +75,8 @@ export function fromApiTrack(t: ApiTrack, base: string): AppTrack {
     edited: t.edited ?? false,
     bitrate: t.bitrate,
     codec: t.codec ?? null,
+    channels: t.channels ?? null,
+    immersive: t.immersive ?? null,
     sampleRate: t.sampleRate ?? null,
     bitDepth: t.bitDepth ?? null,
     lossless: t.lossless ?? false,

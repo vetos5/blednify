@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
 - **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Stereo conversions.** Lower-quality streams downmix multichannel files to stereo.
@@ -35,6 +36,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.2 (2026-12-24)
 
 ### New
+- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
 - **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
@@ -202,6 +204,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.1 (2026-12-14)
 
 ### New
+- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
 - **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
@@ -251,6 +254,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.0 (2026-12-12)
 
 ### New
+- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
 - **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
