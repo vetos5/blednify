@@ -22,6 +22,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {
+  useActiveLyric,
+  useThemePref,
+  type LyricLine,
   hasLyrics,
   useLite,
   player,
@@ -32,6 +35,7 @@ import {
   type AppTrack,
   type RepeatMode,
 } from '@/core';
+import { usePlayingQuality } from '@/ui/playing-quality';
 import { Artwork, ArtworkBackdrop } from '@/ui/components/Artwork';
 import { Backdrop as ThemeBackdrop } from '@/ui/components/Backdrop';
 import { DownloadButton } from '@/ui/components/DownloadButton';
@@ -284,6 +288,7 @@ function NowPlaying({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const silver = colors.silver;
+  const { poster } = useThemePref();
   const windows = useSilverWindows();
   const isPlaying = usePlayer((s) => s.isPlaying);
   // The cards are below the first page: building them while the player slides up only slowed the slide.
@@ -332,7 +337,7 @@ function NowPlaying({
             onPress={goAlbum}
             accessibilityRole="button"
             accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
-            <Text variant="micro">NOW PLAYING</Text>
+            {poster ? <PlayerFormat track={track} /> : <Text variant="micro">NOW PLAYING</Text>}
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || 'Single'}
             </Text>
@@ -345,7 +350,15 @@ function NowPlaying({
         </View>
 
         <View style={styles.artArea} onLayout={(e) => setArtBox(Math.floor(e.nativeEvent.layout.height))}>
-          <PulsingArtwork track={track} size={art} playing={isPlaying} />
+          {poster && track.artworkUri ? (
+            <View style={{ ...StyleSheet.absoluteFill, left: -space.xl, right: -space.xl, overflow: 'hidden' }}>
+              <Artwork uri={track.artworkUri} label={track.title} radius={0} priority="high" style={{ height: '100%', aspectRatio: undefined }} />
+              <LinearGradient
+                colors={[withAlpha(colors.bg, 0), colors.bg]}
+                style={{ position: 'absolute', bottom: 0, width: '100%', height: '28%' }}
+              />
+            </View>
+          ) : <PulsingArtwork track={track} size={art} playing={isPlaying} />}
         </View>
 
         <View style={styles.titleRow}>
@@ -386,9 +399,11 @@ function NowPlaying({
           aria-hidden={!withLyrics}
           accessibilityRole="button"
           accessibilityLabel="Scroll to lyrics">
-          <Text variant="micro" color={colors.textSecondary} style={styles.lyricsHintText}>
-            LYRICS
-          </Text>
+          {poster && lyrics?.synced?.length ? <CurrentLine lines={lyrics.synced} /> : (
+            <Text variant="micro" color={colors.textSecondary} style={styles.lyricsHintText}>
+              LYRICS
+            </Text>
+          )}
           <Icon name="chevron-down" size={14} color={colors.textSecondary} />
         </Pressable>
 
@@ -425,6 +440,17 @@ function NowPlaying({
       </View>
     </>
   );
+}
+
+function CurrentLine({ lines }: { lines: LyricLine[] }) {
+  const active = useActiveLyric(lines);
+  return <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{lines[active]?.text || 'Lyrics'}</Text>;
+}
+
+function PlayerFormat({ track }: { track: AppTrack }) {
+  const { q } = usePlayingQuality(track);
+  const detail = q.level === 'lossless' ? 'Lossless' : q.kbps ? `${q.estimated ? '≈' : ''}${q.kbps} kbps` : null;
+  return <Text variant="micro" numberOfLines={1}>{[q.format, detail].filter(Boolean).join(' · ')}</Text>;
 }
 
 function Backdrop({ uri: cover }: { uri: string | null }) {

@@ -175,3 +175,9 @@ describe('theme share code', () => {
     expect(r.ok && r.theme.name.startsWith('a b')).toBe(true);
   });
 });
+
+test('Poster is opt-in and survives theme reloads only for a true flag', () => {
+  expect(parseThemePref('{}').poster).toBeUndefined();
+  expect(parseThemePref('{"poster":"false"}').poster).toBeUndefined();
+  expect(parseThemePref('{"poster":true}').poster).toBe(true);
+});

@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { downloadTracks, player, useAlbum, type AppTrack, fileStorageSupported } from '@/core';
+import { downloadTracks, player, useAlbum, useThemePref, type AppTrack, fileStorageSupported } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
 import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
@@ -34,6 +34,7 @@ const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () =
 
 export default function AlbumScreen() {
   const styles = useStyles();
+  const { poster } = useThemePref();
   const params = useLocalSearchParams<{ id: string; origin?: string }>();
   const origin = parseOrigin(params.origin);
   const insets = useSafeAreaInsets();
@@ -64,7 +65,8 @@ export default function AlbumScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
         ListHeaderComponent={
           <DetailHeader
-            renderArtwork={(size) => <Artwork uri={album.artworkUri} label={album.title} size={size} radius={radius.lg} priority="high" />}
+            poster={poster}
+            renderArtwork={(size, fullBleed) => <Artwork uri={album.artworkUri} label={album.title} size={size} radius={fullBleed ? 0 : radius.lg} priority="high" />}
             backdropUri={album.artworkUri}
             eyebrow={origin === 'local' ? 'Album · On this device' : 'Album'}
             title={album.title}

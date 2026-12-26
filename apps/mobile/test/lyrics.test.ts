@@ -55,7 +55,7 @@ describe('parseLrc', () => {
   });
 
   test('strips enhanced <mm:ss> word tags and trims', () => {
-    expect(parseLrc('[00:01.00]  <00:01.00>Hel<00:01.40>lo <00:01.80>world  ')).toEqual([{ timeMs: 1000, text: 'Hello world' }]);
+    expect(parseLrc('[00:01.00]  <00:01.00>Hel<00:01.40>lo <00:01.80>world  ')).toEqual([{ timeMs: 1000, text: 'Hello world', words: [{ timeMs: 1000, text: 'Hel' }, { timeMs: 1400, text: 'lo ' }, { timeMs: 1800, text: 'world' }] }]);
   });
 
   test('keeps empty timed lines (instrumental gaps) as long as one line has text', () => {

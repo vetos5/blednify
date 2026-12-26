@@ -30,6 +30,8 @@ import { haptics } from '@/ui/haptics';
 import { useTrackRowHeight } from '@/ui/layout';
 import { makeStyles, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
+import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
+import { showSheet } from '@/ui/overlay';
 
 /** Dragging within this many rows of the list's top or bottom edge scrolls it. */
 const EDGE_ROWS = 1.25;
@@ -114,6 +116,20 @@ function QueueList() {
     count.set(upNext.length);
   }, [count, upNext.length]);
 
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const [selectionContext, setSelectionContext] = useState({ queue, index });
+  if (selectionContext.queue !== queue || selectionContext.index !== index) {
+    setSelectionContext({ queue, index });
+    setSelecting(false);
+    setSelected(new Set());
+  }
+  const toggle = (abs: number) => setSelected((previous) => {
+    const next = new Set(previous);
+    if (next.has(abs)) next.delete(abs); else next.add(abs);
+    return next;
+  });
+  const addTracks = (tracks: AppTrack[]) => showSheet(<PlaylistPicker tracks={tracks} onAdded={() => { setSelecting(false); setSelected(new Set()); }} />);
   const [dragging, setDragging] = useState<number | null>(null);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -213,6 +229,11 @@ function QueueList() {
               {upNext.length > 0 ? (
                 <View style={styles.upNextHeader}>
                   <Text variant="micro">UP NEXT · {upNext.length}</Text>
+                  <View style={styles.actions}>
+                    <Pressable accessibilityRole="button" onPress={() => { setSelecting(!selecting); setSelected(new Set()); }}><Text color={colors.accentText}>{selecting ? 'Cancel' : 'Select'}</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => selecting ? setSelected(new Set(upNext.map((item) => item.abs))) : addTracks(upNext.map((item) => item.track))}><Text color={colors.accentText}>{selecting ? 'Select all' : 'Add all to playlist'}</Text></Pressable>
+                    {selecting ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: selected.size === 0 }} disabled={selected.size === 0} onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}><Text color={colors.accentText}>Add selected ({selected.size})</Text></Pressable> : null}
+                  </View>
                   <Text variant="caption" style={styles.hint}>
                     Drag ≡ to reorder · swipe left to remove
                   </Text>
@@ -241,7 +262,8 @@ function QueueList() {
               </>
             ) : undefined
           }
-          renderItem={({ item }) => <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
+          extraData={selected}
+          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>
@@ -494,6 +516,7 @@ const useStyles = makeStyles((colors) => ({
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingBottom: space.lg },
   upNextHeader: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, gap: 2 },
   hint: { fontSize: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.sm },
   meta: { flex: 1, minWidth: 0, gap: 2 },
   underlay: {
     ...StyleSheet.absoluteFill,

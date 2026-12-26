@@ -1,7 +1,8 @@
 // The pure part of lyrics (core/lyrics.ts): LRC parsing, which line is being sung, and the rules for what an LRCLIB
 // answer or a cached answer means. No storage, no network, no React, so it is unit-tested (test/lyrics.test.ts).
 
-export type LyricLine = { timeMs: number; text: string };
+export type LyricWord = { timeMs: number; text: string };
+export type LyricLine = { timeMs: number; text: string; words?: LyricWord[] };
 export type Lyrics = {
   /** Time-synced lines sorted by time, or null when only plain text is known. */
   synced: LyricLine[] | null;
@@ -19,12 +20,12 @@ export const hasLyrics = (l: Lyrics | null | undefined): boolean => !!(l && (l.s
 
 // --- LRC -------------------------------------------------------------------------------------
 
-/** Enhanced-LRC word-time tags inside a line (`<00:05.50>`): this app shows a line at a time, so they are dropped. */
-export const stripWordTags = (line: string): string => line.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, '');
+const WORD_TAG = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
+export const stripWordTags = (line: string): string => line.replace(WORD_TAG, '');
 
 const LINE_TAG = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
 
-/** Parses LRC (multi-time lines, `[offset:]`, enhanced `<mm:ss>` word tags stripped). Null without timed lines. */
+/** Parses LRC, retaining enhanced word timestamps when present. */
 export function parseLrc(text: string): LyricLine[] | null {
   let offset = 0;
   const out: LyricLine[] = [];
@@ -42,7 +43,23 @@ export function parseLrc(text: string): LyricLine[] | null {
     }
     if (!times.length) continue;
     const line = stripWordTags(rest).trim();
-    for (const t of times) out.push({ timeMs: Math.max(0, t - offset), text: line });
+    const tags = [...rest.matchAll(WORD_TAG)];
+    for (const t of times) {
+      const words: LyricWord[] = [];
+      if (tags.length) {
+        const prefix = rest.slice(0, tags[0].index).trimStart();
+        if (prefix) words.push({ timeMs: Math.max(0, t - offset), text: prefix });
+        tags.forEach((tag, i) => {
+          const start = tag.index! + tag[0].length;
+          let segment = rest.slice(start, tags[i + 1]?.index ?? rest.length);
+          if (i === tags.length - 1) segment = segment.trimEnd();
+          const timeMs = Number(tag[1]) * 60_000 + Number(tag[2]) * 1000 + (tag[3] ? Number(tag[3].padEnd(3, '0')) : 0);
+          if (segment) words.push({ timeMs: Math.max(0, timeMs - offset + t - times[0]), text: segment });
+        });
+      }
+      const valid = words.length > 0 && words.every((w, i) => i === 0 || w.timeMs >= words[i - 1].timeMs);
+      out.push({ timeMs: Math.max(0, t - offset), text: line, ...(valid ? { words } : {}) });
+    }
   }
   if (!out.some((l) => l.text)) return null;
   return out.sort((a, b) => a.timeMs - b.timeMs);

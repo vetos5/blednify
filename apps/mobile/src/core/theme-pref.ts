@@ -27,6 +27,8 @@ export type ThemePref = {
   backdrop?: Backdrop | null;
   /** The user's saved themes. Absent on installs from before 2026-12-12 (= none). */
   custom?: readonly UserTheme[];
+  /** Opt-in phone album and player layout. */
+  poster?: boolean;
   /** Storage layout version; see `parseThemePref`. */
   v?: number;
 };
@@ -122,7 +124,7 @@ export function parseThemePref(raw: string | null | undefined): ThemePref {
       backdrop ??= retired.backdrop;
     }
   }
-  return { preset, accent, background, backdrop, custom, v: THEME_PREF_VERSION };
+  return { preset, accent, background, backdrop, custom, ...(d.poster === true ? { poster: true } : {}), v: THEME_PREF_VERSION };
 }
 
 /** A fresh theme id. `rand` is injectable for tests. */

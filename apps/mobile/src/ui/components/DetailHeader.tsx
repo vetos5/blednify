@@ -16,9 +16,10 @@ import { Text } from './Text';
 
 export type DetailHeaderProps = {
   /** Rendered artwork (Artwork / PlaylistArtwork) sized by the header. */
-  renderArtwork: (size: number) => ReactNode;
+  renderArtwork: (size: number, fullBleed?: boolean) => ReactNode;
   /** Image used for the blurred backdrop. */
   backdropUri: string | null | undefined;
+  poster?: boolean;
   eyebrow: string;
   title: string;
   subtitle?: string;
@@ -36,6 +37,7 @@ export type DetailHeaderProps = {
 export function DetailHeader({
   renderArtwork,
   backdropUri,
+  poster,
   eyebrow,
   title,
   subtitle,
@@ -102,10 +104,25 @@ export function DetailHeader({
     );
   }
 
+  const showPoster = poster && !inWindow && !!backdropUri;
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.xxxl }]}>
-      {backdrop}
-      <View style={[styles.art, { width: art, height: art }]}>{renderArtwork(art)}</View>
+    <View style={[styles.root, !showPoster && { paddingTop: insets.top + space.xxxl }]}>
+      {showPoster ? (
+        <View style={{ marginHorizontal: -space.lg, marginBottom: -space.lg, backgroundColor: colors.bg }}>
+          {renderArtwork(width, true)}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[withAlpha(colors.black, 0.42), withAlpha(colors.black, 0), withAlpha(colors.bg, 0), colors.bg]}
+            locations={[0, 0.24, 0.66, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      ) : (
+        <>
+          {backdrop}
+          <View style={[styles.art, { width: art, height: art }]}>{renderArtwork(art)}</View>
+        </>
+      )}
       <View style={styles.text}>
         <Text variant="micro" color={colors.accentText}>
           {eyebrow.toUpperCase()}

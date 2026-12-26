@@ -1,5 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import { progressStore } from '@/core/player/store';
+import { activeLyricIndex } from '@/core/lyrics-pure';
 import {
   ActivityIndicator,
   Pressable,
@@ -189,7 +192,7 @@ function SyncedLyrics({ lines, source }: { lines: LyricLine[]; source: Lyrics['s
         <SyncedLine
           key={i}
           index={i}
-          text={l.text}
+          line={l}
           state={i === active ? 'active' : i < active ? 'past' : 'future'}
           onPress={seek}
           onMeasure={measure}
@@ -205,13 +208,13 @@ const OPACITY: Record<LineState, number> = { past: 0.62, active: 1, future: 0.38
 
 const SyncedLine = memo(function SyncedLine({
   index,
-  text,
+  line,
   state,
   onPress,
   onMeasure,
 }: {
   index: number;
-  text: string;
+  line: LyricLine;
   state: LineState;
   onPress: (i: number) => void;
   onMeasure: (i: number, y: number) => void;
@@ -224,15 +227,21 @@ const SyncedLine = memo(function SyncedLine({
     s.set(withTiming(state === 'active' ? 1 : 0.97, { duration: 280 }));
   }, [state, o, s]);
   const style = useAnimatedStyle(() => ({ opacity: o.get(), transform: [{ scale: s.get() }] }));
+  const text = line.text;
   const gap = !text;
   return (
     <Pressable onPress={() => onPress(index)} onLayout={(e: LayoutChangeEvent) => onMeasure(index, e.nativeEvent.layout.y)} accessibilityRole="button" accessibilityLabel={text || 'Instrumental break'}>
       <Animated.View style={[styles.lineWrap, style]}>
-        <Text style={gap ? styles.gap : styles.line}>{gap ? '♪' : text}</Text>
+        <Text style={gap ? styles.gap : styles.line}>{gap ? '♪' : state === 'active' && line.words?.length ? <HighlightedWords words={line.words} /> : text}</Text>
       </Animated.View>
     </Pressable>
   );
 });
+
+function HighlightedWords({ words }: { words: NonNullable<LyricLine['words']> }) {
+  const active = useStore(progressStore, (s) => activeLyricIndex(words, s.positionMs));
+  return <>{words.map((word, i) => <Text key={i} style={{ color: i <= active ? 'white' : 'rgba(255,255,255,0.45)' }}>{word.text}</Text>)}</>;
+}
 
 // --- Plain / none ----------------------------------------------------------------------------
 
