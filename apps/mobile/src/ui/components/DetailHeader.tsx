@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +34,9 @@ export type DetailHeaderProps = {
   children?: ReactNode;
 };
 
+/** The Shuffle button needs this much width for its icon and word; narrower (small phones, many actions) it is only the icon. */
+const SHUFFLE_LABEL_WIDTH = 102;
+
 /** Full-bleed header with blurred artwork backdrop + gradient, artwork, titles and Play / Shuffle. */
 export function DetailHeader({
   renderArtwork,
@@ -49,6 +52,7 @@ export function DetailHeader({
   actions,
   children,
 }: DetailHeaderProps) {
+  const [shuffleFits, setShuffleFits] = useState(true);
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -131,8 +135,14 @@ export function DetailHeader({
       </View>
       {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. */}
       <View style={[styles.buttons, inWindow && styles.buttonsWrap]}>
-        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : styles.flex} />
-        {onShuffle === null ? null : <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={inWindow ? styles.half : styles.flex} />}
+        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
+        {onShuffle === null ? null : inWindow ? (
+          <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
+        ) : (
+          <View style={styles.flex} onLayout={(e) => setShuffleFits(e.nativeEvent.layout.width >= SHUFFLE_LABEL_WIDTH)}>
+            <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly={!shuffleFits} onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.snug} />
+          </View>
+        )}
         {inWindow && actions ? <View style={styles.actionsRow}>{actions}</View> : actions}
       </View>
       {children}
@@ -214,6 +224,7 @@ const useStyles = makeStyles((colors) => ({
   text: { gap: space.xs },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
+  snug: { paddingHorizontal: space.sm },
   buttonsWrap: { flexWrap: 'wrap' },
   actionsRow: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: space.md },
   half: { flexGrow: 1, flexBasis: '40%' },

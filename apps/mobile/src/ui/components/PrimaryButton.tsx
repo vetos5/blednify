@@ -17,10 +17,12 @@ export type PrimaryButtonProps = {
   size?: 'md' | 'lg';
   loading?: boolean;
   disabled?: boolean;
+  /** Only the icon shows (the label stays for screen readers). */
+  iconOnly?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function PrimaryButton({ label, onPress, icon, variant = 'accent', size = 'md', loading, disabled, style }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, icon, variant = 'accent', size = 'md', loading, disabled, iconOnly, style }: PrimaryButtonProps) {
   const styles = useStyles();
   const colors = useColors();
   const finish = useSurfaceFinish();
@@ -38,9 +40,11 @@ export function PrimaryButton({ label, onPress, icon, variant = 'accent', size =
       }}
       style={[styles.base, size === 'lg' ? styles.lg : styles.md, styles[variant], variant === 'surface' && finish, disabled && styles.disabled, style]}>
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={size === 'lg' ? 20 : 18} color={fg} /> : null}
-      <Text variant="bodyStrong" color={fg} numberOfLines={1}>
-        {label}
-      </Text>
+      {iconOnly ? null : (
+        <Text variant="bodyStrong" color={fg} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
     </PressableScale>
   );
 }
