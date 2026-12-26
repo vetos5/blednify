@@ -86,7 +86,7 @@ export default function SettingsScreen() {
         <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
         {networkStorageSupported ? <PageRow page="network-storage" icon="server-outline" subtitle="SMB and WebDAV" /> : null}
         {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · quality, Wi-Fi, import`} /> : null}
-        <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz" />
+        <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz, Discord" />
       </SettingsCard>
       {kind === 'blednify' ? (
         <SettingsCard>

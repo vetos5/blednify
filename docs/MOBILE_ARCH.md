@@ -210,6 +210,11 @@ rest: no backup, share, stats upload or admin).
   (play count + played flag) and a Stopped alone doesn't, so only a play whose Start never arrived is queued
   (`jellyfin.plays`, drained by `flushPlays`) and sent with `/UserPlayedItems/{id}?datePlayed=` so the date is kept.
 
+### Discord status
+- `core/now-playing.ts` (rules in `now-playing-pure.ts`): opt-in, Blednify servers only. PUTs the current song to `/api/now-playing`
+  under a random status key when it starts, resumes, is sought or repeats, and DELETEs it on pause. Driven by player and
+  progress updates, not timers. The key exists only while the switch is on. `tools/discord` on the computer reads it with that key.
+
 ### Tokens and privacy (checked 2026-12-12)
 - The server (listen) token, admin token, Subsonic or Jellyfin login and ListenBrainz token live in the Android Keystore
   through `expo-secure-store` (`core/secrets.ts`; the logic and its tests are `core/secret-store.ts` and

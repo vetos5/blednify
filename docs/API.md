@@ -74,6 +74,9 @@ type Lyrics = {
 | DELETE | `/api/session` | `204`, clears the cookie |
 | POST | `/api/rooms/ticket` | `{ ticket: string }`. Listen authentication, with a 15-second single-use ticket for a WebSocket upgrade. |
 | GET | `/api/rooms/socket` | WebSocket upgrade, subprotocol `blednify-rooms-v1`. See Listen together. |
+| GET | `/api/now-playing` | `{ playing: { title, artist, album, durationMs, positionMs } \| null }` for the device whose `X-Status-Key` is sent. The key is the credential: no listen token. See Playing now. |
+| PUT | `/api/now-playing` | JSON `{ title, artist, album?, durationMs, positionMs }` with `X-Status-Key` → `204`. Listen authentication. |
+| DELETE | `/api/now-playing` | `204`: the device with this `X-Status-Key` paused or stopped. Listen authentication. |
 | GET | `/api/folders?folder=&flat=0&limit=100&offset=0` | Page of child folders and tracks with relative paths. See Browse music folders below. |
 | GET | `/api/tracks?q=&limit=50&offset=0&sort=added\|title\|artist` | `Page<Track>` (limit max 500) |
 | GET | `/api/tracks/gone?ids=a,b,…` | `{ gone: string[]; moved: Record<string, string> }` — the given ids this server deleted (max 500; unknown ids are not "gone"), and old id → current id for files a scan found again under another path (same size, duration and type): moved or renamed, copied in an earlier scan and the original deleted now, or deleted in one scan and put back in a later one. A file moved and retagged in one go (new size, same audio) is paired by duration, type, title and artist instead. Only unambiguous pairs count (one missing id and one candidate per fingerprint). Apps rewrite moved ids in likes/playlists instead of dropping them; moved ids are never in `gone` |
@@ -238,3 +241,10 @@ Commands carry the last seen `revision`, except ping and leave. Stale commands y
 
 Invalid commands get `{type:"error",message}`. Limits are 64 rooms, 16 members per room including reconnect reservations,
 100 queue entries, 256 sockets, 8 KiB per client frame and four messages per second with a burst of 24.
+
+## Playing now
+
+Lets a program on your computer show what your phone plays (`tools/discord`). The app sends nothing until you turn the
+setting on; then it makes a random status key (`X-Status-Key`, 32–64 characters of `A-Za-z0-9_-`) and sends the song when it starts,
+resumes or is sought. The server keeps the last song of up to 64 keys in memory, never in the database or the log, and
+drops one 20 seconds after the song should have ended. An unknown key answers `{ playing: null }`, like a paused device.

@@ -19,6 +19,7 @@ import { audioMime } from "./ids";
 import { Importer, LinkError } from "./imports/importer";
 import { Library, LibraryError, toTrack } from "./library";
 import { AuthLimiter, clientKey } from "./auth-limit";
+import { nowPlayingRoutes } from "./now-playing";
 import { userLibraryRoutes } from "./user-library";
 import { CHALLENGES_PER_MINUTE, homeKey, homeProof, instanceId, isLanCaller, NONCE_RE } from "./home";
 import { LyricsService } from "./lyrics";
@@ -212,7 +213,7 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
     app.use(async (c, next) => {
       const t = performance.now();
       await next();
-      if (c.req.path === "/api/health" && c.res.status < 400) return;
+      if ((c.req.path === "/api/health" || c.req.path === "/api/now-playing") && c.res.status < 400) return;
       console.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Math.round(performance.now() - t)}ms`);
     });
   }
@@ -220,7 +221,7 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
     cors({
       origin: "*",
       allowMethods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Authorization", "Content-Type", "X-Library-Key", "Range", "If-None-Match", "If-Range"],
+      allowHeaders: ["Authorization", "Content-Type", "X-Library-Key", "X-Status-Key", "Range", "If-None-Match", "If-Range"],
       exposeHeaders: ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "X-Stream-Quality"],
       maxAge: 86400,
     }),
@@ -329,6 +330,9 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
     })) return fail(400, "WebSocket upgrade failed");
     return c.body(null, 204);
   });
+
+  // Before the listen guard: reading takes the device's own status key instead of the token (now-playing.ts).
+  app.route("/api/now-playing", nowPlayingRoutes(listenDigest ? (c) => listenMatches(c, listenDigest) : null, fail));
 
   // Library reads require the listen token when one is configured. Writes are guarded by ADMIN_TOKEN
   // instead (one Authorization header can carry only one token), and they fail closed without it.
