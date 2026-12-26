@@ -56,7 +56,7 @@ export function PosterAlbumHeader({
   return (
     <View style={styles.posterRoot}>
       <View style={{ height: art - overlap }}>
-        <PosterArt uri={artworkUri} label={title} width={width} height={art} solidAt={art - overlap / 2} />
+        <PosterArt uri={artworkUri} label={title} width={width} height={art} solidAt={art - overlap} />
       </View>
       <View style={styles.posterText}>
         {logoUri ? (
@@ -68,7 +68,7 @@ export function PosterAlbumHeader({
             {title}
           </Text>
         )}
-        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6}>
+        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6} style={styles.full}>
           <Text variant="subheading" numberOfLines={1} style={styles.center}>
             {artist}
           </Text>
@@ -149,6 +149,7 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
 
 const useStyles = makeStyles((colors) => ({
   center: { textAlign: 'center' },
+  full: { alignSelf: 'stretch' },
   disabled: { opacity: 0.4 },
   posterRoot: { paddingBottom: space.md },
   posterText: { alignItems: 'center', gap: space.xs, paddingHorizontal: space.xl },

@@ -38,9 +38,10 @@ export function PosterArt({
       />
       {/* The clock and the top buttons read over any cover. */}
       <LinearGradient
-        colors={[withAlpha(colors.black, 0.62), withAlpha(colors.black, 0.34), withAlpha(colors.black, 0)]}
-        locations={[0, 0.6, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 96 }}
+        // Eased out over several stops: a straight fade to nothing ends in a visible edge on bright art.
+        colors={[0.62, 0.48, 0.28, 0.12, 0.03, 0].map((a) => withAlpha(colors.black, a)) as [string, string, ...string[]]}
+        locations={[0, 0.3, 0.52, 0.72, 0.88, 1]}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 132 }}
       />
     </View>
   );

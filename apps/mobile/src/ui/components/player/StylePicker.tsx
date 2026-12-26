@@ -111,14 +111,12 @@ export function PlayerStyleOptions() {
             onChange={(coverColors) => setThemePref({ coverColors })}
           />
           {chosen === 'classic' ? (
-            <View style={styles.toggle}>
-              <ToggleRow
-                title="Lyric line and quality"
-                caption="On the player, the line being sung and the file's format."
-                value={!!pref.lyricLine}
-                onChange={(lyricLine) => setThemePref({ lyricLine })}
-              />
-            </View>
+            <ToggleRow
+              title="Lyric line and quality on the player"
+              caption="The line being sung and the file's format."
+              value={!!pref.lyricLine}
+              onChange={(lyricLine) => setThemePref({ lyricLine })}
+            />
           ) : null}
         </>
       )}
@@ -216,7 +214,6 @@ const useStyles = makeStyles((colors) => ({
   item: { alignItems: 'center', gap: space.xs },
   ring: { borderRadius: radius.md + 4, borderWidth: 2, borderColor: 'transparent', padding: 2 },
   bold: { fontWeight: '700' },
-  toggle: { marginHorizontal: -space.lg },
   preview: { width: W, height: H, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.borderStrong },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   posterArt: { position: 'absolute', top: 0, left: 0, width: W, height: 100 },

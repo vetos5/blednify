@@ -169,7 +169,7 @@ export default function PlayerScreen() {
 }
 
 /** The style and colors of the player for the song playing (a custom album look counts in the Poster style). */
-function usePlayerLook(current: AppTrack | null): Look & { art: string | null; font?: string } {
+function usePlayerLook(current: AppTrack | null): Look & { art: string | null; ownArt: boolean; font?: string } {
   const poster = usePlayerStyle() === 'poster';
   useTitleFonts();
   const custom = useAlbumLook(current && poster ? albumLookKey(current.origin, current.albumId) : null);
@@ -179,7 +179,7 @@ function usePlayerLook(current: AppTrack | null): Look & { art: string | null; f
   // The next cover's colors are read ahead, so a skip changes art and colors together.
   const next = usePlayer((s) => s.queue[s.index + 1]);
   useCoverColors(next?.artworkUri, look.palette !== null);
-  return { ...look, art, font: custom?.font };
+  return { ...look, art, ownArt: !!own, font: custom?.font };
 }
 
 /** Wide layout: the desktop view as it is, in the cover's colors where the settings ask for them. */
@@ -360,8 +360,9 @@ function NowPlaying({
   const artBox = box.h;
   const art = Math.min(width - space.xl * 2, artBox > 0 ? artBox - space.sm : height * (isSmallScreen ? 0.3 : 0.33));
   const gap = isSmallScreen ? space.sm : space.md;
-  // Poster art runs from the top of the screen to a little under the title.
-  const posterH = box.h ? Math.round(Math.min(width * 1.25, Math.max(width * 0.82, box.y + box.h + 64))) : width;
+  // Poster art runs from the top of the screen to a little under the title. A square cover takes only so much
+  // stretching before its sides are lost; an upright poster of the user's own may run longer.
+  const posterH = box.h ? Math.round(Math.min(width * (look.ownArt ? 1.35 : 1.16), Math.max(width * 0.82, box.y + box.h + 64))) : width;
 
   const goArtist = () => {
     goBack();
@@ -399,7 +400,10 @@ function NowPlaying({
             onPress={goAlbum}
             accessibilityRole="button"
             accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
-            <Text variant="micro">{flat ? 'PLAYING FROM ALBUM' : 'NOW PLAYING'}</Text>
+            {/* Over the Poster's art the quieter grey would be lost. */}
+            <Text variant="micro" color={style === 'poster' ? colors.text : undefined}>
+              {flat ? 'PLAYING FROM ALBUM' : 'NOW PLAYING'}
+            </Text>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || 'Single'}
             </Text>

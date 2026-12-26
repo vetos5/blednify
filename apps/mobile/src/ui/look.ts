@@ -55,7 +55,7 @@ export function useLook({ uri, label, place, accent: custom }: { uri: string | n
     const dark = place === 'album' && style === 'poster' && base.isLight;
     const bg = dark ? '#0A0A0C' : base.bg;
     const picked = own ?? (custom === 'none' ? (dark ? LIGHT_INK : base.text) : null);
-    const palette = picked ? scopedPalette(bg, fitAccent(picked, bg)) : dark ? scopedPalette(bg, fitAccent(base.accent, bg)) : null;
+    const palette = picked ? scopedPalette(bg, fitAccent(picked, bg, 3)) : dark ? scopedPalette(bg, fitAccent(base.accent, bg, 3)) : null;
     const top = style === 'flat' && !base.silver ? fitGround(base.accent, { light, ratio: light ? 9 : 5.5 }) : null;
     return { style, palette, top };
   }
@@ -73,7 +73,8 @@ export function useLook({ uri, label, place, accent: custom }: { uri: string | n
         : fitGround(main, { light, ratio: light ? 12 : style === 'classic' ? 11 : 10 });
   const top = style === 'flat' || style === 'vinyl' || style === 'cassette' ? fitGround(main, { light, ratio: light ? 9 : 5.5 }) : null;
   const wanted = custom === 'none' ? null : (own ?? vivid);
-  // Read on the lighter of the page's two colors. A grey cover has no accent: the ink stands in.
-  const accent = wanted ? fitAccent(wanted, top ?? ground, 4.5) : ink;
+  // Stands out from the lighter of the page's two colors as a control has to (3:1); accent-colored text is the palette's
+  // `accentText`, derived at 4.5:1. A grey cover has no accent: the ink stands in.
+  const accent = wanted ? fitAccent(wanted, top ?? ground, 3) : ink;
   return { style, palette: scopedPalette(ground, accent), top };
 }

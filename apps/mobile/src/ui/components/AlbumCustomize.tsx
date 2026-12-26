@@ -60,7 +60,7 @@ function Customize({ album }: { album: AlbumRef }) {
     <View>
       <SheetHeader title="Customize album" subtitle={album.title} artworkUri={poster ?? album.artworkUri} artworkLabel={album.title} />
       <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
-        <SheetAction icon="musical-note" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} />
+        <SheetAction icon="image-outline" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} />
         {look?.poster ? (
           <SheetAction icon="close-circle-outline" label="Remove poster image" keepOpen onPress={() => setAlbumLook(album.key, { poster: undefined })} />
         ) : null}
