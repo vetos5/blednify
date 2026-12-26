@@ -117,7 +117,7 @@ export function TvPairPanel() {
             <Text variant="body" color={colors.textSecondary}>
               On the same Wi-Fi, scan the code with your phone’s camera, or open
             </Text>
-            <Text variant="bodyStrong">{shown ? shown.url.replace('http://', '') : '…'}</Text>
+            <Text variant="bodyStrong">{shown ? shown.url.replace('http://', '').replace(/\/$/, '') : '…'}</Text>
             <Text variant="body" color={colors.textSecondary}>
               and enter
             </Text>
@@ -143,5 +143,5 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   code: { width: QR, height: QR, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.surface2 },
-  words: { width: 250, gap: space.xs },
+  words: { width: 300, gap: space.xs },
 }));

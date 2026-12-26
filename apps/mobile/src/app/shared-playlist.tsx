@@ -26,6 +26,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
 
@@ -96,7 +97,7 @@ export default function SharedPlaylistScreen() {
       actions={
         <>
           <IconButton icon="add" label="Save to my playlists" variant="filled" haptic disabled={saving} onPress={() => void save()} />
-          <IconButton
+          {isTv ? null : <IconButton
             icon="share-outline"
             label="Share playlist"
             variant="filled"
@@ -108,7 +109,7 @@ export default function SharedPlaylistScreen() {
                 artworkUri: cover[0] ?? null,
               })
             }
-          />
+          />}
         </>
       }>
       <TrackTableHeader album />

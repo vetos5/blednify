@@ -49,7 +49,7 @@ import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { TV_FIRST } from '@/ui/tv/FocusScope';
-import { hasFilePicker, isTv } from '@/ui/tv/tv';
+import { DEVICE, hasFilePicker, isTv } from '@/ui/tv/tv';
 import { TvPairPanel } from '@/ui/tv/TvPairPanel';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
@@ -311,7 +311,7 @@ export default function HomeScreen() {
               onAction={() => nav.library('albums')}
             />
             <Rail
-              title="On this phone"
+              title={`On this ${DEVICE}`}
               data={localAlbums}
               keyExtractor={albumKey}
               renderItem={({ item }) => (

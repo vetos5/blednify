@@ -20,6 +20,7 @@ import { PinAction } from './LibraryPins';
 import { PromptSheet } from './PromptSheet';
 import { openShare } from './ShareSheet';
 import { plural } from '@/ui/format';
+import { isTv } from '@/ui/tv/tv';
 
 /** Ask for a name, create the playlist and open it. */
 export function promptNewPlaylist() {
@@ -46,7 +47,7 @@ export function openPlaylistActions(
     <View>
       <SheetHeader title={p.name} subtitle={plural(p.trackCount, 'song')} />
       <PinAction target={{ kind: 'playlist', origin: 'local', id: p.id, title: p.name }} />
-      {shareable.length ? (
+      {shareable.length && !isTv ? (
         <SheetAction
           icon="share-outline"
           label={shareable.length < p.trackCount ? `Share ${shareable.length} server songs` : 'Share'}

@@ -16,6 +16,7 @@ import { shareViewImage } from '@/ui/share-image';
 import { minutesOf } from '@/ui/stats-range';
 
 import { Body, fitFont, kit, type CardProps } from '../kit';
+import { isTv } from '@/ui/tv/tv';
 
 const W = '#FFFFFF';
 const W2 = 'rgba(255,255,255,0.74)';
@@ -92,7 +93,7 @@ export function SummaryCard({ summary: s, title, art, box, insets, touch, onRepl
         </BlurIn>
         <BlurIn delay={350} duration={600} style={styles.passThrough}>
           <View style={styles.actions}>
-            {empty ? null : (
+            {empty || isTv ? null : (
               <PrimaryButton label="Share" icon="share-outline" onPress={() => void share()} loading={sharing} style={[kit.flex, { height: touch }]} />
             )}
             <PrimaryButton label="Replay" icon="refresh" variant="surface" onPress={onReplay} style={[kit.flex, { height: touch }]} />

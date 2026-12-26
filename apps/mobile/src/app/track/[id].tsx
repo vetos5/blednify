@@ -22,6 +22,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { showSheet } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 /** A single server song, mostly reached from a shared link (`/track/<id>`). */
 export default function TrackScreen() {
@@ -70,14 +71,14 @@ export default function TrackScreen() {
       actions={
         <>
           <IconButton icon="add" label="Add to playlist" variant="filled" onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
-          <IconButton
+          {isTv ? null : <IconButton
             icon="share-outline"
             label="Share song"
             variant="filled"
             onPress={() =>
               openShare({ target: { kind: 'track', id: track.id }, title: track.title, subtitle: track.artist, artworkUri: track.artworkUri })
             }
-          />
+          />}
           <IconButton icon="ellipsis-horizontal" label="More options" variant="filled" onPress={() => openTrackActions(track, { hideArtist: true })} />
         </>
       }

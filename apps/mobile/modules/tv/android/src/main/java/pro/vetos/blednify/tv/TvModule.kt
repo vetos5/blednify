@@ -57,7 +57,9 @@ class TvModule : Module() {
     Function("hasFilePicker") {
       val context = appContext.reactContext ?: return@Function false
       val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*")
-      intent.resolveActivity(context.packageManager) != null
+      // TV images answer with a stub that only says no app can.
+      context.packageManager.queryIntentActivities(intent, 0)
+        .any { !it.activityInfo.packageName.endsWith(".frameworkpackagestubs") }
     }
 
     /** Serves the pairing page on the local network and returns the port. */

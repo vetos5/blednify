@@ -38,6 +38,7 @@ import { haptics } from '@/ui/haptics';
 import { goBack, nav, parseOrigin } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
 import { makeStyles, space } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideArtist: true, anchor, select });
 const albumKey = (a: AlbumView) => `${a.origin}:${a.id}`;
@@ -107,7 +108,7 @@ export default function ArtistScreen() {
               ) : null}
             </>
           )} />
-          {artist.origin === 'remote' ? (
+          {artist.origin === 'remote' && !isTv ? (
             <IconButton
               icon="share-outline"
               label="Share artist"

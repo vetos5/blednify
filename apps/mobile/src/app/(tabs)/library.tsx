@@ -58,7 +58,7 @@ import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
-import { hasFilePicker } from '@/ui/tv/tv';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -373,7 +373,7 @@ function ArtistsGrid() {
           <View style={styles.gridCell}>
             <AlbumCard
               title={item.name}
-              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
+              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? `on this ${DEVICE}` : '']
                 .filter(Boolean)
                 .join(' · ')}
               artworkUri={item.artworkUri}
@@ -432,17 +432,17 @@ function OfflineNote({ why, what }: { why: Unreachable; what: string }) {
   if (why !== 'refused')
     return (
       <Text variant="caption" style={styles.gridNote}>
-        {unreachablePrefix(why, phoneOffline)} · {what} on this phone
+        {unreachablePrefix(why, phoneOffline)} · {what} on this {DEVICE}
       </Text>
     );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Access token refused. Showing ${what} on this phone. Open Settings to fix the token.`}
+      accessibilityLabel={`Access token refused. Showing ${what} on this ${DEVICE}. Open Settings to fix the token.`}
       onPress={() => nav.settingsPage('server')}
       style={styles.gridNoteButton}>
       <Text variant="caption" style={styles.flex}>
-        Access token refused · {what} on this phone
+        Access token refused · {what} on this {DEVICE}
       </Text>
       <Text variant="caption" color={colors.accentText}>
         Fix in Settings

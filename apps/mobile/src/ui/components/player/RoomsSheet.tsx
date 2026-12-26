@@ -11,6 +11,7 @@ import { SheetAction } from '../ActionSheet';
 import { PrimaryButton } from '../PrimaryButton';
 import QrCodeSvg from '../QrCodeSvg';
 import { Text } from '../Text';
+import { isTv } from '@/ui/tv/tv';
 
 export function openRooms(invite?: { code: string; server: string }) {
   showSheet(<RoomsSheet invite={invite} />);
@@ -89,10 +90,10 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
         <>
           <Text variant="title" selectable>{snapshot.code}</Text>
           <View style={styles.qr}><QrCodeSvg value={webLink} size={112} /></View>
-          <View style={styles.row}>
+          {isTv ? null : <View style={styles.row}>
             <PrimaryButton label="Share web link" variant="surface" onPress={() => void share(webLink)} />
             <PrimaryButton label="Share app link" variant="surface" onPress={() => void share(appLink)} />
-          </View>
+          </View>}
           {copyLink ? <Text selectable>{copyLink}</Text> : null}
           {snapshot.members.map((member) => (
             <View key={member.id} style={styles.row}>

@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker';
+export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv';
 
 type Setting = {
   page: SearchPage;
@@ -66,7 +66,7 @@ export const SETTINGS = {
   "crossfade": { page: "sound", title: "Crossfade", caption: "The end of a song fades into the start of the next.", when: "transitions", aliases: "blend mix fade" },
   "appearance": { page: "appearance", title: "Theme and colors", caption: "Choose the look of the app.", aliases: "dark mode light amoled oled palette" },
   "theme": { page: "appearance", title: "Theme", caption: "Choose a built-in theme.", aliases: "dark mode light amoled oled" },
-  "player-style": { page: "appearance", title: "Player style", caption: "Choose the layout of the Now Playing screen.", aliases: "player layout" },
+  "player-style": { page: "appearance", title: "Player style", caption: "Choose the layout of the Now Playing screen.", when: "notTv", aliases: "player layout" },
   "accent": { page: "appearance", title: "Accent", caption: "Choose an accent or backlight color.", aliases: "colour backlight" },
   "background": { page: "appearance", title: "Background", caption: "Choose a background color.", aliases: "colour" },
   "backdrop": { page: "appearance", title: "Backdrop", caption: "Choose the background effect.", when: "effects" },

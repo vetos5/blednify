@@ -45,7 +45,7 @@ import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
-import { hasFilePicker } from '@/ui/tv/tv';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -97,7 +97,7 @@ export default function SearchScreen() {
       items.push({
         type: 'header',
         key: 'h:offline',
-        title: `${unreachablePrefix(unreachable, phoneOffline)} · results from this phone`,
+        title: `${unreachablePrefix(unreachable, phoneOffline)} · results from this ${DEVICE}`,
       });
     if (shownTracks.length) {
       items.push({ type: 'header', key: 'h:tracks', title: 'Songs' });
@@ -219,7 +219,7 @@ export default function SearchScreen() {
         </ScrollView>
       ) : items.length === 0 && !isLoading && unreachable ? (
         // Not "no results": the server's music couldn't be searched at all.
-        <ServerUnreachable reason={unreachable} message="Nothing on this phone matches. Server results show up once it’s back." retry={retry} />
+        <ServerUnreachable reason={unreachable} message={`Nothing on this ${DEVICE} matches. Server results show up once it’s back.`} retry={retry} />
       ) : items.length === 0 && !isLoading ? (
         <EmptyState icon="search" title={`No results for “${deferred}”`} message="Try a different spelling, or search by artist or album." />
       ) : (

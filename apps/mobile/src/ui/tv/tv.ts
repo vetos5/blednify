@@ -8,6 +8,9 @@ import { Platform, processColor } from 'react-native';
 
 export const isTv = Platform.OS === 'android' && Platform.isTV;
 
+/** What the app calls the thing it runs on. */
+export const DEVICE = isTv ? 'TV' : 'phone';
+
 /** `menu`, `left`, `leftUp`, …; `any` for every key press. */
 export type TvKey = string;
 
