@@ -51,6 +51,7 @@ fun main() {
         Thread.sleep(650)
         check(cast.command("GET_STATUS").status().getJSONObject("media").getString("contentId").endsWith("/two"))
         check(cast.command("PAUSE").status().getString("playerState") == "PAUSED")
+        Thread.sleep(5_100) // let the native heartbeat run while media commands are idle
         check(cast.command("SET_VOLUME", 0.42).getJSONObject("status").getJSONObject("volume").getDouble("level") == 0.42)
         post("stall")
         check(cast.command("GET_STATUS").status().getString("playerState") == "BUFFERING")
@@ -74,5 +75,6 @@ fun main() {
     }
     val stats = URI("http://127.0.0.1:18010/stats").toURL().readText()
     check(JSONObject(stats).getInt("downloads") == 3)
+    check(JSONObject(stats).getInt("pings") >= 1)
     println("CastV2 framing and fake receiver integration passed (three full media fetches with ranges)")
 }

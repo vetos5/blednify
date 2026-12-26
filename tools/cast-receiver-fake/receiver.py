@@ -85,6 +85,7 @@ class Receiver:
         self.changed = time.monotonic()
         self.flags = set()
         self.downloads = 0
+        self.pings = 0
 
     def fetch(self, media):
         url = media["contentId"]
@@ -191,6 +192,7 @@ class CastHandler(socketserver.StreamRequestHandler):
             if channel == HEARTBEAT:
                 if message["type"] != "PING":
                     continue
+                receiver.pings += 1
                 response = {"type": "PONG"}
             else:
                 try:
@@ -216,7 +218,7 @@ class HttpHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/stats":
-            data = json.dumps({"downloads": self.server.receiver.downloads}).encode()
+            data = json.dumps({"downloads": self.server.receiver.downloads, "pings": self.server.receiver.pings}).encode()
             self.send_response(200)
         elif self.path.startswith("/fixture/"):
             fixture = bytes(range(256)) * 16
