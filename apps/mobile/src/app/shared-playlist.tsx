@@ -95,7 +95,7 @@ export default function SharedPlaylistScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={name} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow="Shared playlist"
+            eyebrow={t('Shared playlist')}
             title={name}
             meta={meta}
             onPlay={() => play(0)}

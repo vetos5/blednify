@@ -28,7 +28,7 @@ export default function AppIconScreen() {
     haptics.select();
     try {
       setAppIcon(id);
-      showToast(`Icon set to ${appIconById(id).name}. Your launcher may take a moment to update.`, 'success');
+      showToast(t('Icon set to {name}. Your launcher may take a moment to update.', { name: appIconById(id).name }), 'success');
     } catch {
       showToast(t('Could not change the icon'), 'error');
     }
@@ -65,7 +65,7 @@ function IconCell({ id, selected, onPress }: { id: AppIconId; selected: boolean;
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${icon.name} icon`}
+      accessibilityLabel={t('{name} icon', { name: icon.name })}
       style={[styles.cell, selected && styles.cellSelected]}
     >
       <View>

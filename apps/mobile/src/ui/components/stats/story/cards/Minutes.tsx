@@ -10,7 +10,7 @@ import { listenTime, minutesOf } from '@/ui/stats-range';
 import { ACCENT, Body, contentWidth, fitFont, kit, soft, type CardProps } from '../kit';
 import { Phases } from '../Phases';
 import { introCopy } from './Intro';
-import { t, msg, tn } from '@/i18n';
+import { locale, t, msg, tn } from '@/i18n';
 
 /** What the caption above the counter says as it climbs: the last one lands with the final number. */
 const CAPTIONS = [msg('Nice'), msg('Good job'), msg('Wow')];
@@ -57,7 +57,7 @@ function Counter({
 }) {
   const [step, setStep] = useState(0);
   const c = ACCENT.minutesNum;
-  const size = fitFont(minutes.toLocaleString(), width, 116, 56, 0.62);
+  const size = fitFont(minutes.toLocaleString(locale()), width, 116, 56, 0.62);
   return (
     <Body insets={insets}>
       <View style={{ height: 30 }}>

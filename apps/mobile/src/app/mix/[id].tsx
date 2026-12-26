@@ -86,7 +86,7 @@ export default function MixScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={t(mix.title)} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow="Made for you"
+            eyebrow={t('Made for you')}
             title={t(mix.title)}
             subtitle={t(mix.description)}
             meta={`${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}`}

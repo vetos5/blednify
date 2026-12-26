@@ -16,7 +16,7 @@ import { shareViewImage } from '@/ui/share-image';
 import { minutesOf } from '@/ui/stats-range';
 
 import { Body, fitFont, kit, type CardProps } from '../kit';
-import { t } from '@/i18n';
+import { locale, t } from '@/i18n';
 
 const W = '#FFFFFF';
 const W2 = 'rgba(255,255,255,0.74)';
@@ -120,7 +120,7 @@ function ShareContent({
 }) {
   const persona = personaOf(s);
   const rows = compact ? 4 : 5;
-  const minutes = minutesOf(s.ms).toLocaleString();
+  const minutes = minutesOf(s.ms).toLocaleString(locale());
   // Two columns inside the padding; web has no adjustsFontSizeToFit, so the big values are sized to fit.
   const col = (width - (compact ? 40 : 48) - 16) / 2;
   const titleSize = fitFont(title, width - (compact ? 40 : 48) - (compact ? 84 : 112) - 16, 36, 20, 0.6);

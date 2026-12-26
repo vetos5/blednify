@@ -4,6 +4,7 @@ import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '@/ui/components/Text';
 
 import { outQuart, textMetrics } from './shared';
+import { locale } from '@/i18n';
 
 export type CountUpProps = {
   to: number;
@@ -22,7 +23,7 @@ export type CountUpProps = {
 
 const REPORT_MS = 100;
 
-const defaultFormat = (n: number) => n.toLocaleString();
+const defaultFormat = (n: number) => n.toLocaleString(locale());
 
 /**
  * Counts from `from` to `to`: fast start, long ease-out (500 reads 53, 376, 484, 500 at half-second steps).

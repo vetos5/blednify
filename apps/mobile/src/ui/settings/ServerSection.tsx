@@ -137,7 +137,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       const name = r.flavor ? r.flavor.charAt(0).toUpperCase() + r.flavor.slice(1) : r.kind === 'subsonic' ? 'Subsonic' : null;
       setResult(
         r.ok
-          ? { ok: true, message: `Connected${name ? ` to ${name}` : ''}${r.trackCount !== undefined ? ` · ${plural(r.trackCount, 'song')}` : ''}` }
+          ? { ok: true, message: `${name ? t('Connected to {name}', { name }) : t('Connected')}${r.trackCount !== undefined ? ` · ${plural(r.trackCount, 'song')}` : ''}` }
           : { ok: false, message: r.error ?? t('Could not reach server') },
       );
       if (r.ok) haptics.success();
@@ -287,7 +287,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
                 setHome(v);
                 setResult(null);
               }}
-              placeholder={`Optional · ${HOME_EXAMPLE[kind]}`}
+              placeholder={t('Optional · {example}', { example: HOME_EXAMPLE[kind] })}
               accessibilityLabel={setting('home-address').title}
               placeholderTextColor={colors.textTertiary}
               autoCapitalize="none"
@@ -303,7 +303,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
               <View style={styles.result} accessibilityLiveRegion="polite">
                 <Icon name={activeHome ? 'home' : 'server-outline'} size={16} color={activeHome ? colors.success : colors.textSecondary} />
                 <Text variant="caption" style={styles.flex}>
-                  {activeHome ? `Using the home address · ${activeHome}` : `Using the main address · ${settings.serverUrl}`}
+                  {activeHome ? t('Using the home address · {url}', { url: activeHome }) : t('Using the main address · {url}', { url: settings.serverUrl })}
                 </Text>
               </View>
             ) : null}
@@ -371,7 +371,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
             {status.isLoading
               ? t('Checking…')
               : status.online
-                ? `Online · ${plural(status.trackCount, 'song')}`
+                ? t('Online · {songs}', { songs: plural(status.trackCount, 'song') })
                 : status.needsToken
                   ? t('Server needs the access token below')
                   : t('Offline')}

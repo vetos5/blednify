@@ -100,7 +100,7 @@ export default function ArtistScreen() {
               renderArtwork={(size) => <Artwork uri={backdrop} label={artist.name} size={size} round priority="high" />}
               round
               backdropUri={backdrop}
-              eyebrow="Artist"
+              eyebrow={t('Artist')}
               title={artist.name}
               meta={[plural(artist.albumCount || albums.length, 'album'), plural(artist.trackCount || tracks.length, 'song')].join(' · ')}
               onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}

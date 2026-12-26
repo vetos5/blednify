@@ -37,7 +37,7 @@ import { useReadableColumn } from '@/ui/layout';
 import { nav } from '@/ui/nav';
 import { hourLabel, listenTime, longDay, minutesOf, presetRange, rangeTitle, shortDay, WEEKDAYS, type RangePreset } from '@/ui/stats-range';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
-import { t, tn } from '@/i18n';
+import { locale, t, tn } from '@/i18n';
 
 const TOP = 10;
 
@@ -156,9 +156,9 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
       </PressableScale>
 
       <View style={styles.tiles}>
-        <Tile value={minutesOf(s.ms).toLocaleString()} label={tn('minute', 'minutes', minutesOf(s.ms))} />
-        <Tile value={s.plays.toLocaleString()} label={tn('play', 'plays', s.plays)} />
-        <Tile value={s.activeDays.toLocaleString()} label={tn('day listening', 'days listening', s.activeDays)} />
+        <Tile value={minutesOf(s.ms).toLocaleString(locale())} label={tn('minute', 'minutes', minutesOf(s.ms))} />
+        <Tile value={s.plays.toLocaleString(locale())} label={tn('play', 'plays', s.plays)} />
+        <Tile value={s.activeDays.toLocaleString(locale())} label={tn('day listening', 'days listening', s.activeDays)} />
       </View>
 
       <Section

@@ -12,6 +12,7 @@
  */
 import type { ApiAlbum, ApiArtist, ApiServerPlaylist, ApiServerPlaylistDetail, ApiTrack } from './api';
 import { linesFromTimed, type Lyrics } from './lyrics-pure';
+import { msg, t } from '@/i18n';
 
 export type JellyfinAuth = {
   user: string;
@@ -373,16 +374,16 @@ export class JellyfinError extends Error {
 }
 
 export const NO_MUSIC_MESSAGE =
-  "This Jellyfin account has no music library. Add one in Jellyfin (Dashboard → Libraries, content type Music) or give this user access to it.";
-export const NOT_JELLYFIN_MESSAGE = "That address didn't answer like a Jellyfin server";
+  msg("This Jellyfin account has no music library. Add one in Jellyfin (Dashboard → Libraries, content type Music) or give this user access to it.");
+export const NOT_JELLYFIN_MESSAGE = msg("That address didn't answer like a Jellyfin server");
 
 /** Plain-language message for an HTTP status from Jellyfin. `login`: the request was the sign-in itself. */
 export function statusMessage(status: number, login = false): string {
-  if (status === 401) return login ? 'Wrong username or password' : 'Jellyfin refused the sign-in: sign in again';
-  if (status === 403) return login ? "This Jellyfin account can't sign in right now (disabled or locked)" : 'This account may not do that';
-  if (status === 404) return 'Not found';
-  if (status === 429) return 'Jellyfin says too many attempts: wait a moment and try again';
-  if (status >= 500) return `The Jellyfin server had a problem (HTTP ${status})`;
+  if (status === 401) return login ? msg('Wrong username or password') : msg('Jellyfin refused the sign-in: sign in again');
+  if (status === 403) return login ? msg("This Jellyfin account can't sign in right now (disabled or locked)") : msg('This account may not do that');
+  if (status === 404) return msg('Not found');
+  if (status === 429) return msg('Jellyfin says too many attempts: wait a moment and try again');
+  if (status >= 500) return t('The Jellyfin server had a problem (HTTP {status})', { status });
   return `HTTP ${status}`;
 }
 

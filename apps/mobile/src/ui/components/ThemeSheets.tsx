@@ -64,7 +64,7 @@ function ThemeActions({ theme }: { theme: UserTheme }) {
               title={t('Rename theme')}
               initialValue={theme.name}
               validate={validName}
-              submitLabel="Rename"
+              submitLabel={t('Rename')}
               onSubmit={(name) => updateUserTheme(theme.id, { name })}
             />,
           )

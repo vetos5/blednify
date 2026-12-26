@@ -52,8 +52,8 @@ function ShortcutsOverlay() {
   return (
     <View style={styles.dialogHost}>
       <Pressable style={[StyleSheet.absoluteFill, styles.dialogScrim]} accessibilityLabel={t('Close')} onPress={() => setShortcutsOpen(false)} />
-      <View style={styles.dialog} role="dialog" aria-modal aria-label="Keyboard shortcuts">
-        <Text variant="heading">{t(t('Keyboard shortcuts'))}</Text>
+      <View style={styles.dialog} role="dialog" aria-modal aria-label={t('Keyboard shortcuts')}>
+        <Text variant="heading">{t('Keyboard shortcuts')}</Text>
         <View style={styles.columns}>
           {SHORTCUTS.map((group) => (
             <View key={group.title} style={styles.column}>

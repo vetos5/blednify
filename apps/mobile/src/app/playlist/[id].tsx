@@ -80,7 +80,7 @@ export default function PlaylistScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={playlist.name} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow="Playlist"
+            eyebrow={t('Playlist')}
             title={playlist.name}
             meta={tracks.length ? `${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}` : t('Empty playlist')}
             onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}

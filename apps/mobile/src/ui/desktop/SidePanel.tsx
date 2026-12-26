@@ -174,7 +174,7 @@ function QueuePanel() {
       ))}
       {more > 0 ? (
         <Text variant="caption" style={styles.emptyNote}>
-          + {more} more
+          {t('+ {count} more', { count: more })}
         </Text>
       ) : null}
       {autoplay.length ? (

@@ -59,7 +59,7 @@ export default function TrackScreen() {
         <DetailHeader
           renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}
           backdropUri={track.artworkUri}
-          eyebrow="Song"
+          eyebrow={t('Song')}
           title={track.title}
           subtitle={track.artist}
           onSubtitlePress={() => nav.artist(track.artistId, track.origin)}

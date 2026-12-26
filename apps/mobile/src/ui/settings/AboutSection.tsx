@@ -94,9 +94,10 @@ export function AboutSection() {
       <View style={styles.about}>
         <BrandMark size={64} />
         <Text variant="subheading">Blednify</Text>
-        <Text variant="caption">Version {version}</Text>
+        <Text variant="caption">{t('Version {version}', { version })}</Text>
         <Text variant="caption" style={styles.centerText}>
-          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your phone.
+          {t('No ads. No tracking. No accounts.')}{'\n'}
+          {t('Your music stays on your server and your phone.')}
         </Text>
       </View>
     </>

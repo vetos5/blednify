@@ -270,7 +270,7 @@ function ImportCard({ entry }: { entry: ImportEntry }) {
       {job.warning ? <Warn text={job.warning} /> : null}
       {active ? <CurrentSongs job={job} /> : null}
       {failedItems.length ? (
-        <PressableScale onPress={() => setOpen((v) => !v)} accessibilityLabel={spokenLabel('Show songs that failed')}>
+        <PressableScale onPress={() => setOpen((v) => !v)} accessibilityLabel={spokenLabel(t('Show songs that failed'))}>
           <Text variant="caption" color={colors.textSecondary}>
             {open ? tn('Hide {count} song that failed', 'Hide {count} songs that failed', failedItems.length) : tn('Show {count} song that failed', 'Show {count} songs that failed', failedItems.length)}
           </Text>

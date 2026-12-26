@@ -62,7 +62,7 @@ export function PlaybackSection() {
         <>
           <ChoiceRow
             setting="volume-normalisation"
-            caption={`${setting('volume-normalisation').caption}${normalizationOwnServerOnly ? ' On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.' : ''}`}
+            caption={`${setting('volume-normalisation').caption}${normalizationOwnServerOnly ? ` ${t('On the iPhone this covers songs from the server that hosts this web app; songs streamed from a Navidrome or Jellyfin at another address play at their own level.')}` : ''}`}
             options={NORM_OPTIONS}
             value={settings.normalization}
             onChange={settings.setNormalization}
@@ -127,10 +127,12 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
   const liked = useLikedTracks();
   const missing = liked.filter((t) => t.origin === 'remote' && !t.localUri);
   const bytes = missing.reduce((sum, t) => sum + (t.sizeBytes || 0), 0);
+  const songs = plural(missing.length, 'song');
+  const what = bytes ? t('{songs}, about {size}', { songs, size: formatBytes(bytes) }) : songs;
   const left = missing.length
-    ? ` ${value ? 'Still to download' : 'That’s'} ${plural(missing.length, 'song')}${bytes ? `, about ${formatBytes(bytes)}` : ''}.`
+    ? ` ${value ? t('Still to download: {what}.', { what }) : t('That’s {what}.', { what })}`
     : liked.length && value
-      ? ' All of them are on this phone.'
+      ? ` ${t('All of them are on this phone.')}`
       : '';
   return (
     <ToggleRow

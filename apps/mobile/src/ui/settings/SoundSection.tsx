@@ -56,7 +56,7 @@ import { noWidow } from '@/ui/text';
 
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 import { RangeSlider } from './RangeSlider';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** Settings → Sound. Everything is off until it is turned on here (or in the player's Sound sheet). */
 export function SoundSection() {
@@ -171,7 +171,7 @@ function Faders({ curve }: { curve: Extract<EqCurve, { kind: 'graphic' }> }) {
             <RangeSlider
               vertical
               length={150}
-              label={`${BAND_LABELS[i]} hertz`}
+              label={t('{band} hertz', { band: BAND_LABELS[i]! })}
               value={gain}
               min={-MAX_GAIN_DB}
               max={MAX_GAIN_DB}
@@ -196,14 +196,14 @@ function Parametric({ curve }: { curve: Extract<EqCurve, { kind: 'parametric' }>
   const count = curve.filters.length;
   return (
     <View style={styles.block}>
-      <Text variant="caption">{noWidow(`A parametric curve with ${count} ${count === 1 ? 'filter' : 'filters'}, used exactly as imported.`)}</Text>
+      <Text variant="caption">{noWidow(tn('A parametric curve with {count} filter, used exactly as imported.', 'A parametric curve with {count} filters, used exactly as imported.', count))}</Text>
       <PrimaryButton
         label={t('Edit as 10 bands')}
         variant="outline"
         onPress={() =>
           confirm({
             title: t('Edit as 10 bands?'),
-            message: `The ten sliders can only come close to this curve (${graphicFrom(curve).filter((b) => b !== 0).length} of them move). A saved copy stays as it is.`,
+            message: t('The ten sliders can only come close to this curve ({count} of them move). A saved copy stays as it is.', { count: graphicFrom(curve).filter((b) => b !== 0).length }),
             confirmLabel: t('Edit'),
             onConfirm: toSliders,
           })
@@ -227,7 +227,7 @@ function Preamp({ curve }: { curve: EqCurve }) {
         </View>
         <RangeSlider label={t('Preamp')} value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
         <Text variant="caption">
-          {noWidow(applied < curve.preamp - 0.05 ? `Lowered to ${formatDb(Math.round(applied * 10) / 10)} so the boosts don’t clip.` : 'Lowered by itself when a boost would clip.')}
+          {noWidow(applied < curve.preamp - 0.05 ? t('Lowered to {level} so the boosts don’t clip.', { level: formatDb(Math.round(applied * 10) / 10) }) : t('Lowered by itself when a boost would clip.'))}
         </Text>
       </View>
     </SearchTarget>
@@ -244,22 +244,22 @@ function ImportSheet() {
   const submit = () => {
     const parsed = parseParametricEq(text);
     if (!parsed) {
-      setError('No filters found. Paste the Preamp and Filter lines of a ParametricEQ.txt.');
+      setError(t('No filters found. Paste the Preamp and Filter lines of a ParametricEQ.txt.'));
       return;
     }
     if (importEq(name.trim() || 'AutoEq', parsed) === null) {
-      setError('Too many saved equalizers. Delete one first.');
+      setError(t('Too many saved equalizers. Delete one first.'));
       return;
     }
     closeSheet();
     const n = parsed.curve.kind === 'parametric' ? parsed.curve.filters.length : 0;
-    showToast({ title: `Imported ${n} ${n === 1 ? 'filter' : 'filters'}`, detail: parsed.skipped ? `${parsed.skipped} unsupported skipped` : undefined }, 'success');
+    showToast({ title: tn('Imported {count} filter', 'Imported {count} filters', n), detail: parsed.skipped ? tn('{count} unsupported skipped', '{count} unsupported skipped', parsed.skipped) : undefined }, 'success');
   };
   const input = { placeholderTextColor: colors.textTertiary, selectionColor: colors.accent, cursorColor: colors.accent };
   return (
     <View style={styles.sheet}>
       <Text variant="heading">{t('Import AutoEq')}</Text>
-      <Text variant="caption">{noWidow('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.')}</Text>
+      <Text variant="caption">{noWidow(t('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.'))}</Text>
       <TextInput value={name} onChangeText={setName} placeholder={t('Name, e.g. your headphones')} maxLength={40} accessibilityLabel={t('Name')} style={styles.input} {...input} />
       <TextInput
         value={text}
@@ -340,7 +340,7 @@ function SpeedCard() {
           <View style={styles.block}>
             <View style={styles.valueHead}>
               <Text variant="bodyStrong">{setting('pitch').title}</Text>
-              <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
+              <Text variant="mono">{t('{pitch} semitones', { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
             </View>
             <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>
@@ -357,7 +357,7 @@ function TransitionsCard() {
   const albumGapless = useSound((s) => s.albumGapless);
   const skipSilence = useSound((s) => s.skipSilence);
   const [drag, setDrag] = useState<number | null>(null);
-  const label = (s: number) => (s ? `${s} s` : 'Off');
+  const label = (s: number) => (s ? t('{n} s', { n: s }) : t('Off'));
   return (
     <Section setting="between-songs" icon="play-skip-forward">
       <SearchTarget id="crossfade">
@@ -367,7 +367,7 @@ function TransitionsCard() {
             <Text variant="mono">{label(drag ?? crossfade)}</Text>
           </View>
           <RangeSlider label={t('Crossfade')} value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
-          <Text variant="caption">{noWidow('The end of a song fades into the start of the next.')}</Text>
+          <Text variant="caption">{noWidow(t('The end of a song fades into the start of the next.'))}</Text>
         </View>
       </SearchTarget>
       {crossfade ? (

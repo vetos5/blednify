@@ -19,6 +19,7 @@ import { linesFromTimed, stripWordTags } from './lyrics-pure';
 import { isJellyfinId } from './jellyfin-pure';
 import { md5 } from './md5';
 import type { SubsonicAuth } from './settings';
+import { msg, t } from '@/i18n';
 
 const API_VERSION = '1.16.1';
 const CLIENT = 'Blednify';
@@ -285,12 +286,12 @@ export class SubsonicError extends Error {
 
 /** Plain-language message for a Subsonic error code. */
 function codeMessage(code: number, fallback?: string): string {
-  if (code === 40 || code === 41) return 'Wrong username or password';
-  if (code === 44) return 'Not an API key this server knows';
-  if (code === 50) return 'This account may not do that';
-  if (code === 70) return 'Not found';
-  if (code === 20 || code === 30) return 'The server and the app disagree on the Subsonic version';
-  return fallback || `Subsonic error ${code}`;
+  if (code === 40 || code === 41) return msg('Wrong username or password');
+  if (code === 44) return msg('Not an API key this server knows');
+  if (code === 50) return msg('This account may not do that');
+  if (code === 70) return msg('Not found');
+  if (code === 20 || code === 30) return msg('The server and the app disagree on the Subsonic version');
+  return fallback || t('Subsonic error {code}', { code });
 }
 
 export type SubsonicFetch = (method: string, params?: Record<string, string | number | undefined>) => Promise<SubResponse>;
@@ -301,15 +302,15 @@ export function subsonicClient(base: string, auth: SubsonicAuth, signal?: AbortS
     let q = `${authQuery(auth)}&f=json`;
     for (const [k, v] of Object.entries(params)) if (v !== undefined) q += `&${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`;
     const res = await fetchImpl(`${base}/rest/${method}.view?${q}`, { signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new SubsonicError(res.status === 404 ? 'Not a Subsonic server' : `HTTP ${res.status}`, res.status);
+    if (!res.ok) throw new SubsonicError(res.status === 404 ? msg('Not a Subsonic server') : `HTTP ${res.status}`, res.status);
     let body: { 'subsonic-response'?: SubResponse };
     try {
       body = (await res.json()) as { 'subsonic-response'?: SubResponse };
     } catch {
-      throw new SubsonicError("That address didn't answer like a Subsonic server", null);
+      throw new SubsonicError(msg("That address didn't answer like a Subsonic server"), null);
     }
     const r = body['subsonic-response'];
-    if (!r) throw new SubsonicError("That address didn't answer like a Subsonic server", null);
+    if (!r) throw new SubsonicError(msg("That address didn't answer like a Subsonic server"), null);
     if (r.status !== 'ok') {
       const code = r.error?.code ?? 0;
       throw new SubsonicError(codeMessage(code, r.error?.message), code === 70 ? 404 : code === 40 || code === 41 ? 401 : null, code);
@@ -478,9 +479,9 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
 
   if ((m = /^\/api\/tracks\/([^/]+)$/.exec(p))) {
     const id = decodeURIComponent(m[1]!);
-    if (!isSubsonicId(id)) throw new SubsonicError('Not found', 404); // a song of the server used before
+    if (!isSubsonicId(id)) throw new SubsonicError(msg('Not found'), 404); // a song of the server used before
     const r = await call('getSong', { id });
-    if (!r.song) throw new SubsonicError('Not found', 404);
+    if (!r.song) throw new SubsonicError(msg('Not found'), 404);
     return mapSong(r.song) as T;
   }
 
@@ -505,7 +506,7 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
 
   if ((m = /^\/api\/artists\/([^/]+)$/.exec(p))) {
     const r = await call('getArtist', { id: decodeURIComponent(m[1]!) });
-    if (!r.artist) throw new SubsonicError('Not found', 404);
+    if (!r.artist) throw new SubsonicError(msg('Not found'), 404);
     const albums = list(r.artist.album);
     const perAlbum = await mapLimit(albums, ALBUM_FANOUT, (a) => albumSongs(call, a.id).then((x) => x.songs).catch(() => []));
     const tracks = perAlbum.flat().map(mapSong);
@@ -520,11 +521,11 @@ export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: str
 
   if ((m = /^\/api\/server-playlists\/([^/]+)$/.exec(p))) {
     const r = await call('getPlaylist', { id: decodeURIComponent(m[1]!) });
-    if (!r.playlist) throw new SubsonicError('Not found', 404);
+    if (!r.playlist) throw new SubsonicError(msg('Not found'), 404);
     return mapPlaylistDetail(r.playlist) as T;
   }
 
-  throw new SubsonicError('This server is a Subsonic server and has no such feature', 404);
+  throw new SubsonicError(msg('This server is a Subsonic server and has no such feature'), 404);
 }
 
 /** Checks an address and login before they are saved. */

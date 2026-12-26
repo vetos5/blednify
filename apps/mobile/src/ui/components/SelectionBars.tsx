@@ -78,7 +78,7 @@ function TopBar() {
       <ChromeSurface bar radius={0} style={[styles.topRow, box]}>
         <IconButton icon="close" label={t('Cancel selection')} onPress={() => exitSelection()} />
         <Text variant="subheading" numberOfLines={1} style={styles.title} accessibilityLiveRegion="polite">
-          {count} selected
+          {tn('{count} selected', '{count} selected', count)}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -113,7 +113,7 @@ function ActionBar() {
   const buttons = (
     <>
       <BarButton look={look} icon="add-circle-outline" label={t('Add to playlist')} short={t('Playlist')} disabled={none} onPress={addToPlaylist} />
-      <BarButton look={look} icon="play-forward-outline" label={t('Play next')} short={t('Play next')} disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
+      <BarButton look={look} icon="play-forward-outline" label={t('Play next')} short={tx('tab', 'Play next')} disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
       <BarButton look={look} icon="list-outline" label={t('Add to queue')} short={tx('tab', 'Queue')} disabled={none} onPress={() => queueSelection(currentSelection()?.tracks ?? [])} />
       <BarButton look={look} icon="ellipsis-horizontal" label={t('More actions')} short={t('More')} disabled={none} onPress={openMore} />
     </>

@@ -29,9 +29,9 @@ import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
-const tracksLabel = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
+const tracksLabel = (n: number) => tn('{count} song', '{count} songs', n);
 
 /** Admin actions for a server artist (artist page "…"). */
 export function openArtistAdmin(artist: ArtistView) {
@@ -101,7 +101,7 @@ function MergePicker({ artist }: { artist: ArtistView }) {
   return (
     <View style={styles.picker}>
       <View style={styles.pad}>
-        <Text variant="heading">Merge “{artist.name}” with…</Text>
+        <Text variant="heading">{t('Merge “{name}” with…', { name: artist.name })}</Text>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -156,8 +156,11 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
       <View style={styles.copy}>
         <Text variant="heading">{t('Show them as')}</Text>
         <Text variant="caption">
-          {tracksLabel(keep.trackCount + other.trackCount)} by “{keep.name}” and “{other.name}” appear under one artist. Your files
-          are not changed, and you can undo it from the artist page.
+          {t('{songs} by “{first}” and “{second}” appear under one artist. Your files are not changed, and you can undo it from the artist page.', {
+            songs: tracksLabel(keep.trackCount + other.trackCount),
+            first: keep.name,
+            second: other.name,
+          })}
         </Text>
       </View>
       <View>

@@ -21,7 +21,7 @@ import { queryClient } from './query-client';
 import { getServerBase, normalizeServerUrl, settingsStore } from './settings';
 import type { AppTrack } from './types';
 import { errorMessage, randomId } from './util';
-import { t } from '@/i18n';
+import { msg, t } from '@/i18n';
 
 /** Admin requests carry only the admin token: the server accepts writes without the listen token. */
 export async function adminRequest<T>(
@@ -256,7 +256,7 @@ function send(id: string, job: Job): Promise<ApiTrack[]> {
     };
     xhr.onerror = () => reject(new Error(t('Network error while uploading')));
     xhr.ontimeout = () => reject(new Error(t('Upload timed out')));
-    xhr.onabort = () => reject(new Error('Cancelled'));
+    xhr.onabort = () => reject(new Error(msg('Cancelled')));
     xhr.timeout = 30 * 60_000;
     const form = new FormData();
     // React Native's FormData streams the file from its URI.
@@ -329,7 +329,7 @@ export function retryUpload(id: string) {
 export function cancelUpload(id: string) {
   if (current?.id === id) current.xhr.abort();
   const item = uploadStore.getState().items.find((it) => it.id === id);
-  if (item?.status === 'queued') patch(id, { status: 'error', error: 'Cancelled' });
+  if (item?.status === 'queued') patch(id, { status: 'error', error: msg('Cancelled') });
 }
 
 /** Removes finished and failed rows. */

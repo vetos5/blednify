@@ -48,6 +48,7 @@ import {
 } from './jellyfin-pure';
 import type { Lyrics } from './lyrics-pure';
 import { splitPath } from './subsonic';
+import { msg } from '@/i18n';
 
 export * from './jellyfin-pure';
 
@@ -148,12 +149,12 @@ export async function jellyfinGet<T>(base: string, auth: JellyfinAuth, path: str
   let m: RegExpExecArray | null;
   const idOf = (raw: string) => {
     const id = decodeURIComponent(raw);
-    if (!isJellyfinId(id)) throw new JellyfinError('Not found', 404);
+    if (!isJellyfinId(id)) throw new JellyfinError(msg('Not found'), 404);
     return id;
   };
   const one = async (id: string): Promise<JfItem> => {
     const found = items(await call<JfList>('GET', byIdsPath(auth.userId, [id])))[0];
-    if (!found) throw new JellyfinError('Not found', 404);
+    if (!found) throw new JellyfinError(msg('Not found'), 404);
     return found;
   };
 
@@ -242,7 +243,7 @@ export async function jellyfinGet<T>(base: string, auth: JellyfinAuth, path: str
     return mapPlaylistDetail(playlist, items(songs)) as T;
   }
 
-  throw new JellyfinError('This server is a Jellyfin server and has no such feature', 404);
+  throw new JellyfinError(msg('This server is a Jellyfin server and has no such feature'), 404);
 }
 
 // --- Sign-in and checks ----------------------------------------------------------------------------

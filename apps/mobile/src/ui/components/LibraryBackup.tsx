@@ -15,7 +15,7 @@ import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { QrCode } from './QrCode';
 import { Text } from './Text';
-import { t } from '@/i18n';
+import { locale, t } from '@/i18n';
 
 /** Link that opens "use this library" on another device (web app, iPhone web app, or the Android app). */
 export const libraryKeyUrl = (base: string, key: string) => `${base}/library-key?k=${key}`;
@@ -25,7 +25,7 @@ function ago(ms: number): string {
   if (s < 60) return t('just now');
   if (s < 3600) return t('{n} min ago', { n: Math.round(s / 60) });
   if (s < 86400) return t('{n} h ago', { n: Math.round(s / 3600) });
-  return new Date(ms).toLocaleDateString();
+  return new Date(ms).toLocaleDateString(locale());
 }
 
 /** Settings rows: backup status, the library key, and restoring from another key. */

@@ -5,7 +5,7 @@ import { dayOf, type DayRange } from '@/core';
 
 import { haptics } from '../../haptics';
 import { closeSheet, showSheet } from '../../overlay';
-import { longDay, monthName } from '../../stats-range';
+import { longDay, monthName, WEEKDAYS } from '../../stats-range';
 import { makeStyles, radius, space, useColors } from '../../theme';
 import { SheetHeader } from '../ActionSheet';
 import { IconButton } from '../IconButton';
@@ -62,7 +62,7 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
         <IconButton icon="chevron-forward" label={t('Next month')} onPress={() => shift(1)} disabled={atNow} />
       </View>
       <View style={styles.grid}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+        {WEEKDAYS.map((d) => t(d)[0]).map((d, i) => (
           <View key={`h${i}`} style={styles.cell}>
             <Text variant="micro">{d}</Text>
           </View>

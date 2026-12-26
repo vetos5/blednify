@@ -102,7 +102,7 @@ function statusText(it: UploadItem): string {
     case 'done':
       return it.result ? t('Added · {result}', { result: it.result }) : t('Added');
     case 'error':
-      return it.error ?? t('Failed');
+      return it.error ? t(it.error) : t('Failed');
   }
 }
 
@@ -110,6 +110,7 @@ function UploadRow({ item }: { item: UploadItem }) {
   const styles = useStyles();
   const colors = useColors();
   const failed = item.status === 'error';
+  const maxUploadBytes = useUploads().maxUploadBytes;
   const done = item.status === 'done';
   return (
     <View style={styles.row}>
@@ -133,7 +134,7 @@ function UploadRow({ item }: { item: UploadItem }) {
           </View>
         ) : null}
       </View>
-      {failed && item.error !== 'Cancelled' && !item.error?.startsWith('Larger') ? (
+      {failed && item.error !== 'Cancelled' && !(maxUploadBytes && item.sizeBytes > maxUploadBytes) ? (
         <IconButton icon="refresh" label={t('Retry upload')} onPress={() => retryUpload(item.id)} />
       ) : item.status === 'uploading' || item.status === 'queued' ? (
         <IconButton icon="close" label={t('Cancel upload')} color={colors.textSecondary} onPress={() => cancelUpload(item.id)} />

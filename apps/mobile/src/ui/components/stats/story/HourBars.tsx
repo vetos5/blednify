@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { Text } from '@/ui/components/Text';
+import { hourLabel } from '@/ui/stats-range';
 
-const AXIS = ['12 AM', '6 AM', '12 PM', '6 PM'];
+const AXIS = [0, 6, 12, 18];
 
 /** The 24 hours of the day as bars that grow in from the left, the peak hour in `color`. */
 export function HourBars({
@@ -42,7 +43,7 @@ export function HourBars({
         ))}
       </View>
       <View style={styles.axis}>
-        {AXIS.map((l) => (
+        {AXIS.map(hourLabel).map((l) => (
           <Text key={l} style={styles.axisLabel} color={dim}>
             {l}
           </Text>

@@ -18,7 +18,7 @@ import { ResultLine, RowIcon, Section, ToggleRow, type TestResult } from './part
 import { setting } from './registry-pure';
 import { SearchTarget } from './SearchTarget';
 import { useSettingsStyles } from './styles';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** How often opening Settings asks the server again what its last scan held back. */
 const ADMIN_RECHECK_MS = 30_000;
@@ -82,7 +82,7 @@ export function AdminSection() {
     setChecking(false);
     setResult(
       r.ok
-        ? { ok: true, message: `Admin access OK · uploads up to ${formatBytes(r.maxUploadBytes ?? 0)}` }
+        ? { ok: true, message: t('Admin access OK · uploads up to {size}', { size: formatBytes(r.maxUploadBytes ?? 0) }) }
         : { ok: false, message: r.error ?? t('Admin check failed') },
     );
     if (r.ok) {
@@ -103,7 +103,7 @@ export function AdminSection() {
       confirm({ ...heldConfirm({ held: n, heldFolders: r.heldFolders, heldWithCopy: r.heldWithCopy }), onConfirm: () => void rescan(n) });
       return;
     }
-    showToast(`Rescanned · +${r.added} −${r.removed} · ${plural(r.total, 'song')}`, 'success');
+    showToast(t('Rescanned · +{added} −{removed} · {songs}', { added: r.added, removed: r.removed, songs: plural(r.total, 'song') }), 'success');
   };
 
   return (
@@ -166,7 +166,7 @@ export function AdminSection() {
                 <ListRow
                   leading={<RowIcon name="cloud-upload-outline" />}
                   title={setting('upload-music').title}
-                  subtitle={active ? `${plural(active, 'file')} in progress` : t('Send audio files from this phone to the server')}
+                  subtitle={active ? tn('{count} file in progress', '{count} files in progress', active) : t('Send audio files from this phone to the server')}
                   chevron
                   onPress={nav.upload}
                 />
@@ -195,7 +195,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name={held > 0 ? 'alert-circle-outline' : 'refresh'} color={held > 0 ? colors.warning : undefined} />}
                 title={rescanning ? t('Rescanning…') : held > 0 ? t('Review missing songs') : setting('rescan-library').title}
-                subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : t('Pick up files added to the music folder directly')}
+                subtitle={held > 0 ? tn('{count} song missing · rescan to review', '{count} songs missing · rescan to review', held) : t('Pick up files added to the music folder directly')}
                 subtitleColor={held > 0 ? colors.warning : undefined}
                 onPress={rescanning ? undefined : () => void rescan()}
               />

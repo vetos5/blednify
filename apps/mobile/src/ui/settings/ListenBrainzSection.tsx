@@ -16,7 +16,7 @@ import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { RowIcon, Section, ToggleRow } from './parts';
 import { useSettingsStyles } from './styles';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** Scrobbling to ListenBrainz: off until a user token is pasted. */
 export function ListenBrainzSection() {
@@ -35,7 +35,7 @@ export function ListenBrainzSection() {
       const user = await connectListenBrainz(token);
       setToken('');
       haptics.success();
-      showToast(`Connected to ListenBrainz as ${user}`, 'success');
+      showToast(t('Connected to ListenBrainz as {user}', { user }), 'success');
     } catch (e) {
       setError(errorMessage(e));
       haptics.warn();
@@ -48,9 +48,11 @@ export function ListenBrainzSection() {
     confirm({
       title: t('Disconnect ListenBrainz?'),
       message:
-        'The token is removed from this device' +
-        (lb.pending ? ` and the unsent ${plural(lb.pending, 'listen')} ${lb.pending === 1 ? 'is' : 'are'} dropped.` : '.') +
-        ' Listens already on ListenBrainz stay there.',
+        (lb.pending
+          ? tn('The token is removed from this device and the unsent {count} listen is dropped.', 'The token is removed from this device and the unsent {count} listens are dropped.', lb.pending)
+          : t('The token is removed from this device.')) +
+        ' ' +
+        t('Listens already on ListenBrainz stay there.'),
       confirmLabel: t('Disconnect'),
       destructive: true,
       onConfirm: () => {
@@ -108,7 +110,7 @@ export function ListenBrainzSection() {
     <Section setting="listenbrainz" icon="cloud-upload-outline">
       <ToggleRow
         setting="send-listens-to-listenbrainz"
-        caption={`As ${lb.user}. Sends the artist, title, album and length of each song you play, and when, nothing else.`}
+        caption={t('As {user}. Sends the artist, title, album and length of each song you play, and when, nothing else.', { user: lb.user })}
         value={lb.enabled}
         onChange={setListenBrainzEnabled}
       />
@@ -123,7 +125,7 @@ export function ListenBrainzSection() {
         <View style={styles.result}>
           <Icon name="time-outline" size={16} color={colors.textSecondary} />
           <Text variant="caption" style={styles.flex}>
-            {plural(lb.pending, 'listen')} waiting to be sent
+            {tn('{count} listen waiting to be sent', '{count} listens waiting to be sent', lb.pending)}
           </Text>
         </View>
       ) : null}

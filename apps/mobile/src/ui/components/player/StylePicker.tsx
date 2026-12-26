@@ -33,7 +33,7 @@ import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
-import { msg, t } from '@/i18n';
+import { msg, t, tx } from '@/i18n';
 
 const CAPTIONS: Record<PlayerStyle, string> = {
   classic: msg('The cover on a soft blur of itself.'),
@@ -50,6 +50,9 @@ const COLOR_MODES: readonly { value: CoverColorsMode; label: string }[] = [
 ];
 
 /** The player's menu entry: the choices in a sheet, applied behind it at once. */
+/** "Flat" is also an equalizer curve, so the player style has its own translation. */
+const styleName = (style: PlayerStyle) => (style === 'flat' ? tx('player style', 'Flat') : t(PLAYER_STYLE_NAMES[style]));
+
 export function openPlayerStyle() {
   showSheet(<PlayerStyleSheet />);
 }
@@ -97,7 +100,7 @@ export function PlayerStyleOptions() {
             accessibilityRole="radio"
             accessibilityState={{ selected: chosen === style }}
             aria-checked={chosen === style}
-            accessibilityLabel={t(PLAYER_STYLE_NAMES[style])}
+            accessibilityLabel={styleName(style)}
             onPress={() => {
               haptics.select();
               // Classic is the default: stored as nothing.
@@ -113,7 +116,7 @@ export function PlayerStyleOptions() {
               />
             </View>
             <Text variant="caption" color={chosen === style ? colors.text : colors.textSecondary} style={chosen === style ? styles.bold : undefined}>
-              {t(PLAYER_STYLE_NAMES[style])}
+              {styleName(style)}
             </Text>
           </PressableScale>
         ))}
