@@ -4,6 +4,7 @@
  * confirms (likes and playlists keep them); only the rest are really removed.
  */
 import { plural } from './format';
+import { t } from '@/i18n';
 
 export type HeldScan = { held: number; heldFolders?: string[]; heldWithCopy?: number };
 
@@ -22,11 +23,11 @@ export function heldConfirm({ held, heldFolders, heldWithCopy }: HeldScan): Held
     return {
       title,
       message: `${mount} Each of them has an identical copy elsewhere in the library: confirming moves them onto their copies, and likes and playlists keep them.${where}`,
-      confirmLabel: 'Use the copies',
+      confirmLabel: t('Use the copies'),
       destructive: false,
     };
   const copies = withCopy
     ? ` ${plural(withCopy, 'song')} ${withCopy === 1 ? 'has' : 'have'} an identical copy elsewhere and will move onto it; the other ${plural(removed, 'song')} will be removed, also from likes and playlists on every device.`
     : ' Removing them also takes them out of likes and playlists on every device.';
-  return { title, message: `${mount}${copies}${where}`, confirmLabel: 'Remove', destructive: true };
+  return { title, message: `${mount}${copies}${where}`, confirmLabel: t('Remove'), destructive: true };
 }

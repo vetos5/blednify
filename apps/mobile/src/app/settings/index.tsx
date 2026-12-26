@@ -35,6 +35,7 @@ import { RowIcon, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
 import { resolvePreset } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
 export default function SettingsScreen() {
@@ -55,7 +56,7 @@ export default function SettingsScreen() {
   const soundSupport = useSoundSupport();
 
   return (
-    <SettingsScroll title="Settings">
+    <SettingsScroll title={t('Settings')}>
       <SearchField query={query} onChange={setQuery} />
       {query.trim() ? <SearchResults query={query} /> : <>
       <SettingsCard>
@@ -65,11 +66,11 @@ export default function SettingsScreen() {
         <ListRow
           leading={<RowIcon name="color-palette-outline" />}
           title={setting('appearance').title}
-          subtitle={resolvePreset(theme).name + (customColors ? ' · custom colors' : '')}
+          subtitle={resolvePreset(theme).name + (customColors ? ` · ${t('custom colors')}` : '')}
           chevron
           onPress={nav.appearance}
         />
-        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
+        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? t('Effects, vibration') : t('{style} · effects, vibration', { style: navName ? t(navName) : '' })} /> : null}
         {appIconSupported ? (
           <ListRow
             leading={<Image source={appIconById(appIcon).image} style={styles.rowAppIcon} />}
@@ -81,26 +82,26 @@ export default function SettingsScreen() {
         ) : null}
       </SettingsCard>
       <SettingsCard>
-        <PageRow page="playback" icon="play-outline" subtitle="Streaming quality, volume, autoplay, lyrics" />
+        <PageRow page="playback" icon="play-outline" subtitle={t('Streaming quality, volume, autoplay, lyrics')} />
         <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
-        {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · quality, Wi-Fi, import`} /> : null}
-        <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz" />
+        {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={t('{size} used · quality, Wi-Fi, import', { size: formatBytes(bytesUsed) })} /> : null}
+        <PageRow page="stats" icon="trending-up" subtitle={t('Listening history, ListenBrainz')} />
       </SettingsCard>
       {kind === 'blednify' ? (
         <SettingsCard>
-          <PageRow page="backup" icon="key-outline" subtitle="Playlists and likes, library key, restore" />
-          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? `${plural(held, 'song')} missing · review` : 'Upload music, import playlists, rescan'} />
+          <PageRow page="backup" icon="key-outline" subtitle={t('Playlists and likes, library key, restore')} />
+          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? tn('{count} song missing · review', '{count} songs missing · review', held) : t('Upload music, import playlists, rescan')} />
         </SettingsCard>
       ) : null}
       <SettingsCard>
         <ListRow
           leading={<RowIcon name="heart-outline" />}
-          title="Support Blednify"
-          subtitle="Free, no ads. Donations keep it going"
+          title={t('Support Blednify')}
+          subtitle={t('Free, no ads. Donations keep it going')}
           chevron
           onPress={() => void Linking.openURL(SUPPORT_URL)}
         />
-        <PageRow page="about" icon="information-circle-outline" subtitle={`Version ${Constants.expoConfig?.version ?? '—'} · source code, licence`} />
+        <PageRow page="about" icon="information-circle-outline" subtitle={t('Version {version} · source code, licence', { version: Constants.expoConfig?.version ?? '—' })} />
       </SettingsCard>
       </>}
     </SettingsScroll>

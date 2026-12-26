@@ -8,6 +8,7 @@ import { seekPlayer } from '../seek';
 import { Text } from '../components/Text';
 import { makeStyles, space, useColors } from '../theme';
 import { Pressable } from './web';
+import { t } from '@/i18n';
 
 /** After a manual scroll, wait this long before following the song again. */
 const HOLD_MS = 3500;
@@ -34,13 +35,13 @@ export function LyricsView({ track, size }: { track: AppTrack; size: Size }) {
     <View style={styles.center}>
       <EmptyState
         icon={isError ? 'cloud-offline-outline' : 'musical-notes-outline'}
-        title={instrumental ? 'Instrumental' : isError ? 'Couldn’t load lyrics' : 'No lyrics for this song'}
+        title={instrumental ? t('Instrumental') : isError ? t('Couldn’t load lyrics') : t('No lyrics for this song')}
         message={
           instrumental
-            ? 'Just enjoy the music.'
+            ? t('Just enjoy the music.')
             : isError
-              ? 'Check the connection to your server.'
-              : 'Put a .lrc file with the same name next to the song on your server to add them.'
+              ? t('Check the connection to your server.')
+              : t('Put a .lrc file with the same name next to the song on your server to add them.')
         }
       />
     </View>
@@ -136,7 +137,7 @@ const Line = memo(function Line({
       onPress={() => onPress(index)}
       onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y)}
       accessibilityRole="button"
-      accessibilityLabel={[text, under].filter(Boolean).join('. ') || 'Instrumental break'}
+      accessibilityLabel={[text, under].filter(Boolean).join('. ') || t('Instrumental break')}
       accessibilityState={{ selected: state === 'active' }}>
       {({ hovered }) => (
         <Text
@@ -162,7 +163,7 @@ function Plain({ lyrics, size }: { lyrics: Lyrics; size: Size }) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={size === 'stage' ? styles.stageLines : styles.panelLines}>
       <Text variant="caption" color={colors.textTertiary}>
-        These lyrics aren’t synced to the song yet.
+        {t('These lyrics aren’t synced to the song yet.')}
       </Text>
       <Text style={[size === 'stage' ? styles.stagePlain : styles.panelPlain, { color: colors.text }]}>{lyrics.plain}</Text>
       <Credit source={lyrics.source} />
@@ -175,7 +176,7 @@ function Credit({ source }: { source: Lyrics['source'] }) {
   if (source !== 'lrclib') return null;
   return (
     <Text variant="caption" style={styles.credit}>
-      Lyrics from LRCLIB
+      {t('Lyrics from LRCLIB')}
     </Text>
   );
 }

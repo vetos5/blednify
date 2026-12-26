@@ -13,6 +13,7 @@ import { PlaylistArtwork } from './PlaylistArtwork';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
 import { plural } from '@/ui/format';
+import { t } from '@/i18n';
 
 /** Sheet content: choose (or create) a playlist to add `tracks` to. `onAdded` runs once they are in (a selection closes itself then). */
 export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdded?: () => void }) {
@@ -22,16 +23,16 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
   const what = tracks.length === 1 ? tracks[0].title : `${tracks.length} songs`;
   return (
     <View>
-      <SheetHeader title="Add to playlist" subtitle={what} />
+      <SheetHeader title={t('Add to playlist')} subtitle={what} />
       <SheetAction
         icon="add-circle-outline"
-        label="New playlist"
+        label={t('New playlist')}
         keepOpen
         onPress={() =>
           showSheet(
             <PromptSheet
-              title="New playlist"
-              placeholder="Playlist name"
+              title={t('New playlist')}
+              placeholder={t('Playlist name')}
               submitLabel="Create"
               onSubmit={(name) => void createAndAdd(name, tracks, onAdded)}
             />,
@@ -57,7 +58,7 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
       ) : (
         <View style={styles.empty}>
           <Icon name="list" size={18} color={colors.textTertiary} />
-          <Text variant="caption">No playlists yet — create your first one.</Text>
+          <Text variant="caption">{t('No playlists yet — create your first one.')}</Text>
         </View>
       )}
     </View>

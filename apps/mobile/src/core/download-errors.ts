@@ -1,4 +1,5 @@
-/** HTTP errors no retry can fix: the song is gone from the server (or moved), or the token is refused. */
+
+import { t } from '@/i18n';/** HTTP errors no retry can fix: the song is gone from the server (or moved), or the token is refused. */
 const PERMANENT_STATUS = new Set([401, 403, 404, 410]);
 
 /** The HTTP status in a native download error ("Unable to download a file: HTTP 404" / "response has status: 404"). */
@@ -15,8 +16,8 @@ export function httpStatusOf(message: string): number | null {
  */
 export function classifyDownloadError(message: string): { permanent: boolean; auth: boolean; message: string } {
   const status = httpStatusOf(message);
-  if (status === 401 || status === 403) return { permanent: true, auth: true, message: 'The server refused the access token' };
-  if (status !== null && PERMANENT_STATUS.has(status)) return { permanent: true, auth: false, message: 'No longer on the server' };
+  if (status === 401 || status === 403) return { permanent: true, auth: true, message: t('The server refused the access token') };
+  if (status !== null && PERMANENT_STATUS.has(status)) return { permanent: true, auth: false, message: t('No longer on the server') };
   return { permanent: false, auth: false, message: transientMessage(message, status) };
 }
 

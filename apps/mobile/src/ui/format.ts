@@ -1,14 +1,16 @@
+import { t, tn } from '@/i18n';
+
 /** "47 min", "1 hr 12 min" — for collection totals (track times use core's formatDuration). */
 export function humanDuration(ms: number): string {
   const totalMin = Math.round(ms / 60000);
-  if (totalMin < 60) return `${Math.max(1, totalMin)} min`;
+  if (totalMin < 60) return t('{n} min', { n: Math.max(1, totalMin) });
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return m ? `${h} hr ${m} min` : `${h} hr`;
+  return m ? t('{h} hr {m} min', { h, m }) : t('{h} hr', { h });
 }
 
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n.toLocaleString()} ${n === 1 ? one : many}`;
+export function plural(n: number, one: string, many = `${one}s`, context?: string): string {
+  return tn(`{count} ${one}`, `{count} ${many}`, n, undefined, context);
 }
 
 /** What the artist tiles of one list count: songs, or albums when the server only counts those (Codetta, some Subsonic servers). */

@@ -6,6 +6,7 @@ import type { ServerKind } from './settings';
 import { dedupeByKey, resolveTrack } from './tracks';
 import { stripUrlSecrets } from './url-secrets';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
+import { t, msg, tn } from '@/i18n';
 
 /** Tracks per list in the car. Driving UIs cap long lists anyway; this keeps the snapshot small. */
 export const LIST_CAP = 300;
@@ -45,7 +46,7 @@ export const playlistList = (id: string) => `pl:${id}`;
 export const mixList = (id: string) => `mix:${id}`;
 /** A playlist kept on a Navidrome or Jellyfin server; listed when opened (lazy). */
 export const serverPlaylistList = (id: string) => `spl:${id}`;
-export const SERVER_PLAYLIST_GROUP = 'On your server';
+export const SERVER_PLAYLIST_GROUP = msg('On your server');
 export const albumList = (origin: Origin, id: string) => `album:${origin}:${id}`;
 export const artistList = (origin: Origin, id: string) => `artist:${origin}:${id}`;
 
@@ -74,7 +75,7 @@ export function trackNodes(list: string, tracks: readonly AppTrack[], shuffle: b
   // Resolved: downloads point at their saved cover, server songs at the current server.
   const unique = dedupeByKey(tracks).slice(0, LIST_CAP).map((t) => resolveTrack(t));
   const nodes: AutoNode[] = unique.map((t) => ({ id: `${list}${SEP}${t.key}`, title: t.title, sub: t.artist, art: art(t.artworkUri), group }));
-  if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: 'Shuffle all', play: true, art: nodes[0]?.art, group });
+  if (shuffle && unique.length > 1) nodes.unshift({ id: `${list}${SEP}${SHUFFLE}`, title: t('Shuffle all'), play: true, art: nodes[0]?.art, group });
   return nodes;
 }
 
@@ -108,11 +109,11 @@ export function serverPlaylistNode(p: ApiServerPlaylist, base: string): AutoNode
   return {
     id: serverPlaylistList(p.id),
     title: p.name,
-    sub: p.trackCount === 1 ? '1 song' : `${p.trackCount} songs`,
+    sub: tn('{count} song', '{count} songs', p.trackCount),
     art: p.artworkTrackId ? art(trackArtworkUrl(base, p.artworkTrackId)) : undefined,
     lazy: true,
     kind: 'playlist',
-    group: SERVER_PLAYLIST_GROUP,
+    group: t(SERVER_PLAYLIST_GROUP),
   };
 }
 
@@ -159,5 +160,5 @@ export function browseAnswerJson(parent: string, items: AutoNode[], transient = 
 
 /** The stand-in for a folder JS failed to list: downloads still play without a signal. */
 export const offlineFallbackNodes = (): AutoNode[] => [
-  { id: `${LISTS.offline}${SEP}${SHUFFLE}`, title: "Couldn't reach your server", sub: 'Shuffle your downloads instead', play: true },
+  { id: `${LISTS.offline}${SEP}${SHUFFLE}`, title: t("Couldn't reach your server"), sub: t('Shuffle your downloads instead'), play: true },
 ];

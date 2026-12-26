@@ -4,14 +4,15 @@ import { Text } from '@/ui/components/Text';
 import { monthName } from '@/ui/stats-range';
 
 import { ACCENT, Body, contentWidth, fitFont, kit, soft, type CardProps } from '../kit';
+import { t } from '@/i18n';
 
 const MONTHS = Array.from({ length: 12 }, (_, m) => monthName(m));
 
 /** "Your 2026", "Your December", or the range's own name. */
 export function introCopy(title: string): { kicker: string; giant: string } {
-  if (/^\d{4}$/.test(title)) return { kicker: 'YOUR YEAR IN MUSIC', giant: `Your ${title}` };
-  if (MONTHS.some((m) => title.startsWith(m))) return { kicker: 'YOUR MONTH IN MUSIC', giant: `Your ${title}` };
-  return { kicker: 'YOUR MUSIC', giant: title };
+  if (/^\d{4}$/.test(title)) return { kicker: t('YOUR YEAR IN MUSIC'), giant: `Your ${title}` };
+  if (MONTHS.some((m) => title.startsWith(m))) return { kicker: t('YOUR MONTH IN MUSIC'), giant: `Your ${title}` };
+  return { kicker: t('YOUR MUSIC'), giant: title };
 }
 
 export function IntroCard({ summary: s, title, box, insets }: CardProps) {
@@ -25,7 +26,7 @@ export function IntroCard({ summary: s, title, box, insets }: CardProps) {
       <Body insets={insets}>
         <BlurIn delay={250}>
           <Text style={kit.kicker} color={c}>
-            {empty ? 'NOT MUCH YET' : copy.kicker}
+            {empty ? t('NOT MUCH YET') : copy.kicker}
           </Text>
         </BlurIn>
         <WordsIn
@@ -37,7 +38,7 @@ export function IntroCard({ summary: s, title, box, insets }: CardProps) {
         />
         <BlurIn delay={1500} style={{ marginTop: 22 }}>
           <Text style={kit.lead} color={soft(c, 0.8)}>
-            {empty ? 'Play some songs and come back: your story fills in as you listen.' : 'Let’s look at what kept you company.'}
+            {empty ? t('Play some songs and come back: your story fills in as you listen.') : t('Let’s look at what kept you company.')}
           </Text>
         </BlurIn>
       </Body>

@@ -38,6 +38,7 @@ import {
   type Backdrop as BackdropKind,
   type ThemePreset,
 } from '@/ui/theme';
+import { t } from '@/i18n';
 
 export default function AppearanceScreen() {
   const styles = useStyles();
@@ -82,7 +83,7 @@ export default function AppearanceScreen() {
   const pickColor = (kind: 'accent' | 'background', current: string, swatches: readonly string[], apply: (hex: string) => void) =>
     showSheet(
       <ColorPickerSheet
-        title={kind === 'accent' ? `${accentName} color` : 'Background color'}
+        title={kind === 'accent' ? `${accentName} color` : t('Background color')}
         initial={current}
         swatches={swatches}
         // The live preview and the notes are what the app would look like with this one pick, the other color as it is now.
@@ -130,7 +131,7 @@ export default function AppearanceScreen() {
 
         <SearchTarget id="accent">
           <Text variant="micro" style={styles.label}>
-            {metal ? 'BACKLIGHT' : setting('accent').title.toUpperCase()}
+            {metal ? t('BACKLIGHT') : setting('accent').title.toUpperCase()}
           </Text>
         </SearchTarget>
         <View style={styles.swatches}>
@@ -145,7 +146,7 @@ export default function AppearanceScreen() {
             onPress={() => pickColor('accent', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
           />
         </View>
-        {metal ? <Text variant="caption">Lights the LCDs, the title bars and the selected buttons.</Text> : null}
+        {metal ? <Text variant="caption">{t('Lights the LCDs, the title bars and the selected buttons.')}</Text> : null}
 
         <SearchTarget id="background">
           <Text variant="micro" style={styles.label}>
@@ -153,18 +154,18 @@ export default function AppearanceScreen() {
           </Text>
         </SearchTarget>
         <View style={styles.swatches}>
-          <Swatch color={preset.bg} selected={pref.background === null} label="Background: Theme default" onPress={() => pickBackground(null)} badge="T" />
+          <Swatch color={preset.bg} selected={pref.background === null} label={t('Background: Theme default')} onPress={() => pickBackground(null)} badge="T" />
           {BACKGROUND_SWATCHES.filter((c) => c !== preset.bg).map((c) => (
             <Swatch key={c} color={c} selected={pref.background === c} label={`Background: ${SWATCH_NAMES[c] ?? c}`} onPress={() => pickBackground(c)} />
           ))}
           <CustomSwatch
             active={pref.background !== null && !(BACKGROUND_SWATCHES as readonly string[]).includes(pref.background)}
             color={pref.background}
-            label="Custom background"
+            label={t('Custom background')}
             onPress={() => pickColor('background', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
           />
         </View>
-        <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.{metal ? ' Another background leaves the metal look.' : ''}</Text>
+        <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.{metal ? t(' Another background leaves the metal look.') : ''}</Text>
 
         {/* "Fewer effects" draws no backdrops, so there is nothing to pick. */}
         {lite ? null : (
@@ -212,7 +213,7 @@ export default function AppearanceScreen() {
             ))}
           </View>
         ) : (
-          <Text variant="caption">Pick colors above, then save your look here. Or import a theme someone shared.</Text>
+          <Text variant="caption">{t('Pick colors above, then save your look here. Or import a theme someone shared.')}</Text>
         )}
         <View style={styles.themeButtons}>
           {activeUserTheme && customized ? (
@@ -227,13 +228,13 @@ export default function AppearanceScreen() {
           ) : null}
           {customized || !activeUserTheme ? (
             <PrimaryButton
-              label={activeUserTheme ? 'Save as new theme' : 'Save as my theme'}
+              label={activeUserTheme ? t('Save as new theme') : t('Save as my theme')}
               icon="add-circle-outline"
               variant="surface"
               onPress={() => promptSaveTheme(current)}
             />
           ) : null}
-          <PrimaryButton label="Import a theme" icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
+          <PrimaryButton label={t('Import a theme')} icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
         </View>
       </SettingsTargetScroll>
     </View>
@@ -247,15 +248,15 @@ function Preview() {
   return (
     <View style={styles.preview}>
       <Backdrop />
-      <Text variant="heading">Good evening</Text>
+      <Text variant="heading">{t('Good evening')}</Text>
       <View style={styles.previewRow}>
         <LinearGradient colors={[colors.accent, colors.accentDeep]} style={styles.previewArt} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" color={colors.accentText} numberOfLines={1}>
-            Now playing
+            {t('Now playing')}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            Your favourite artist
+            {t('Your favourite artist')}
           </Text>
         </View>
         <Icon name="heart" size={20} color={colors.accentText} />
@@ -264,10 +265,10 @@ function Preview() {
         <View style={[styles.previewArt, { backgroundColor: colors.surface3 }]} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            Up next
+            {t('Up next')}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            Another song
+            {t('Another song')}
           </Text>
         </View>
         <Icon name="ellipsis-horizontal" size={20} color={colors.textSecondary} />

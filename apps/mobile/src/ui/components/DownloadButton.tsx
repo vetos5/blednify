@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 import { confirm } from './ConfirmSheet';
 import { IconButton } from './IconButton';
 import { ProgressRing } from './ProgressRing';
+import { t } from '@/i18n';
 
 /** Download state toggle for a single remote track. Local (imported) tracks show an "on device" badge. */
 export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: number }) {
@@ -18,7 +19,7 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
 
   if (!fileStorageSupported) return null;
   if (track.origin === 'local') {
-    return <IconButton icon="phone-portrait-outline" label="Stored on this device" size={size} color={colors.textSecondary} disabled />;
+    return <IconButton icon="phone-portrait-outline" label={t('Stored on this device')} size={size} color={colors.textSecondary} disabled />;
   }
   if (status === 'queued' || status === 'downloading') {
     return (
@@ -41,14 +42,14 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
     return (
       <IconButton
         icon="arrow-down-circle"
-        label="Downloaded. Remove download"
+        label={t('Downloaded. Remove download')}
         size={size}
         color={colors.accentText}
         onPress={() =>
           confirm({
-            title: 'Remove download?',
+            title: t('Remove download?'),
             message: `“${track.title}” will still be available to stream.`,
-            confirmLabel: 'Remove',
+            confirmLabel: t('Remove'),
             destructive: true,
             onConfirm: () => void attempt(removeDownload(track.key), 'Download removed'),
           })
@@ -59,7 +60,7 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
   return (
     <IconButton
       icon={status === 'error' ? 'alert-circle-outline' : 'arrow-down-circle-outline'}
-      label={status === 'error' ? 'Download failed. Retry' : 'Download'}
+      label={status === 'error' ? t('Download failed. Retry') : t('Download')}
       size={size}
       color={status === 'error' ? colors.danger : colors.text}
       haptic

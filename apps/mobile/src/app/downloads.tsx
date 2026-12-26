@@ -25,11 +25,12 @@ import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { t } from '@/i18n';
 
 function statusLabel(item: ActiveDownload, progress: number) {
-  if (item.status === 'queued') return 'Waiting…';
-  if (item.status === 'error') return item.retrying ? 'Retrying soon…' : `Failed · ${item.error ?? 'tap retry'}`;
-  return `Downloading · ${Math.round(progress * 100)}%`;
+  if (item.status === 'queued') return t('Waiting…');
+  if (item.status === 'error') return item.retrying ? t('Retrying soon…') : t('Failed · {error}', { error: item.error ? t(item.error) : t('tap retry') });
+  return t('Downloading · {percent}%', { percent: Math.round(progress * 100) });
 }
 
 /** A download row, or a section header between the rows still in progress and the failed ones. */
@@ -48,15 +49,15 @@ export default function DownloadsScreen() {
     const going = active.filter((a) => !isFailed(a));
     const stuck = active.filter(isFailed);
     const list: ListItem[] = [];
-    if (going.length) list.push({ header: `IN PROGRESS · ${going.length}` }, ...going);
-    if (stuck.length) list.push({ header: `FAILED · ${stuck.length}`, failed: true }, ...stuck);
+    if (going.length) list.push({ header: t('IN PROGRESS · {n}', { n: going.length }) }, ...going);
+    if (stuck.length) list.push({ header: t('FAILED · {n}', { n: stuck.length }), failed: true }, ...stuck);
     return { data: list };
   }, [active]);
 
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title="Downloads" />
+      <ScreenHeader title={t('Downloads')} />
       <FlashList
         data={data}
         keyExtractor={(a) => ('header' in a ? a.header.split(' ')[0] : a.track.key)}
@@ -67,23 +68,23 @@ export default function DownloadsScreen() {
             <View style={styles.summary}>
               <View style={styles.stat}>
                 <Text variant="title">{formatBytes(bytesUsed)}</Text>
-                <Text variant="caption">Storage used</Text>
+                <Text variant="caption">{t('Storage used')}</Text>
               </View>
               <View style={styles.divider} />
               <View style={styles.stat}>
                 <Text variant="title">{completedCount.toLocaleString()}</Text>
-                <Text variant="caption">{completedCount === 1 ? 'Song offline' : 'Songs offline'}</Text>
+                <Text variant="caption">{completedCount === 1 ? t('Song offline') : t('Songs offline')}</Text>
               </View>
             </View>
             <View style={styles.note}>
               <Icon name={downloadOnWifiOnly ? 'wifi' : 'cellular'} size={16} color={colors.textSecondary} />
               <Text variant="caption" style={styles.flex}>
-                {downloadOnWifiOnly ? 'Downloads run on Wi-Fi only.' : 'Downloads may use mobile data.'}
+                {downloadOnWifiOnly ? t('Downloads run on Wi-Fi only.') : t('Downloads may use mobile data.')}
               </Text>
             </View>
             <ListRow
-              leading={<Artwork uri={null} label="Downloaded" size={44} fallbackIcon="arrow-down" />}
-              title="Downloaded music"
+              leading={<Artwork uri={null} label={t('Downloaded')} size={44} fallbackIcon="arrow-down" />}
+              title={t('Downloaded music')}
               subtitle={plural(completedCount, 'song')}
               chevron
               onPress={() => nav.library('downloaded')}
@@ -93,8 +94,8 @@ export default function DownloadsScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="checkmark-done-outline"
-            title="No active downloads"
-            message="Download songs from the player or any song’s menu to listen offline."
+            title={t('No active downloads')}
+            message={t('Download songs from the player or any song’s menu to listen offline.')}
           />
         }
         renderItem={({ item }) =>
@@ -106,10 +107,10 @@ export default function DownloadsScreen() {
               </Text>
               {item.failed ? (
                 <>
-                  <IconButton icon="refresh" label="Retry all failed downloads" size={20} onPress={() => retryFailedDownloads()} />
+                  <IconButton icon="refresh" label={t('Retry all failed downloads')} size={20} onPress={() => retryFailedDownloads()} />
                   <IconButton
                     icon="trash-outline"
-                    label="Clear failed downloads"
+                    label={t('Clear failed downloads')}
                     size={20}
                     color={colors.textSecondary}
                     onPress={clearFailedDownloads}
@@ -146,10 +147,10 @@ function ActiveRow({ item }: { item: ActiveDownload }) {
           <View style={[styles.barFill, { width: `${Math.round((status === 'downloading' ? progress : 0) * 100)}%` }]} />
         </View>
       </View>
-      {failed ? <IconButton icon="refresh" label="Retry download" onPress={() => downloadTracks([track])} /> : null}
+      {failed ? <IconButton icon="refresh" label={t('Retry download')} onPress={() => downloadTracks([track])} /> : null}
       <IconButton
         icon="close"
-        label={failed ? 'Dismiss failed download' : 'Cancel download'}
+        label={failed ? t('Dismiss failed download') : t('Cancel download')}
         color={colors.textSecondary}
         onPress={() => cancelDownload(track.key)}
       />

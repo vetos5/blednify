@@ -82,6 +82,7 @@ import { setFadeGain } from './volume';
 import { errorPlan, loadWindowMs, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
 import { backOnlineVerdict, LAN_REPROBE_MS, offlineVerdict, PROBE_TIMEOUT_MS, probePath, probeRetriesNow, RETRY_PROBE_MS, type NetState } from './reach';
 import { nextIndexIn, planTail, planWindow, prevIndexIn, resolveNativeMove, WINDOW_AHEAD, type Slot as WindowSlot } from './window';
+import { t } from '@/i18n';
 
 type Entry = { uid: number; track: AppTrack };
 /**
@@ -1222,17 +1223,17 @@ function endOfQueue() {
  * `httpStatus` (expo-audio patch); their own message ("Source error") means nothing to a listener. A refused token
  * fails every song the same way, so it stops instead of skipping.
  */
-function describeError(e: unknown, t: AppTrack | undefined): { message: string; stop: boolean } {
+function describeError(e: unknown, track: AppTrack | undefined): { message: string; stop: boolean } {
   if (typeof e === 'string') return { message: e, stop: false };
   const { code, httpStatus } = (e && typeof e === 'object' ? e : {}) as { code?: unknown; httpStatus?: unknown };
-  const title = t ? `“${t.title}”` : 'This song';
+  const title = track ? `“${track.title}”` : 'This song';
   if (httpStatus === 401 || httpStatus === 403)
-    return { message: "Your server didn't accept the access token. Check it in Settings.", stop: true };
+    return { message: t("Your server didn't accept the access token. Check it in Settings."), stop: true };
   if (httpStatus === 404) return { message: `${title} is no longer on the server`, stop: false };
   const c = Number(code);
   // 3xxx: the file couldn't be parsed; 4xxx: decoding failed.
   if (c >= 3000 && c < 5000) return { message: `Can't play ${title}: the file is damaged or unsupported`, stop: false };
-  if (t && playsOffline(t) && c >= 2000 && c < 3000) return { message: `Can't open the file of ${title}`, stop: false };
+  if (track && playsOffline(track) && c >= 2000 && c < 3000) return { message: `Can't open the file of ${title}`, stop: false };
   return { message: `Couldn't play ${title}`, stop: false };
 }
 

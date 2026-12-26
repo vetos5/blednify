@@ -8,6 +8,7 @@ import { isDocked } from '@/ui/chrome-geometry';
 import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { useColors } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Web: the strip of pages slides on its own GPU layer, so a tab switch moves pixels instead of repainting the pages. */
 const PAGER_STYLE = Platform.OS === 'web' ? ({ willChange: 'transform' } as ViewStyle) : undefined;
@@ -35,9 +36,9 @@ export default function TabsLayout() {
         pagerStyle={PAGER_STYLE}
         tabBar={wide ? () => null : floating ? (props) => <TabBarBridge {...props} /> : chrome === 'deck' ? (props) => <DeckTabBar {...props} /> : (props) => <TabBar {...props} />}
         screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: paged, animationEnabled: paged }}>
-        <TopTabs.Screen name="index" options={{ title: 'Home' }} />
-        <TopTabs.Screen name="search" options={{ title: 'Search' }} />
-        <TopTabs.Screen name="library" options={{ title: 'Library' }} />
+        <TopTabs.Screen name="index" options={{ title: t('Home') }} />
+        <TopTabs.Screen name="search" options={{ title: t('Search') }} />
+        <TopTabs.Screen name="library" options={{ title: t('Library') }} />
       </TopTabs>
     </ChromeHost>
   );

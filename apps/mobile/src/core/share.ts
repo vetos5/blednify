@@ -5,6 +5,7 @@ import { apiGet, type ApiTrack } from './api';
 import { settingsStore, normalizeServerUrl, useServerBase } from './settings';
 import { fromApiTrack, useResolvedTracks } from './tracks';
 import type { AppTrack } from './types';
+import { t } from '@/i18n';
 
 /**
  * Share links point at the server's own web app, so anyone who uses the same server can open them in a
@@ -43,7 +44,7 @@ export function shareUrl(target: ShareTarget): string | null {
 
 /** Why `shareUrl` is null, in words for a toast. */
 export function shareUnavailableReason(): string {
-  return settingsStore.getState().serverKind !== 'blednify' ? 'Share links need a Blednify server' : 'Connect to a server to share';
+  return settingsStore.getState().serverKind !== 'blednify' ? t('Share links need a Blednify server') : t('Connect to a server to share');
 }
 
 export function parseSharedIds(raw: string | string[] | undefined): string[] {

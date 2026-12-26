@@ -26,6 +26,7 @@ import { goBack, nav } from '@/ui/nav';
 import { showToast, type SheetAnchor } from '@/ui/overlay';
 import { useAfter } from '@/ui/useAfter';
 import { makeStyles, radius, space } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 /** A "Made for you" mix (core/mixes.ts): built from listening stats, so it changes as you listen. */
 export default function MixScreen() {
@@ -43,8 +44,8 @@ export default function MixScreen() {
         <Backdrop />
         {settled ? (
           <View style={[styles.root, styles.center]}>
-            <EmptyState icon="sparkles" title="Nothing here yet" message="This mix fills up as you listen.">
-              <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
+            <EmptyState icon="sparkles" title={t('Nothing here yet')} message={t('This mix fills up as you listen.')}>
+              <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
             </EmptyState>
           </View>
         ) : (
@@ -67,13 +68,13 @@ export default function MixScreen() {
   const save = async () => {
     const pid = await attempt(createPlaylist(mix.title));
     if (!pid) return;
-    if (await attempt(addToPlaylist(pid, tracks).then(() => true), `Saved as “${mix.title}”`)) nav.playlist(pid);
+    if (await attempt(addToPlaylist(pid, tracks).then(() => true), t('Saved as “{name}”', { name: t(mix.title) }))) nav.playlist(pid);
   };
 
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title="Made for you">
+      <SilverPageWindow title={t('Made for you')}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -96,16 +97,16 @@ export default function MixScreen() {
                 {fileStorageSupported && remoteMissing.length > 0 ? (
                   <IconButton
                     icon="arrow-down-circle-outline"
-                    label="Download mix"
+                    label={t('Download mix')}
                     variant="filled"
                     haptic
                     onPress={() => {
                       downloadTracks(remoteMissing);
-                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
+                      showToast(tn('Downloading {count} song', 'Downloading {count} songs', remoteMissing.length));
                     }}
                   />
                 ) : null}
-                <IconButton icon="add-circle-outline" label="Save as playlist" variant="filled" haptic onPress={() => void save()} />
+                <IconButton icon="add-circle-outline" label={t('Save as playlist')} variant="filled" haptic onPress={() => void save()} />
               </>
             }>
             <TrackTableHeader album />

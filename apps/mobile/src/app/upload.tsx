@@ -23,6 +23,7 @@ import { ScreenHeader } from '@/ui/components/ScreenHeader';
 import { Text } from '@/ui/components/Text';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { t } from '@/i18n';
 
 export default function UploadScreen() {
   const styles = useStyles();
@@ -38,8 +39,8 @@ export default function UploadScreen() {
     <View style={styles.root}>
       <Backdrop />
       <ScreenHeader
-        title="Upload to server"
-        right={finished > 0 ? <IconButton icon="trash-bin-outline" label="Clear finished" onPress={clearUploads} /> : null}
+        title={t('Upload to server')}
+        right={finished > 0 ? <IconButton icon="trash-bin-outline" label={t('Clear finished')} onPress={clearUploads} /> : null}
       />
       <FlashList
         data={items}
@@ -48,44 +49,43 @@ export default function UploadScreen() {
         ListHeaderComponent={
           <View style={styles.head}>
             <View style={styles.card}>
-              <Text variant="bodyStrong">Add music to your server</Text>
+              <Text variant="bodyStrong">{t('Add music to your server')}</Text>
               <Text variant="caption">
-                Pick audio files on this phone (mp3, flac, m4a, aac, ogg, opus, wav). They are uploaded one by one and
-                appear in everyone’s library.
-                {maxUploadBytes ? ` Up to ${formatBytes(maxUploadBytes)} per file.` : ''}
+                {t('Pick audio files on this phone (mp3, flac, m4a, aac, ogg, opus, wav). They are uploaded one by one and appear in everyone’s library.')}
+                {maxUploadBytes ? ` ${t('Up to {size} per file.', { size: formatBytes(maxUploadBytes) })}` : ''}
               </Text>
               {!ready ? (
                 <View style={styles.warn}>
                   <Icon name="alert-circle" size={16} color={colors.danger} />
                   <Text variant="caption" color={colors.danger} style={styles.flex}>
-                    {!serverUrl ? 'Set a server first.' : 'Turn on Admin mode and save the admin token in Settings.'}
+                    {!serverUrl ? t('Set a server first.') : t('Turn on Admin mode and save the admin token in Settings.')}
                   </Text>
                 </View>
               ) : !status.online && !status.isLoading ? (
                 <View style={styles.warn}>
                   <Icon name="cloud-offline-outline" size={16} color={colors.textSecondary} />
                   <Text variant="caption" style={styles.flex}>
-                    Server looks offline; uploads will fail until it is reachable.
+                    {t('Server looks offline; uploads will fail until it is reachable.')}
                   </Text>
                 </View>
               ) : null}
               <PrimaryButton
-                label="Choose files"
+                label={t('Choose files')}
                 icon="cloud-upload-outline"
                 onPress={() => void attempt(pickAndUpload())}
                 disabled={!ready}
               />
-              {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
+              {!ready ? <PrimaryButton label={t('Open Settings')} icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
             </View>
             {items.length ? (
               <Text variant="micro" style={styles.section}>
-                {active ? `UPLOADING · ${active} LEFT` : 'DONE'}
+                {active ? t('UPLOADING · {n} LEFT', { n: active }) : t('DONE')}
               </Text>
             ) : null}
           </View>
         }
         ListEmptyComponent={
-          <EmptyState icon="cloud-upload-outline" title="Nothing uploaded yet" message="Files you upload show up here with their progress." />
+          <EmptyState icon="cloud-upload-outline" title={t('Nothing uploaded yet')} message={t('Files you upload show up here with their progress.')} />
         }
         renderItem={({ item }) => <UploadRow item={item} />}
       />
@@ -96,13 +96,13 @@ export default function UploadScreen() {
 function statusText(it: UploadItem): string {
   switch (it.status) {
     case 'queued':
-      return `Waiting · ${formatBytes(it.sizeBytes)}`;
+      return t('Waiting · {size}', { size: formatBytes(it.sizeBytes) });
     case 'uploading':
-      return `Uploading · ${Math.round(it.progress * 100)}% of ${formatBytes(it.sizeBytes)}`;
+      return t('Uploading · {percent}% of {size}', { percent: Math.round(it.progress * 100), size: formatBytes(it.sizeBytes) });
     case 'done':
-      return it.result ? `Added · ${it.result}` : 'Added';
+      return it.result ? t('Added · {result}', { result: it.result }) : t('Added');
     case 'error':
-      return it.error ?? 'Failed';
+      return it.error ?? t('Failed');
   }
 }
 
@@ -134,9 +134,9 @@ function UploadRow({ item }: { item: UploadItem }) {
         ) : null}
       </View>
       {failed && item.error !== 'Cancelled' && !item.error?.startsWith('Larger') ? (
-        <IconButton icon="refresh" label="Retry upload" onPress={() => retryUpload(item.id)} />
+        <IconButton icon="refresh" label={t('Retry upload')} onPress={() => retryUpload(item.id)} />
       ) : item.status === 'uploading' || item.status === 'queued' ? (
-        <IconButton icon="close" label="Cancel upload" color={colors.textSecondary} onPress={() => cancelUpload(item.id)} />
+        <IconButton icon="close" label={t('Cancel upload')} color={colors.textSecondary} onPress={() => cancelUpload(item.id)} />
       ) : null}
     </View>
   );

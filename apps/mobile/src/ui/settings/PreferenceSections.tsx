@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
+import { t } from '@/i18n';
 
 /** A title, what it does, and the four quality steps. */
 function QualityRow({ setting, caption, value, onChange }: { setting: SettingId; caption: string; value: StreamQuality; onChange(v: StreamQuality): void }) {
@@ -54,8 +55,8 @@ export function PlaybackSection() {
     <Section setting="volume" icon="volume-high">
       {normalizationUnavailable ? (
         <NoteRow
-          title="Volume normalisation"
-          caption="Not available in this browser: it doesn't let a web page change the volume (and has no Web Audio to do it another way), which normalisation, Loudness and the sleep timer's fade all need. The Android app has them."
+          title={t('Volume normalisation')}
+          caption={t("Not available in this browser: it doesn't let a web page change the volume (and has no Web Audio to do it another way), which normalisation, Loudness and the sleep timer's fade all need. The Android app has them.")}
         />
       ) : (
         <>
@@ -110,8 +111,8 @@ export function DownloadsSection() {
         setting="download-quality"
         caption={
           settings.serverKind === 'blednify'
-            ? "What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
-            : "What new downloads are made at. Your server converts them as they download (as MP3, so they skip like any file), and a song it already has at that quality or lower stays as it is. The song's quality then shows what's on this phone. Songs already downloaded stay as they are."
+            ? t("What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are.")
+            : t("What new downloads are made at. Your server converts them as they download (as MP3, so they skip like any file), and a song it already has at that quality or lower stays as it is. The song's quality then shows what's on this phone. Songs already downloaded stay as they are.")
         }
         value={settings.downloadQuality}
         onChange={(v) => settings.setQuality('downloadQuality', v)}

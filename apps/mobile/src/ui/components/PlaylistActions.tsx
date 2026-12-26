@@ -20,13 +20,14 @@ import { PinAction } from './LibraryPins';
 import { PromptSheet } from './PromptSheet';
 import { openShare } from './ShareSheet';
 import { plural } from '@/ui/format';
+import { t } from '@/i18n';
 
 /** Ask for a name, create the playlist and open it. */
 export function promptNewPlaylist() {
   showSheet(
     <PromptSheet
-      title="New playlist"
-      placeholder="Playlist name"
+      title={t('New playlist')}
+      placeholder={t('Playlist name')}
       submitLabel="Create"
       onSubmit={async (name) => {
         const id = await attempt(createPlaylist(name));
@@ -49,7 +50,7 @@ export function openPlaylistActions(
       {shareable.length ? (
         <SheetAction
           icon="share-outline"
-          label={shareable.length < p.trackCount ? `Share ${shareable.length} server songs` : 'Share'}
+          label={shareable.length < p.trackCount ? `Share ${shareable.length} server songs` : t('Share')}
           keepOpen
           onPress={() =>
             openShare({
@@ -63,12 +64,12 @@ export function openPlaylistActions(
       ) : null}
       <SheetAction
         icon="pencil-outline"
-        label="Rename"
+        label={t('Rename')}
         keepOpen
         onPress={() =>
           showSheet(
             <PromptSheet
-              title="Rename playlist"
+              title={t('Rename playlist')}
               initialValue={p.name}
               onSubmit={(name) => void attempt(renamePlaylist(p.id, name), 'Playlist renamed')}
             />,
@@ -77,13 +78,13 @@ export function openPlaylistActions(
       />
       <SheetAction
         icon="trash-outline"
-        label="Delete playlist"
+        label={t('Delete playlist')}
         destructive
         onPress={() =>
           confirm({
-            title: 'Delete playlist?',
+            title: t('Delete playlist?'),
             message: `“${p.name}” will be deleted. Its songs stay in your library.`,
-            confirmLabel: 'Delete',
+            confirmLabel: t('Delete'),
             destructive: true,
             onConfirm: async () => {
               const ok = await attempt(
@@ -103,7 +104,7 @@ export function openPlaylistActions(
 /** Copies a server playlist into a new phone playlist, with a toast that opens it. */
 export async function saveServerPlaylistCopyAndTell(p: Pick<ServerPlaylist, 'id' | 'name'>) {
   const id = await attempt(saveServerPlaylistCopy(p.id));
-  if (id) showToast(`Saved “${p.name}” to your playlists`, 'success', { label: 'Open', onPress: () => nav.playlist(id) });
+  if (id) showToast(`Saved “${p.name}” to your playlists`, 'success', { label: t('Open'), onPress: () => nav.playlist(id) });
 }
 
 /** Actions for a playlist kept on the server: read-only, so only copying it to the phone. */
@@ -112,7 +113,7 @@ export function openServerPlaylistActions(p: ServerPlaylist, opts: { anchor?: Sh
     <View>
       <SheetHeader title={p.name} subtitle={serverPlaylistSubtitle(p, opts.user)} />
       <PinAction target={{ kind: 'playlist', origin: 'remote', id: p.id, title: p.name }} />
-      <SheetAction icon="copy-outline" label="Save a copy" onPress={() => void saveServerPlaylistCopyAndTell(p)} />
+      <SheetAction icon="copy-outline" label={t('Save a copy')} onPress={() => void saveServerPlaylistCopyAndTell(p)} />
     </View>,
     { anchor: opts.anchor },
   );

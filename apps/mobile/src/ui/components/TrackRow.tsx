@@ -18,6 +18,7 @@ import { LikeButton } from './LikeButton';
 import { SelectCheck } from './SelectCheck';
 import { Text } from './Text';
 import { trackRowLabel } from '../now-playing-label';
+import { t } from '@/i18n';
 
 export type TrackRowProps = {
   track: AppTrack;
@@ -132,7 +133,7 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
       ) : null}
     </Pressable>
       {onMore && sel === 0 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => onMore(track, index, undefined, select)} style={styles.more}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('More options')} hitSlop={10} onPress={() => onMore(track, index, undefined, select)} style={styles.more}>
           <Icon name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
         </Pressable>
       ) : null}
@@ -167,7 +168,7 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
       // reader can't reach buttons nested inside one.
       accessibilityRole="group"
       accessibilityLabel={trackRowLabel(track.title, track.artist, state, false)}
-      accessibilityHint="Double-click or press Enter to play"
+      accessibilityHint={t('Double-click or press Enter to play')}
       accessibilityState={sel > 0 ? { selected: sel === 2 } : undefined}
       onPress={(e) => {
         const ne = e.nativeEvent as unknown as { detail?: number; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean };
@@ -263,7 +264,7 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
             {onMore && sel === 0 ? (
               <WebPressable
                 accessibilityRole="button"
-                accessibilityLabel="More options"
+                accessibilityLabel={t('More options')}
                 onPress={(e) => {
                   const ne = e.nativeEvent as unknown as { clientX?: number; clientY?: number };
                   onMore(track, index, ne.clientX !== undefined ? { x: ne.clientX ?? 0, y: ne.clientY ?? 0 } : undefined, select);
@@ -290,11 +291,11 @@ export function TrackTableHeader({ album }: { album?: boolean }) {
         #
       </Text>
       <Text variant="micro" style={[styles.wideTitle, styles.headerText]}>
-        TITLE
+        {t('TITLE')}
       </Text>
       {album ? (
         <Text variant="micro" style={[styles.wideAlbum, styles.headerText]}>
-          ALBUM
+          {t('ALBUM')}
         </Text>
       ) : null}
       <View style={styles.wideLike} />

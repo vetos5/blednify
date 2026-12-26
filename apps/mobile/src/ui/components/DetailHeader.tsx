@@ -13,6 +13,7 @@ import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 export type DetailHeaderProps = {
   /** Rendered artwork (Artwork / PlaylistArtwork) sized by the header. */
@@ -99,8 +100,8 @@ export function DetailHeader({
           </View>
         </View>
         <View style={styles.buttons}>
-          <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
-          {onShuffle === null ? null : <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.wideButton} />}
+          <PrimaryButton label={t('Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
+          {onShuffle === null ? null : <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.wideButton} />}
           {actions}
         </View>
         {/* Full-bleed children (track table header) line up with the list rows, not the padded titles. */}
@@ -135,12 +136,12 @@ export function DetailHeader({
       </View>
       {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. */}
       <View style={[styles.buttons, inWindow && styles.buttonsWrap]}>
-        <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
+        <PrimaryButton label={t('Play')} icon="play" onPress={() => onPlay?.()} disabled={disabled} style={inWindow ? styles.half : [styles.flex, styles.snug]} />
         {onShuffle === null ? null : inWindow ? (
-          <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
+          <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.half} />
         ) : (
           <View style={styles.flex} onLayout={(e) => setShuffleFits(e.nativeEvent.layout.width >= SHUFFLE_LABEL_WIDTH)}>
-            <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly={!shuffleFits} onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.snug} />
+            <PrimaryButton label={t('Shuffle')} icon="shuffle" variant="surface" iconOnly={!shuffleFits} onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.snug} />
           </View>
         )}
         {inWindow && actions ? <View style={styles.actionsRow}>{actions}</View> : actions}

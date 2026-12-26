@@ -7,6 +7,7 @@ import { useColors } from '../theme';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { t } from '@/i18n';
 
 /** Each list's chosen order, kept across launches (`list.sort.<list>`). */
 const prefs = create<Record<string, string>>(() => ({}));
@@ -47,7 +48,7 @@ function SortSheet<T extends string>({ options, value, onChange }: { options: re
   const colors = useColors();
   return (
     <>
-      <SheetHeader title="Sort by" />
+      <SheetHeader title={t('Sort by')} />
       {options.map((o) => (
         <SheetAction
           key={o.key}

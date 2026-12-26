@@ -5,6 +5,7 @@
 import { isLocalHost, normalizeServerUrl } from './hosts';
 import type { ServerKind } from './settings';
 import type { NetKind } from './stream-quality-pure';
+import { t } from '@/i18n';
 
 /**
  * How the server at home proves it is the same one: `instance` — it answers with the pinned public ID; `challenge` —
@@ -41,10 +42,10 @@ export function homeProblem(main: string, home: string): string | null {
   const base = homeBase(home);
   if (!base) {
     return isPlainHttp(normalizeServerUrl(home))
-      ? 'http:// works only for an address on your home network, like http://192.168.1.10. Use https:// for others.'
-      : 'Check the address at home.';
+      ? t('http:// works only for an address on your home network, like http://192.168.1.10. Use https:// for others.')
+      : t('Check the address at home.');
   }
-  return base === homeBase(main) || base === main ? 'The address at home is the same as the main one. Leave it empty.' : null;
+  return base === homeBase(main) || base === main ? t('The address at home is the same as the main one. Leave it empty.') : null;
 }
 
 /** http:// without a challenge: the person has to accept that another network could have a device at that address. */

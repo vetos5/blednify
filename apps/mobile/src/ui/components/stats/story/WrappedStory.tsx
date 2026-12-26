@@ -14,6 +14,7 @@ import { haptics } from '@/ui/haptics';
 
 import { buildCards, type CardSpec } from './cards';
 import { INK, type CardProps } from './kit';
+import { t } from '@/i18n';
 
 /** Card change: the new card wipes up from the bottom while the old one sinks back. */
 const SWAP_MS = 460;
@@ -144,7 +145,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
           <Pressable
             style={styles.backZone}
             accessibilityRole="button"
-            accessibilityLabel="Previous card"
+            accessibilityLabel={t('Previous card')}
             delayLongPress={220}
             onLongPress={() => setPaused(true)}
             onPressOut={() => setPaused(false)}
@@ -153,7 +154,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
           <Pressable
             style={styles.nextZone}
             accessibilityRole="button"
-            accessibilityLabel="Next card"
+            accessibilityLabel={t('Next card')}
             delayLongPress={220}
             onLongPress={() => setPaused(true)}
             onPressOut={() => setPaused(false)}
@@ -173,7 +174,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
             <Text variant="micro" color="#FFFFFF" style={styles.brand} numberOfLines={1}>
               {`ENCORE · ${title.toUpperCase()}`}
             </Text>
-            <IconButton icon="close" label="Close" color="#FFFFFF" onPress={onClose} />
+            <IconButton icon="close" label={t('Close')} color="#FFFFFF" onPress={onClose} />
           </View>
         </View>
       </View>

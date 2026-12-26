@@ -13,6 +13,7 @@ import { EmptyState } from './EmptyState';
 import { ListRow } from './ListRow';
 import { Loading } from './Loading';
 import { ScreenHeader } from './ScreenHeader';
+import { t } from '@/i18n';
 
 export function useBrowseCatalog() {
   const { tracks: remote, isLoading } = useAllRemoteTracks();
@@ -43,7 +44,7 @@ export function BrowseGroups({ rows, loading, open }: {
       data={rows}
       keyExtractor={(row) => row.name}
       contentContainerStyle={{ paddingBottom: bottom + space.xl }}
-      ListEmptyComponent={loading ? <Loading /> : <EmptyState icon="musical-notes-outline" title="Nothing to show" />}
+      ListEmptyComponent={loading ? <Loading /> : <EmptyState icon="musical-notes-outline" title={t('Nothing to show')} />}
       renderItem={({ item }) => (
         <ListRow title={item.name} subtitle={plural(item.count, item.unit ?? 'song')} chevron onPress={() => open(item.name)} />
       )}

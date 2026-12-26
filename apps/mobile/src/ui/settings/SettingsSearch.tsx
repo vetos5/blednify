@@ -13,6 +13,7 @@ import { SETTINGS_PAGES } from './pages';
 import { SettingsCard } from './parts';
 import { searchSettings, setting, type Visibility } from './registry-pure';
 import { useSettingsStyles } from './styles';
+import { t } from '@/i18n';
 
 export function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
   const s = useSettingsStyles();
@@ -21,10 +22,10 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
     <View style={s.searchField}>
       <Icon name="search-outline" size={20} color={c.textSecondary} />
       <TextInput
-        accessibilityLabel="Search settings"
+        accessibilityLabel={t('Search settings')}
         autoCorrect={false}
         autoCapitalize="none"
-        placeholder="Search settings"
+        placeholder={t('Search settings')}
         placeholderTextColor={c.textSecondary}
         value={query}
         onChangeText={onChange}
@@ -32,7 +33,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
         style={s.searchInput}
       />
       {query ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => onChange('')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} hitSlop={8} onPress={() => onChange('')}>
           <Icon name="close-circle-outline" size={20} color={c.textSecondary} />
         </Pressable>
       ) : null}
@@ -74,8 +75,8 @@ export function SearchResults({ query }: { query: string }) {
     (page !== 'navigation' || !wide || android) && (!when || show[when]), pageName);
   if (!results.length) return (
     <View style={styles.about} accessibilityLiveRegion="polite">
-      <Text variant="subheading">No settings found</Text>
-      <Text variant="caption">Try a different word.</Text>
+      <Text variant="subheading">{t('No settings found')}</Text>
+      <Text variant="caption">{t('Try a different word.')}</Text>
     </View>
   );
   return (

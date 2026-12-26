@@ -19,6 +19,7 @@ import { SECRET_KEYS, secrets } from './secrets';
 import { kv } from './settings';
 import type { AppTrack } from './types';
 import { errorMessage } from './util';
+import { msg } from '@/i18n';
 
 /**
  * Opt-in ListenBrainz scrobbling: "playing now" when a song starts and a listen once it counts as played (the same
@@ -102,14 +103,14 @@ function setBlockedUntil(ms: number): void {
 /** Checks a pasted token with ListenBrainz. Returns the user name, or throws with a message to show. */
 export async function connectListenBrainz(token: string): Promise<string> {
   const t = token.trim();
-  if (!t) throw new Error('Paste your ListenBrainz user token');
+  if (!t) throw new Error(msg('Paste your ListenBrainz user token'));
   let check;
   try {
     check = await validateToken(t, lbFetch, extraHeaders());
   } catch {
-    throw new Error('Could not reach ListenBrainz. Check your connection and try again.');
+    throw new Error(msg('Could not reach ListenBrainz. Check your connection and try again.'));
   }
-  if (!check.valid) throw new Error('ListenBrainz didn’t accept this token. Copy it again from your ListenBrainz settings.');
+  if (!check.valid) throw new Error(msg('ListenBrainz didn’t accept this token. Copy it again from your ListenBrainz settings.'));
   // Listens queued for another account aren't this one's to send.
   if (account && account.user !== check.user) writeQueue([]);
   account = { token: t, user: check.user };

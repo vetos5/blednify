@@ -56,6 +56,7 @@ import { noWidow } from '@/ui/text';
 
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 import { RangeSlider } from './RangeSlider';
+import { t } from '@/i18n';
 
 /** Settings → Sound. Everything is off until it is turned on here (or in the player's Sound sheet). */
 export function SoundSection() {
@@ -67,7 +68,7 @@ export function SoundSection() {
       <SpeedCard />
       {support.androidOnly ? (
         <Section setting="between-songs" icon="play-skip-forward">
-          <NoteRow title="Crossfade and skip silence" caption={support.androidOnly} />
+          <NoteRow title={t('Crossfade and skip silence')} caption={support.androidOnly} />
         </Section>
       ) : (
         <TransitionsCard />
@@ -88,7 +89,7 @@ function EqualizerCard() {
   if (support.eq) {
     return (
       <Section setting="equalizer" icon="options-outline">
-        <NoteRow title="Equalizer" caption={support.eq} />
+        <NoteRow title={t('Equalizer')} caption={support.eq} />
       </Section>
     );
   }
@@ -101,15 +102,15 @@ function EqualizerCard() {
   const save = () =>
     showSheet(
       <PromptSheet
-        title="Save equalizer"
-        placeholder="Name"
+        title={t('Save equalizer')}
+        placeholder={t('Name')}
         onSubmit={(value) => {
-          if (saveEq(value) === null) showToast('Too many saved equalizers. Delete one first.', 'error');
+          if (saveEq(value) === null) showToast(t('Too many saved equalizers. Delete one first.'), 'error');
         }}
       />,
     );
   const remove = () =>
-    confirm({ title: `Delete “${name}”?`, confirmLabel: 'Delete', destructive: true, onConfirm: () => deleteEq(eqId) });
+    confirm({ title: `Delete “${name}”?`, confirmLabel: t('Delete'), destructive: true, onConfirm: () => deleteEq(eqId) });
 
   return (
     <Section setting="equalizer" anchor={false} icon="options-outline">
@@ -120,14 +121,14 @@ function EqualizerCard() {
             {[...EQ_PRESETS, ...saved].map((p) => (
               <Chip key={p.id} label={p.name} selected={p.id === eqId} onPress={() => selectEq(p.id)} />
             ))}
-            {eqId === 'manual' ? <Chip label="Custom" selected onPress={() => {}} /> : null}
+            {eqId === 'manual' ? <Chip label={t('Custom')} selected onPress={() => {}} /> : null}
           </View>
           <CurveGraph curve={curve} />
           {curve.kind === 'graphic' ? <Faders curve={curve} /> : <Parametric curve={curve} />}
           <Preamp curve={curve} />
           <View style={styles.buttons}>
-            {custom ? <PrimaryButton label={isSaved ? 'Save a copy' : 'Save'} variant="surface" onPress={save} style={styles.button} /> : null}
-            {isSaved ? <PrimaryButton label="Delete" variant="outline" onPress={remove} style={styles.button} /> : null}
+            {custom ? <PrimaryButton label={isSaved ? t('Save a copy') : t('Save')} variant="surface" onPress={save} style={styles.button} /> : null}
+            {isSaved ? <PrimaryButton label={t('Delete')} variant="outline" onPress={remove} style={styles.button} /> : null}
           </View>
         </>
       ) : null}
@@ -147,7 +148,7 @@ function CurveGraph({ curve }: { curve: EqCurve }) {
   const y = (v: number) => GRAPH_H / 2 - (Math.max(-15, Math.min(15, v)) / 15) * (GRAPH_H / 2 - 2);
   const path = db.map((v, i) => `${i ? 'L' : 'M'}${((i / (db.length - 1)) * GRAPH_W).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   return (
-    <Svg width="100%" height={GRAPH_H} viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`} preserveAspectRatio="none" accessibilityLabel="Equalizer curve">
+    <Svg width="100%" height={GRAPH_H} viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`} preserveAspectRatio="none" accessibilityLabel={t('Equalizer curve')}>
       <Line x1={0} x2={GRAPH_W} y1={GRAPH_H / 2} y2={GRAPH_H / 2} stroke={colors.border} strokeWidth={1} />
       <Path d={path} stroke={colors.accent} strokeWidth={2} fill="none" />
     </Svg>
@@ -196,13 +197,13 @@ function Parametric({ curve }: { curve: Extract<EqCurve, { kind: 'parametric' }>
     <View style={styles.block}>
       <Text variant="caption">{noWidow(`A parametric curve with ${count} ${count === 1 ? 'filter' : 'filters'}, used exactly as imported.`)}</Text>
       <PrimaryButton
-        label="Edit as 10 bands"
+        label={t('Edit as 10 bands')}
         variant="outline"
         onPress={() =>
           confirm({
-            title: 'Edit as 10 bands?',
+            title: t('Edit as 10 bands?'),
             message: `The ten sliders can only come close to this curve (${graphicFrom(curve).filter((b) => b !== 0).length} of them move). A saved copy stays as it is.`,
-            confirmLabel: 'Edit',
+            confirmLabel: t('Edit'),
             onConfirm: toSliders,
           })
         }
@@ -223,7 +224,7 @@ function Preamp({ curve }: { curve: EqCurve }) {
           <Text variant="bodyStrong">{setting('preamp').title}</Text>
           <Text variant="mono">{formatDb(drag ?? curve.preamp)}</Text>
         </View>
-        <RangeSlider label="Preamp" value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
+        <RangeSlider label={t('Preamp')} value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
         <Text variant="caption">
           {noWidow(applied < curve.preamp - 0.05 ? `Lowered to ${formatDb(Math.round(applied * 10) / 10)} so the boosts don’t clip.` : 'Lowered by itself when a boost would clip.')}
         </Text>
@@ -256,9 +257,9 @@ function ImportSheet() {
   const input = { placeholderTextColor: colors.textTertiary, selectionColor: colors.accent, cursorColor: colors.accent };
   return (
     <View style={styles.sheet}>
-      <Text variant="heading">Import AutoEq</Text>
+      <Text variant="heading">{t('Import AutoEq')}</Text>
       <Text variant="caption">{noWidow('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.')}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Name, e.g. your headphones" maxLength={40} accessibilityLabel="Name" style={styles.input} {...input} />
+      <TextInput value={name} onChangeText={setName} placeholder={t('Name, e.g. your headphones')} maxLength={40} accessibilityLabel={t('Name')} style={styles.input} {...input} />
       <TextInput
         value={text}
         onChangeText={(v) => {
@@ -268,8 +269,8 @@ function ImportSheet() {
         multiline
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder={'Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70'}
-        accessibilityLabel="Equalizer text"
+        placeholder={t('Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70')}
+        accessibilityLabel={t('Equalizer text')}
         style={[styles.input, styles.textArea]}
         {...input}
       />
@@ -279,8 +280,8 @@ function ImportSheet() {
         </Text>
       ) : null}
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.button} />
-        <PrimaryButton label="Import" onPress={submit} disabled={!text.trim()} style={styles.button} />
+        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.button} />
+        <PrimaryButton label={t('Import')} onPress={submit} disabled={!text.trim()} style={styles.button} />
       </View>
     </View>
   );
@@ -292,7 +293,7 @@ function SpatialCard() {
   return (
     <Section setting="spatial-sound" anchor={false} icon="disc-outline">
       {support.spatial ? (
-        <NoteRow title="Spatial sound" caption={support.spatial} />
+        <NoteRow title={t('Spatial sound')} caption={support.spatial} />
       ) : (
         <ChoiceRow
           setting="spatial-sound"
@@ -316,7 +317,7 @@ function SpeedCard() {
   if (support.speed) {
     return (
       <Section setting="speed-and-pitch" icon="play-forward-outline">
-        <NoteRow title="Speed and pitch" caption={support.speed} />
+        <NoteRow title={t('Speed and pitch')} caption={support.speed} />
       </Section>
     );
   }
@@ -328,11 +329,11 @@ function SpeedCard() {
             <Text variant="bodyStrong">{setting('speed').title}</Text>
             <Text variant="mono">{formatSpeed(dragSpeed ?? speed)}</Text>
           </View>
-          <RangeSlider label="Speed" value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
+          <RangeSlider label={t('Speed')} value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
         </View>
       </SearchTarget>
       {support.androidOnly ? (
-        <NoteRow title="Pitch" caption={support.androidOnly} />
+        <NoteRow title={t('Pitch')} caption={support.androidOnly} />
       ) : (
         <SearchTarget id="pitch">
           <View style={styles.block}>
@@ -340,7 +341,7 @@ function SpeedCard() {
               <Text variant="bodyStrong">{setting('pitch').title}</Text>
               <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
             </View>
-            <RangeSlider label="Pitch in semitones" value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
+            <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>
         </SearchTarget>
       )}
@@ -364,7 +365,7 @@ function TransitionsCard() {
             <Text variant="bodyStrong">{setting('crossfade').title}</Text>
             <Text variant="mono">{label(drag ?? crossfade)}</Text>
           </View>
-          <RangeSlider label="Crossfade" value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
+          <RangeSlider label={t('Crossfade')} value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
           <Text variant="caption">{noWidow('The end of a song fades into the start of the next.')}</Text>
         </View>
       </SearchTarget>

@@ -5,6 +5,7 @@ import { closeSheet } from '../overlay';
 import { makeStyles, radius, space, useColors } from '../theme';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 export function PromptSheet({
   title,
@@ -65,7 +66,7 @@ export function PromptSheet({
         </Text>
       ) : null}
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
         <PrimaryButton label={submitLabel} onPress={submit} disabled={!trimmed} style={styles.flex} />
       </View>
     </View>

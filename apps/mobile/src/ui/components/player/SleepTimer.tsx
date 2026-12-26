@@ -19,6 +19,7 @@ import { Icon } from '../Icon';
 import { IconButton } from '../IconButton';
 import { PressableScale } from '../PressableScale';
 import { Text } from '../Text';
+import { t } from '@/i18n';
 
 /**
  * The armed timer and its time left, re-rendered every second while a timed one runs. Display only: the engine
@@ -62,7 +63,7 @@ function SleepTimerSheet() {
       : `Stops in ${formatSleepLeft(leftMs ?? 0)}`;
   return (
     <View>
-      <SheetHeader title="Sleep timer" subtitle={subtitle} />
+      <SheetHeader title={t('Sleep timer')} subtitle={subtitle} />
       {timer?.kind === 'time'
         ? SLEEP_EXTEND_MIN.map((m) => (
             // Kept open so the new time left shows right away.
@@ -75,10 +76,10 @@ function SleepTimerSheet() {
           ))
         : null}
       {timer?.kind !== 'endOfSong' ? (
-        <SheetAction icon="musical-note" label="End of this song" onPress={player.sleepAtEndOfSong} />
+        <SheetAction icon="musical-note" label={t('End of this song')} onPress={player.sleepAtEndOfSong} />
       ) : null}
       {timer ? (
-        <SheetAction icon="timer-off-outline" label="Turn off" iconColor={colors.accentText} onPress={player.cancelSleep} />
+        <SheetAction icon="timer-off-outline" label={t('Turn off')} iconColor={colors.accentText} onPress={player.cancelSleep} />
       ) : null}
     </View>
   );
@@ -89,12 +90,12 @@ export function SleepTimerButton() {
   const styles = useStyles();
   const colors = useColors();
   const { timer, leftMs } = useSleepLeft();
-  if (!timer) return <IconButton icon="moon-outline" label="Sleep timer" size={24} onPress={() => openSleepTimer()} />;
+  if (!timer) return <IconButton icon="moon-outline" label={t('Sleep timer')} size={24} onPress={() => openSleepTimer()} />;
   const short = sleepShortLabel(timer, leftMs);
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={timer.kind === 'endOfSong' ? 'Sleep timer: stops when this song ends' : `Sleep timer: ${short} left`}
+      accessibilityLabel={timer.kind === 'endOfSong' ? t('Sleep timer: stops when this song ends') : `Sleep timer: ${short} left`}
       activeScale={0.92}
       onPress={() => {
         haptics.tap();

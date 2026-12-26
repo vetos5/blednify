@@ -7,6 +7,7 @@ import { formatDuration, onProgress, useProgressSeconds } from '@/core';
 
 import { haptics } from './haptics';
 import { seekPlayer } from './seek';
+import { t } from '@/i18n';
 
 function clamp01(v: number) {
   'worklet';
@@ -102,7 +103,7 @@ export function useSeek({ fallbackDurationMs, slop = 18 }: { fallbackDurationMs:
       width.set(e.nativeEvent.layout.width);
     },
     accessibilityRole: 'adjustable' as const,
-    accessibilityLabel: 'Seek',
+    accessibilityLabel: t('Seek'),
     // aria-value* rather than accessibilityValue: react-native-web drops the latter, leaving a slider with no value.
     'aria-valuemin': 0,
     'aria-valuemax': Math.round(durationMs / 1000),

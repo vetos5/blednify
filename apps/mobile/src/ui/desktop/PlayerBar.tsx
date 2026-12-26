@@ -32,13 +32,14 @@ import { togglePanel, useDesk, type PanelKind } from './store';
 import { Tip } from './Tip';
 import { closeNowPlaying, openNowPlaying } from './now-playing';
 import { Pressable } from './web';
+import { msg, t } from '@/i18n';
 
 /** Persistent transport along the bottom of the wide layout. */
 export function PlayerBar() {
   const styles = useStyles();
   const current = usePlayer((s) => s.current);
   return (
-    <View style={styles.bar} accessibilityRole="toolbar" accessibilityLabel="Player">
+    <View style={styles.bar} accessibilityRole="toolbar" accessibilityLabel={t('Player')}>
       <View style={styles.left}>{current ? <NowPlayingInfo track={current} /> : <Idle />}</View>
       <View style={styles.center}>
         <Transport disabled={!current} />
@@ -46,8 +47,8 @@ export function PlayerBar() {
       </View>
       <View style={styles.right}>
         <SleepButton />
-        <PanelButton panel="lyrics" icon="lyrics" label="Lyrics" shortcut="Y" disabled={!current} />
-        <PanelButton panel="queue" icon="queue-list" label="Queue" shortcut="Q" />
+        <PanelButton panel="lyrics" icon="lyrics" label={t('Lyrics')} shortcut="Y" disabled={!current} />
+        <PanelButton panel="queue" icon="queue-list" label={t('Queue')} shortcut="Q" />
         <Volume />
         <ExpandButton disabled={!current} />
       </View>
@@ -59,7 +60,7 @@ function Idle() {
   const colors = useColors();
   return (
     <Text variant="caption" color={colors.textTertiary} numberOfLines={1}>
-      Pick a song to start listening
+      {t('Pick a song to start listening')}
     </Text>
   );
 }
@@ -69,10 +70,10 @@ function NowPlayingInfo({ track }: { track: AppTrack }) {
   const colors = useColors();
   return (
     <>
-      <Tip label="Now playing view">
+      <Tip label={t('Now playing view')}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open now playing view"
+          accessibilityLabel={t('Open now playing view')}
           onPress={openNowPlaying}
           onContextMenu={(e: MouseEvent) => {
             e.preventDefault();
@@ -128,9 +129,9 @@ function LinkText({
 }
 
 const REPEAT: Record<RepeatMode, { label: string; one?: boolean }> = {
-  off: { label: 'Repeat off' },
-  all: { label: 'Repeat all' },
-  one: { label: 'Repeat one', one: true },
+  off: { label: msg('Repeat off') },
+  all: { label: msg('Repeat all') },
+  one: { label: msg('Repeat one'), one: true },
 };
 
 function Transport({ disabled }: { disabled: boolean }) {
@@ -143,14 +144,14 @@ function Transport({ disabled }: { disabled: boolean }) {
     <View style={styles.transport}>
       <BarButton
         icon="shuffle"
-        label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+        label={shuffle ? t('Shuffle on') : t('Shuffle off')}
         shortcut="S"
         active={shuffle}
         disabled={disabled}
         onPress={player.toggleShuffle}
       />
-      <BarButton icon="play-skip-back" label="Previous" shortcut="Shift ←" size={20} disabled={disabled} onPress={player.previous} />
-      <Tip label={mode === 'play' ? 'Play' : 'Pause'} shortcut="Space">
+      <BarButton icon="play-skip-back" label={t('Previous')} shortcut="Shift ←" size={20} disabled={disabled} onPress={player.previous} />
+      <Tip label={mode === 'play' ? t('Play') : t('Pause')} shortcut="Space">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
@@ -169,7 +170,7 @@ function Transport({ disabled }: { disabled: boolean }) {
           <Icon name={mode === 'play' ? 'play' : 'pause'} size={20} color={colors.onAccent} />
         </Pressable>
       </Tip>
-      <BarButton icon="play-skip-forward" label="Next" shortcut="Shift →" size={20} disabled={disabled} onPress={player.next} />
+      <BarButton icon="play-skip-forward" label={t('Next')} shortcut="Shift →" size={20} disabled={disabled} onPress={player.next} />
       <View>
         <BarButton
           icon="repeat"
@@ -203,7 +204,7 @@ function Progress({ track }: { track: AppTrack | null }) {
       </Text>
       <View style={styles.flex}>
         <Slider
-          label="Seek"
+          label={t('Seek')}
           value={value}
           valueText={`${formatDuration(shownMs)} of ${formatDuration(durationMs)}`}
           step={durationMs > 0 ? 5000 / durationMs : 0.05}
@@ -231,13 +232,13 @@ function Volume() {
     <View style={styles.volume}>
       <BarButton
         icon={silent ? 'volume-mute' : volume < 0.5 ? 'volume-low' : 'volume-high'}
-        label={silent ? 'Unmute' : 'Mute'}
+        label={silent ? t('Unmute') : t('Mute')}
         shortcut="M"
         onPress={toggleMute}
       />
       <View style={styles.volumeSlider}>
         <Slider
-          label="Volume"
+          label={t('Volume')}
           value={muted ? 0 : volume}
           valueText={`${Math.round((muted ? 0 : volume) * 100)}%`}
           onScrub={setVolume}
@@ -277,7 +278,7 @@ function SleepButton() {
     <View style={styles.sleep}>
       <BarButton
         icon={timer ? 'moon' : 'moon-outline'}
-        label={timer ? (timer.kind === 'endOfSong' ? 'Sleep timer: stops when this song ends' : `Sleep timer: ${short} left`) : 'Sleep timer'}
+        label={timer ? (timer.kind === 'endOfSong' ? t('Sleep timer: stops when this song ends') : `Sleep timer: ${short} left`) : t('Sleep timer')}
         active={!!timer}
         size={17}
         onPress={(e) => {
@@ -300,7 +301,7 @@ function ExpandButton({ disabled }: { disabled: boolean }) {
   return (
     <BarButton
       icon={open ? 'contract-outline' : 'expand-outline'}
-      label={open ? 'Close now playing' : 'Now playing view'}
+      label={open ? t('Close now playing') : t('Now playing view')}
       shortcut="F"
       size={18}
       disabled={disabled && !open}

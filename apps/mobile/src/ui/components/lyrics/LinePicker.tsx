@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** The song's lines with up to six neighbours picked, to be put on a card. */
 export function LinePicker({ lines, range, onChange }: { lines: readonly string[]; range: LineRange | null; onChange: (r: LineRange | null) => void }) {
@@ -55,10 +56,10 @@ export function PickerBar({ range, onCancel, onShare }: { range: LineRange | nul
       </Text>
       <View style={styles.buttons}>
         <View style={styles.button}>
-          <PrimaryButton label="Cancel" variant="surface" onPress={onCancel} />
+          <PrimaryButton label={t('Cancel')} variant="surface" onPress={onCancel} />
         </View>
         <View style={styles.button}>
-          <PrimaryButton label="Next" icon="share-outline" disabled={!count} onPress={onShare} />
+          <PrimaryButton label={t('Next')} icon="share-outline" disabled={!count} onPress={onShare} />
         </View>
       </View>
     </View>

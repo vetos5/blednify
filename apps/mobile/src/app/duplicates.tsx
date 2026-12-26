@@ -17,6 +17,7 @@ import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
+import { t } from '@/i18n';
 
 /** Admin: artists that look like the same artist written differently, to merge or dismiss. */
 export default function DuplicatesScreen() {
@@ -30,28 +31,28 @@ export default function DuplicatesScreen() {
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title="Duplicate artists" />
+      <ScreenHeader title={t('Duplicate artists')} />
       <ScrollView contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.xl }]}>
         {!ready ? (
-          <EmptyState icon="shield-checkmark-outline" title="Admin mode is off" message="Turn on Admin mode and save the admin token in Settings.">
-            <PrimaryButton label="Open Settings" variant="surface" onPress={() => nav.settingsPage('admin')} />
+          <EmptyState icon="shield-checkmark-outline" title={t('Admin mode is off')} message={t('Turn on Admin mode and save the admin token in Settings.')}>
+            <PrimaryButton label={t('Open Settings')} variant="surface" onPress={() => nav.settingsPage('admin')} />
           </EmptyState>
         ) : isLoading ? (
           <Loading />
         ) : error ? (
-          <EmptyState icon="alert-circle-outline" title="Couldn’t load suggestions" message={error}>
-            <PrimaryButton label="Try again" variant="surface" onPress={refetch} />
+          <EmptyState icon="alert-circle-outline" title={t('Couldn’t load suggestions')} message={error}>
+            <PrimaryButton label={t('Try again')} variant="surface" onPress={refetch} />
           </EmptyState>
         ) : !pairs.length ? (
           <EmptyState
             icon="checkmark-circle"
-            title="No likely duplicates"
-            message="Artists whose names sound alike, also across alphabets, show up here. To merge any two artists, open one and use … → Merge."
+            title={t('No likely duplicates')}
+            message={t('Artists whose names sound alike, also across alphabets, show up here. To merge any two artists, open one and use … → Merge.')}
           />
         ) : (
           <>
             <Text variant="caption" style={styles.intro}>
-              These artists look like the same artist written differently. Merging shows them as one; your files are not changed.
+              {t('These artists look like the same artist written differently. Merging shows them as one; your files are not changed.')}
             </Text>
             {pairs.map((p) => (
               <PairCard key={`${p.a.id}:${p.b.id}`} pair={p} />
@@ -73,12 +74,12 @@ function PairCard({ pair }: { pair: ArtistPair }) {
       </View>
       <View style={styles.buttons}>
         <PrimaryButton
-          label="Not the same"
+          label={t('Not the same')}
           variant="surface"
           onPress={() => void attempt(dismissMergeSuggestion(pair.a.id, pair.b.id))}
           style={styles.flex}
         />
-        <PrimaryButton label="Merge…" onPress={() => openMergeName(pair.a, pair.b)} style={styles.flex} />
+        <PrimaryButton label={t('Merge…')} onPress={() => openMergeName(pair.a, pair.b)} style={styles.flex} />
       </View>
     </View>
   );
@@ -87,7 +88,7 @@ function PairCard({ pair }: { pair: ArtistPair }) {
 function Side({ artist }: { artist: ArtistView }) {
   const styles = useStyles();
   return (
-    <PressableScale onPress={() => nav.artist(artist.id, 'remote')} accessibilityLabel={spokenLabel(`Open ${artist.name}`)} style={styles.side}>
+    <PressableScale onPress={() => nav.artist(artist.id, 'remote')} accessibilityLabel={spokenLabel(t('Open {name}', { name: artist.name }))} style={styles.side}>
       <Artwork uri={artist.artworkUri} label={artist.name} size={56} round />
       <Text variant="bodyStrong" numberOfLines={2} style={styles.center}>
         {artist.name}

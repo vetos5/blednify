@@ -17,6 +17,7 @@ import { LyricsView } from './LyricsView';
 import { setPanel, useDesk, type PanelKind } from './store';
 import { Tip } from './Tip';
 import { Pressable } from './web';
+import { t } from '@/i18n';
 
 /** Right-hand panel of the wide layout: Up next or lyrics, beside whatever page is open. */
 export function SidePanel({ overlay }: { overlay: boolean }) {
@@ -52,10 +53,10 @@ function Header({ panel }: { panel: PanelKind }) {
           </Pressable>
         ))}
       </View>
-      <Tip label="Close" shortcut="Esc" side="bottom">
+      <Tip label={t('Close')} shortcut="Esc" side="bottom">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close panel"
+          accessibilityLabel={t('Close panel')}
           onPress={() => setPanel(null)}
           style={({ hovered }) => [styles.close, hovered && styles.hover]}>
           <Icon name="close" size={18} color={colors.textSecondary} />
@@ -68,7 +69,7 @@ function Header({ panel }: { panel: PanelKind }) {
 function LyricsPanel() {
   const current = usePlayer((s) => s.current);
   if (!current) {
-    return <EmptyState icon="musical-notes-outline" title="Nothing playing" message="Play a song to see its lyrics here." />;
+    return <EmptyState icon="musical-notes-outline" title={t('Nothing playing')} message={t('Play a song to see its lyrics here.')} />;
   }
   return <LyricsView track={current} size="panel" />;
 }
@@ -132,13 +133,13 @@ function QueuePanel() {
     }) as object;
 
   if (!current) {
-    return <EmptyState icon="list-outline" title="Queue is empty" message="Play an album, a playlist or any song to fill it." />;
+    return <EmptyState icon="list-outline" title={t('Queue is empty')} message={t('Play an album, a playlist or any song to fill it.')} />;
   }
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.queue} scrollEnabled={!drag}>
       <Text variant="micro" color={colors.textTertiary} style={styles.section}>
-        NOW PLAYING
+        {t('NOW PLAYING')}
       </Text>
       <View style={[styles.row, styles.nowRow]}>
         <Artwork uri={current.artworkUri} label={current.album || current.title} size={40} recyclingKey={current.key} />
@@ -154,11 +155,11 @@ function QueuePanel() {
       </View>
 
       <Text variant="micro" color={colors.textTertiary} style={styles.section}>
-        {upNext.length ? `NEXT UP · ${autoFrom - index - 1}` : 'NEXT UP'}
+        {upNext.length ? `NEXT UP · ${autoFrom - index - 1}` : t('NEXT UP')}
       </Text>
       {upNext.length === 0 && autoplay.length === 0 ? (
         <Text variant="caption" style={styles.emptyNote}>
-          Right-click a song and choose “Play next” or “Add to queue”.
+          {t('Right-click a song and choose “Play next” or “Add to queue”.')}
         </Text>
       ) : null}
       {upNext.map((track, rel) => (
@@ -182,7 +183,7 @@ function QueuePanel() {
             {`AUTOPLAY · ${queue.length - autoFrom}`}
           </Text>
           <Text variant="caption" style={styles.emptyNote}>
-            Similar songs play after your queue
+            {t('Similar songs play after your queue')}
           </Text>
           {autoplay.map((track, k) => (
             <QueueRow key={`auto:${autoFrom + k}:${track.key}`} track={track} abs={autoFrom + k} dragging={false} offset={0} handle={null} />
@@ -217,7 +218,7 @@ function QueueRow({ track, abs, dragging, offset, handle }: { track: AppTrack; a
           accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
           onPress={() => player.jumpTo(abs)}
           style={styles.rowMain}>
-          <View style={styles.handle} {...(handle ?? {})} accessibilityLabel={handle ? 'Drag to reorder' : undefined}>
+          <View style={styles.handle} {...(handle ?? {})} accessibilityLabel={handle ? t('Drag to reorder') : undefined}>
             {handle && (hovered || dragging) ? (
               <Icon name="reorder-three" size={16} color={colors.textSecondary} />
             ) : (
@@ -234,10 +235,10 @@ function QueueRow({ track, abs, dragging, offset, handle }: { track: AppTrack; a
           </View>
         </Pressable>
         {hovered && !dragging ? (
-          <Tip label="Remove from queue" side="bottom">
+          <Tip label={t('Remove from queue')} side="bottom">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Remove from queue"
+              accessibilityLabel={t('Remove from queue')}
               onPress={() => removeFromQueueWithUndo(abs)}
               style={({ hovered: h }) => [styles.remove, h && styles.hover]}>
               <Icon name="close" size={16} color={colors.textSecondary} />

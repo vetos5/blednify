@@ -15,37 +15,38 @@ import { Text } from './Text';
 import { onTrackMore } from './TrackActions';
 import { TrackRow, TrackTableHeader } from './TrackRow';
 import { FilterField, FILTER_FROM } from './LibraryFilterField';
+import { msg, t } from '@/i18n';
 
 type SortOption = { key: TrackSort; label: string };
 const TRACK_SORTS: Record<string, SortOption[]> = {
   songs: [
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
-    { key: 'added', label: 'Recently added' },
+    { key: 'title', label: msg('Title') },
+    { key: 'artist', label: msg('Artist') },
+    { key: 'album', label: msg('Album') },
+    { key: 'added', label: msg('Recently added') },
   ],
   liked: [
-    { key: 'default', label: 'Recently liked' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
+    { key: 'default', label: msg('Recently liked') },
+    { key: 'title', label: msg('Title') },
+    { key: 'artist', label: msg('Artist') },
+    { key: 'album', label: msg('Album') },
   ],
   recents: [
-    { key: 'default', label: 'Recently played' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
+    { key: 'default', label: msg('Recently played') },
+    { key: 'title', label: msg('Title') },
+    { key: 'artist', label: msg('Artist') },
   ],
   downloaded: [
-    { key: 'default', label: 'Recently downloaded' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
+    { key: 'default', label: msg('Recently downloaded') },
+    { key: 'title', label: msg('Title') },
+    { key: 'artist', label: msg('Artist') },
+    { key: 'album', label: msg('Album') },
   ],
   device: [
-    { key: 'default', label: 'Recently imported' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
+    { key: 'default', label: msg('Recently imported') },
+    { key: 'title', label: msg('Title') },
+    { key: 'artist', label: msg('Artist') },
+    { key: 'album', label: msg('Album') },
   ],
 };
 
@@ -74,7 +75,7 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
       contentContainerStyle={{ paddingBottom: space.xl + bottomInset }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
+      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title={t('No matches')} message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
       ListHeaderComponent={
         tracks.length > 0 ? (
           <>
@@ -83,13 +84,13 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
-                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? t('song') : t('songs')}
               </Text>
               {extra}
               <ListSortButton options={options} value={sort} onChange={setSort} />
               <IconButton
                 icon="shuffle"
-                label="Shuffle"
+                label={t('Shuffle')}
                 variant="filled"
                 haptic
                 disabled={!shown.length}
@@ -97,7 +98,7 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
               />
               <IconButton
                 icon="play"
-                label="Play all"
+                label={t('Play all')}
                 variant="accent"
                 haptic
                 size={22}

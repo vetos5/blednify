@@ -15,6 +15,7 @@ import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { QrCode } from './QrCode';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 /** Link that opens "use this library" on another device (web app, iPhone web app, or the Android app). */
 export const libraryKeyUrl = (base: string, key: string) => `${base}/library-key?k=${key}`;
@@ -55,7 +56,7 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
           <ListRow
             leading={icon('key-outline')}
             title={setting('library-key').title}
-            subtitle="Restores your library on a new phone"
+            subtitle={t('Restores your library on a new phone')}
             chevron
             onPress={() => showSheet(<LibraryKeySheet keyValue={sync.key!} base={base} />)}
           />
@@ -66,7 +67,7 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
           <ListRow
             leading={icon('refresh-outline')}
             title={setting('restore-backup').title}
-            subtitle="Use the key from another device"
+            subtitle={t('Use the key from another device')}
             chevron
             onPress={promptRestore}
           />
@@ -79,8 +80,8 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
 function promptRestore() {
   showSheet(
     <PromptSheet
-      title="Library key"
-      placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+      title={t('Library key')}
+      placeholder={t('XXXXX-XXXXX-XXXXX-XXXXX-XXXXX')}
       submitLabel="Restore"
       // A typo keeps the sheet open with the text, so 25 characters aren't retyped.
       validate={(value) => (normalizeLibraryKey(value) ? null : 'That isn’t a library key. It has 25 letters and digits.')}
@@ -95,9 +96,9 @@ function promptRestore() {
 /** Asks before switching: the current library on this device is merged into the other one. */
 export function confirmSwitch(key: string, onDone?: () => void) {
   confirm({
-    title: 'Use this library?',
-    message: 'Its playlists and likes will appear on this device. What is here now is kept and added to it.',
-    confirmLabel: 'Use library',
+    title: t('Use this library?'),
+    message: t('Its playlists and likes will appear on this device. What is here now is kept and added to it.'),
+    confirmLabel: t('Use library'),
     onConfirm: () => void runSwitch(key, false, onDone),
   });
 }
@@ -108,10 +109,10 @@ async function runSwitch(key: string, allowEmpty: boolean, onDone?: () => void) 
   if (r.status === 'empty') {
     haptics.warn();
     confirm({
-      title: 'No library with this key',
-      message: 'The server has no backup under this key. Check it for typos, or start a new library with it.',
-      confirmLabel: 'Start new library',
-      cancelLabel: 'Keep current',
+      title: t('No library with this key'),
+      message: t('The server has no backup under this key. Check it for typos, or start a new library with it.'),
+      confirmLabel: t('Start new library'),
+      cancelLabel: t('Keep current'),
       onConfirm: () => void runSwitch(key, true, onDone),
     });
     return;
@@ -125,9 +126,9 @@ async function runSwitch(key: string, allowEmpty: boolean, onDone?: () => void) 
   haptics.success();
   const previous = r.previousKey;
   showToast(
-    allowEmpty ? 'New library started' : restoredMessage(r.counts),
+    allowEmpty ? t('New library started') : restoredMessage(r.counts),
     'success',
-    previous && previous !== key ? { label: 'Switch back', onPress: () => confirmSwitchBack(previous) } : undefined,
+    previous && previous !== key ? { label: t('Switch back'), onPress: () => confirmSwitchBack(previous) } : undefined,
   );
   onDone?.();
 }
@@ -138,10 +139,10 @@ async function runSwitch(key: string, allowEmpty: boolean, onDone?: () => void) 
  */
 function confirmSwitchBack(previous: string) {
   confirm({
-    title: 'Switch back to your previous library?',
+    title: t('Switch back to your previous library?'),
     message:
-      'This device goes back to its previous library key. The playlists and likes you just restored stay here and are added to it; nothing is removed.',
-    confirmLabel: 'Switch back',
+      t('This device goes back to its previous library key. The playlists and likes you just restored stay here and are added to it; nothing is removed.'),
+    confirmLabel: t('Switch back'),
     onConfirm: () => void runSwitch(previous, true),
   });
 }
@@ -156,7 +157,7 @@ function LibraryKeySheet({ keyValue, base }: { keyValue: string; base: string })
     try {
       if (Platform.OS === 'web') {
         await navigator.clipboard.writeText(shown);
-        showToast('Key copied', 'success');
+        showToast(t('Key copied'), 'success');
         closeSheet();
       } else {
         await Share.share({ message: `My Blednify library key: ${shown}\n${url}` });
@@ -167,11 +168,10 @@ function LibraryKeySheet({ keyValue, base }: { keyValue: string; base: string })
   };
   return (
     <View style={styles.root}>
-      <SheetHeader title="Library key" subtitle="Keep it somewhere safe" />
+      <SheetHeader title={t('Library key')} subtitle={t('Keep it somewhere safe')} />
       <View style={styles.body}>
         <Text variant="caption" color={colors.textSecondary} style={styles.center}>
-          Your playlists and likes are backed up to the server under this key. On a new phone, choose Restore a library and
-          enter it, or scan this code.
+          {t('Your playlists and likes are backed up to the server under this key. On a new phone, choose Restore a library and enter it, or scan this code.')}
         </Text>
         <View style={styles.qrFrame}>
           <QrCode value={url} size={200} />
@@ -180,10 +180,10 @@ function LibraryKeySheet({ keyValue, base }: { keyValue: string; base: string })
           {shown}
         </Text>
         <Text variant="caption" color={colors.textTertiary} style={styles.center}>
-          Anyone with this key can see and change your playlists. Lose it with your phone and the backup is gone.
+          {t('Anyone with this key can see and change your playlists. Lose it with your phone and the backup is gone.')}
         </Text>
         <PrimaryButton
-          label={Platform.OS === 'web' ? 'Copy key' : 'Save or send key'}
+          label={Platform.OS === 'web' ? t('Copy key') : t('Save or send key')}
           icon={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'}
           onPress={() => void share()}
           style={styles.button}

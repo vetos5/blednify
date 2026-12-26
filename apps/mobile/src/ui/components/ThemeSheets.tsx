@@ -13,6 +13,7 @@ import { PromptSheet } from './PromptSheet';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 import { ThemePreview } from './ThemePreview';
+import { t } from '@/i18n';
 
 const canCopy = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!navigator.clipboard;
 
@@ -30,7 +31,7 @@ export function promptSaveTheme(draft: Omit<ThemeDraft, 'name'>) {
   }
   showSheet(
     <PromptSheet
-      title="Name your theme"
+      title={t('Name your theme')}
       initialValue={nextThemeName(taken)}
       validate={validName}
       submitLabel="Save theme"
@@ -53,14 +54,14 @@ export function openThemeActions(theme: UserTheme) {
 function ThemeActions({ theme }: { theme: UserTheme }) {
   return (
     <View>
-      <SheetHeader title={theme.name} subtitle="Your theme" />
+      <SheetHeader title={theme.name} subtitle={t('Your theme')} />
       <SheetAction
         icon="pencil-outline"
-        label="Rename"
+        label={t('Rename')}
         onPress={() =>
           showSheet(
             <PromptSheet
-              title="Rename theme"
+              title={t('Rename theme')}
               initialValue={theme.name}
               validate={validName}
               submitLabel="Rename"
@@ -69,19 +70,19 @@ function ThemeActions({ theme }: { theme: UserTheme }) {
           )
         }
       />
-      <SheetAction icon="share-outline" label="Share theme code" onPress={() => showSheet(<ThemeShareSheet theme={theme} />)} />
+      <SheetAction icon="share-outline" label={t('Share theme code')} onPress={() => showSheet(<ThemeShareSheet theme={theme} />)} />
       <SheetAction
         icon="trash-outline"
-        label="Delete"
+        label={t('Delete')}
         destructive
         onPress={() =>
           confirm({
             title: `Delete “${theme.name}”?`,
             message:
               themeStore.getState().preset === theme.id
-                ? 'This is the theme you are using; the app goes back to the default look. You can import it again from its code.'
-                : 'You can import it again later from its theme code.',
-            confirmLabel: 'Delete',
+                ? t('This is the theme you are using; the app goes back to the default look. You can import it again from its code.')
+                : t('You can import it again later from its theme code.'),
+            confirmLabel: t('Delete'),
             destructive: true,
             onConfirm: () => {
               deleteUserTheme(theme.id);
@@ -104,28 +105,28 @@ function ThemeShareSheet({ theme }: { theme: UserTheme }) {
       if (canCopy) {
         await navigator.clipboard.writeText(code);
         haptics.success();
-        showToast('Theme code copied', 'success');
+        showToast(t('Theme code copied'), 'success');
         closeSheet();
       } else {
         // No clipboard module on native; the system share sheet has "Copy" next to every app that can take it.
         await Share.share({ message: code, title: theme.name });
       }
     } catch {
-      showToast('Could not share the code', 'error');
+      showToast(t('Could not share the code'), 'error');
     }
   };
   return (
     <View style={styles.root}>
-      <SheetHeader title={theme.name} subtitle="Share this theme as a code" />
+      <SheetHeader title={theme.name} subtitle={t('Share this theme as a code')} />
       <View style={styles.body}>
         <ThemePreview palette={paletteOfDraft(theme)} />
         <Text variant="mono" selectable style={[styles.code, { color: colors.text }]}>
           {code}
         </Text>
         <Text variant="caption" color={colors.textSecondary}>
-          Anyone can paste this under Appearance, My themes, Import.
+          {t('Anyone can paste this under Appearance, My themes, Import.')}
         </Text>
-        <PrimaryButton label={canCopy ? 'Copy code' : 'Share code'} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
+        <PrimaryButton label={canCopy ? t('Copy code') : t('Share code')} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
       </View>
     </View>
   );
@@ -147,7 +148,7 @@ function ThemeImportSheet() {
     try {
       setText(await navigator.clipboard.readText());
     } catch {
-      showToast('Could not read the clipboard. Paste into the field instead.', 'error');
+      showToast(t('Could not read the clipboard. Paste into the field instead.'), 'error');
     }
   };
 
@@ -175,7 +176,7 @@ function ThemeImportSheet() {
 
   return (
     <View style={styles.root}>
-      <SheetHeader title="Import a theme" subtitle="Paste a theme code" />
+      <SheetHeader title={t('Import a theme')} subtitle={t('Paste a theme code')} />
       <View style={styles.body}>
         <TextInput
           value={text}
@@ -206,8 +207,8 @@ function ThemeImportSheet() {
           </View>
         ) : null}
         <View style={styles.buttons}>
-          {canCopy ? <PrimaryButton label="Paste" icon="copy-outline" variant="surface" onPress={() => void paste()} style={styles.flex} /> : null}
-          <PrimaryButton label="Import" icon="checkmark" disabled={!theme} onPress={doImport} style={styles.flex} />
+          {canCopy ? <PrimaryButton label={t('Paste')} icon="copy-outline" variant="surface" onPress={() => void paste()} style={styles.flex} /> : null}
+          <PrimaryButton label={t('Import')} icon="checkmark" disabled={!theme} onPress={doImport} style={styles.flex} />
         </View>
       </View>
     </View>

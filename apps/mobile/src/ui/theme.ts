@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 
 import { themeStore, type ThemePref } from '@/core';
 import { USER_THEME_PREFIX, type Backdrop } from '@/core/theme-pref';
+import { msg, t } from '@/i18n';
 
 /**
  * A straight gradient fill as a style (top to bottom, or at `angle`): drawn by the view itself on web and native, so a
@@ -148,7 +149,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       surface3: '#414651',
       border: 'rgba(226,234,250,0.12)',
       borderStrong: 'rgba(226,234,250,0.24)',
-      text: '#EEF1F7',
+      text: msg('#EEF1F7'),
       textSecondary: '#C3CAD8',
       textTertiary: '#B4BBCA',
       accentDeep: '#143A85',
@@ -467,7 +468,7 @@ function lcdPalette(metal: Palette['metal'], glass: LcdGlass): Palette {
     lcd: true,
     border: 'rgba(219,231,255,0.14)',
     borderStrong: 'rgba(219,231,255,0.26)',
-    text: '#EAF1FF',
+    text: t('#EAF1FF'),
     textSecondary: '#BFD0F5',
     textTertiary: '#AEC2EE',
     danger: '#FFB3B5',

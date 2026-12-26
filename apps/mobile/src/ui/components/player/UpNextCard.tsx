@@ -10,10 +10,11 @@ import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
+import { t } from '@/i18n';
 
 export function UpNextCard() {
   return (
-    <SilverWindow title="Up next">
+    <SilverWindow title={t('Up next')}>
       <UpNext inWindow={useSilverWindows()} />
     </SilverWindow>
   );
@@ -47,7 +48,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
         <View style={styles.headerLeft}>
           {inWindow ? null : (
             <Text variant="subheading" style={styles.title}>
-              Up next
+              {t('Up next')}
             </Text>
           )}
           {upNext.length > 0 ? (
@@ -61,10 +62,10 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
           onPress={openQueue}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Open queue"
+          accessibilityLabel={t('Open queue')}
           style={({ pressed }) => [styles.linkPressable, pressed && styles.pressed]}>
           <Text variant="caption" color={colors.accentText} style={styles.openQueueText}>
-            Open queue
+            {t('Open queue')}
           </Text>
           <Icon name="chevron-forward" size={14} color={colors.accentText} />
         </Pressable>
@@ -104,7 +105,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
       ) : (
         <View style={styles.emptyContainer}>
           <Text variant="caption" color={colors.textSecondary}>
-            Nothing up next in queue
+            {t('Nothing up next in queue')}
           </Text>
         </View>
       )}
@@ -112,10 +113,10 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
       <Pressable
         onPress={openQueue}
         accessibilityRole="button"
-        accessibilityLabel="Open full queue"
+        accessibilityLabel={t('Open full queue')}
         style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}>
         <Text variant="bodyStrong" color={colors.text}>
-          Open queue
+          {t('Open queue')}
         </Text>
         <Icon name="chevron-forward" size={16} color={colors.textSecondary} />
       </Pressable>

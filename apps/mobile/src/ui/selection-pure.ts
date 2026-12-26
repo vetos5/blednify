@@ -2,6 +2,7 @@
 // A selection is a set of track keys; the list it belongs to gives the order.
 
 import type { AppTrack } from '@/core';
+import { t } from '@/i18n';
 
 export type Keys = ReadonlySet<string>;
 
@@ -120,5 +121,5 @@ export function planBatch(tracks: readonly AppTrack[], ctx: BatchContext): Batch
 /** Toast text after a batch that ran one step per song: everything done, or how far it got before a step failed. */
 export function batchOutcome(done: number, total: number, doneText: string): { text: string; ok: boolean } {
   if (done === total) return { text: doneText, ok: true };
-  return { text: done === 0 ? 'Nothing was changed' : `Stopped after ${done} of ${total}`, ok: false };
+  return { text: done === 0 ? t('Nothing was changed') : `Stopped after ${done} of ${total}`, ok: false };
 }

@@ -20,12 +20,13 @@ import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 type AlbumRef = { key: string; title: string; artworkUri: string | null };
 
 /** The entry in the album page's menu. */
 export function CustomizeAlbumAction({ album }: { album: AlbumRef }) {
-  return <SheetAction icon="color-palette-outline" label="Customize album" keepOpen onPress={() => showSheet(<Customize album={album} />)} />;
+  return <SheetAction icon="color-palette-outline" label={t('Customize album')} keepOpen onPress={() => showSheet(<Customize album={album} />)} />;
 }
 
 function Customize({ album }: { album: AlbumRef }) {
@@ -41,10 +42,10 @@ function Customize({ album }: { album: AlbumRef }) {
   const pick = (field: 'poster' | 'logo') => {
     pickAlbumImage(album.key, field)
       .then((r) => {
-        if (r === 'not-an-image') showToast(field === 'logo' ? 'A logo has to be a PNG' : 'That file is not a PNG, JPEG or WebP image');
-        else if (r === 'too-large') showToast('That image is over 15 MB');
+        if (r === 'not-an-image') showToast(field === 'logo' ? t('A logo has to be a PNG') : t('That file is not a PNG, JPEG or WebP image'));
+        else if (r === 'too-large') showToast(t('That image is over 15 MB'));
       })
-      .catch(() => showToast("Couldn't save that image"));
+      .catch(() => showToast(t("Couldn't save that image")));
   };
   const accent = (value: string | undefined) => {
     haptics.select();
@@ -53,22 +54,22 @@ function Customize({ album }: { album: AlbumRef }) {
 
   return (
     <View>
-      <SheetHeader title="Customize album" subtitle={album.title} artworkUri={poster ?? album.artworkUri} artworkLabel={album.title} />
+      <SheetHeader title={t('Customize album')} subtitle={album.title} artworkUri={poster ?? album.artworkUri} artworkLabel={album.title} />
       <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
-        <SheetAction icon="image-outline" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} />
+        <SheetAction icon="image-outline" label={look?.poster ? t('Change poster image') : t('Choose poster image')} keepOpen onPress={() => pick('poster')} />
         {look?.poster ? (
-          <SheetAction icon="close-circle-outline" label="Remove poster image" keepOpen onPress={() => setAlbumLook(album.key, { poster: undefined })} />
+          <SheetAction icon="close-circle-outline" label={t('Remove poster image')} keepOpen onPress={() => setAlbumLook(album.key, { poster: undefined })} />
         ) : null}
-        <SheetAction icon="pencil-outline" label={look?.logo ? 'Change logo (PNG)' : 'Choose logo (transparent PNG)'} keepOpen onPress={() => pick('logo')} />
+        <SheetAction icon="pencil-outline" label={look?.logo ? t('Change logo (PNG)') : t('Choose logo (transparent PNG)')} keepOpen onPress={() => pick('logo')} />
         {look?.logo ? (
-          <SheetAction icon="close-circle-outline" label="Remove logo" keepOpen onPress={() => setAlbumLook(album.key, { logo: undefined })} />
+          <SheetAction icon="close-circle-outline" label={t('Remove logo')} keepOpen onPress={() => setAlbumLook(album.key, { logo: undefined })} />
         ) : null}
 
         <View style={styles.group}>
-          <Text variant="micro">ACCENT</Text>
+          <Text variant="micro">{t('ACCENT')}</Text>
           <View style={styles.row}>
-            <Chip label="Auto" selected={!look?.accent} onPress={() => accent(undefined)} />
-            <Chip label="None" selected={look?.accent === 'none'} onPress={() => accent('none')} />
+            <Chip label={t('Auto')} selected={!look?.accent} onPress={() => accent(undefined)} />
+            <Chip label={t('None')} selected={look?.accent === 'none'} onPress={() => accent('none')} />
             {swatches.map((c, i) => (
               <PressableScale
                 key={c}
@@ -86,9 +87,9 @@ function Customize({ album }: { album: AlbumRef }) {
         </View>
 
         <View style={styles.group}>
-          <Text variant="micro">TITLE FONT</Text>
+          <Text variant="micro">{t('TITLE FONT')}</Text>
           <View style={styles.row}>
-            <Chip label="Default" selected={!look?.font} onPress={() => setAlbumLook(album.key, { font: undefined })} />
+            <Chip label={t('Default')} selected={!look?.font} onPress={() => setAlbumLook(album.key, { font: undefined })} />
             {TITLE_FONTS.map((f) => (
               <Chip key={f} label={TITLE_FONT_NAMES[f]} selected={look?.font === f} onPress={() => setAlbumLook(album.key, { font: f })} />
             ))}
@@ -96,9 +97,9 @@ function Customize({ album }: { album: AlbumRef }) {
         </View>
 
         <View style={styles.group}>
-          <Text variant="caption">Shown in the Poster style, on this device only. A logo takes the title&apos;s place on the album page.</Text>
+          <Text variant="caption">{t("Shown in the Poster style, on this device only. A logo takes the title's place on the album page.")}</Text>
         </View>
-        {look ? <SheetAction icon="refresh-outline" label="Reset album look" keepOpen onPress={() => setAlbumLook(album.key, null)} /> : null}
+        {look ? <SheetAction icon="refresh-outline" label={t('Reset album look')} keepOpen onPress={() => setAlbumLook(album.key, null)} /> : null}
       </SheetScrollView>
     </View>
   );

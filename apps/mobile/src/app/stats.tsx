@@ -37,6 +37,7 @@ import { useReadableColumn } from '@/ui/layout';
 import { nav } from '@/ui/nav';
 import { hourLabel, listenTime, longDay, minutesOf, presetRange, rangeTitle, shortDay, WEEKDAYS, type RangePreset } from '@/ui/stats-range';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
+import { t, tn } from '@/i18n';
 
 const TOP = 10;
 
@@ -59,18 +60,18 @@ export default function StatsScreen() {
   }, [parts, today]);
 
   const chips: { key: RangePreset; label: string }[] = [
-    { key: 'month', label: 'This month' },
-    { key: '30d', label: 'Last 30 days' },
+    { key: 'month', label: t('This month') },
+    { key: '30d', label: t('Last 30 days') },
     { key: 'year', label: today.slice(0, 4) },
     ...years.map((y) => ({ key: `y${y}` as RangePreset, label: y })),
-    { key: 'all', label: 'All time' },
+    { key: 'all', label: t('All time') },
   ];
   const title = rangeTitle(range, preset);
 
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title="Your stats" />
+      <ScreenHeader title={t('Your stats')} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -80,7 +81,7 @@ export default function StatsScreen() {
           <Chip key={c.key} label={c.label} selected={preset === c.key} onPress={() => setPreset(c.key)} />
         ))}
         <Chip
-          label={preset === 'custom' && custom ? rangeTitle(custom) : 'Pick dates'}
+          label={preset === 'custom' && custom ? rangeTitle(custom) : t('Pick dates')}
           icon="time-outline"
           selected={preset === 'custom'}
           onPress={() =>
@@ -97,13 +98,13 @@ export default function StatsScreen() {
         ) : summary.plays === 0 && summary.ms < 60_000 ? (
           <EmptyState
             icon="trending-up"
-            title={enabled ? 'Nothing played yet' : 'Listening stats are off'}
+            title={enabled ? t('Nothing played yet') : t('Listening stats are off')}
             message={
               enabled
-                ? `No music in ${title === 'All time' ? 'your history' : title} yet. Play some songs and your top songs, artists and Encore show up here.`
-                : 'Turn them on in Settings to count what you play from now on.'
+                ? title === t('All time') ? t('No music in your history yet. Play some songs and your top songs, artists and Encore show up here.') : t('No music in {period} yet. Play some songs and your top songs, artists and Encore show up here.', { period: title })
+                : t('Turn them on in Settings to count what you play from now on.')
             }>
-            {!enabled ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('stats')} /> : null}
+            {!enabled ? <PrimaryButton label={t('Open Settings')} icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('stats')} /> : null}
           </EmptyState>
         ) : (
           <Body summary={summary} title={title} preset={preset} />
@@ -126,13 +127,13 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
         <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.flex}>
             <Text variant="micro" color={colors.onAccent} style={styles.heroKicker}>
-              YOUR ENCORE
+              {t('YOUR ENCORE')}
             </Text>
             <Text variant="title" color={colors.onAccent} numberOfLines={1}>
               {title}
             </Text>
             <Text variant="caption" color={colors.onAccent}>
-              Your top songs, artists and listening habits as a story
+              {t('Your top songs, artists and listening habits as a story')}
             </Text>
           </View>
           <View style={[styles.playDisc, { backgroundColor: colors.onAccent }]}>
@@ -145,7 +146,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
     <>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={`Play your ${title} Encore`}
+        accessibilityLabel={t('Play your {title} Encore', { title })}
         onPress={() => {
           haptics.press();
           nav.wrapped(s.range.from, s.range.to, preset === 'all' ? 'All time' : preset === '30d' ? 'Last 30 days' : undefined);
@@ -156,13 +157,13 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
 
       <View style={styles.tiles}>
         <Tile value={minutesOf(s.ms).toLocaleString()} label={minutesOf(s.ms) === 1 ? 'minute' : 'minutes'} />
-        <Tile value={s.plays.toLocaleString()} label={s.plays === 1 ? 'play' : 'plays'} />
-        <Tile value={s.activeDays.toLocaleString()} label={s.activeDays === 1 ? 'day listening' : 'days listening'} />
+        <Tile value={s.plays.toLocaleString()} label={s.plays === 1 ? t('play') : t('plays')} />
+        <Tile value={s.activeDays.toLocaleString()} label={s.activeDays === 1 ? t('day listening') : t('days listening')} />
       </View>
 
       <Section
-        title="Top songs"
-        actionLabel={playable.length ? 'Play all' : undefined}
+        title={t('Top songs')}
+        actionLabel={playable.length ? t('Play all') : undefined}
         onAction={playable.length ? () => player.playTracks(playable, 0, { shuffle: false }) : undefined}>
         {top.map((t, i) => (
           <TopTrackRow
@@ -179,7 +180,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
       </Section>
 
       {s.artists.length ? (
-        <Section title="Top artists">
+        <Section title={t('Top artists')}>
           {s.artists.slice(0, 5).map((a, i) => (
             <ListRow
               key={a.name}
@@ -201,7 +202,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
       {s.albums.length ? <TopAlbums summary={s} /> : null}
 
       <View style={styles.card}>
-        <Text variant="subheading">When you listen</Text>
+        <Text variant="subheading">{t('When you listen')}</Text>
         {persona ? (
           <Text variant="caption">
             <Text variant="caption" color={colors.accentText} style={styles.bold}>
@@ -216,7 +217,7 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
 
       {s.daily.length > 1 ? (
         <View style={styles.card}>
-          <Text variant="subheading">Day by day</Text>
+          <Text variant="subheading">{t('Day by day')}</Text>
           <DailyChart summary={s} />
         </View>
       ) : null}
@@ -228,20 +229,20 @@ function Body({ summary: s, title, preset }: { summary: Summary; title: string; 
             title={plural(s.longestStreak.days, 'day')}
             caption={
               s.longestStreak.days > 1
-                ? `Longest streak, ${shortDay(s.longestStreak.from)} – ${shortDay(s.longestStreak.to)}`
-                : 'Longest streak'
+                ? t('Longest streak, {from} – {to}', { from: shortDay(s.longestStreak.from), to: shortDay(s.longestStreak.to) })
+                : t('Longest streak')
             }
           />
         ) : null}
-        {s.busiestDay ? <Highlight icon="time-outline" title={listenTime(s.busiestDay.ms)} caption={`Busiest day, ${longDay(s.busiestDay.day)}`} /> : null}
-        <Highlight icon="sparkles" title={plural(s.discoveries, 'new song')} caption="Played for the first time" />
-        <Highlight icon="musical-notes" title={plural(s.tracks.length, 'song')} caption={`By ${plural(s.artists.length, 'artist')}`} />
+        {s.busiestDay ? <Highlight icon="time-outline" title={listenTime(s.busiestDay.ms)} caption={t('Busiest day, {day}', { day: longDay(s.busiestDay.day) })} /> : null}
+        <Highlight icon="sparkles" title={plural(s.discoveries, 'new song')} caption={t('Played for the first time')} />
+        <Highlight icon="musical-notes" title={plural(s.tracks.length, 'song')} caption={tn('By {count} artist', 'By {count} artists', s.artists.length)} />
       </View>
 
       <View style={styles.privacy}>
         <Icon name="shield-checkmark-outline" size={16} color={colors.textTertiary} />
         <Text variant="caption" color={colors.textTertiary} style={styles.flex}>
-          Counted on your devices as daily totals. The server only keeps an encrypted copy it can’t read.
+          {t('Counted on your devices as daily totals. The server only keeps an encrypted copy it can’t read.')}
         </Text>
       </View>
     </>
@@ -276,7 +277,7 @@ function TopAlbums({ summary: s }: { summary: Summary }) {
   const albums = s.albums.slice(0, 8);
   const art = useStatTracks(useMemo(() => albums.map((a) => ({ key: a.topTrack, info: findInfo(s, a.topTrack) })), [albums, s]));
   return (
-    <Section title="Top albums" body="plate">
+    <Section title={t('Top albums')} body="plate">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albumRail}>
         {albums.map((a, i) => {
           const t = art[i];
@@ -346,13 +347,13 @@ const peakOf = (xs: readonly number[]) => xs.indexOf(Math.max(...xs));
 function HoursChart({ hours }: { hours: readonly number[] }) {
   const peak = peakOf(hours);
   const bars: Bar[] = hours.map((ms, h) => ({ value: ms, label: hourLabel(h), valueLabel: listenTime(ms) }));
-  return <BarChart bars={bars} ticks={[0, 6, 12, 18]} highlight={peak} summary={`Most music around ${hourLabel(peak)}`} />;
+  return <BarChart bars={bars} ticks={[0, 6, 12, 18]} highlight={peak} summary={t('Most music around {hour}', { hour: hourLabel(peak) })} />;
 }
 
 function WeekdayChart({ weekdays }: { weekdays: readonly number[] }) {
   const peak = peakOf(weekdays);
-  const bars: Bar[] = weekdays.map((ms, i) => ({ value: ms, label: WEEKDAYS[i], valueLabel: listenTime(ms) }));
-  return <BarChart bars={bars} height={64} ticks={[0, 1, 2, 3, 4, 5, 6]} highlight={peak} summary={`${WEEKDAYS[peak]} is your biggest day`} />;
+  const bars: Bar[] = weekdays.map((ms, i) => ({ value: ms, label: t(WEEKDAYS[i]), valueLabel: listenTime(ms) }));
+  return <BarChart bars={bars} height={64} ticks={[0, 1, 2, 3, 4, 5, 6]} highlight={peak} summary={t('{day} is your biggest day', { day: t(WEEKDAYS[peak]) })} />;
 }
 
 /** Days for short ranges, weeks up to a year, months beyond. */
@@ -370,7 +371,7 @@ function DailyChart({ summary: s }: { summary: Summary }) {
     for (let i = 0; i < span; i += 7) {
       const chunk = days.slice(i, i + 7);
       const ms = chunk.reduce((n, d) => n + d.ms, 0);
-      bars.push({ value: ms, label: `Week of ${shortDay(chunk[0].day)}`, valueLabel: listenTime(ms) });
+      bars.push({ value: ms, label: shortDay(chunk[0].day), valueLabel: listenTime(ms) });
     }
   } else {
     unit = 'month';
@@ -383,10 +384,10 @@ function DailyChart({ summary: s }: { summary: Summary }) {
   const avg = s.ms / Math.max(1, n);
   return (
     <BarChart
-      bars={bars.map((b) => ({ ...b, label: b.label.replace(/^Week of /, '') }))}
+      bars={bars}
       ticks={ticks}
       highlight={peakOf(bars.map((b) => b.value))}
-      summary={`About ${listenTime(avg)} a ${unit} on average`}
+      summary={unit === 'day' ? t('About {time} a day on average', { time: listenTime(avg) }) : unit === 'week' ? t('About {time} a week on average', { time: listenTime(avg) }) : t('About {time} a month on average', { time: listenTime(avg) })}
     />
   );
 }

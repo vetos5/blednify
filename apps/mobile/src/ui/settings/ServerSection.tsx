@@ -33,11 +33,12 @@ import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
+import { msg, t } from '@/i18n';
 
 const SERVER_KINDS: readonly { value: ServerKind; label: string }[] = [
-  { value: 'blednify', label: 'Blednify' },
-  { value: 'subsonic', label: 'Navidrome / Subsonic' },
-  { value: 'jellyfin', label: 'Jellyfin' },
+  { value: 'blednify', label: msg('Blednify') },
+  { value: 'subsonic', label: msg('Navidrome / Subsonic') },
+  { value: 'jellyfin', label: msg('Jellyfin') },
 ];
 
 /** What an address looks like per server type (each one's default port). */
@@ -137,7 +138,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       setResult(
         r.ok
           ? { ok: true, message: `Connected${name ? ` to ${name}` : ''}${r.trackCount !== undefined ? ` · ${plural(r.trackCount, 'song')}` : ''}` }
-          : { ok: false, message: r.error ?? 'Could not reach server' },
+          : { ok: false, message: r.error ?? t('Could not reach server') },
       );
       if (r.ok) haptics.success();
       else haptics.warn();
@@ -171,7 +172,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
     }
     const homeTarget = homeSupported && homeRef.current.trim() ? homeText(homeRef.current) : '';
     if (homeTarget && !target) {
-      setResult({ ok: false, message: 'Enter the main server address first.' });
+      setResult({ ok: false, message: t('Enter the main server address first.') });
       return;
     }
     const existing = settings.homeRoute;
@@ -180,10 +181,10 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       !!existing && target === settings.serverUrl && homeTarget === existing.home && existing.kind === savedKind;
     if (!confirmed && homeTarget && needsConfirmation(kind, homeTarget) && !unchanged(kind)) {
       confirm({
-        title: 'Use this http:// address at home?',
+        title: t('Use this http:// address at home?'),
         message:
-          'Over http:// the server can’t prove who it is. On another network, a device that has the same address could receive your login. The app uses it only on Wi-Fi or wired, never on mobile data.',
-        confirmLabel: 'Use it',
+          t('Over http:// the server can’t prove who it is. On another network, a device that has the same address could receive your login. The app uses it only on Wi-Fi or wired, never on mobile data.'),
+        confirmLabel: t('Use it'),
         onConfirm: () => void save(true),
       });
       return;
@@ -202,7 +203,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
         showHome(route);
         setUrl(plan.url);
         setToken(plan.token.trim());
-        showToast(plan.url ? 'Server saved' : 'Server removed — offline mode', 'success');
+        showToast(plan.url ? t('Server saved') : t('Server removed — offline mode'), 'success');
         return;
       }
       // Keep the saved login when only the address changed; a new password is checked before it is saved.
@@ -221,7 +222,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       showHome(route);
       setUrl(target);
       setPassword('');
-      showToast('Server saved', 'success');
+      showToast(t('Server saved'), 'success');
     } catch (e) {
       setResult({ ok: false, message: errorMessage(e) });
       haptics.warn();
@@ -244,10 +245,10 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
         {homeSupported ? <Text variant="bodyStrong">{setting('server-address').title}</Text> : null}
         <Text variant="caption">
           {kind === 'blednify'
-            ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
+            ? t('Address of your Blednify server. Leave empty to use only music on this phone.')
             : kind === 'jellyfin'
-              ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
-              : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
+              ? t('Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.')
+              : t('Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.')}
         </Text>
       </View>
       <SearchTarget id="server-address">
@@ -312,7 +313,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       {kind === 'blednify' ? (
         <>
           <Text variant="caption">
-            Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.
+            {t('Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.')}
           </Text>
           <SearchTarget id="access-token">
             <TextInput
@@ -322,7 +323,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
                 setToken(v);
                 setResult(null);
               }}
-              placeholder="Access token (optional)"
+              placeholder={t('Access token (optional)')}
               accessibilityLabel={setting('access-token').title}
               placeholderTextColor={colors.textTertiary}
               autoCapitalize="none"
@@ -357,7 +358,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
         <View style={styles.result}>
           <Icon name="alert-circle-outline" size={16} color={colors.warning} />
           <Text variant="caption" color={colors.warning} style={styles.flex}>
-            This address uses http:// over the internet: your tokens travel unencrypted. Use https:// if the server supports it.
+            {t('This address uses http:// over the internet: your tokens travel unencrypted. Use https:// if the server supports it.')}
           </Text>
         </View>
       ) : null}
@@ -368,18 +369,18 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           <View style={[styles.dot, { backgroundColor: status.online ? colors.success : status.isLoading ? colors.textTertiary : colors.danger }]} />
           <Text variant="caption" style={styles.flex}>
             {status.isLoading
-              ? 'Checking…'
+              ? t('Checking…')
               : status.online
                 ? `Online · ${plural(status.trackCount, 'song')}`
                 : status.needsToken
-                  ? 'Server needs the access token below'
-                  : 'Offline'}
+                  ? t('Server needs the access token below')
+                  : t('Offline')}
           </Text>
         </View>
       ) : null}
       <View style={styles.buttons}>
         <PrimaryButton
-          label="Test"
+          label={t('Test')}
           icon="pulse"
           variant="surface"
           onPress={() => void runTest()}
@@ -387,7 +388,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           disabled={!normalized || saving}
           style={styles.flex}
         />
-        <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} loading={saving} disabled={!dirty || testing || saving || needsLogin} style={styles.flex} />
+        <PrimaryButton label={t('Save')} icon="checkmark" onPress={() => void save()} loading={saving} disabled={!dirty || testing || saving || needsLogin} style={styles.flex} />
       </View>
     </Section>
   );

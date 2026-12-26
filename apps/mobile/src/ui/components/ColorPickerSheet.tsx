@@ -15,6 +15,7 @@ import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 import { ThemePreview } from './ThemePreview';
+import { t } from '@/i18n';
 
 // --- HSV <-> hex (worklet-safe) ------------------------------------------------------------------
 
@@ -267,9 +268,9 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
       </SheetScrollView>
 
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
         <PrimaryButton
-          label="Apply"
+          label={t('Apply')}
           icon="checkmark"
           onPress={() => {
             closeSheet();

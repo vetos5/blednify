@@ -11,6 +11,7 @@ import { plural } from '@/ui/format';
 import { dismissToast, showSheet, showToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
+import { t } from '@/i18n';
 
 let working = false;
 
@@ -23,23 +24,23 @@ async function importFolder(pick: boolean, automatic = false) {
     const uri = rememberedFolder();
     if (!pick && !uri) return;
     const directory = pick ? await pickImportFolder() : new Directory(uri!);
-    toast = showToast('Checking folder…', 'progress', { label: 'Cancel', onPress: () => controller.abort() });
+    toast = showToast(t('Checking folder…'), 'progress', { label: t('Cancel'), onPress: () => controller.abort() });
     const { songs, bytes, skipped } = await scanImportFolder(directory, controller.signal);
     if (controller.signal.aborted) return;
     if (pick) rememberFolder(directory);
     if (!songs.length) {
-      if (!automatic) showToast(skipped ? 'No new songs in this folder' : 'No audio files in this folder');
+      if (!automatic) showToast(skipped ? t('No new songs in this folder') : t('No audio files in this folder'));
       return;
     }
     confirm({
       title: `Copy ${plural(songs.length, 'song')}?`,
       message: `Songs and their sidecar files will be copied into the app. The copy uses about ${formatBytes(bytes)} of space.`,
-      confirmLabel: 'Copy songs',
+      confirmLabel: t('Copy songs'),
       onConfirm: () => void copy(songs),
     });
   } catch (e) {
     if (!/picker was cancelled/i.test(errorMessage(e))) {
-      showToast(pick ? 'Could not read this folder' : 'Folder access was lost. Pick the folder again.', 'error');
+      showToast(pick ? t('Could not read this folder') : t('Folder access was lost. Pick the folder again.'), 'error');
     }
   } finally {
     if (toast !== undefined) dismissToast(toast);
@@ -51,7 +52,7 @@ async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
   if (working) return;
   working = true;
   const controller = new AbortController();
-  const action = { label: 'Cancel', onPress: () => controller.abort() };
+  const action = { label: t('Cancel'), onPress: () => controller.abort() };
   let toast = showToast(`Copying 0 of ${songs.length}…`, 'progress', action);
   try {
     const { imported, skipped } = await importFolderSongs(songs, controller.signal, (done) => {
@@ -71,13 +72,13 @@ function ImportActions() {
   const saved = folderImportSupported && !!rememberedFolder();
   return (
     <>
-      <SheetHeader title="Import music" />
-      <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} />
-      {folderImportSupported ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
+      <SheetHeader title={t('Import music')} />
+      <SheetAction icon="musical-notes-outline" label={t('Add files')} onPress={importMusic} />
+      {folderImportSupported ? <SheetAction icon="folder-open-outline" label={t('Add a folder')} onPress={() => void importFolder(true)} /> : null}
       {saved ? (
         <>
-          <SheetAction icon="refresh" label="Check for new songs" onPress={() => void importFolder(false)} />
-          <SheetAction icon={automatic ? 'checkmark' : 'time-outline'} label="Check folder at app start" keepOpen onPress={() => {
+          <SheetAction icon="refresh" label={t('Check for new songs')} onPress={() => void importFolder(false)} />
+          <SheetAction icon={automatic ? 'checkmark' : 'time-outline'} label={t('Check folder at app start')} keepOpen onPress={() => {
             setAutoCheckFolder(!automatic);
             setAutomatic(!automatic);
           }} />

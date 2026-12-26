@@ -45,6 +45,7 @@ import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
+import { msg, t } from '@/i18n';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -95,18 +96,18 @@ export default function SearchScreen() {
       items.push({
         type: 'header',
         key: 'h:offline',
-        title: `${unreachablePrefix(unreachable, phoneOffline)} · results from this phone`,
+        title: `${unreachablePrefix(unreachable, phoneOffline)} · ${t('results from this phone')}`,
       });
     if (shownTracks.length) {
-      items.push({ type: 'header', key: 'h:tracks', title: 'Songs' });
+      items.push({ type: 'header', key: 'h:tracks', title: t('Songs') });
       shownTracks.forEach((track, index) => items.push({ type: 'track', key: track.key, track, index }));
     }
     if (artists.length) {
-      items.push({ type: 'header', key: 'h:artists', title: 'Artists' });
+      items.push({ type: 'header', key: 'h:artists', title: t('Artists') });
       artists.forEach((artist) => items.push({ type: 'artist', key: `ar:${artist.origin}:${artist.id}`, artist }));
     }
     if (albums.length) {
-      items.push({ type: 'header', key: 'h:albums', title: 'Albums' });
+      items.push({ type: 'header', key: 'h:albums', title: t('Albums') });
       albums.forEach((album) => items.push({ type: 'album', key: `al:${album.origin}:${album.id}`, album }));
     }
   }
@@ -152,7 +153,7 @@ export default function SearchScreen() {
             const q = query.trim();
             if (q) pushSearchQuery(q);
           }}
-          placeholder={wide ? 'Songs, artists, albums  ·  Ctrl K' : 'Songs, artists, albums'}
+          placeholder={wide ? t('Songs, artists, albums  ·  Ctrl K') : t('Songs, artists, albums')}
           placeholderTextColor={colors.textTertiary}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
@@ -164,7 +165,7 @@ export default function SearchScreen() {
         />
         {isLoading && deferred ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
         {query ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} onPress={() => setQuery('')}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} hitSlop={10} onPress={() => setQuery('')}>
             <Icon name="close-circle" size={18} color={colors.textSecondary} />
           </Pressable>
         ) : null}
@@ -175,7 +176,7 @@ export default function SearchScreen() {
     <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
       <Backdrop />
       <Text variant="display" style={[styles.title, { paddingHorizontal: gutter }]}>
-        Search
+        {t('Search')}
       </Text>
       {windows ? <MetalCard style={styles.fieldFrame}>{field}</MetalCard> : field}
 
@@ -186,11 +187,11 @@ export default function SearchScreen() {
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled">
           {history.length > 0 ? (
-            <SilverWindow title="Recent searches" style={styles.window}>
+            <SilverWindow title={t('Recent searches')} style={styles.window}>
             <View style={[styles.recentSection, windows && styles.recentInWindow]}>
               {windows ? null : (
                 <View style={styles.recentHeader}>
-                  <Text variant="subheading">Recent searches</Text>
+                  <Text variant="subheading">{t('Recent searches')}</Text>
                 </View>
               )}
               {(isFocused ? history : history.slice(0, 5)).map((entry) => (
@@ -203,7 +204,7 @@ export default function SearchScreen() {
               ))}
               {isFocused ? (
                 <View style={styles.clearBtnWrap}>
-                  <PrimaryButton label="Clear recent searches" variant="surface" onPress={clearSearchHistory} />
+                  <PrimaryButton label={t('Clear recent searches')} variant="surface" onPress={clearSearchHistory} />
                 </View>
               ) : null}
             </View>
@@ -213,11 +214,11 @@ export default function SearchScreen() {
         </ScrollView>
       ) : items.length === 0 && !isLoading && unreachable ? (
         // Not "no results": the server's music couldn't be searched at all.
-        <ServerUnreachable reason={unreachable} message="Nothing on this phone matches. Server results show up once it’s back." retry={retry} />
+        <ServerUnreachable reason={unreachable} message={t('Nothing on this phone matches. Server results show up once it’s back.')} retry={retry} />
       ) : items.length === 0 && !isLoading ? (
-        <EmptyState icon="search" title={`No results for “${deferred}”`} message="Try a different spelling, or search by artist or album." />
+        <EmptyState icon="search" title={t('No results for “{query}”', { query: deferred })} message={t('Try a different spelling, or search by artist or album.')} />
       ) : (
-        <SilverWindow title="Results" fill style={styles.results}>
+        <SilverWindow title={t('Results')} fill style={styles.results}>
         <SelectionScope tracks={shownTracks}>
         <FlashList
           data={items}
@@ -241,7 +242,7 @@ export default function SearchScreen() {
                   <ListRow
                     leading={<Artwork uri={item.artist.artworkUri} label={item.artist.name} size={48} round recyclingKey={item.key} />}
                     title={item.artist.name}
-                    subtitle={`Artist · ${item.artist.trackCount || !item.artist.albumCount ? plural(item.artist.trackCount, 'song') : plural(item.artist.albumCount, 'album')}`}
+                    subtitle={`${t('Artist')} · ${item.artist.trackCount || !item.artist.albumCount ? plural(item.artist.trackCount, 'song') : plural(item.artist.albumCount, 'album')}`}
                     chevron
                     onPress={() => {
                       pushSearchArtist(item.artist);
@@ -254,7 +255,7 @@ export default function SearchScreen() {
                   <ListRow
                     leading={<Artwork uri={item.album.artworkUri} label={item.album.title} size={48} recyclingKey={item.key} />}
                     title={item.album.title}
-                    subtitle={`Album · ${item.album.artist}${item.album.year ? ` · ${item.album.year}` : ''}`}
+                    subtitle={`${t('Album')} · ${item.album.artist}${item.album.year ? ` · ${item.album.year}` : ''}`}
                     chevron
                     onPress={() => {
                       pushSearchAlbum(item.album);
@@ -291,17 +292,17 @@ function RecentHistoryRow({
     case 'track':
       leading = <Artwork uri={entry.track.artworkUri} label={entry.track.title} size={48} recyclingKey={entry.id} />;
       title = entry.track.title;
-      subtitle = `Song · ${entry.track.artist}`;
+      subtitle = `${t('Song')} · ${entry.track.artist}`;
       break;
     case 'artist':
       leading = <Artwork uri={entry.artist.artworkUri} label={entry.artist.name} size={48} round recyclingKey={entry.id} />;
       title = entry.artist.name;
-      subtitle = 'Artist';
+      subtitle = t('Artist');
       break;
     case 'album':
       leading = <Artwork uri={entry.album.artworkUri} label={entry.album.title} size={48} recyclingKey={entry.id} />;
       title = entry.album.title;
-      subtitle = `Album · ${entry.album.artist}`;
+      subtitle = `${t('Album')} · ${entry.album.artist}`;
       break;
     case 'query':
       leading = (
@@ -324,7 +325,7 @@ function RecentHistoryRow({
       trailing={
         <IconButton
           icon="close"
-          label="Remove"
+          label={t('Remove')}
           size={18}
           diameter={32}
           color={colors.textTertiary}
@@ -338,12 +339,12 @@ function RecentHistoryRow({
 /** `hue`: the tile's own colour. Tiles are tinted with it over the theme's card colour, so they follow the theme. */
 type BrowseItem = { label: string; icon: IconName; hue: string; filter?: LibraryFilter; action?: () => void };
 const BROWSE_ALL: BrowseItem[] = [
-  { label: 'Liked songs', icon: 'heart', hue: '#E5484D', filter: 'liked' },
-  { label: 'Downloaded', icon: 'arrow-down-circle', hue: '#3B82F6', filter: 'downloaded' },
-  { label: 'On this device', icon: 'phone-portrait', hue: '#1FA67A', filter: 'device' },
-  { label: 'Playlists', icon: 'list', hue: '#9B5DE5', filter: 'playlists' },
-  { label: 'Albums', icon: 'disc', hue: '#E07B39', filter: 'albums' },
-  { label: 'Import music', icon: 'add-circle', hue: '#5B6CF0', action: importMusic },
+  { label: msg('Liked songs'), icon: 'heart', hue: '#E5484D', filter: 'liked' },
+  { label: msg('Downloaded'), icon: 'arrow-down-circle', hue: '#3B82F6', filter: 'downloaded' },
+  { label: msg('On this device'), icon: 'phone-portrait', hue: '#1FA67A', filter: 'device' },
+  { label: msg('Playlists'), icon: 'list', hue: '#9B5DE5', filter: 'playlists' },
+  { label: msg('Albums'), icon: 'disc', hue: '#E07B39', filter: 'albums' },
+  { label: msg('Import music'), icon: 'add-circle', hue: '#5B6CF0', action: importMusic },
 ];
 const FILE_ONLY = new Set(['Downloaded', 'On this device', 'Import music']);
 const BROWSE = fileStorageSupported ? BROWSE_ALL : BROWSE_ALL.filter((b) => !FILE_ONLY.has(b.label));
@@ -358,11 +359,11 @@ function BrowseGrid() {
   const gutter = useGutter();
   const windows = useSilverWindows();
   return (
-    <SilverWindow title="Browse your library" body="plate" style={styles.window}>
+    <SilverWindow title={t('Browse your library')} body="plate" style={styles.window}>
     <View style={[styles.browse, windows ? styles.browseInWindow : { paddingHorizontal: gutter }]}>
       {windows ? null : (
         <Text variant="subheading" style={styles.browseTitle}>
-          Browse your library
+          {t('Browse your library')}
         </Text>
       )}
       <View style={styles.grid}>

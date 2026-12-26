@@ -7,6 +7,7 @@ import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
+import { t } from '@/i18n';
 
 export function SongsCard({ summary: s, art, box, insets }: CardProps) {
   const c = ACCENT.songs;
@@ -16,7 +17,7 @@ export function SongsCard({ summary: s, art, box, insets }: CardProps) {
     <>
       <ThermalRibbons variant="diagonal" palette={FX_PALETTES.aurora} seed={9} />
       <Body insets={insets} align="stretch">
-        <WordsIn text="Your top songs" delay={200} stagger={120} color={c} style={kit.headline} />
+        <WordsIn text={t('Your top songs')} delay={200} stagger={120} color={c} style={kit.headline} />
         <StaggerIn delay={750} stagger={220} from="right" style={styles.list}>
           {top.map((t, i) => (
             <View key={t.key} style={[styles.row, i > 0 && styles.rule]}>

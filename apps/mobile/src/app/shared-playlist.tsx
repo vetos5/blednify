@@ -25,6 +25,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
+import { t } from '@/i18n';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
 
@@ -60,7 +61,7 @@ export default function SharedPlaylistScreen() {
 
   const cover = [...new Set(tracks.map((t) => t.artworkUri).filter((u): u is string => !!u))].slice(0, 4);
   const totalMs = tracks.reduce((sum, t) => sum + t.durationMs, 0);
-  const meta = [plural(tracks.length, 'song'), humanDuration(totalMs), missing ? `${missing} no longer on the server` : null]
+  const meta = [plural(tracks.length, 'song'), humanDuration(totalMs), missing ? t('{n} no longer on the server', { n: missing }) : null]
     .filter(Boolean)
     .join(' · ');
   const play = (index: number) => {
@@ -76,7 +77,7 @@ export default function SharedPlaylistScreen() {
         await addToPlaylist(newId, tracks);
         return newId;
       }),
-      `Saved “${name}” to your playlists`,
+      t('Saved “{name}” to your playlists', { name }),
     ).finally(() => setSaving(false));
     if (id) nav.playlist(id);
   };
@@ -84,7 +85,7 @@ export default function SharedPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title="Shared playlist">
+      <SilverPageWindow title={t('Shared playlist')}>
       <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}
@@ -101,10 +102,10 @@ export default function SharedPlaylistScreen() {
             onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
             actions={
               <>
-                <IconButton icon="add" label="Save to my playlists" variant="filled" haptic disabled={saving} onPress={() => void save()} />
+                <IconButton icon="add" label={t('Save to my playlists')} variant="filled" haptic disabled={saving} onPress={() => void save()} />
                 <IconButton
                   icon="share-outline"
-                  label="Share playlist"
+                  label={t('Share playlist')}
                   variant="filled"
                   onPress={() =>
                     openShare({

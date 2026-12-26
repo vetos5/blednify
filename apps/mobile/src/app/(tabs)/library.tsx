@@ -57,6 +57,7 @@ import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/com
 import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
+import { msg, t, tn } from '@/i18n';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -74,12 +75,12 @@ export default function LibraryScreen() {
         <Backdrop />
         <View style={[styles.header, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
           <Text variant="display" style={styles.flex}>
-            Library
+            {t('Library')}
           </Text>
-          <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
-          <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
-          <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
+          <IconButton icon="list" label={t('Browse library')} onPress={() => router.push("/browse")} />
+          <IconButton icon="trending-up" label={t('Your stats')} onPress={nav.stats} />
+          <IconButton icon="add" label={t('New playlist')} size={26} onPress={promptNewPlaylist} />
+          {fileStorageSupported ? <IconButton icon="folder-open-outline" label={t('Import music from device')} onPress={openLibraryImport} /> : null}
         </View>
         <LibraryPins />
         {wide ? (
@@ -95,7 +96,7 @@ export default function LibraryScreen() {
           </ScrollView>
         ) : null}
         {/* Silver on a phone: an LCD in a metal window, like a player's playlist editor; the chips close it. */}
-        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open bodyStyle={styles.windowBody}>
+        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? t('Library')} fill open bodyStyle={styles.windowBody}>
         {filter === 'playlists' ? <PlaylistsList /> : null}
         {filter === 'recents' ? <RecentsList /> : null}
         {filter === 'albums' ? <AlbumsGrid /> : null}
@@ -134,12 +135,12 @@ function PlaylistsList() {
                 <Icon name="add" size={28} color={colors.accentText} />
               </View>
             }
-            title="New playlist"
+            title={t('New playlist')}
             onPress={promptNewPlaylist}
           />
           <ListRow
             leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
-            title="Import playlist file"
+            title={t('Import playlist file')}
             onPress={() => router.push('/import-playlist-file')}
           />
           {admin ? (
@@ -149,14 +150,14 @@ function PlaylistsList() {
                   <Icon name="playlist-import" size={26} color={colors.accentText} />
                 </View>
               }
-              title="Import playlist"
-              subtitle="From a Spotify, SoundCloud or YouTube link"
+              title={t('Import playlist')}
+              subtitle={t('From a Spotify, SoundCloud or YouTube link')}
               onPress={nav.importPlaylist}
             />
           ) : null}
         </>
       }
-      ListEmptyComponent={<EmptyState icon="list" title="No playlists yet" message="Create one, then long-press any song to add it." />}
+      ListEmptyComponent={<EmptyState icon="list" title={t('No playlists yet')} message={t('Create one, then long-press any song to add it.')} />}
       renderItem={({ item }) => {
         if (item.type === 'heading')
           return (
@@ -185,7 +186,7 @@ function PlaylistsList() {
           <ListRow
             leading={<PlaylistArtwork uris={p.artworkUris} name={p.name} size={56} />}
             title={p.name}
-            subtitle={`Playlist · ${p.trackCount} ${p.trackCount === 1 ? 'song' : 'songs'}`}
+            subtitle={`${t('Playlist')} · ${plural(p.trackCount, 'song')}`}
             onPress={() => nav.playlist(p.id)}
             onLongPress={() => {
               haptics.press();
@@ -240,8 +241,8 @@ function AlbumsGrid() {
           {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what="albums" /> : null}
           {albums.length > 0 ? (
             <GridTools
-              count={filtering.trim() ? `${shown.length} of ${albums.length} albums` : plural(albums.length, 'album')}
-              filter={albums.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${albums.length} albums` } : undefined}
+              count={filtering.trim() ? tn('{shown} of {total} album', '{shown} of {total} albums', albums.length, { shown: shown.length, total: albums.length }) : plural(albums.length, 'album')}
+              filter={albums.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: tn('Find in {count} album', 'Find in {count} albums', albums.length) } : undefined}
               sort={<ListSortButton options={ALBUM_SORTS} value={sort} onChange={setSort} />}
             />
           ) : null}
@@ -249,17 +250,17 @@ function AlbumsGrid() {
       }
       ListEmptyComponent={
         albums.length > 0 ? (
-          <EmptyState icon="search" title="No matches" message={`No album matches “${filtering.trim()}”.`} />
+          <EmptyState icon="search" title={t('No matches')} message={t('No album matches “{query}”.', { query: filtering.trim() })} />
         ) : isLoading ? (
           <Loading />
         ) : unreachable ? (
-          <ServerUnreachable reason={unreachable} message="Albums from the server show up here once it’s back." retry={refetch} />
+          <ServerUnreachable reason={unreachable} message={t('Albums from the server show up here once it’s back.')} retry={refetch} />
         ) : (
         <EmptyState
           icon="disc-outline"
-          title="No albums yet"
-          message={fileStorageSupported ? 'Import music or connect your server to see albums here.' : 'Connect your server to see albums here.'}>
-          {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
+          title={t('No albums yet')}
+          message={fileStorageSupported ? t('Import music or connect your server to see albums here.') : t('Connect your server to see albums here.')}>
+          {fileStorageSupported ? <PrimaryButton label={t('Import music')} icon="add" variant="surface" onPress={openLibraryImport} /> : null}
         </EmptyState>
         )
       }
@@ -327,8 +328,8 @@ function ArtistsGrid() {
             {offlineWithLocal ? <OfflineNote why={unreachable} what="artists" /> : null}
             {artists.length > 0 ? (
               <GridTools
-                count={filtering.trim() ? `${shown.length} of ${artists.length} artists` : plural(artists.length, 'artist')}
-                filter={artists.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: `Find in ${artists.length} artists` } : undefined}
+                count={filtering.trim() ? tn('{shown} of {total} artist', '{shown} of {total} artists', artists.length, { shown: shown.length, total: artists.length }) : plural(artists.length, 'artist')}
+                filter={artists.length >= FILTER_FROM ? { value: query, onChange: setQuery, placeholder: tn('Find in {count} artist', 'Find in {count} artists', artists.length) } : undefined}
                 sort={<ListSortButton options={ARTIST_SORTS} value={sort} onChange={setSort} />}
               />
             ) : null}
@@ -336,16 +337,16 @@ function ArtistsGrid() {
         }
         ListEmptyComponent={
           artists.length > 0 ? (
-            <EmptyState icon="search" title="No matches" message={`No artist matches “${filtering.trim()}”.`} />
+            <EmptyState icon="search" title={t('No matches')} message={t('No artist matches “{query}”.', { query: filtering.trim() })} />
           ) : isLoading ? (
             <Loading />
           ) : unreachable ? (
-            <ServerUnreachable reason={unreachable} message="Artists from the server show up here once it’s back." retry={refetch} />
+            <ServerUnreachable reason={unreachable} message={t('Artists from the server show up here once it’s back.')} retry={refetch} />
           ) : (
             <EmptyState
               icon="person-outline"
-              title="No artists yet"
-              message={fileStorageSupported ? 'Import music or connect your server to see artists here.' : 'Connect your server to see artists here.'}
+              title={t('No artists yet')}
+              message={fileStorageSupported ? t('Import music or connect your server to see artists here.') : t('Connect your server to see artists here.')}
             />
           )
         }
@@ -353,7 +354,7 @@ function ArtistsGrid() {
           <View style={styles.gridCell}>
             <AlbumCard
               title={item.name}
-              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
+              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? t('on this phone') : '']
                 .filter(Boolean)
                 .join(' · ')}
               artworkUri={item.artworkUri}
@@ -375,13 +376,13 @@ function ArtistsGrid() {
 }
 
 const ALBUM_SORTS: { key: AlbumSort; label: string }[] = [
-  { key: 'title', label: 'Title' },
-  { key: 'artist', label: 'Artist' },
-  { key: 'year', label: 'Newest first' },
+  { key: 'title', label: msg('Title') },
+  { key: 'artist', label: msg('Artist') },
+  { key: 'year', label: msg('Newest first') },
 ];
 const ARTIST_SORTS: { key: ArtistSort; label: string }[] = [
-  { key: 'name', label: 'Name' },
-  { key: 'songs', label: 'Most songs' },
+  { key: 'name', label: msg('Name') },
+  { key: 'songs', label: msg('Most songs') },
 ];
 
 /** Filter box and "N albums · sort" row above a grid. */
@@ -412,20 +413,20 @@ function OfflineNote({ why, what }: { why: Unreachable; what: string }) {
   if (why !== 'refused')
     return (
       <Text variant="caption" style={styles.gridNote}>
-        {unreachablePrefix(why, phoneOffline)} · {what} on this phone
+        {unreachablePrefix(why, phoneOffline)} · {t('{what} on this phone', { what })}
       </Text>
     );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Access token refused. Showing ${what} on this phone. Open Settings to fix the token.`}
+      accessibilityLabel={t('Access token refused. Showing {what} on this phone. Open Settings to fix the token.', { what })}
       onPress={() => nav.settingsPage('server')}
       style={styles.gridNoteButton}>
       <Text variant="caption" style={styles.flex}>
-        Access token refused · {what} on this phone
+        {t('Access token refused · {what} on this phone', { what })}
       </Text>
       <Text variant="caption" color={colors.accentText}>
-        Fix in Settings
+        {t('Fix in Settings')}
       </Text>
       <Icon name="chevron-forward" size={14} color={colors.accentText} />
     </Pressable>
@@ -446,7 +447,7 @@ function RecentsList() {
     <TrackList
       list="recents"
       tracks={tracks}
-      empty={<EmptyState icon="time-outline" title="No recently played songs" message="Songs you play will appear here." />}
+      empty={<EmptyState icon="time-outline" title={t('No recently played songs')} message={t('Songs you play will appear here.')} />}
     />
   );
 }
@@ -461,13 +462,13 @@ function SongsList() {
       tracks={tracks}
       empty={
         !hasServer ? (
-          <EmptyState icon="cloud-offline-outline" title="No server connected" message="Connect your server in Settings to browse its songs.">
-            <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
+          <EmptyState icon="cloud-offline-outline" title={t('No server connected')} message={t('Connect your server in Settings to browse its songs.')}>
+            <PrimaryButton label={t('Open Settings')} icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
           </EmptyState>
         ) : unreachable ? (
-          <ServerUnreachable reason={unreachable} message="Its songs show up here once it’s back." retry={refetch} />
+          <ServerUnreachable reason={unreachable} message={t('Its songs show up here once it’s back.')} retry={refetch} />
         ) : (
-          <EmptyState icon="musical-notes-outline" title="No songs on the server" message="Add music to the server’s folder, or upload it in Admin mode." />
+          <EmptyState icon="musical-notes-outline" title={t('No songs on the server')} message={t('Add music to the server’s folder, or upload it in Admin mode.')} />
         )
       }
     />
@@ -482,7 +483,7 @@ function LikedList() {
     <TrackList
       list="liked"
       tracks={tracks}
-      empty={<EmptyState icon="heart-outline" title="Nothing liked yet" message="Tap the heart in the player to save songs here." />}
+      empty={<EmptyState icon="heart-outline" title={t('Nothing liked yet')} message={t('Tap the heart in the player to save songs here.')} />}
     />
   );
 }
@@ -493,12 +494,12 @@ function DownloadedList() {
     <TrackList
       list="downloaded"
       tracks={tracks}
-      extra={<IconButton icon="settings-outline" label="Manage downloads" variant="filled" onPress={nav.downloads} />}
+      extra={<IconButton icon="settings-outline" label={t('Manage downloads')} variant="filled" onPress={nav.downloads} />}
       empty={
         <EmptyState
           icon="arrow-down-circle-outline"
-          title="No downloads"
-          message="Download server songs to listen offline. Long-press a song or use the download button in the player."
+          title={t('No downloads')}
+          message={t('Download server songs to listen offline. Long-press a song or use the download button in the player.')}
         />
       }
     />
@@ -511,13 +512,13 @@ function DeviceList() {
     <TrackList
       list="device"
       tracks={tracks}
-      extra={<IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} />}
+      extra={<IconButton icon="add" label={t('Import music')} variant="filled" onPress={openLibraryImport} />}
       empty={
         <EmptyState
           icon="phone-portrait-outline"
-          title="No music on this device"
-          message="Import audio files from your phone. They stay on this phone.">
-          <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} />
+          title={t('No music on this device')}
+          message={t('Import audio files from your phone. They stay on this phone.')}>
+          <PrimaryButton label={t('Import music')} icon="add" onPress={openLibraryImport} />
         </EmptyState>
       }
     />

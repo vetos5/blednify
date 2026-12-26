@@ -12,6 +12,7 @@ import { invalidate, libKeys, onInvalidate } from './query-client';
 import { getServerBase, isBlednifyServer, kv, settingsStore } from './settings';
 import { errorMessage } from './util';
 import { isDoc, mergeDocs, sameDoc, type LibraryDoc } from './library-doc';
+import { msg, t } from '@/i18n';
 
 export { mergeDocs, type LibraryDoc } from './library-doc';
 
@@ -187,7 +188,7 @@ type RemoteCopy = { version: number; data: unknown };
 
 export async function libraryRequest<T>(method: 'GET' | 'PUT', key: string, body?: unknown): Promise<{ status: number; json: T | null }> {
   const base = getServerBase();
-  if (!isBlednifyServer()) throw new ApiError('Backups need a Blednify server', 501);
+  if (!isBlednifyServer()) throw new ApiError(t('Backups need a Blednify server'), 501);
   const token = settingsStore.getState().accessToken;
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Library-Key': key };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -209,15 +210,15 @@ export async function libraryRequest<T>(method: 'GET' | 'PUT', key: string, body
     }
     return { status: res.status, json };
   } catch (e) {
-    if (ctrl.signal.aborted) throw new ApiError('Server did not respond in time');
+    if (ctrl.signal.aborted) throw new ApiError(t('Server did not respond in time'));
     throw e;
   } finally {
     clearTimeout(timer);
   }
 }
 
-const NEWER_FORMAT = 'This library was saved by a newer Blednify. Update the app to sync it.';
-const DAMAGED = 'The library backup on the server is damaged, so it isn’t synced. Your library on this phone is safe.';
+const NEWER_FORMAT = msg('This library was saved by a newer Blednify. Update the app to sync it.');
+const DAMAGED = msg('The library backup on the server is damaged, so it isn’t synced. Your library on this phone is safe.');
 
 /** Why a server copy this version can't read is left alone: a newer app's format, or a damaged document. */
 function unreadableReason(data: unknown): string {
@@ -239,7 +240,7 @@ async function syncOnce(key: string): Promise<void> {
     // Another device pushed in between: merge with the copy the server sent back and try again.
     ({ status, json } = put);
   }
-  throw new ApiError('Library keeps changing on the server; will retry');
+  throw new ApiError(t('Library keeps changing on the server; will retry'));
 }
 
 let running: Promise<void> | null = null;
@@ -294,9 +295,9 @@ export type SwitchResult =
  */
 export async function switchLibraryKey(raw: string, opts: { allowEmpty?: boolean } = {}): Promise<SwitchResult> {
   const key = normalizeLibraryKey(raw);
-  if (!key) return { status: 'failed', error: 'That isn’t a library key', switched: false };
-  if (!getServerBase()) return { status: 'failed', error: 'Connect to your server first', switched: false };
-  if (!isBlednifyServer()) return { status: 'failed', error: 'Backups need a Blednify server', switched: false };
+  if (!key) return { status: 'failed', error: t('That isn’t a library key'), switched: false };
+  if (!getServerBase()) return { status: 'failed', error: t('Connect to your server first'), switched: false };
+  if (!isBlednifyServer()) return { status: 'failed', error: t('Backups need a Blednify server'), switched: false };
   try {
     const probe = await libraryRequest<RemoteCopy>('GET', key);
     if ((probe.status === 404 || !probe.json) && !opts.allowEmpty) return { status: 'empty' };
@@ -312,7 +313,7 @@ export async function switchLibraryKey(raw: string, opts: { allowEmpty?: boolean
   librarySyncStore.setState({ key, lastSyncedAt: null });
   await syncLibrary();
   const after = librarySyncStore.getState();
-  if (after.status === 'error') return { status: 'failed', error: after.error ?? 'Sync failed', switched: true, previousKey };
+  if (after.status === 'error') return { status: 'failed', error: after.error ?? t('Sync failed'), switched: true, previousKey };
   return { status: 'restored', previousKey, counts: await libraryCounts() };
 }
 

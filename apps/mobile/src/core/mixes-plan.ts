@@ -1,4 +1,5 @@
 import { addDays, type Partition, type StatTrack } from './stats-doc';
+import { msg } from '@/i18n';
 
 /**
  * "Made for you" mixes, built only from the listening stats on this device (and the user's other devices, merged):
@@ -9,8 +10,8 @@ export type MixId = 'on-repeat' | 'forgotten';
 export const MIX_IDS: readonly MixId[] = ['on-repeat', 'forgotten'];
 
 export const MIX_INFO: Record<MixId, { title: string; description: string }> = {
-  'on-repeat': { title: 'On repeat', description: 'Your most played, last 30 days' },
-  forgotten: { title: 'Forgotten favorites', description: "Loved once, not heard lately" },
+  'on-repeat': { title: msg('On repeat'), description: msg('Your most played, last 30 days') },
+  forgotten: { title: msg('Forgotten favorites'), description: msg('Loved once, not heard lately') },
 };
 
 /** A mix shows once it has this many songs; fewer looks like a glitch, not a mix. */

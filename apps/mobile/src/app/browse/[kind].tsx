@@ -7,6 +7,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { BrowseGroups, BrowseScreen, useBrowseCatalog } from '@/ui/components/LibraryBrowse';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { Loading } from '@/ui/components/Loading';
+import { t } from '@/i18n';
 
 export default function BrowseCategory() {
   const { kind, decade, group } = useLocalSearchParams<{ kind: string; decade?: string; group?: string }>();
@@ -24,10 +25,10 @@ export default function BrowseCategory() {
       : byDecade.map((d) => ({ name: d.decade + 's', count: d.years.length, unit: 'year' }));
 
   return (
-    <BrowseScreen title={group ?? (genres ? 'Genres' : decade ? decade + 's' : 'Years')}>
+    <BrowseScreen title={group ?? (genres ? t('Genres') : decade ? decade + 's' : t('Years'))}>
       {group ? (
         <LibraryTrackList list="songs" tracks={songs ?? []} bottomInset={bottom} empty={
-          isLoading ? <Loading /> : <EmptyState icon="musical-notes-outline" title="No songs" />
+          isLoading ? <Loading /> : <EmptyState icon="musical-notes-outline" title={t('No songs')} />
         } />
       ) : (
         <BrowseGroups rows={rows} loading={isLoading} open={(name) => router.push({

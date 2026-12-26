@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 
 import { appIconById, useAppIcon } from '@/core';
+import { t } from '@/i18n';
 
 /** Blednify brand mark: the launcher icon the user picked (Settings → App icon), with rounded corners. */
 export function BrandMark({ size = 56 }: { size?: number }) {
@@ -10,7 +11,7 @@ export function BrandMark({ size = 56 }: { size?: number }) {
       source={icon.image}
       style={{ width: size, height: size, borderRadius: size * 0.3 }}
       contentFit="cover"
-      accessibilityLabel="Blednify"
+      accessibilityLabel={t('Blednify')}
     />
   );
 }

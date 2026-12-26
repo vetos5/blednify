@@ -37,6 +37,7 @@ import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
 import { useTitleFonts } from '@/ui/title-font';
 import { makeStyles, PaletteScope, radius, space, useColors } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
+import { t, tn } from '@/i18n';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideAlbum: true, anchor, select });
 
@@ -92,12 +93,12 @@ export default function AlbumScreen() {
         <IconButton
           key="download"
           icon="arrow-down-circle-outline"
-          label="Download album"
+          label={t('Download album')}
           variant={variant}
           haptic
           onPress={() => {
             downloadTracks(remoteMissing);
-            showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
+            showToast(tn('Downloading {count} song', 'Downloading {count} songs', remoteMissing.length));
           }}
         />,
       );
@@ -106,7 +107,7 @@ export default function AlbumScreen() {
       <IconButton
         key="add"
         icon="add"
-        label="Add album to playlist"
+        label={t('Add album to playlist')}
         variant={variant}
         disabled={!tracks.length}
         onPress={() => showSheet(<PlaylistPicker tracks={tracks} />)}
@@ -117,13 +118,13 @@ export default function AlbumScreen() {
         <IconButton
           key="share"
           icon="share-outline"
-          label="Share album"
+          label={t('Share album')}
           variant={variant}
           onPress={() => openShare({ target: { kind: 'album', id: album.id }, title: album.title, subtitle: album.artist, artworkUri: album.artworkUri })}
         />,
       );
     }
-    if (!floatingMenu) actions.push(<IconButton key="menu" icon="ellipsis-horizontal" label="Album options" variant={variant} onPress={openMenu} />);
+    if (!floatingMenu) actions.push(<IconButton key="menu" icon="ellipsis-horizontal" label={t('Album options')} variant={variant} onPress={openMenu} />);
     const shared = {
       title: album.title,
       artist: album.artist,
@@ -151,7 +152,7 @@ export default function AlbumScreen() {
             <DetailHeader
               renderArtwork={(size) => <Artwork uri={album.artworkUri} label={album.title} size={size} radius={radius.lg} priority="high" />}
               backdropUri={album.artworkUri}
-              eyebrow={origin === 'local' ? 'Album · On this device' : 'Album'}
+              eyebrow={origin === 'local' ? t('Album · On this device') : t('Album')}
               title={album.title}
               subtitle={album.artist}
               onSubtitlePress={shared.onArtist}
@@ -174,14 +175,14 @@ export default function AlbumScreen() {
     // Offline with nothing downloaded from it: the album isn't gone, the server just can't be reached.
     body = (
       <View style={[styles.fill, styles.center]}>
-        <ServerUnreachable reason={unreachable} message="This album opens once the server is back. Downloaded songs play offline." retry={retry} />
+        <ServerUnreachable reason={unreachable} message={t('This album opens once the server is back. Downloaded songs play offline.')} retry={retry} />
       </View>
     );
   } else {
     body = (
       <View style={[styles.fill, styles.center]}>
-        <EmptyState icon="disc-outline" title="Album not found" message="It may have been removed from the server or this device.">
-          <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
+        <EmptyState icon="disc-outline" title={t('Album not found')} message={t('It may have been removed from the server or this device.')}>
+          <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
         </EmptyState>
       </View>
     );
@@ -192,7 +193,7 @@ export default function AlbumScreen() {
       {header === 'poster' ? <ImmersiveStatusBar /> : null}
       <PaletteScope value={look.palette}>
         <Page tinted={look.palette !== null || header !== null}>
-          <SilverPageWindow title="Album">
+          <SilverPageWindow title={t('Album')}>
             {body}
             <StatusBarScrim
               scrollY={scrollY}
@@ -205,7 +206,7 @@ export default function AlbumScreen() {
               <View style={[styles.menu, { top: insets.top + space.xs }]}>
                 <IconButton
                   icon="ellipsis-horizontal"
-                  label="Album options"
+                  label={t('Album options')}
                   variant="scrim"
                   diameter={40}
                   onPress={openMenu}

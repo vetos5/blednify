@@ -35,6 +35,7 @@ import {
 import { resolveTrack, useResolveCtx } from './tracks';
 import type { AppTrack } from './types';
 import { errorMessage, randomId } from './util';
+import { t } from '@/i18n';
 
 export * from './stats-doc';
 
@@ -336,7 +337,7 @@ async function seal(doc: StatsDoc, key: AESEncryptionKey): Promise<Sealed> {
   return { v: 1, alg: 'A256GCM', data: await sealed.combined('base64') };
 }
 
-const UNREADABLE = 'The listening stats backup on the server can’t be read, so it isn’t synced. Stats on this device are safe.';
+const UNREADABLE = t('The listening stats backup on the server can’t be read, so it isn’t synced. Stats on this device are safe.');
 
 async function unseal(data: unknown, key: AESEncryptionKey): Promise<StatsDoc> {
   const s = data as Partial<Sealed> | null;
@@ -397,7 +398,7 @@ async function syncOnce(libraryKey: string): Promise<void> {
     if (put.status !== 409) return;
     ({ status, json } = put);
   }
-  throw new ApiError('Listening stats keep changing on the server; will retry');
+  throw new ApiError(t('Listening stats keep changing on the server; will retry'));
 }
 
 let running: Promise<void> | null = null;

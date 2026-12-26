@@ -14,6 +14,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { gradientFor, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '../../a11y';
+import { t } from '@/i18n';
 
 export function LyricsCard({ track, lyrics }: { track: AppTrack; lyrics: Lyrics }) {
   const styles = useStyles();
@@ -28,12 +29,12 @@ export function LyricsCard({ track, lyrics }: { track: AppTrack; lyrics: Lyrics 
   };
 
   return (
-    <SilverWindow title="Lyrics">
+    <SilverWindow title={t('Lyrics')}>
     <Pressable
       onPress={openLyrics}
       accessibilityRole="button"
       accessibilityLabel={spokenLabel('Lyrics, tap to expand')}
-      accessibilityHint="Opens full lyrics view"
+      accessibilityHint={t('Opens full lyrics view')}
       style={({ pressed }) => [
         styles.card,
         // In a Silver window the lines are lit on its LCD instead of on the cover's tint.
@@ -41,7 +42,7 @@ export function LyricsCard({ track, lyrics }: { track: AppTrack; lyrics: Lyrics 
         pressed && styles.pressed,
       ]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{windows ? '' : 'Lyrics'}</Text>
+        <Text style={styles.headerTitle}>{windows ? '' : t('Lyrics')}</Text>
         <View style={styles.expandButton}>
           <Icon name="expand-outline" size={16} color={colors.white} />
         </View>

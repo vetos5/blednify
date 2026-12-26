@@ -22,6 +22,7 @@ import { makeStyles, space, useColors } from '../../theme';
 import { Icon } from '../Icon';
 import { Text } from '../Text';
 import { qualityLabel } from './quality-label-pure';
+import { t } from '@/i18n';
 
 /** "FLAC · Lossless", "MP3 · 320 kbps", or "Converted · Opus 128 kbps" when the server makes it smaller. */
 export function QualityLabel({ track }: { track: AppTrack }) {
@@ -55,7 +56,7 @@ export function LyricSlot({ lyrics, has, line, onScroll }: { lyrics: Lyrics | nu
       importantForAccessibility={has ? 'auto' : 'no-hide-descendants'}
       aria-hidden={!has}
       accessibilityRole="button"
-      accessibilityLabel={synced ? spokenLabel('Current line, open lyrics') : 'Scroll to lyrics'}>
+      accessibilityLabel={synced ? spokenLabel('Current line, open lyrics') : t('Scroll to lyrics')}>
       {synced ? (
         <>
           <CurrentLine lines={synced} />
@@ -64,7 +65,7 @@ export function LyricSlot({ lyrics, has, line, onScroll }: { lyrics: Lyrics | nu
       ) : (
         <>
           <Text variant="micro" color={colors.textSecondary} style={styles.hint}>
-            LYRICS
+            {t('LYRICS')}
           </Text>
           <Icon name="chevron-down" size={14} color={colors.textSecondary} />
         </>

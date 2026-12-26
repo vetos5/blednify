@@ -24,6 +24,7 @@ import {
 } from './server-route-pure';
 import type { ServerKind } from './settings';
 import type { NetKind } from './stream-quality-pure';
+import { t } from '@/i18n';
 
 const PROBE_MS = 1800;
 
@@ -84,16 +85,16 @@ export async function verifyHomeRoute(main: string, home: string, kind: ServerKi
   if (problem) throw new Error(problem);
   const base = homeBase(home)!;
   const route = (check: HomeRoute['check'], identity = ''): HomeRoute => ({ main, home: base, kind, check, identity });
-  const away = 'Couldn’t reach your server at the address at home. Save while you are on your home network.';
+  const away = t('Couldn’t reach your server at the address at home. Save while you are on your home network.');
 
   if (kind === 'blednify' && isPlainHttp(base)) {
     const answer = await ask(main + HOME_KEY_PATH, token ? { Authorization: `Bearer ${token}` } : {});
-    if (!answer) throw new Error('Couldn’t reach the main address. It is needed to set up the address at home.');
-    if (answer.status === 404) throw new Error('Update your Blednify server to use an http:// address at home.');
+    if (!answer) throw new Error(t('Couldn’t reach the main address. It is needed to set up the address at home.'));
+    if (answer.status === 404) throw new Error(t('Update your Blednify server to use an http:// address at home.'));
     const key = answer.data && typeof answer.data === 'object' && 'key' in answer.data ? answer.data.key : null;
-    if (answer.status !== 200 || typeof key !== 'string') throw new Error('The main address didn’t accept the access token.');
+    if (answer.status !== 200 || typeof key !== 'string') throw new Error(t('The main address didn’t accept the access token.'));
     if (!(await answersChallenge(base, key))) {
-      throw new Error('The address at home didn’t prove it is your server. Check it, and save while you are on your home network.');
+      throw new Error(t('The address at home didn’t prove it is your server. Check it, and save while you are on your home network.'));
     }
     return { route: route('challenge'), key };
   }
@@ -101,10 +102,10 @@ export async function verifyHomeRoute(main: string, home: string, kind: ServerKi
   if (kind === 'subsonic') {
     const [a, b] = await Promise.all([identityOf(main, kind), identityOf(base, kind)]);
     if (a.id && b.id) {
-      if (a.id !== b.id) throw new Error('The two addresses give different server IDs.');
+      if (a.id !== b.id) throw new Error(t('The two addresses give different server IDs.'));
       return { route: route('instance', a.id), key: '' };
     }
-    if (!(await pings(base))) throw new Error(b.reached ? 'The address at home doesn’t answer like a Subsonic server.' : away);
+    if (!(await pings(base))) throw new Error(b.reached ? t('The address at home doesn’t answer like a Subsonic server.') : away);
     return { route: route('ping'), key: '' };
   }
 
@@ -113,8 +114,8 @@ export async function verifyHomeRoute(main: string, home: string, kind: ServerKi
   if (!a.id || a.id !== b.id) {
     throw new Error(
       kind === 'jellyfin'
-        ? 'Both addresses must reach the same Jellyfin server.'
-        : 'Both addresses must reach the same, up-to-date Blednify server.',
+        ? t('Both addresses must reach the same Jellyfin server.')
+        : t('Both addresses must reach the same, up-to-date Blednify server.'),
     );
   }
   return { route: route('instance', a.id), key: '' };

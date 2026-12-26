@@ -10,6 +10,7 @@ import { listenTime, minutesOf } from '@/ui/stats-range';
 import { ACCENT, Body, contentWidth, fitFont, kit, soft, type CardProps } from '../kit';
 import { Phases } from '../Phases';
 import { introCopy } from './Intro';
+import { t } from '@/i18n';
 
 /** What the caption above the counter says as it climbs: the last one lands with the final number. */
 const CAPTIONS = ['Nice', 'Good job', 'Wow'];
@@ -28,7 +29,7 @@ export function MinutesCard({ summary: s, title, box, insets }: CardProps) {
             <WordsIn text={`You listened a lot${period}`} delay={250} stagger={110} color={ACCENT.minutes} style={kit.headline} />
             <BlurIn delay={1000} style={{ marginTop: 14 }}>
               <Text style={kit.lead} color={soft(ACCENT.minutes, 0.8)}>
-                We kept a tally.
+                {t('We kept a tally.')}
               </Text>
             </BlurIn>
           </Body>
@@ -76,7 +77,7 @@ function Counter({
         onDone={() => setStep(2)}
       />
       <Text style={kit.unit} color={c}>
-        {minutes === 1 ? 'minute listened' : 'minutes listened'}
+        {minutes === 1 ? t('minute listened') : t('minutes listened')}
       </Text>
       <BlurIn delay={2300} style={{ marginTop: 26 }}>
         <Text style={kit.lead} color={soft(c, 0.82)}>

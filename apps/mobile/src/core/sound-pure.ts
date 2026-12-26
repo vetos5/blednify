@@ -1,4 +1,5 @@
-/**
+
+import { msg } from '@/i18n';/**
  * Sound settings (Settings → Sound): what they are, their limits and presets, and the rules that need no device: which
  * curve is in force, what playback parameters speed and pitch make, and whether two songs crossfade. Pure (no React or
  * native imports), unit-tested in test/sound.test.ts. The filter math is in sound-dsp-pure.ts, the store in sound.ts.
@@ -29,9 +30,9 @@ export type SavedEq = { id: string; name: string; curve: EqCurve };
 
 export type Spatial = 'off' | 'light' | 'wide';
 export const SPATIAL_OPTIONS = [
-  { value: 'off', label: 'Off' },
-  { value: 'light', label: 'Light' },
-  { value: 'wide', label: 'Wide' },
+  { value: 'off', label: msg('Off') },
+  { value: 'light', label: msg('Light') },
+  { value: 'wide', label: msg('Wide') },
 ] as const satisfies readonly { value: Spatial; label: string }[];
 
 export type SoundSettings = {

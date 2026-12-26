@@ -1,4 +1,5 @@
-/**
+
+import { t } from '@/i18n';/**
  * Listening stats ("Wrapped"): the document and its maths (pure: no device or network access, unit-tested).
  *
  * Nothing about single listens is kept anywhere: only per-day totals. A day holds, per song, how often it was played
@@ -275,13 +276,13 @@ export function personaOf(s: Pick<Summary, 'hours' | 'tracks' | 'plays' | 'ms'>)
   const top5 = s.tracks.slice(0, 5).reduce((n, t) => n + t.plays, 0);
   const loyal = s.plays >= 20 && top5 / s.plays > 0.45;
   const explorer = s.plays >= 20 && s.tracks.length / s.plays > 0.7;
-  if (night >= 0.35) return { title: 'Night owl', line: 'Your music comes alive after dark.' };
-  if (morning >= 0.35) return { title: 'Early bird', line: 'You start the day with a soundtrack.' };
-  if (loyal) return { title: 'Loyalist', line: 'When you love a song, you really love it.' };
-  if (explorer) return { title: 'Explorer', line: 'Always on to the next new sound.' };
+  if (night >= 0.35) return { title: t('Night owl'), line: t('Your music comes alive after dark.') };
+  if (morning >= 0.35) return { title: t('Early bird'), line: t('You start the day with a soundtrack.') };
+  if (loyal) return { title: t('Loyalist'), line: t('When you love a song, you really love it.') };
+  if (explorer) return { title: t('Explorer'), line: t('Always on to the next new sound.') };
   const peak = s.hours.indexOf(Math.max(...s.hours));
-  if (peak >= 17 && peak < 22) return { title: 'Evening listener', line: 'Your music winds the day down.' };
-  return { title: 'All-day listener', line: 'There’s always something playing.' };
+  if (peak >= 17 && peak < 22) return { title: t('Evening listener'), line: t('Your music winds the day down.') };
+  return { title: t('All-day listener'), line: t('There’s always something playing.') };
 }
 
 // ---------------------------------------------------------------------------------------------

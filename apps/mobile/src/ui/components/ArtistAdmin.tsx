@@ -29,6 +29,7 @@ import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 const tracksLabel = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
@@ -49,20 +50,20 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
       />
       <SheetAction
         icon="person-outline"
-        label="Merge with another artist…"
+        label={t('Merge with another artist…')}
         keepOpen
         onPress={() => showSheet(<MergePicker artist={artist} />)}
       />
       <SheetAction
         icon="pencil-outline"
-        label="Rename"
+        label={t('Rename')}
         keepOpen
         onPress={() =>
           showSheet(
             <PromptSheet
-              title="Rename artist"
+              title={t('Rename artist')}
               initialValue={artist.name}
-              placeholder="Artist name"
+              placeholder={t('Artist name')}
               onSubmit={(name) => {
                 if (name !== artist.name) void attempt(renameArtist(artist.id, name), `Renamed to ${name}`);
               }}
@@ -73,13 +74,13 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
       {artist.merged ? (
         <SheetAction
           icon="remove-circle-outline"
-          label="Undo merges"
+          label={t('Undo merges')}
           destructive
           onPress={() =>
             confirm({
-              title: 'Undo merges?',
+              title: t('Undo merges?'),
               message: `${aliases.length ? aliases.join(', ') : 'The merged artists'} will be separate artists again.`,
-              confirmLabel: 'Undo',
+              confirmLabel: t('Undo'),
               destructive: true,
               onConfirm: () => void attempt(unmergeArtist(artist.id), 'Merges undone'),
             })
@@ -104,7 +105,7 @@ function MergePicker({ artist }: { artist: ArtistView }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search artists"
+          placeholder={t('Search artists')}
           placeholderTextColor={colors.textTertiary}
           autoFocus={Platform.OS === 'web'}
           autoCorrect={false}
@@ -125,7 +126,7 @@ function MergePicker({ artist }: { artist: ArtistView }) {
         ))}
         {!others.length ? (
           <Text variant="caption" style={styles.pad}>
-            {isLoading ? 'Searching…' : 'No other artists found'}
+            {isLoading ? t('Searching…') : t('No other artists found')}
           </Text>
         ) : null}
       </SheetScrollView>
@@ -153,7 +154,7 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
   return (
     <View style={[styles.pad, styles.gap]}>
       <View style={styles.copy}>
-        <Text variant="heading">Show them as</Text>
+        <Text variant="heading">{t('Show them as')}</Text>
         <Text variant="caption">
           {tracksLabel(keep.trackCount + other.trackCount)} by “{keep.name}” and “{other.name}” appear under one artist. Your files
           are not changed, and you can undo it from the artist page.
@@ -170,8 +171,8 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
         ))}
       </View>
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
-        <PrimaryButton label="Merge" onPress={merge} style={styles.flex} />
+        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label={t('Merge')} onPress={merge} style={styles.flex} />
       </View>
     </View>
   );
@@ -201,19 +202,19 @@ function EditTrackSheet({ track }: { track: AppTrack }) {
   return (
     <View style={[styles.pad, styles.gap]}>
       <View style={styles.copy}>
-        <Text variant="heading">Edit info</Text>
-        <Text variant="caption">Saved on the server for everyone; the file keeps its tags. Separate artists with “, ”.</Text>
+        <Text variant="heading">{t('Edit info')}</Text>
+        <Text variant="caption">{t('Saved on the server for everyone; the file keeps its tags. Separate artists with “, ”.')}</Text>
       </View>
-      <Field label="Title" value={title} onChange={setTitle} />
-      <Field label="Artist" value={artist} onChange={setArtist} />
-      <Field label="Album" value={album} onChange={setAlbum} onSubmit={save} />
+      <Field label={t('Title')} value={title} onChange={setTitle} />
+      <Field label={t('Artist')} value={artist} onChange={setArtist} />
+      <Field label={t('Album')} value={album} onChange={setAlbum} onSubmit={save} />
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
-        <PrimaryButton label="Save" onPress={save} disabled={!dirty || !valid} style={styles.flex} />
+        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label={t('Save')} onPress={save} disabled={!dirty || !valid} style={styles.flex} />
       </View>
       {track.edited ? (
         <PrimaryButton
-          label="Restore the file's tags"
+          label={t("Restore the file's tags")}
           icon="refresh"
           variant="surface"
           onPress={() => {

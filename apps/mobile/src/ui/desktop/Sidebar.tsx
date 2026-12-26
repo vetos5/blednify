@@ -17,6 +17,7 @@ import { requestSearchFocus } from './store';
 import { Tip } from './Tip';
 import { Pressable } from './web';
 import { plural } from '@/ui/format';
+import { t } from '@/i18n';
 
 /** Left navigation of the wide layout. `rail` collapses it to icons on narrower windows. */
 export function Sidebar({ rail }: { rail: boolean }) {
@@ -41,13 +42,13 @@ export function Sidebar({ rail }: { rail: boolean }) {
       </View>
 
       <View style={styles.group}>
-        <NavItem rail={rail} icon="home-outline" iconActive="home" label="Home" active={path === '/'} onPress={() => nav.tab('index')} />
+        <NavItem rail={rail} icon="home-outline" iconActive="home" label={t('Home')} active={path === '/'} onPress={() => nav.tab('index')} />
         <NavItem
           rail={rail}
           icon="search-outline"
           iconActive="search"
-          label="Search"
-          hint="Ctrl K"
+          label={t('Search')}
+          hint={t('Ctrl K')}
           active={path === '/search'}
           onPress={() => {
             nav.tab('search');
@@ -58,7 +59,7 @@ export function Sidebar({ rail }: { rail: boolean }) {
           rail={rail}
           icon="albums-outline"
           iconActive="albums"
-          label="Library"
+          label={t('Library')}
           active={libraryFilter === 'playlists'}
           onPress={() => nav.library('playlists')}
         />
@@ -69,22 +70,22 @@ export function Sidebar({ rail }: { rail: boolean }) {
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <LibraryItem
           rail={rail}
-          label="Liked songs"
+          label={t('Liked songs')}
           sub={`${liked.length} ${liked.length === 1 ? 'song' : 'songs'}`}
-          art={<Artwork uri={null} label="Liked" size={rail ? 40 : 36} radius={radius.sm} fallbackIcon="heart" />}
+          art={<Artwork uri={null} label={t('Liked')} size={rail ? 40 : 36} radius={radius.sm} fallbackIcon="heart" />}
           active={libraryFilter === 'liked'}
           onPress={() => nav.library('liked')}
         />
         <LibraryItem
           rail={rail}
-          label="Albums"
+          label={t('Albums')}
           art={<TileIcon icon="disc-outline" rail={rail} />}
           active={libraryFilter === 'albums'}
           onPress={() => nav.library('albums' satisfies LibraryFilter)}
         />
         <LibraryItem
           rail={rail}
-          label="Recently played"
+          label={t('Recently played')}
           art={<TileIcon icon="time-outline" rail={rail} />}
           active={libraryFilter === 'recents'}
           onPress={() => nav.library('recents')}
@@ -93,13 +94,13 @@ export function Sidebar({ rail }: { rail: boolean }) {
         <View style={[styles.sectionRow, rail && styles.sectionRowRail]}>
           {rail ? null : (
             <Text variant="micro" color={colors.textTertiary} style={styles.flex}>
-              PLAYLISTS
+              {t('PLAYLISTS')}
             </Text>
           )}
-          <Tip label="New playlist" side={rail ? 'right' : 'top'}>
+          <Tip label={t('New playlist')} side={rail ? 'right' : 'top'}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="New playlist"
+              accessibilityLabel={t('New playlist')}
               onPress={promptNewPlaylist}
               style={({ hovered }) => [styles.addBtn, hovered && styles.hover]}>
               <Icon name="add" size={18} color={colors.textSecondary} />
@@ -111,14 +112,14 @@ export function Sidebar({ rail }: { rail: boolean }) {
         ))}
         {playlists.length === 0 && !rail ? (
           <Text variant="caption" color={colors.textTertiary} style={styles.emptyNote}>
-            Right-click any song and choose “Add to playlist”.
+            {t('Right-click any song and choose “Add to playlist”.')}
           </Text>
         ) : null}
         {serverPlaylists.length ? (
           <View style={[styles.sectionRow, rail && styles.sectionRowRail]}>
             {rail ? null : (
               <Text variant="micro" color={colors.textTertiary} style={styles.flex}>
-                ON YOUR SERVER
+                {t('ON YOUR SERVER')}
               </Text>
             )}
           </View>
@@ -309,7 +310,7 @@ function Footer({ rail, active }: { rail: boolean; active: boolean }) {
           {rail ? null : (
             <View style={styles.flex}>
               <Text variant="bodyStrong" color={active || hovered ? colors.text : colors.textSecondary}>
-                Settings
+                {t('Settings')}
               </Text>
               <Text variant="caption" numberOfLines={1} style={styles.itemSub}>
                 {status}

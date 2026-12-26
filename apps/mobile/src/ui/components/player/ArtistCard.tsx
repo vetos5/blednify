@@ -13,6 +13,7 @@ import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
+import { t } from '@/i18n';
 
 export function ArtistCard({ track }: { track: AppTrack }) {
   const styles = useStyles();
@@ -35,7 +36,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
     : 'Artist';
 
   return (
-    <SilverWindow title="About the artist">
+    <SilverWindow title={t('About the artist')}>
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
@@ -64,7 +65,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
         <View style={!windows && styles.topBadge}>
           {windows ? null : (
             <Text variant="micro" color="rgba(255,255,255,0.85)">
-              ABOUT THE ARTIST
+              {t('ABOUT THE ARTIST')}
             </Text>
           )}
         </View>

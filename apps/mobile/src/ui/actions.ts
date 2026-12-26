@@ -6,6 +6,7 @@ import { haptics } from './haptics';
 import { confirm } from './components/ConfirmSheet';
 import { dismissToast, showToast } from './overlay';
 import { plural } from '@/ui/format';
+import { t } from '@/i18n';
 
 export function errorMessage(e: unknown): string {
   if (e instanceof Error && e.message) return e.message;
@@ -34,8 +35,8 @@ export async function removeFromPlaylistWithUndo(playlistId: string, index: numb
     showToast(errorMessage(e), 'error');
     return;
   }
-  showToast('Removed from playlist', 'success', {
-    label: 'Undo',
+  showToast(t('Removed from playlist'), 'success', {
+    label: t('Undo'),
     onPress: () => void attempt(insertIntoPlaylist(playlistId, index, track)),
   });
 }
@@ -49,11 +50,11 @@ export function removeFromQueueWithUndo(abs: number) {
   const offset = abs - index;
   player.removeFromQueue(abs);
   if (offset <= 0) {
-    showToast('Removed from queue', 'success');
+    showToast(t('Removed from queue'), 'success');
     return;
   }
-  showToast('Removed from queue', 'success', {
-    label: 'Undo',
+  showToast(t('Removed from queue'), 'success', {
+    label: t('Undo'),
     onPress: () => {
       const now = playerStore.getState();
       if (!now.queue.length) return player.playTracks([track], 0);
@@ -70,7 +71,7 @@ let importing = false;
 export async function importMusic() {
   if (importing) return;
   importing = true;
-  const toastId = showToast('Importing music…', 'progress');
+  const toastId = showToast(t('Importing music…'), 'progress');
   try {
     const { imported, skipped } = await importFromDevice();
     dismissToast(toastId);
@@ -90,9 +91,9 @@ export async function importMusic() {
 
 export function confirmDeleteLocal(track: AppTrack) {
   confirm({
-    title: 'Delete from device?',
+    title: t('Delete from device?'),
     message: `“${track.title}” will be removed from this phone.`,
-    confirmLabel: 'Delete',
+    confirmLabel: t('Delete'),
     destructive: true,
     onConfirm: () => void attempt(deleteLocalTrack(track.key), 'Deleted from device'),
   });

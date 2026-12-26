@@ -13,6 +13,7 @@ import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
+import { t } from '@/i18n';
 
 /** Squircle-ish corner ratio of the launcher masks the previews imitate. */
 const CORNER = 0.3;
@@ -29,7 +30,7 @@ export default function AppIconScreen() {
       setAppIcon(id);
       showToast(`Icon set to ${appIconById(id).name}. Your launcher may take a moment to update.`, 'success');
     } catch {
-      showToast('Could not change the icon', 'error');
+      showToast(t('Could not change the icon'), 'error');
     }
   };
 
@@ -42,7 +43,7 @@ export default function AppIconScreen() {
           <Image source={appIconById(current).image} style={styles.heroIcon} contentFit="cover" transition={150} />
           <Text variant="subheading">{appIconById(current).name}</Text>
           <Text variant="caption" style={styles.center}>
-            Pick how Blednify looks on your home screen. Some launchers drop a pinned shortcut when the icon changes.
+            {t('Pick how Blednify looks on your home screen. Some launchers drop a pinned shortcut when the icon changes.')}
           </Text>
         </View>
         </SearchTarget><View style={styles.grid}>

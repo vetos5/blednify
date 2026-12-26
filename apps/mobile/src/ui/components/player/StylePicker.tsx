@@ -33,6 +33,7 @@ import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
+import { msg, t } from '@/i18n';
 
 const CAPTIONS: Record<PlayerStyle, string> = {
   classic: 'The cover on a soft blur of itself.',
@@ -43,9 +44,9 @@ const CAPTIONS: Record<PlayerStyle, string> = {
 };
 
 const COLOR_MODES: readonly { value: CoverColorsMode; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'player', label: 'Player' },
-  { value: 'all', label: 'Player and album' },
+  { value: 'off', label: msg('Off') },
+  { value: 'player', label: msg('Player') },
+  { value: 'all', label: msg('Player and album') },
 ];
 
 /** The player's menu entry: the choices in a sheet, applied behind it at once. */
@@ -59,7 +60,7 @@ function PlayerStyleSheet() {
   const insets = useSafeAreaInsets();
   return (
     <View>
-      <SheetHeader title="Player style" />
+      <SheetHeader title={t('Player style')} />
       <SheetScrollView style={{ maxHeight: height * 0.86 - 96 - insets.bottom }} contentContainerStyle={styles.sheet}>
         <PlayerStyleOptions />
       </SheetScrollView>
@@ -107,7 +108,7 @@ export function PlayerStyleOptions() {
               <StylePreview
                 style={style}
                 uri={current?.artworkUri ?? null}
-                label={current?.album || current?.title || 'Blednify'}
+                label={current?.album || current?.title || t('Blednify')}
                 colored={coverColorsFor({ playerStyle: style, coverColors: pref.coverColors }) !== 'off'}
               />
             </View>
@@ -117,7 +118,7 @@ export function PlayerStyleOptions() {
           </PressableScale>
         ))}
       </ScrollView>
-      <Text variant="caption">{colors.silver ? 'The metal themes keep their own player. Your pick applies when you switch back.' : CAPTIONS[chosen]}</Text>
+      <Text variant="caption">{colors.silver ? t('The metal themes keep their own player. Your pick applies when you switch back.') : CAPTIONS[chosen]}</Text>
       {colors.silver ? null : (
         <>
           <SearchTarget id="cover-colors">

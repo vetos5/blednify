@@ -18,6 +18,7 @@ import { haptics } from './haptics';
 import { showToast } from './overlay';
 import { currentSelection, exitSelection } from './selection';
 import { batchOutcome, selectedPositions } from './selection-pure';
+import { t } from '@/i18n';
 
 // What the bars do with the selected songs. Each action leaves selection mode and says what it did in one toast.
 
@@ -27,14 +28,14 @@ export function playSelectionNext(tracks: readonly AppTrack[]) {
   if (!tracks.length) return;
   player.playNext([...tracks]);
   exitSelection();
-  showToast(tracks.length === 1 ? 'Playing next' : `${songs(tracks.length)} will play next`);
+  showToast(tracks.length === 1 ? t('Playing next') : `${songs(tracks.length)} will play next`);
 }
 
 export function queueSelection(tracks: readonly AppTrack[]) {
   if (!tracks.length) return;
   player.addToQueue([...tracks]);
   exitSelection();
-  showToast(tracks.length === 1 ? 'Added to queue' : `Added ${songs(tracks.length)} to queue`);
+  showToast(tracks.length === 1 ? t('Added to queue') : `Added ${songs(tracks.length)} to queue`);
 }
 
 export async function likeSelection(tracks: readonly AppTrack[], like: boolean) {
@@ -55,7 +56,7 @@ export function downloadSelection(tracks: readonly AppTrack[]) {
 export function uploadSelection(tracks: readonly AppTrack[]) {
   const n = uploadLocalTracks([...tracks]);
   exitSelection();
-  showToast(n ? `Uploading ${songs(n)} to server` : 'Nothing to upload');
+  showToast(n ? `Uploading ${songs(n)} to server` : t('Nothing to upload'));
 }
 
 /** Runs `step` for each song in turn, stopping at the first failure; says how far it got when it did not finish. */
@@ -90,8 +91,8 @@ export async function removeDownloadsOfSelection(tracks: readonly AppTrack[]) {
 export function confirmDeleteLocalSelection(tracks: readonly AppTrack[]) {
   confirm({
     title: `Delete ${songs(tracks.length)} from device?`,
-    message: tracks.length === 1 ? `“${tracks[0]!.title}” will be removed from this phone.` : `These songs will be removed from this phone.`,
-    confirmLabel: 'Delete',
+    message: tracks.length === 1 ? `“${tracks[0]!.title}” will be removed from this phone.` : t('These songs will be removed from this phone.'),
+    confirmLabel: t('Delete'),
     destructive: true,
     onConfirm: () => void eachSong(tracks, (t) => deleteLocalTrack(t.key), `Deleted ${songs(tracks.length)} from device`),
   });
@@ -103,8 +104,8 @@ export function confirmDeleteServerSelection(tracks: readonly AppTrack[]) {
     message:
       tracks.length === 1
         ? `“${tracks[0]!.title}” will be deleted from the server’s music folder for everyone.`
-        : `These songs will be deleted from the server’s music folder for everyone.`,
-    confirmLabel: 'Delete',
+        : t('These songs will be deleted from the server’s music folder for everyone.'),
+    confirmLabel: t('Delete'),
     destructive: true,
     onConfirm: () => void eachSong(tracks, (t) => deleteFromServer(t), `Deleted ${songs(tracks.length)} from server`),
   });
@@ -126,7 +127,7 @@ export async function removeSelectionFromPlaylist() {
   }
   exitSelection();
   showToast(`Removed ${songs(removed.length)} from playlist`, 'success', {
-    label: 'Undo',
+    label: t('Undo'),
     onPress: () => void attempt(insertManyIntoPlaylist(playlistId, removed)),
   });
 }

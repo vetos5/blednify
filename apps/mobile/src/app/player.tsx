@@ -73,6 +73,7 @@ import { useTransitionSettled } from '@/ui/transition';
 import { titleFont, useTitleFonts } from '@/ui/title-font';
 import { blend, ForceDark, makeStyles, PaletteScope, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
+import { msg, t } from '@/i18n';
 
 const DISMISS_DISTANCE = 140;
 const IS_WEB = Platform.OS === 'web';
@@ -303,9 +304,9 @@ function PlayerSheet({
           <View style={styles.empty}>
             <EmptyState
               icon="musical-notes-outline"
-              title="Nothing playing"
-              message="Pick something from your library to start listening.">
-              <IconButton icon="chevron-down" label="Close" variant="filled" onPress={dismiss} />
+              title={t('Nothing playing')}
+              message={t('Pick something from your library to start listening.')}>
+              <IconButton icon="chevron-down" label={t('Close')} variant="filled" onPress={dismiss} />
             </EmptyState>
           </View>
         </GestureDetector>
@@ -395,22 +396,22 @@ function NowPlaying({
         ) : null}
 
         <View style={styles.topBar}>
-          <IconButton icon="chevron-down" label="Close player" size={28} onPress={dismiss} />
+          <IconButton icon="chevron-down" label={t('Close player')} size={28} onPress={dismiss} />
           <Pressable
             style={styles.topCenter}
             disabled={!track.album}
             onPress={goAlbum}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
+            accessibilityLabel={spokenLabel(t('Album {album}', { album: track.album }))}>
             {/* Over the Poster's art the quieter grey would be lost. */}
             <Text variant="micro" color={style === 'poster' ? colors.text : undefined}>
-              {flat ? 'PLAYING FROM ALBUM' : 'NOW PLAYING'}
+              {flat ? t('PLAYING FROM ALBUM') : t('NOW PLAYING')}
             </Text>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
-              {track.album || 'Single'}
+              {track.album || t('Single')}
             </Text>
           </Pressable>
-          <IconButton icon="ellipsis-horizontal" label="More options" onPress={() => openPlayerMenu(track)} />
+          <IconButton icon="ellipsis-horizontal" label={t('More options')} onPress={() => openPlayerMenu(track)} />
         </View>
 
         <View
@@ -442,7 +443,7 @@ function NowPlaying({
               onPress={goArtist}
               hitSlop={6}
               accessibilityRole="link"
-              accessibilityLabel={`Artist ${track.artist}`}>
+              accessibilityLabel={t('Artist {artist}', { artist: track.artist })}>
               <Text
                 variant="body"
                 color={colors.textSecondary}
@@ -466,12 +467,12 @@ function NowPlaying({
           <DownloadButton track={track} size={flat ? 22 : 24} />
           <IconButton
             icon="add-circle-outline"
-            label="Add to playlist"
+            label={t('Add to playlist')}
             size={flat ? 22 : 26}
             onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)}
           />
           <SleepTimerButton />
-          <IconButton icon="list" label="Queue" size={flat ? 22 : 26} onPress={nav.queue} />
+          <IconButton icon="list" label={t('Queue')} size={flat ? 22 : 26} onPress={nav.queue} />
         </View>
       </View>
       )}
@@ -579,9 +580,9 @@ function PulsingArtwork({
 }
 
 const REPEAT_ICON: Record<RepeatMode, { label: string; badge?: string }> = {
-  off: { label: 'Repeat off' },
-  all: { label: 'Repeat all' },
-  one: { label: 'Repeat one', badge: '1' },
+  off: { label: msg('Repeat off') },
+  all: { label: msg('Repeat all') },
+  one: { label: msg('Repeat one'), badge: '1' },
 };
 
 function Transport({ flat }: { flat: boolean }) {
@@ -596,7 +597,7 @@ function Transport({ flat }: { flat: boolean }) {
     <View style={styles.transport}>
       <IconButton
         icon="shuffle"
-        label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+        label={shuffle ? t('Shuffle on') : t('Shuffle off')}
         size={24}
         color={shuffle ? colors.accentText : colors.textSecondary}
         haptic
@@ -604,7 +605,7 @@ function Transport({ flat }: { flat: boolean }) {
       />
       <IconButton
         icon="play-skip-back"
-        label="Previous"
+        label={t('Previous')}
         size={32}
         diameter={56}
         haptic
@@ -629,7 +630,7 @@ function Transport({ flat }: { flat: boolean }) {
       </PressableScale>
       <IconButton
         icon="play-skip-forward"
-        label="Next"
+        label={t('Next')}
         size={32}
         diameter={56}
         haptic

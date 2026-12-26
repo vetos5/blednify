@@ -37,6 +37,7 @@ import {
 } from './tracks';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
+import { t } from '@/i18n';
 
 export type { Unreachable } from './catalog-pure';
 
@@ -143,13 +144,13 @@ async function blednifyHealth(base: string, token: string): Promise<ApiHealth | 
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${base}/api/health`, { headers, signal: ctrl.signal });
-    if (res.status === 401) throw new ApiError('Access token was rejected', 401);
+    if (res.status === 401) throw new ApiError(t('Access token was rejected'), 401);
     if (!res.ok) return null;
     const h = (await res.json().catch(() => null)) as ApiHealth | null;
     return h?.name === 'blednify' ? h : null;
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    if (ctrl.signal.aborted) throw new ApiError('Server did not respond in time');
+    if (ctrl.signal.aborted) throw new ApiError(t('Server did not respond in time'));
     throw toApiError(e);
   } finally {
     clearTimeout(timer);
@@ -169,7 +170,7 @@ export async function blednifyReachable(url: string): Promise<boolean> {
 async function testJellyfin(base: string, login: { user: string; password: string } | null): Promise<ServerTest | null> {
   const r = await probeJellyfin(base, login ? { ...login, deviceId: getJellyfinDeviceId() } : null);
   if (!r.isJellyfin) return null;
-  if (!login) return { ok: false, kind: 'jellyfin', flavor: 'jellyfin', needsLogin: true, error: 'Jellyfin server found: enter your username and password' };
+  if (!login) return { ok: false, kind: 'jellyfin', flavor: 'jellyfin', needsLogin: true, error: t('Jellyfin server found: enter your username and password') };
   if (r.auth) return { ok: true, kind: 'jellyfin', flavor: 'jellyfin', trackCount: r.trackCount, jellyfin: r.auth };
   // The login failed (wrong password) or the account sees no music: say which, and keep the form on Jellyfin.
   return { ok: false, kind: 'jellyfin', flavor: 'jellyfin', needsLogin: !r.noMusic, error: r.error };
@@ -182,7 +183,7 @@ async function testJellyfin(base: string, login: { user: string; password: strin
  */
 export async function testServer(url: string, token = '', login?: { user: string; password: string; kind?: 'subsonic' | 'jellyfin' }): Promise<ServerTest> {
   const base = normalizeServerUrl(url);
-  if (!base) return { ok: false, error: 'Enter a server URL' };
+  if (!base) return { ok: false, error: t('Enter a server URL') };
   const problem = serverUrlProblem(base);
   if (problem) return { ok: false, error: problem };
   const credentials = !!login?.user.trim() && !!login.password;
@@ -204,15 +205,15 @@ export async function testServer(url: string, token = '', login?: { user: string
   try {
     const h = await blednifyHealth(base, token.trim());
     if (h) {
-      if (h.authRequired && !token.trim()) return { ok: false, kind: 'blednify', authRequired: true, error: 'This server needs an access token' };
+      if (h.authRequired && !token.trim()) return { ok: false, kind: 'blednify', authRequired: true, error: t('This server needs an access token') };
       return { ok: true, kind: 'blednify', trackCount: h.trackCount ?? 0, authRequired: h.authRequired };
     }
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return { ok: false, kind: 'blednify', error: 'Access token was rejected' };
+    if (e instanceof ApiError && e.status === 401) return { ok: false, kind: 'blednify', error: t('Access token was rejected') };
     reachError ??= errorMessage(e);
   }
   const sub = await probeSubsonic(base, null);
-  if (sub.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: 'Subsonic server found: enter your username and password' };
+  if (sub.isSubsonic) return { ok: false, kind: 'subsonic', needsLogin: true, error: t('Subsonic server found: enter your username and password') };
   // A credentials-less look at Jellyfin (the form may be on Navidrome while the address is a Jellyfin server).
   if (!(credentials && login!.kind === 'jellyfin')) {
     try {
@@ -222,7 +223,7 @@ export async function testServer(url: string, token = '', login?: { user: string
       // Unreachable: reported below.
     }
   }
-  return { ok: false, error: reachError ?? 'Not a Blednify, Navidrome or Jellyfin server' };
+  return { ok: false, error: reachError ?? t('Not a Blednify, Navidrome or Jellyfin server') };
 }
 
 // ---------------------------------------------------------------------------------------------

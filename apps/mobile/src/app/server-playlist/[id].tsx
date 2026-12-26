@@ -28,6 +28,7 @@ import { goBack } from '@/ui/nav';
 import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
+import { t, tn } from '@/i18n';
 
 // Read-only: the songs' own actions, but nothing that edits the playlist (it lives on the server).
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
@@ -53,8 +54,8 @@ export default function ServerPlaylistScreen() {
     const remoteMissing = [...new Map(tracks.filter((t) => t.origin === 'remote' && !t.localUri).map((t) => [t.key, t])).values()];
     const count = tracks.length || playlist.trackCount;
     const durationMs = playlist.durationMs || tracks.reduce((sum, t) => sum + t.durationMs, 0);
-    const meta = count ? [plural(count, 'song'), durationMs > 0 ? humanDuration(durationMs) : null].filter(Boolean).join(' · ') : 'Empty playlist';
-    const byOther = playlist.owner && playlist.owner !== subsonic?.user ? `By ${playlist.owner}` : undefined;
+    const meta = count ? [plural(count, 'song'), durationMs > 0 ? humanDuration(durationMs) : null].filter(Boolean).join(' · ') : t('Empty playlist');
+    const byOther = playlist.owner && playlist.owner !== subsonic?.user ? t('By {owner}', { owner: playlist.owner }) : undefined;
     body = (
       <SelectionScope tracks={tracks}>
       <FlashList
@@ -68,7 +69,7 @@ export default function ServerPlaylistScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={playlist.name} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow="Playlist · On your server"
+            eyebrow={t('Playlist · On your server')}
             title={playlist.name}
             subtitle={playlist.comment ?? byOther}
             meta={playlist.comment && byOther ? `${byOther} · ${meta}` : meta}
@@ -79,25 +80,25 @@ export default function ServerPlaylistScreen() {
                 {fileStorageSupported && remoteMissing.length > 0 ? (
                   <IconButton
                     icon="arrow-down-circle-outline"
-                    label="Download playlist"
+                    label={t('Download playlist')}
                     variant="filled"
                     haptic
                     onPress={() => {
                       downloadTracks(remoteMissing);
-                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
+                      showToast(tn('Downloading {count} song', 'Downloading {count} songs', remoteMissing.length));
                     }}
                   />
                 ) : null}
                 <IconButton
                   icon="copy-outline"
-                  label="Save a copy"
+                  label={t('Save a copy')}
                   variant="filled"
                   disabled={!tracks.length}
                   onPress={() => void saveServerPlaylistCopyAndTell(playlist)}
                 />
                 <IconButton
                   icon="add"
-                  label="Add songs to playlist"
+                  label={t('Add songs to playlist')}
                   variant="filled"
                   disabled={!tracks.length}
                   onPress={() => showSheet(<PlaylistPicker tracks={tracks} />)}
@@ -113,9 +114,9 @@ export default function ServerPlaylistScreen() {
               <Loading />
             </View>
           ) : unreachable ? (
-            <ServerUnreachable reason={unreachable} message="Its songs show up once the server is back. Downloaded songs play offline." retry={retry} />
+            <ServerUnreachable reason={unreachable} message={t('Its songs show up once the server is back. Downloaded songs play offline.')} retry={retry} />
           ) : (
-            <EmptyState icon="musical-notes-outline" title="No songs" message="This playlist is empty on the server." />
+            <EmptyState icon="musical-notes-outline" title={t('No songs')} message={t('This playlist is empty on the server.')} />
           )
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
@@ -127,14 +128,14 @@ export default function ServerPlaylistScreen() {
   } else if (unreachable) {
     body = (
       <View style={[styles.fill, styles.center]}>
-        <ServerUnreachable reason={unreachable} message="This playlist opens once the server is back. Downloaded songs play offline." retry={retry} />
+        <ServerUnreachable reason={unreachable} message={t('This playlist opens once the server is back. Downloaded songs play offline.')} retry={retry} />
       </View>
     );
   } else {
     body = (
       <View style={[styles.fill, styles.center]}>
-        <EmptyState icon="list-outline" title="Playlist not found" message="It may have been deleted on the server.">
-          <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
+        <EmptyState icon="list-outline" title={t('Playlist not found')} message={t('It may have been deleted on the server.')}>
+          <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
         </EmptyState>
       </View>
     );
@@ -143,7 +144,7 @@ export default function ServerPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title="Playlist">
+      <SilverPageWindow title={t('Playlist')}>
       {body}
       <StatusBarScrim scrollY={scrollY} surface={playlist ? <DetailGlowSurface uri={cover[0]} offsetY={offsetY} /> : undefined} />
       <FloatingBack />

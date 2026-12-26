@@ -11,6 +11,7 @@ import { SheetHeader } from '../ActionSheet';
 import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import { Text } from '../Text';
+import { t } from '@/i18n';
 
 /** Calendar sheet: tap the first day, then the last. Future days can't be picked. */
 export function pickRange(initial: DayRange | null, onPick: (r: DayRange) => void) {
@@ -50,15 +51,15 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
   return (
     <View style={styles.root}>
       <SheetHeader
-        title="Pick dates"
-        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : `${longDay(from)} · tap the last day`) : 'Tap the first day'}
+        title={t('Pick dates')}
+        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : `${longDay(from)} · tap the last day`) : t('Tap the first day')}
       />
       <View style={styles.monthRow}>
-        <IconButton icon="chevron-back" label="Previous month" onPress={() => shift(-1)} />
+        <IconButton icon="chevron-back" label={t('Previous month')} onPress={() => shift(-1)} />
         <Text variant="subheading" style={styles.monthTitle}>
           {monthName(month.m)} {month.y}
         </Text>
-        <IconButton icon="chevron-forward" label="Next month" onPress={() => shift(1)} disabled={atNow} />
+        <IconButton icon="chevron-forward" label={t('Next month')} onPress={() => shift(1)} disabled={atNow} />
       </View>
       <View style={styles.grid}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
@@ -92,7 +93,7 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
         })}
       </View>
       <PrimaryButton
-        label="Show stats"
+        label={t('Show stats')}
         icon="checkmark"
         disabled={!from}
         onPress={() => {

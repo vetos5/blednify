@@ -2,6 +2,7 @@
 // is unit-tested (test/save-plan.test.ts).
 
 import type { LastLogins } from '@/core/last-login';
+import { t } from '@/i18n';
 
 export type SavePlan =
   /** Show this under the form and save nothing. */
@@ -29,7 +30,7 @@ export function planSave(input: {
   if (url && input.urlProblem) return { type: 'error', message: input.urlProblem };
   if (url && kind !== 'blednify') {
     if (!password && saved && saved.user === user.trim()) return { type: 'login-keep' };
-    if (!user.trim() || !password) return { type: 'error', message: 'Enter the username and password for this server' };
+    if (!user.trim() || !password) return { type: 'error', message: t('Enter the username and password for this server') };
     return { type: 'login-test' };
   }
   return { type: 'blednify', url, token };

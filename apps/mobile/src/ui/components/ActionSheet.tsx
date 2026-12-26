@@ -16,6 +16,7 @@ import { Icon, type IconName } from './Icon';
 import { SheetPressBoundary } from './SheetPressBoundary';
 import { Text } from './Text';
 import { TopLayer } from './TopLayer';
+import { t } from '@/i18n';
 
 const OPEN_SPRING = { damping: 26, stiffness: 300, mass: 0.9 };
 
@@ -122,7 +123,7 @@ function BottomSheetHost() {
       <View style={StyleSheet.absoluteFill} pointerEvents={sheet ? 'auto' : 'none'}>
         <SheetPressBoundary key={Platform.OS === 'web' ? rendered.id : undefined}>
           <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
+            <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} accessibilityRole="button" accessibilityLabel={t('Close')} />
           </Animated.View>
           <GestureDetector gesture={pan}>
             <Animated.View

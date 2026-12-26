@@ -1,4 +1,5 @@
-/**
+
+import { msg } from '@/i18n';/**
  * Streaming / download quality: which bitrate to ask the server for, and what comes back. Pure: no stores, no
  * network. The runtime half (current network, saved choices) is stream-quality.ts.
  *
@@ -20,10 +21,10 @@ export type AudioCaps = {
 export type StreamQuality = 'original' | 'high' | 'normal' | 'low';
 
 export const QUALITY_OPTIONS: readonly { value: StreamQuality; label: string }[] = [
-  { value: 'original', label: 'Original' },
-  { value: 'high', label: 'High' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'low', label: 'Low' },
+  { value: 'original', label: msg('Original') },
+  { value: 'high', label: msg('High') },
+  { value: 'normal', label: msg('Normal') },
+  { value: 'low', label: msg('Low') },
 ];
 
 /** `null` = the file as it is (no parameter is sent). */

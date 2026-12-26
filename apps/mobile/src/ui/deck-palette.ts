@@ -1,4 +1,5 @@
 import { blend, contrastRatio, shadeTo, type Palette } from './theme';
+import { msg } from '@/i18n';
 
 /** Colors of the Deck (components/Deck.tsx) and of the Silver theme's hardware parts. */
 export type DeckPalette = {
@@ -54,7 +55,7 @@ const SILVER: DeckPalette = {
   t1: '#5B6F9C',
   t2: '#1C2B52',
   t3: '#2C3F6E',
-  title: '#C3CDE3',
+  title: msg('#C3CDE3'),
   l1: '#3E63AB',
   l2: '#1B3B7A',
   l3: '#08225C',

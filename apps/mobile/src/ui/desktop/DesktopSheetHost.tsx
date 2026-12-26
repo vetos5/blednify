@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 
 import { closeSheet, useOverlay } from '../overlay';
 import { makeStyles, radius, space } from '../theme';
+import { t } from '@/i18n';
 
 const MENU_WIDTH = 288;
 const DIALOG_WIDTH = 440;
@@ -45,7 +46,7 @@ export function DesktopSheetHost() {
     <View style={[StyleSheet.absoluteFill, styles.host, !anchor && styles.center]}>
       <Pressable
         style={[StyleSheet.absoluteFill, !anchor && styles.scrim]}
-        accessibilityLabel="Close"
+        accessibilityLabel={t('Close')}
         onPress={closeSheet}
         {...({
           onContextMenu: (e: MouseEvent) => {

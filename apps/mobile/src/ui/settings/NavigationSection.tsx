@@ -13,6 +13,7 @@ import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { makeStyles, metalOf, radius, space, useColors } from '@/ui/theme';
 import { Section, ToggleRow } from './parts';
+import { msg } from '@/i18n';
 
 /** "Fewer effects" is for slow Android phones; the wide layout has no navigation style or mascot to set. */
 export function useHasNavigationPage(): boolean {
@@ -68,13 +69,13 @@ export function NavigationSection() {
 }
 
 export const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
-  { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },
-  { id: 'floating', name: 'Floating', hint: 'Solid pills floating over your music.' },
+  { id: 'classic', name: 'Classic', hint: msg('A docked bar with labels.') },
+  { id: 'floating', name: 'Floating', hint: msg('Solid pills floating over your music.') },
   // On iPhone and iPad this one is Apple's Liquid Glass (ui/liquid.tsx).
   isIosWeb
-    ? { id: 'expressive', name: 'Liquid Glass', hint: 'Clear glass over your music, like in iOS apps.' }
-    : { id: 'expressive', name: 'Expressive', hint: 'Slim glass pills; the active tab shows its name.' },
-  { id: 'deck', name: 'Deck', hint: 'A 2000s player: LCD, chrome buttons, green lamps.' },
+    ? { id: 'expressive', name: 'Liquid Glass', hint: msg('Clear glass over your music, like in iOS apps.') }
+    : { id: 'expressive', name: 'Expressive', hint: msg('Slim glass pills; the active tab shows its name.') },
+  { id: 'deck', name: 'Deck', hint: msg('A 2000s player: LCD, chrome buttons, green lamps.') },
 ];
 
 /** A navigation style, drawn as the bottom edge of a phone showing it. */
