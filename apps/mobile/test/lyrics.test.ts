@@ -377,6 +377,14 @@ describe('while it plays', () => {
     expect(lines.every((l) => l.words!.map((w) => w.text).join('') === l.text)).toBe(true);
   });
 
+  test('the last word of a line is held, and a one-word line of a slow song is not over in a flash', () => {
+    const slow = guessWords(parseLrc('[00:05.00]Oh my love\n[00:11.00]I will wait for you\n[00:19.00]la la la\n[00:25.00]Stay\n[00:34.00]')!);
+    const spans = (i: number) => wordSpans(slow[i], slow[i + 1]?.timeMs).map((w) => w.end - w.start);
+    expect(spans(2)[2]).toBeGreaterThan(spans(2)[1] * 1.5);
+    expect(slow[3].endMs! - slow[3].timeMs).toBeGreaterThan(1200);
+    expect(slow[3].endMs!).toBeLessThan(slow[3].timeMs + 3000);
+  });
+
   test('real word times are never replaced by guesses', () => {
     const real = parseLrc('[00:01.00]<00:01.00>one <00:01.50>two\n[00:03.00]')!;
     expect(guessWords(real)).toEqual(real);

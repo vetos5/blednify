@@ -1,9 +1,14 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useReducedMotion, type SharedValue } from 'react-native-reanimated';
 
-import { hasLyrics, player, useActiveLyric, useLyrics, type AppTrack, type LyricLine, type Lyrics } from '@/core';
+import { hasLyrics, player, useActiveLyric, useLite, useLyrics, type AppTrack, type LyricLine, type Lyrics } from '@/core';
+import { guessWords } from '@/core/lyrics-pure';
+import { useLyricsPrefs } from '@/core/lyrics-prefs';
 
 import { EmptyState } from '../components/EmptyState';
+import { useLyricClock } from '../components/lyrics/useLyricClock';
+import { WordLine } from '../components/lyrics/WordLine';
 import { seekPlayer } from '../seek';
 import { Text } from '../components/Text';
 import { makeStyles, space, useColors } from '../theme';
@@ -47,8 +52,15 @@ export function LyricsView({ track, size }: { track: AppTrack; size: Size }) {
   );
 }
 
-function Synced({ lines, source, size }: { lines: LyricLine[]; source: Lyrics['source']; size: Size }) {
+function Synced({ lines: given, source, size }: { lines: LyricLine[]; source: Lyrics['source']; size: Size }) {
   const styles = useStyles();
+  const lite = useLite();
+  const reduced = useReducedMotion();
+  const calm = lite || reduced;
+  // The same word-by-word rules as the phone's lyrics page (SyncedLyrics).
+  const guess = useLyricsPrefs((p) => p.guessWords) && !lite;
+  const lines = useMemo(() => (guess ? guessWords(given) : given), [guess, given]);
+  const clock = useLyricClock(!calm && lines.some((l) => l.words || l.back?.words));
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<number[]>([]);
   const laidOut = useRef(0);
@@ -57,6 +69,7 @@ function Synced({ lines, source, size }: { lines: LyricLine[]; source: Lyrics['s
   const [ready, setReady] = useState(false);
   const [viewport, setViewport] = useState(400);
   const active = useActiveLyric(lines);
+  const activeMs = lines[active]?.timeMs;
 
   const follow = (i: number, animated: boolean) => {
     const y = ys.current[Math.max(0, i)];
@@ -96,10 +109,12 @@ function Synced({ lines, source, size }: { lines: LyricLine[]; source: Lyrics['s
         <Line
           key={i}
           index={i}
-          text={l.text}
-          under={[l.back?.text, l.romanized, l.translation].filter(Boolean).join('\n')}
+          line={l}
           size={size}
-          state={i === active ? 'active' : i < active ? 'past' : 'future'}
+          state={l.timeMs === activeMs ? 'active' : i < active ? 'past' : 'future'}
+          nextMs={lines.find((n, j) => j > i && n.timeMs > l.timeMs)?.timeMs}
+          calm={calm}
+          clock={clock}
           onPress={seek}
           onMeasure={measure}
         />
@@ -113,44 +128,51 @@ type LineState = 'past' | 'active' | 'future';
 
 const Line = memo(function Line({
   index,
-  text,
-  under,
+  line,
   size,
   state,
+  nextMs,
+  calm,
+  clock,
   onPress,
   onMeasure,
 }: {
   index: number;
-  text: string;
-  /** Background vocals, romanisation and translation, when the file has them. */
-  under: string;
+  line: LyricLine;
   size: Size;
   state: LineState;
+  nextMs: number | undefined;
+  calm: boolean;
+  clock: SharedValue<number>;
   onPress: (i: number) => void;
   onMeasure: (i: number, y: number) => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const active = state === 'active';
+  const words = { sung: active ? colors.text : colors.textSecondary, unsung: active ? colors.textTertiary : colors.textSecondary };
+  const main = size === 'stage' ? styles.stageLine : styles.panelLine;
+  const small = size === 'stage' ? styles.stageUnder : styles.panelUnder;
+  const under = [small, { color: words.sung }];
+  const extra = [line.romanized, line.translation].filter(Boolean).join('\n');
+  const part = { nextMs, active, calm, clock, colors: words, align: 'left' as const };
   return (
     <Pressable
       onPress={() => onPress(index)}
       onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y)}
       accessibilityRole="button"
-      accessibilityLabel={[text, under].filter(Boolean).join('. ') || 'Instrumental break'}
-      accessibilityState={{ selected: state === 'active' }}>
+      accessibilityLabel={[line.text, line.back?.text, line.romanized, line.translation].filter(Boolean).join('. ') || 'Instrumental break'}
+      accessibilityState={{ selected: active }}>
       {({ hovered }) => (
-        <Text
-          style={[
-            size === 'stage' ? styles.stageLine : styles.panelLine,
-            styles.lineMotion,
-            {
-              color: state === 'active' ? colors.text : colors.textSecondary,
-              opacity: state === 'active' || hovered ? 1 : state === 'past' ? 0.6 : colors.isLight ? 0.6 : 0.45,
-            },
-          ]}>
-          {text || '♪'}
-          {under ? <Text style={size === 'stage' ? styles.stageUnder : styles.panelUnder}>{`\n${under}`}</Text> : null}
-        </Text>
+        <View style={[styles.lineBox, { opacity: active || hovered ? 1 : state === 'past' ? 0.6 : colors.isLight ? 0.6 : 0.45 }]}>
+          {line.text ? (
+            <WordLine {...part} part={line} style={main} fontSize={main.fontSize} />
+          ) : (
+            <Text style={[main, { color: words.sung }]}>♪</Text>
+          )}
+          {line.back ? <WordLine {...part} part={line.back} style={under} fontSize={small.fontSize} /> : null}
+          {extra ? <Text style={under}>{extra}</Text> : null}
+        </View>
       )}
     </Pressable>
   );
@@ -186,8 +208,8 @@ const useStyles = makeStyles((colors) => ({
   panelLines: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.md },
   stageLines: { paddingHorizontal: space.xl, paddingTop: space.xxl, gap: space.lg },
   panelLine: { fontSize: 20, lineHeight: 27, fontWeight: '800', letterSpacing: -0.3 },
-  stageLine: { fontSize: 34, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8, maxWidth: 760 },
-  lineMotion: { transitionProperty: 'color, opacity', transitionDuration: '260ms', cursor: 'pointer' } as object,
+  stageLine: { fontSize: 34, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8 },
+  lineBox: { maxWidth: 760, transitionProperty: 'opacity', transitionDuration: '260ms', cursor: 'pointer' } as object,
   panelUnder: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   stageUnder: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.2 },
   panelPlain: { fontSize: 17, lineHeight: 26, fontWeight: '600' },

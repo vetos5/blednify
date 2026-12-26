@@ -8,7 +8,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.
 - **Word by word in every song.** Most lyrics only say when a line starts. Their words now light up too, at a pace estimated from
-  the line and the song. Lyrics page → ⋯ turns it off; it stays off under Fewer effects.
+  the line and the song. Lyrics page → ⋯ turns it off; it stays off under Fewer effects. The web app on a computer fills words
+  the same way.
 - **Translated lyrics** show under each line when your files have them (two lines with one time, or `song.uk.lrc` /
   `song.translation.lrc` next to the song). On Android, lyrics can also be sent to a translator app.
 - **Lyrics page options.** Text size, alignment, blur for the other lines, and a ±0.5 s timing nudge remembered per song.

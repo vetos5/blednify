@@ -289,9 +289,11 @@ function pieces(text: string): string[] {
   });
 }
 
-/** The slowest and fastest singing assumed, per syllable. */
+/** The fastest and slowest singing assumed, per syllable. */
 const PACE_MIN_MS = 90;
-const PACE_MAX_MS = 520;
+const PACE_MAX_MS = 700;
+/** The last syllable of a phrase is held: it takes this many more. */
+const HELD = 1;
 /** A line is sung a little before the next one begins. */
 const BREATH = 0.94;
 
@@ -304,7 +306,8 @@ export function guessWords(lines: readonly LyricLine[]): LyricLine[] {
   const gaps = lines.map((l, i) => (lines.slice(i + 1, i + 8).find((n) => n.timeMs > l.timeMs)?.timeMs ?? Number.POSITIVE_INFINITY) - l.timeMs);
   const parts = lines.map((l) => (l.words || !l.text ? [] : pieces(l.text)));
   const backs = lines.map((l, i) => (parts[i].length && l.back && !l.back.words ? pieces(l.back.text) : []));
-  const weights = parts.map((p, i) => [...p, ...backs[i]].reduce((n, w) => n + syllables(w), 0));
+  const weigh = (list: readonly string[]) => list.map((w, j) => syllables(w) + (j === list.length - 1 ? HELD : 0));
+  const weights = parts.map((p, i) => [...weigh(p), ...weigh(backs[i])].reduce((n, w) => n + w, 0));
   const paces = weights.flatMap((w, i) => (w >= 3 && Number.isFinite(gaps[i]) ? [gaps[i] / w] : [])).sort((a, b) => a - b);
   // The middle line, plus some room: a line sung slower than most should not finish early.
   const pace = Math.min(PACE_MAX_MS, Math.max(PACE_MIN_MS, (paces[paces.length >> 1] ?? 300) * 1.15));
@@ -312,12 +315,14 @@ export function guessWords(lines: readonly LyricLine[]): LyricLine[] {
     if (!parts[i].length) return line;
     const length = Math.min(gaps[i] * BREATH, weights[i] * pace);
     let at = line.timeMs;
-    const time = (list: string[]): LyricWord[] =>
-      list.map((text) => {
+    const time = (list: string[]): LyricWord[] => {
+      const shares = weigh(list);
+      return list.map((text, j) => {
         const word = { timeMs: Math.round(at), text };
-        at += (syllables(text) / weights[i]) * length;
+        at += (shares[j] / weights[i]) * length;
         return word;
       });
+    };
     const words = time(parts[i]);
     const endMs = Math.round(at);
     if (!backs[i].length) return { ...line, words, endMs };
