@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Surround playback details.** The file card shows Dolby Atmos or surround formats, stereo fallback, and Android spatial audio status.
 - **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
 - **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.

@@ -1,5 +1,5 @@
 /** Human-readable audio format and a quality verdict for a track. */
-import type { Served } from './stream-quality-pure';
+import { dolbyCodec, type AudioCaps, type Served, type SourceInfo } from './stream-quality-pure';
 import type { AppTrack } from './types';
 
 /** `reduced`: lower than the file on purpose (the streaming or download quality setting), not a flaw of the file. */
@@ -71,4 +71,38 @@ export function audioQuality(
 export function formatSampleRate(hz: number): string {
   const k = hz / 1000;
   return `${Number.isInteger(k) ? k : k.toFixed(1)} kHz`;
+}
+
+
+const surround = (channels: number | null | undefined): '5.1' | '7.1' | null =>
+  channels === 6 ? '5.1' : channels === 8 ? '7.1' : null;
+
+/** Identifies the source format. A converted copy must never carry its source's badge. */
+export function audioBadge(track: Pick<SourceInfo, 'channels' | 'immersive'>, served?: Served | null) {
+  if (served) return null;
+  return track.immersive === 'atmos' ? 'Dolby Atmos' : surround(track.channels);
+}
+
+export function playbackFormat(
+  track: SourceInfo,
+  served: Served | null,
+  caps: AudioCaps | null,
+  compatibility: boolean,
+): string | null {
+  if (served) {
+    return compatibility ? "Converted to stereo: this phone can't decode it" : null;
+  }
+  const codec = dolbyCodec(track);
+  if (track.immersive === 'atmos') {
+    if (!caps || !codec) return null;
+    if (codec === 'eac3' && !caps.eac3Joc && caps.eac3) {
+      const bed = surround(track.channels);
+      return bed ? `Playing the ${bed} core` : 'Playing the Dolby Digital Plus core';
+    }
+    // A decoder and the system spatializer setting cannot confirm that the active route renders objects.
+    if (codec === 'eac3' && caps.eac3Joc) return 'Dolby Atmos decoding available';
+    return null;
+  }
+  const layout = surround(track.channels);
+  return layout && (!codec || caps?.[codec]) ? `Playing the ${layout} stream` : null;
 }

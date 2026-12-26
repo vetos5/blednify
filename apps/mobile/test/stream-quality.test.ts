@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { audioQuality } from '../src/core/quality';
+import { audioBadge, audioQuality, playbackFormat } from '../src/core/quality';
 import { jellyfinStreamUrl } from '../src/core/jellyfin-pure';
 import { subsonicStreamUrl } from '../src/core/subsonic';
 import {
@@ -368,4 +368,17 @@ describe('Dolby compatibility', () => {
     const navidrome = 'https://n/rest/stream.view?id=x&maxBitRate=256&format=mp3';
     expect(seekBlockedOnConverted(navidrome, source, 'subsonic')).toBe(true);
   });
+});
+
+test('the immersive badge describes the source and disappears after conversion', () => {
+  const track = { ...mp3(384), codec: 'eac3', channels: 6, immersive: 'atmos' as const };
+  const caps = { ac3: false, eac3: true, eac3Joc: false, ac4: false, truehd: false, spatializer: { available: true, enabled: true } };
+  expect(audioBadge(track)).toBe('Dolby Atmos');
+  expect(audioBadge({ channels: 6 })).toBe('5.1');
+  expect(audioBadge({ channels: 8 })).toBe('7.1');
+  expect(playbackFormat(track, null, caps, false)).toBe('Playing the 5.1 core');
+  expect(playbackFormat(track, null, { ...caps, eac3Joc: true }, false)).toBe('Dolby Atmos decoding available');
+  const served = predictServed(track, 256, 'blednify', true);
+  expect(audioBadge(track, served)).toBeNull();
+  expect(playbackFormat(track, served, caps, true)).toBe("Converted to stereo: this phone can't decode it");
 });

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import {
   formatSampleRate,
@@ -46,7 +46,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   // Stored copies (likes, queue) may predate the server's stream details: ask for the current ones.
   const { track: fresh } = useServerTrack(track.origin === 'remote' ? track.id : '');
   const t = fresh ?? track;
-  const { download, kind, original, served, q } = usePlayingQuality(t);
+  const { download, kind, original, served, q, badge, playback, spatializer, compatibility } = usePlayingQuality(t);
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 
@@ -70,11 +70,18 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
         <View style={[styles.pill, { backgroundColor: `${tone}29`, borderColor: `${tone}66` }]}>
           <Icon name={LEVEL_ICON[q.level]} size={14} color={tone} />
           <Text variant="caption" color={tone} style={styles.pillText}>
-            {LEVEL_LABEL[q.level]}
+            {compatibility ? 'Compatible audio' : LEVEL_LABEL[q.level]}
           </Text>
         </View>
       </View>
-      {served ? (
+      {badge ? <Text variant="caption" color={colors.textSecondary}>{badge}</Text> : null}
+      {playback ? <Text variant="caption" color={colors.textSecondary}>{playback}</Text> : null}
+      {Platform.OS === 'android' && spatializer ? (
+        <Text variant="caption" color={colors.textSecondary}>
+          {spatializer.available ? `Android spatial audio is ${spatializer.enabled ? 'on' : 'off'}` : 'Android spatial audio is unavailable'}
+        </Text>
+      ) : null}
+      {served && !compatibility ? (
         <Text variant="caption" color={colors.textSecondary}>
           {`${download ? 'Downloaded' : 'Streaming'} below the original: ${[original.format, original.kbps ? `${original.estimated ? '≈ ' : ''}${original.kbps} kbps` : null].filter(Boolean).join(' · ')} on the server.`}
         </Text>
