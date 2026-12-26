@@ -258,8 +258,9 @@ function ImportSheet() {
     <View style={styles.sheet}>
       <Text variant="heading">Import AutoEq</Text>
       <Text variant="caption">{noWidow('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.')}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Name, e.g. your headphones" maxLength={40} accessibilityLabel="Name" style={styles.input} {...input} />
+      <TextInput disableFullscreenUI value={name} onChangeText={setName} placeholder="Name, e.g. your headphones" maxLength={40} accessibilityLabel="Name" style={styles.input} {...input} />
       <TextInput
+        disableFullscreenUI
         value={text}
         onChangeText={(v) => {
           setText(v);

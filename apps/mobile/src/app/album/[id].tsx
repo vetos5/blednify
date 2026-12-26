@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { albumLookKey, downloadTracks, player, useAlbum, useAlbumLook, useLookImage, type AppTrack, fileStorageSupported } from '@/core';
 import { CustomizeAlbumAction } from '@/ui/components/AlbumCustomize';
-import { FlatAlbumHeader, PosterAlbumHeader } from '@/ui/components/AlbumHeader';
+import { FlatAlbumHeader, FlatGlow, PosterAlbumHeader } from '@/ui/components/AlbumHeader';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
-import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DETAIL_GLOW_HEIGHT, DetailGlow, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { IconButton } from '@/ui/components/IconButton';
 import { ImmersiveStatusBar } from '@/ui/components/ImmersiveStatusBar';
@@ -45,7 +46,8 @@ export default function AlbumScreen() {
   const params = useLocalSearchParams<{ id: string; origin?: string }>();
   const origin = parseOrigin(params.origin);
   const insets = useSafeAreaInsets();
-  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(DETAIL_GLOW_HEIGHT);
+  const pane = useDetailPane();
+  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(pane ? 0 : DETAIL_GLOW_HEIGHT);
   const chromeInset = useChromeInset('detail');
   // What's cached draws on the first frame; anything fetched mid-slide waits until the push has finished.
   const { album, tracks, isLoading, unreachable, retry } = useHeldDuringTransition(useAlbum(params.id, origin));
@@ -67,8 +69,9 @@ export default function AlbumScreen() {
     const extra = lookKey ? <CustomizeAlbumAction album={{ key: lookKey, title: album.title, artworkUri: album.artworkUri }} /> : null;
     openAlbumLibraryActions(album, undefined, extra);
   };
-  // On a phone the menu floats across from the back button; the wide and windowed layouts have it among the actions.
-  const floatingMenu = !wide && !silver;
+  // On a phone the menu floats across from the back button; the wide, windowed and two-column layouts have it among
+  // the actions.
+  const floatingMenu = !wide && !silver && !pane;
 
   // One tree for every state: the theme backdrop, chrome and back button mount once, so the album
   // arriving (often mid-transition on a first visit) only adds the list instead of rebuilding the screen.
@@ -133,8 +136,35 @@ export default function AlbumScreen() {
       onPlay,
       onShuffle,
       actions: actions as ReactNode[],
+      pane,
     };
+    const headerView =
+      header === 'poster' ? (
+        <PosterAlbumHeader {...shared} font={custom?.font} logoUri={logoUri} tall={!!posterUri} />
+      ) : header === 'flat' ? (
+        <FlatAlbumHeader {...shared} top={look.top ?? '#202024'} />
+      ) : (
+        <DetailHeader
+          renderArtwork={(size) => <Artwork uri={album.artworkUri} label={album.title} size={size} radius={radius.lg} priority="high" />}
+          backdropUri={album.artworkUri}
+          eyebrow={origin === 'local' ? 'Album · On this device' : 'Album'}
+          title={album.title}
+          subtitle={album.artist}
+          onSubtitlePress={shared.onArtist}
+          meta={meta}
+          onPlay={onPlay}
+          onShuffle={onShuffle}
+          pane={pane}
+          actions={<>{actions}</>}>
+          {tracks.length ? <TrackTableHeader /> : null}
+        </DetailHeader>
+      );
     body = (
+      <DetailColumns
+        pane={pane}
+        header={headerView}
+        bleed={header === 'poster'}
+        backdrop={header === 'flat' ? <FlatGlow top={look.top ?? '#202024'} /> : header === 'poster' || look.palette ? null : <DetailGlow uri={album.artworkUri} />}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -142,31 +172,12 @@ export default function AlbumScreen() {
         data={tracks}
         keyExtractor={(t) => t.key}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
-        ListHeaderComponent={
-          header === 'poster' ? (
-            <PosterAlbumHeader {...shared} font={custom?.font} logoUri={logoUri} tall={!!posterUri} />
-          ) : header === 'flat' ? (
-            <FlatAlbumHeader {...shared} top={look.top ?? '#202024'} />
-          ) : (
-            <DetailHeader
-              renderArtwork={(size) => <Artwork uri={album.artworkUri} label={album.title} size={size} radius={radius.lg} priority="high" />}
-              backdropUri={album.artworkUri}
-              eyebrow={origin === 'local' ? 'Album · On this device' : 'Album'}
-              title={album.title}
-              subtitle={album.artist}
-              onSubtitlePress={shared.onArtist}
-              meta={meta}
-              onPlay={onPlay}
-              onShuffle={onShuffle}
-              actions={<>{actions}</>}>
-              {tracks.length ? <TrackTableHeader /> : null}
-            </DetailHeader>
-          )
-        }
+        ListHeaderComponent={pane ? null : headerView}
         ListEmptyComponent={isLoading ? <View style={styles.listLoading}><Loading /></View> : null}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} leading="number" showDuration />}
       />
       </SelectionScope>
+      </DetailColumns>
     );
   } else if (isLoading) {
     body = <Loading />;

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '../haptics';
+import { useScreenShape } from '../layout';
 import { closeSheet } from '../overlay';
 import { makeStyles, normalizeHex, parseHex, radius, space, useColors, type Palette } from '../theme';
 import { SheetScrollView } from './ActionSheet';
@@ -167,11 +168,13 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
   const draftValid = normalizeHex(draft) !== null;
   const notes = warnings?.(hex) ?? [];
 
-  // The sheet is capped at 0.86 x the window (ActionSheet). Reserve room for the grabber, the safe-area inset and
+  // The sheet is capped at 0.86 x the window, or the whole of a turned phone's (ActionSheet). Reserve room for the grabber, the safe-area inset and
   // the Cancel / Apply row so the body scrolls on short phones and the buttons always stay on screen.
   const { height: windowH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const bodyMax = Math.max(160, windowH * 0.86 - insets.bottom - BUTTONS_RESERVE);
+  const { short } = useScreenShape();
+  const sheetMax = short ? windowH - insets.top : windowH * 0.86;
+  const bodyMax = Math.max(160, sheetMax - insets.bottom - BUTTONS_RESERVE);
 
   return (
     <View style={styles.root}>
@@ -214,6 +217,7 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
         <View style={styles.hexRow}>
           <Animated.View style={[styles.hexChip, preview]} />
           <TextInput
+            disableFullscreenUI
             value={draft}
             onChangeText={(t) => {
               setDraft(t);

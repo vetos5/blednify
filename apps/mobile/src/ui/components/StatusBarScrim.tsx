@@ -56,10 +56,9 @@ export function useScrimScroll(follow = 0): {
     (at) => {
       const y = Math.min(at, FADE_PX);
       if (scrollY.get() !== y) scrollY.set(y);
-      if (follow > 0) {
-        const o = Math.min(at, follow);
-        if (offsetY.get() !== o) offsetY.set(o);
-      }
+      // 0 when the background no longer scrolls with the list (the header moved to its own column on rotating).
+      const o = Math.min(at, follow);
+      if (offsetY.get() !== o) offsetY.set(o);
     },
   );
   // FlashList calls this as a plain function with its own ref, on every list render; the scroll view gets both refs

@@ -8,7 +8,8 @@ import { addToPlaylist, createPlaylist, parseSharedIds, player, useServerBase, u
 import { attempt } from '@/ui/actions';
 import { ChromeHost, useChromeInset } from '@/ui/chrome';
 import { Backdrop } from '@/ui/components/Backdrop';
-import { DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DetailGlow, DetailHeader } from '@/ui/components/DetailHeader';
 import { IconButton } from '@/ui/components/IconButton';
 import { Loading } from '@/ui/components/Loading';
 import { DockedMiniPlayer } from '@/ui/components/MiniPlayer';
@@ -35,6 +36,7 @@ export default function SharedPlaylistScreen() {
   const name = (Array.isArray(params.n) ? params.n[0] : params.n)?.trim() || 'Shared playlist';
   const ids = parseSharedIds(params.t);
   const insets = useSafeAreaInsets();
+  const pane = useDetailPane();
   const chromeInset = useChromeInset('detail');
   const hasServer = !!useServerBase();
   const { tracks, missing, isLoading } = useServerTracks(ids);
@@ -81,48 +83,53 @@ export default function SharedPlaylistScreen() {
     if (id) nav.playlist(id);
   };
 
+  const header = (
+    <DetailHeader
+      pane={pane}
+      renderArtwork={(size) => <PlaylistArtwork uris={cover} name={name} size={size} radius={radius.lg} />}
+      backdropUri={cover[0]}
+      eyebrow="Shared playlist"
+      title={name}
+      meta={meta}
+      onPlay={() => play(0)}
+      onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
+      actions={
+        <>
+          <IconButton icon="add" label="Save to my playlists" variant="filled" haptic disabled={saving} onPress={() => void save()} />
+          <IconButton
+            icon="share-outline"
+            label="Share playlist"
+            variant="filled"
+            onPress={() =>
+              openShare({
+                target: { kind: 'playlist', name, trackIds: tracks.map((t) => t.id) },
+                title: name,
+                subtitle: plural(tracks.length, 'song'),
+                artworkUri: cover[0] ?? null,
+              })
+            }
+          />
+        </>
+      }>
+      <TrackTableHeader album />
+    </DetailHeader>
+  );
+
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
       <SilverPageWindow title="Shared playlist">
+      <DetailColumns pane={pane} header={header} backdrop={<DetailGlow uri={cover[0]} />}>
       <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}
         keyExtractor={(t, i) => `${i}:${t.key}`}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
-        ListHeaderComponent={
-          <DetailHeader
-            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={name} size={size} radius={radius.lg} />}
-            backdropUri={cover[0]}
-            eyebrow="Shared playlist"
-            title={name}
-            meta={meta}
-            onPlay={() => play(0)}
-            onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
-            actions={
-              <>
-                <IconButton icon="add" label="Save to my playlists" variant="filled" haptic disabled={saving} onPress={() => void save()} />
-                <IconButton
-                  icon="share-outline"
-                  label="Share playlist"
-                  variant="filled"
-                  onPress={() =>
-                    openShare({
-                      target: { kind: 'playlist', name, trackIds: tracks.map((t) => t.id) },
-                      title: name,
-                      subtitle: plural(tracks.length, 'song'),
-                      artworkUri: cover[0] ?? null,
-                    })
-                  }
-                />
-              </>
-            }>
-            <TrackTableHeader album />
-          </DetailHeader>
-        }
+        ListHeaderComponent={pane ? null : header}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
       </SelectionScope>
+      </DetailColumns>
       <FloatingBack />
       </SilverPageWindow>
       <OpenInApp path={path} />

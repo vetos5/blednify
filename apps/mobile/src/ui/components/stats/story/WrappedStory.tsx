@@ -11,9 +11,10 @@ import { Loading } from '@/ui/components/Loading';
 import { Grain, useFxReady } from '@/ui/components/stats/fx';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
+import { storyStage } from '@/ui/layout-pure';
 
 import { buildCards, type CardSpec } from './cards';
-import { INK, type CardProps } from './kit';
+import { CHROME, INK, type CardProps } from './kit';
 
 /** Card change: the new card wipes up from the bottom while the old one sinks back. */
 const SWAP_MS = 460;
@@ -53,9 +54,8 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
   const areaW = area?.width ?? win.width;
   const areaH = area?.height ?? win.height;
-  // Phones: the whole screen. Wider windows: a tall story-shaped frame in the middle.
-  const boxW = Math.min(areaW, 560, Math.max(360, Math.round(areaH * 0.6)));
-  const box = useMemo(() => ({ width: boxW, height: areaH }), [boxW, areaH]);
+  const { width: boxW, height: boxH, scale } = storyStage(areaW, areaH);
+  const box = useMemo(() => ({ width: boxW, height: boxH }), [boxW, boxH]);
 
   const cards = useMemo(() => buildCards(summary), [summary]);
   const last = cards.length - 1;
@@ -117,8 +117,12 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
   }, [ready, index, last, paused, cardMs, id, progress]);
 
   const art = useMemo(() => ({ tracks, artists }), [tracks, artists]);
-  const edges = useMemo(() => ({ top: insets.top, bottom: insets.bottom }), [insets.top, insets.bottom]);
-  const props: CardProps = { summary, title, art, box, insets: edges, onReplay: () => go(0, 1) };
+  // Scaled cards still start under the progress bars and the close button, which keep their size.
+  const edges = useMemo(
+    () => ({ top: (insets.top + CHROME) / scale - CHROME, bottom: insets.bottom / scale }),
+    [insets.top, insets.bottom, scale],
+  );
+  const props: CardProps = { summary, title, art, box, insets: edges, touch: 44 / scale, onReplay: () => go(0, 1) };
   const layer = (v: Visit, role: Role) => {
     const spec = cards[Math.min(v.index, last)];
     return (
@@ -138,30 +142,37 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
     <View
       style={styles.root}
       onLayout={(e) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-      <View style={[styles.frame, { width: box.width }]}>
-        {/* Tap zones: the left third goes back, the rest forward; holding either pauses. */}
-        <View style={[StyleSheet.absoluteFill, styles.zones]}>
-          <Pressable
-            style={styles.backZone}
-            accessibilityRole="button"
-            accessibilityLabel="Previous card"
-            delayLongPress={220}
-            onLongPress={() => setPaused(true)}
-            onPressOut={() => setPaused(false)}
-            onPress={() => go(index - 1)}
-          />
-          <Pressable
-            style={styles.nextZone}
-            accessibilityRole="button"
-            accessibilityLabel="Next card"
-            delayLongPress={220}
-            onLongPress={() => setPaused(true)}
-            onPressOut={() => setPaused(false)}
-            onPress={() => go(index + 1)}
-          />
+      <View style={[styles.frame, { width: box.width * scale }]}>
+        {/* The cards at their own size, scaled about the middle of the frame when the screen is too short for it. */}
+        <View
+          style={[
+            styles.stage,
+            { width: box.width, height: box.height, left: (box.width * (scale - 1)) / 2, top: (areaH - box.height) / 2, transform: [{ scale }] },
+          ]}>
+          {/* Tap zones: the left third goes back, the rest forward; holding either pauses. */}
+          <View style={[StyleSheet.absoluteFill, styles.zones]}>
+            <Pressable
+              style={styles.backZone}
+              accessibilityRole="button"
+              accessibilityLabel="Previous card"
+              delayLongPress={220}
+              onLongPress={() => setPaused(true)}
+              onPressOut={() => setPaused(false)}
+              onPress={() => go(index - 1)}
+            />
+            <Pressable
+              style={styles.nextZone}
+              accessibilityRole="button"
+              accessibilityLabel="Next card"
+              delayLongPress={220}
+              onLongPress={() => setPaused(true)}
+              onPressOut={() => setPaused(false)}
+              onPress={() => go(index + 1)}
+            />
+          </View>
+          {ready ? layers : <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none"><Loading /></View>}
+          <Grain opacity={0.085} />
         </View>
-        {ready ? layers : <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none"><Loading /></View>}
-        <Grain opacity={0.085} />
         <View style={[styles.top, { paddingTop: insets.top + 8 }, paused && styles.dimmed]} pointerEvents="box-none">
           <View style={styles.bars} pointerEvents="none">
             {cards.map((c, i) => (
@@ -252,6 +263,7 @@ function Segment({ state, progress }: { state: 'done' | 'now' | 'todo'; progress
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000000', alignItems: 'center' },
   frame: { flex: 1, overflow: 'hidden', backgroundColor: '#000000' },
+  stage: { position: 'absolute' },
   center: { alignItems: 'center', justifyContent: 'center' },
   zones: { flexDirection: 'row' },
   backZone: { flex: 1 },

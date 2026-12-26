@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addToPlaylist, createPlaylist, downloadTracks, fileStorageSupported, player, useMix, type AppTrack } from '@/core';
 import { attempt } from '@/ui/actions';
 import { Backdrop } from '@/ui/components/Backdrop';
-import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DETAIL_GLOW_HEIGHT, DetailGlow, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { IconButton } from '@/ui/components/IconButton';
 import { Loading } from '@/ui/components/Loading';
@@ -32,7 +33,8 @@ export default function MixScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(DETAIL_GLOW_HEIGHT);
+  const pane = useDetailPane();
+  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(pane ? 0 : DETAIL_GLOW_HEIGHT);
   const chromeInset = useChromeInset('detail');
   const mix = useMix(id);
   const settled = useAfter(800);
@@ -70,10 +72,43 @@ export default function MixScreen() {
     if (await attempt(addToPlaylist(pid, tracks).then(() => true), `Saved as “${mix.title}”`)) nav.playlist(pid);
   };
 
+  const header = (
+    <DetailHeader
+      pane={pane}
+      renderArtwork={(size) => <PlaylistArtwork uris={cover} name={mix.title} size={size} radius={radius.lg} />}
+      backdropUri={cover[0]}
+      eyebrow="Made for you"
+      title={mix.title}
+      subtitle={mix.description}
+      meta={`${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}`}
+      onPlay={() => player.playTracks(tracks, 0)}
+      onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
+      actions={
+        <>
+          {fileStorageSupported && remoteMissing.length > 0 ? (
+            <IconButton
+              icon="arrow-down-circle-outline"
+              label="Download mix"
+              variant="filled"
+              haptic
+              onPress={() => {
+                downloadTracks(remoteMissing);
+                showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
+              }}
+            />
+          ) : null}
+          <IconButton icon="add-circle-outline" label="Save as playlist" variant="filled" haptic onPress={() => void save()} />
+        </>
+      }>
+      <TrackTableHeader album />
+    </DetailHeader>
+  );
+
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
       <SilverPageWindow title="Made for you">
+      <DetailColumns pane={pane} header={header} backdrop={<DetailGlow uri={cover[0]} />}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -81,39 +116,11 @@ export default function MixScreen() {
         data={tracks}
         keyExtractor={(t) => t.key}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
-        ListHeaderComponent={
-          <DetailHeader
-            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={mix.title} size={size} radius={radius.lg} />}
-            backdropUri={cover[0]}
-            eyebrow="Made for you"
-            title={mix.title}
-            subtitle={mix.description}
-            meta={`${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}`}
-            onPlay={() => player.playTracks(tracks, 0)}
-            onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
-            actions={
-              <>
-                {fileStorageSupported && remoteMissing.length > 0 ? (
-                  <IconButton
-                    icon="arrow-down-circle-outline"
-                    label="Download mix"
-                    variant="filled"
-                    haptic
-                    onPress={() => {
-                      downloadTracks(remoteMissing);
-                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
-                    }}
-                  />
-                ) : null}
-                <IconButton icon="add-circle-outline" label="Save as playlist" variant="filled" haptic onPress={() => void save()} />
-              </>
-            }>
-            <TrackTableHeader album />
-          </DetailHeader>
-        }
+        ListHeaderComponent={pane ? null : header}
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
       </SelectionScope>
+      </DetailColumns>
       <StatusBarScrim scrollY={scrollY} surface={<DetailGlowSurface uri={cover[0]} offsetY={offsetY} />} />
       <FloatingBack />
       </SilverPageWindow>

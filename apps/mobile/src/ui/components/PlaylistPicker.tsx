@@ -6,7 +6,7 @@ import { errorMessage } from '../actions';
 import { haptics } from '../haptics';
 import { closeSheet, showSheet, showToast } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
-import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { Icon } from './Icon';
 import { ListRow } from './ListRow';
 import { PlaylistArtwork } from './PlaylistArtwork';
@@ -19,6 +19,7 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
   const styles = useStyles();
   const colors = useColors();
   const playlists = usePlaylists();
+  const listHeight = useSheetListHeight(380);
   const what = tracks.length === 1 ? tracks[0].title : `${tracks.length} songs`;
   return (
     <View>
@@ -39,7 +40,7 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
         }
       />
       {playlists.length > 0 ? (
-        <SheetScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+        <SheetScrollView style={{ maxHeight: listHeight }} contentContainerStyle={styles.listContent}>
           {playlists.map((p) => (
             <ListRow
               key={p.id}
@@ -91,7 +92,6 @@ async function createAndAdd(name: string, tracks: AppTrack[], onAdded?: () => vo
 }
 
 const useStyles = makeStyles(() => ({
-  list: { maxHeight: 380 },
   listContent: { paddingBottom: space.sm },
   empty: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.lg },
 }));

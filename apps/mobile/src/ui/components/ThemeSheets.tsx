@@ -178,6 +178,7 @@ function ThemeImportSheet() {
       <SheetHeader title="Import a theme" subtitle="Paste a theme code" />
       <View style={styles.body}>
         <TextInput
+          disableFullscreenUI
           value={text}
           onChangeText={setText}
           placeholder="blednify-theme:v1:…"

@@ -23,7 +23,7 @@ import { nav } from '@/ui/nav';
 import { showSheet, type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, space } from '@/ui/theme';
 
-import { SheetAction, SheetHeader, SheetScrollView } from '../ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from '../ActionSheet';
 import { Chip } from '../Chip';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
@@ -44,11 +44,12 @@ export function SoundSheet() {
   const spatial = useSound((s) => s.spatial);
   const [dragSpeed, setDragSpeed] = useState<number | null>(null);
   const [dragPitch, setDragPitch] = useState<number | null>(null);
+  const listHeight = useSheetListHeight(420);
 
   return (
     <View>
       <SheetHeader title="Sound" />
-      <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+      <SheetScrollView style={{ maxHeight: listHeight }} contentContainerStyle={styles.body}>
         {support.speed ? null : (
           <View style={styles.block}>
             <View style={styles.valueHead}>
@@ -100,7 +101,6 @@ export function SoundSheet() {
 }
 
 const useStyles = makeStyles(() => ({
-  scroll: { maxHeight: 420 },
   body: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.lg },
   block: { gap: space.sm },
   valueHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md },

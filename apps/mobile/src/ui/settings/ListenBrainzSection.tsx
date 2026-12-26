@@ -73,6 +73,7 @@ export function ListenBrainzSection() {
         />
         <SearchTarget id="listenbrainz-token">
           <TextInput
+            disableFullscreenUI
             value={token}
             onChangeText={(v) => {
               setToken(v);

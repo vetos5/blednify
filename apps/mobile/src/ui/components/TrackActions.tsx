@@ -24,7 +24,7 @@ import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { openEditTrack } from './ArtistAdmin';
 import { confirm } from './ConfirmSheet';
 import { useColors } from '../theme';
-import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { PlaylistPicker } from './PlaylistPicker';
 import { openShare } from './ShareSheet';
 import { Text } from './Text';
@@ -64,6 +64,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
   const { playlist } = context;
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const listHeight = useSheetListHeight(height * 0.86 - 112 - insets.bottom);
   const go = (fn: () => void) => {
     context.beforeNavigate?.();
     fn();
@@ -78,7 +79,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         artworkLabel={track.album || track.title}
       />
       {/* With a screen's own entries the list can pass a short phone's sheet: it scrolls. */}
-      <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
+      <SheetScrollView style={{ maxHeight: listHeight }}>
       {context.extra}
       <SheetAction
         icon="play-forward-outline"

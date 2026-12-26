@@ -119,6 +119,7 @@ export function AdminSection() {
           </Text>
           <SearchTarget id="admin-token">
             <TextInput
+              disableFullscreenUI
               value={token}
               onChangeText={(v) => {
                 setToken(v);
