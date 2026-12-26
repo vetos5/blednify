@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { networkStorageSupported } from '@/core/sources/runtime';
 import { Directory } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 
@@ -79,6 +81,7 @@ function ImportActions() {
       <SheetHeader title="Import music" />
       <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} />
       {folderImportSupported ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
+      {networkStorageSupported ? <SheetAction icon="server-outline" label="Network storage" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'network-storage' } })} /> : null}
       {saved ? (
         <>
           <SheetAction icon="refresh" label="Check for new songs" onPress={() => void importFolder(false)} />
@@ -93,7 +96,7 @@ function ImportActions() {
 }
 
 export function openLibraryImport() {
-  if (folderImportSupported) showSheet(<ImportActions />);
+  if (folderImportSupported || networkStorageSupported) showSheet(<ImportActions />);
   else void importMusic();
 }
 

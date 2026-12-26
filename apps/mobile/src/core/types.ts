@@ -1,3 +1,5 @@
+import type { NetworkFile } from './sources/storage-pure';
+
 export type Origin = 'remote' | 'local'; // remote = from server, local = user-imported file
 
 export type AppTrack = {
@@ -17,6 +19,7 @@ export type AppTrack = {
   mimeType: string;
   sizeBytes: number;
   artworkUri: string | null; // http(s) URL or file:// — pass straight to expo-image
+  network?: NetworkFile;
   streamUri: string; // what the player loads: local file if present, else server stream URL
   localUri: string | null; // file:// when downloaded or imported, else null
   addedAt: string;

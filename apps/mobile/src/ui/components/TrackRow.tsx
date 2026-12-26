@@ -1,3 +1,4 @@
+import { useNetworkUnavailable } from '@/core/sources/runtime';
 import { memo, useContext } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -50,7 +51,8 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
   const scope = useContext(SelectionScopeContext);
   const sel = useRowSelection(scope, track.key);
   const select = scope === null ? undefined : () => startSelection(scope, track.key);
-  const downloaded = track.origin === 'remote' && track.localUri !== null;
+  const downloaded = (track.origin === 'remote' || track.network) && track.localUri !== null;
+  const unavailable = useNetworkUnavailable(track.network?.source) && !downloaded;
   const sub = subtitle === 'artist-album' && track.album ? `${track.artist} · ${track.album}` : track.artist;
 
   return (
@@ -119,9 +121,10 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
         </Text>
         <View style={styles.subRow}>
           {downloaded ? <Icon name="arrow-down-circle" size={14} color={colors.accentText} /> : null}
-          {track.origin === 'local' ? <Icon name="phone-portrait-outline" size={14} color={colors.textTertiary} /> : null}
+          {track.network ? <Icon name="server-outline" size={14} color={colors.textTertiary} /> : null}
+          {track.origin === 'local' && !track.network ? <Icon name="phone-portrait-outline" size={14} color={colors.textTertiary} /> : null}
           <Text variant="caption" numberOfLines={1} style={styles.subText}>
-            {sub}
+            {unavailable ? `${sub} · Unavailable` : sub}
           </Text>
         </View>
       </View>

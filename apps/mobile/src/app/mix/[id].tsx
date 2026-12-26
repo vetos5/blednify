@@ -62,7 +62,7 @@ export default function MixScreen() {
   };
   const onMore = (track: AppTrack, _index: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
   const totalMs = tracks.reduce((sum, t) => sum + t.durationMs, 0);
-  const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
+  const remoteMissing = tracks.filter((t) => (t.origin === 'remote' || t.network) && !t.localUri);
   const cover = tracks.map((t) => t.artworkUri).filter((u): u is string => !!u);
   const save = async () => {
     const pid = await attempt(createPlaylist(mix.title));

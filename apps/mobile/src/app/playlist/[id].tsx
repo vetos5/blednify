@@ -61,7 +61,7 @@ export default function PlaylistScreen() {
   const onMore = (track: AppTrack, index: number, anchor?: SheetAnchor, select?: () => void) =>
     openTrackActions(track, { playlist: { id: playlist.id, index }, anchor, select });
   const totalMs = tracks.reduce((sum, t) => sum + t.durationMs, 0);
-  const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
+  const remoteMissing = tracks.filter((t) => (t.origin === 'remote' || t.network) && !t.localUri);
   const cover = playlist.artworkUris;
 
   return (

@@ -488,7 +488,7 @@ function LikedList() {
 }
 
 function DownloadedList() {
-  const tracks = useLocalTracks().filter((t) => t.origin === 'remote');
+  const tracks = useLocalTracks().filter((t) => t.origin === 'remote' || (t.network && t.localUri));
   return (
     <TrackList
       list="downloaded"

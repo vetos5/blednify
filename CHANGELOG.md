@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.
 - **Word by word in every song.** Most lyrics only say when a line starts. Their words now light up too, at a pace estimated from
@@ -85,6 +86,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.2 (2026-12-24)
 
 ### New
+- **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
   a silver full player. On phones every section sits in its own framed window: Home, Search, the Library, album and playlist
   pages, the queue, stats and the cards under the player. Settings → Appearance → Theme.
@@ -250,6 +252,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.1 (2026-12-14)
 
 ### New
+- **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
   it off), so files you copy in show up without a manual rescan.
 - **New songs appear without a pull to refresh.** When the server's song count changes (a rescan, an upload) the app
@@ -297,6 +300,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.0 (2026-12-12)
 
 ### New
+- **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
   another Subsonic server?"). Plays are scrobbled, likes sync with stars, and the server's own playlists show up
   next to yours (read-only).

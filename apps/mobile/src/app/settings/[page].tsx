@@ -1,6 +1,8 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
+import { networkStorageSupported } from '@/core/sources/runtime';
+import { NetworkStorageSection } from '@/ui/settings/NetworkStorageSection';
 import { useServerKind } from '@/core';
 import { LibraryBackupRows } from '@/ui/components/LibraryBackup';
 import { AboutSection, StorageCard } from '@/ui/settings/AboutSection';
@@ -18,7 +20,7 @@ import { StatsSection } from '@/ui/settings/StatsSection';
 export default function SettingsPageScreen() {
   const page = settingsPageOf(useLocalSearchParams<{ page?: string }>().page);
   const hasNavigation = useHasNavigationPage();
-  if (!page || (page === 'navigation' && !hasNavigation)) return <Redirect href="/settings" />;
+  if (!page || (page === 'network-storage' && !networkStorageSupported) || (page === 'navigation' && !hasNavigation)) return <Redirect href="/settings" />;
   return <SettingsScroll title={SETTINGS_PAGES[page]}>{PAGES[page]}</SettingsScroll>;
 }
 
@@ -38,6 +40,7 @@ const PAGES: Record<SettingsPage, ReactNode> = {
       <DownloadsSection />
     </>
   ),
+  'network-storage': <NetworkStorageSection />,
   stats: (
     <>
       <StatsSection />
