@@ -72,6 +72,8 @@ type Lyrics = {
 | GET | `/api/home-key` | `{ key: string }`: 64 hex characters, the random key behind the home challenge (below). Needs the listen token like every read; open on an open server. |
 | POST | `/api/session` | `204` + `Set-Cookie: blednify_listen=…; Path=/api; HttpOnly; SameSite=Strict` (`Secure` behind https). Needs `Authorization: Bearer <LISTEN_TOKEN>`; `401` otherwise. The web app uses it because `<audio>`/`<img>` cannot send headers: every read also accepts this cookie. No-op `204` without `LISTEN_TOKEN`. |
 | DELETE | `/api/session` | `204`, clears the cookie |
+| POST | `/api/cast-url` | Listen authentication. Issues time-limited media URLs for one track. See Cast below. |
+| GET | `/api/cast/:id/:asset` | Signed Cast read of `stream` or `artwork`. Supports `HEAD` and byte ranges. |
 | POST | `/api/rooms/ticket` | `{ ticket: string }`. Listen authentication, with a 15-second single-use ticket for a WebSocket upgrade. |
 | GET | `/api/rooms/socket` | WebSocket upgrade, subprotocol `blednify-rooms-v1`. See Listen together. |
 | GET | `/api/now-playing` | `{ playing: { title, artist, album, durationMs, positionMs } \| null }` for the device whose `X-Status-Key` is sent. The key is the credential: no listen token. See Playing now. |
@@ -248,3 +250,16 @@ Lets a program on your computer show what your phone plays (`tools/discord`). Th
 setting on; then it makes a random status key (`X-Status-Key`, 32–64 characters of `A-Za-z0-9_-`) and sends the song when it starts,
 resumes or is sought. The server keeps the last song of up to 64 keys in memory, never in the database or the log, and
 drops one 20 seconds after the song should have ended. An unknown key answers `{ playing: null }`, like a paused device.
+
+## Cast media URLs
+
+Send `POST /api/cast-url` with JSON `{ "id": "<track id>" }` and the usual listen credentials.
+The response is `{ stream, artwork, contentType, expires }`. The paths are relative to the configured
+server base. Artwork is null for songs without a cover. Expiry is Unix time in seconds, four hours
+after issuance. Restarting the server also invalidates outstanding URLs.
+
+The receiver sends GET or HEAD with no credentials. Send the returned paths and query parameters
+unchanged. The grant covers only the named song and its cover. It cannot authorize other library
+reads or writes. Responses have CORS headers and `Cache-Control: private, no-store`.
+The stream supports byte ranges for original files and converted AAC-LC stereo MP4.
+Issuance returns 415 when conversion is required and disabled. A failed conversion returns 503.

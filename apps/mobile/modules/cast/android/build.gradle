@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'pro.vetos.blednify'
+version = '1.0.0'
+
+android {
+  namespace "pro.vetos.blednify.cast"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    // API 36 and older get LAN access through the app's existing INTERNET permission.
+    def needsLocalNetworkPermission = rootProject.ext.targetSdkVersion.toInteger() >= 37
+    manifestPlaceholders.blednifyCastLanPermission = needsLocalNetworkPermission ?
+      'android.permission.ACCESS_LOCAL_NETWORK' : 'android.permission.INTERNET'
+  }
+}
+
+dependencies {
+  implementation project(':expo-audio')
+  implementation 'androidx.media3:media3-session:1.9.1'
+}

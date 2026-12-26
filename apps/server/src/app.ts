@@ -24,6 +24,7 @@ import { userLibraryRoutes } from "./user-library";
 import { CHALLENGES_PER_MINUTE, homeKey, homeProof, instanceId, isLanCaller, NONCE_RE } from "./home";
 import { LyricsService } from "./lyrics";
 import { InvalidAudioError, Scanner } from "./scanner";
+import { castContentType, castSigner } from "./cast-url";
 import { serveFile } from "./serve-file";
 import { decide, Transcoder } from "./transcode";
 import { serveWeb } from "./web";
@@ -217,6 +218,12 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
       console.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Math.round(performance.now() - t)}ms`);
     });
   }
+  app.use("/api/cast/*", async (c, next) => {
+    if (c.req.method === "OPTIONS" && c.req.header("Access-Control-Request-Private-Network") === "true") {
+      c.header("Access-Control-Allow-Private-Network", "true");
+    }
+    await next();
+  });
   app.use(
     cors({
       origin: "*",
@@ -333,6 +340,54 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
 
   // Before the listen guard: reading takes the device's own status key instead of the token (now-playing.ts).
   app.route("/api/now-playing", nowPlayingRoutes(listenDigest ? (c) => listenMatches(c, listenDigest) : null, fail));
+
+  const cast = castSigner();
+  app.post("/api/cast-url", bodyLimit({ maxSize: 1024 }), async (c) => {
+    if (listenDigest && !listenMatches(c, listenDigest)) return fail(401, "unauthorized");
+    const body = z.object({ id: z.string().regex(ID_RE) }).safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return fail(400, "invalid track id");
+    const row = lib.trackRow(body.data.id) ?? fail(404, "track not found");
+    const direct = castContentType(row.mime, row.codec, row.channels, row.sample_rate, row.bit_depth);
+    if (!direct && !transcoder) return fail(415, "Cast requires server audio conversion for this song");
+    const { expires, sig } = cast.issue(row.id);
+    const path = `/api/cast/${row.id}`;
+    const grant = `expires=${expires}&sig=${sig}`;
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      stream: `${path}/stream?${grant}`,
+      artwork: row.has_art ? `${path}/artwork?${grant}` : null,
+      contentType: direct ?? "audio/mp4",
+      expires,
+    });
+  });
+
+  // These routes are registered before the listen gate and authorize only a signed song.
+  app.get("/api/cast/:id/:asset", async (c) => {
+    const id = param(c);
+    const asset = c.req.param("asset");
+    if (asset !== "stream" && asset !== "artwork") return fail(404, "unknown Cast asset");
+    if (!cast.accepts(id, c.req.query("expires") ?? "", c.req.query("sig") ?? "")) {
+      return fail(401, "invalid or expired Cast URL");
+    }
+    const row = lib.trackRow(id) ?? fail(404, "track not found");
+    let path = join(config.musicDir, row.path);
+    let contentType = castContentType(row.mime, row.codec, row.channels, row.sample_rate, row.bit_depth);
+    if (asset === "artwork") {
+      if (!row.has_art || !(await Bun.file(path).exists())) return fail(404, "no artwork");
+      const file = await art.get(id, path, 512) ?? fail(404, "no artwork");
+      path = file.path;
+      contentType = file.mime;
+    } else if (!contentType) {
+      noIdleTimeout(c);
+      const out = await transcoder?.get(id, path, 256, row.sample_rate, c.req.raw.signal, true);
+      if (!out) return c.json({ error: "Cast audio conversion unavailable" }, 503);
+      path = out;
+      contentType = "audio/mp4";
+    }
+    return await serveFile(c.req.raw, {
+      path, contentType, cacheControl: "private, no-store", etagKey: `cast-${asset}-${id}`,
+    }) ?? fail(404, "Cast asset missing");
+  });
 
   // Library reads require the listen token when one is configured. Writes are guarded by ADMIN_TOKEN
   // instead (one Authorization header can carry only one token), and they fail closed without it.
