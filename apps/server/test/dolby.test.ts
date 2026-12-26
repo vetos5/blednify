@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { trueHdInMatroska } from "../src/matroska-dolby";
 import { dec3Info, eac3InMp4, rawEac3, trueHdAtmos } from "../src/dolby-bitstream";
 
 function box(type: string, ...parts: Uint8Array[]): Buffer {
@@ -47,7 +48,7 @@ test("raw E-AC-3 requires a bounded EMDF JOC payload, including at a non-byte bo
   expect(rawEac3(frame.subarray(0, 20))).toBeNull();
 });
 
-test("TrueHD major sync rejects a spatial flag without a valid checksum", () => {
+test("TrueHD Atmos requires a valid major sync on the first Matroska audio track", async () => {
   const sync = Uint8Array.from([0xf8, 0x72, 0x6f, 0xba, 0, 0, 0, 0, 0xb7, 0x52, 0, 0, 0, 0, 0, 0, 0x40, 0x80,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   expect(trueHdAtmos(sync)).toBe(false);
@@ -55,4 +56,20 @@ test("TrueHD major sync rejects a spatial flag without a valid checksum", () => 
   sync[26] = 0xcf;
   sync[27] = 0x32;
   expect(trueHdAtmos(sync)).toBe(true);
+
+  const element = (id: number[], ...parts: Uint8Array[]) => {
+    const body = Buffer.concat(parts);
+    if (body.length >= 127) throw new Error("test element is too large");
+    return Buffer.concat([Uint8Array.from([...id, 0x80 | body.length]), body]);
+  };
+  const track = (n: number) => element([0xae],
+    element([0xd7], Uint8Array.of(n)), element([0x83], Uint8Array.of(2)), element([0x86], Buffer.from("A_TRUEHD")));
+  const mkv = (n: number) => element([0x18, 0x53, 0x80, 0x67],
+    element([0x16, 0x54, 0xae, 0x6b], track(1), track(2)),
+    element([0x1f, 0x43, 0xb6, 0x75], element([0xa3], Uint8Array.of(0x80 | n, 0, 0, 0), sync)));
+  const detected = (bytes: Buffer) => trueHdInMatroska({
+    size: bytes.length, read: async (at, len) => bytes.subarray(at, at + len),
+  });
+  expect(await detected(mkv(1))).toBe(true);
+  expect(await detected(mkv(2))).toBe(false);
 });

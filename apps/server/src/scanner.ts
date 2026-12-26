@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { link, readdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
-import { eac3InMp4, rawEac3, trueHdAtmos } from "./dolby-bitstream";
+import { eac3InMp4, rawEac3 } from "./dolby-bitstream";
+import { trueHdInMatroska } from "./matroska-dolby";
 import { probeAc4, probeAudio } from "./audio-probe";
 import { parseFile, type ICommonTagsResult } from "music-metadata";
 import { replayGainOf } from "./replaygain";
@@ -149,14 +150,16 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false, ffprobe 
   const read = async (offset: number, length: number) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
   const raw = mime === "audio/eac3" ? rawEac3(await read(0, 128 * 1024), f.size) : null;
   const mp4 = mime === "audio/mp4" ? await eac3InMp4({ size: f.size, read }) : null;
-  const ac4 = mime === "audio/ac4" ? await probeAc4(f.abs) : null;
+  const ac4Header = mime === "audio/ac4" ? await read(0, 2) : null;
+  const ac4 = ac4Header?.[0] === 0xac && (ac4Header[1] === 0x40 || ac4Header[1] === 0x41)
+    ? await probeAc4(f.abs) : null;
   const probe = ac4 ?? (mime === "audio/eac3" || mime === "audio/x-matroska" || mp4 ||
     (!meta?.format.duration && (mime === "audio/ac3" || mime === "audio/ac4" || mime === "audio/mp4"))
     ? await probeAudio(f.abs, ffprobe) : null);
   const codec = mp4 || raw ? "eac3" : probe?.codec_name ?? meta?.format.codec;
   const trueHd = mime === "audio/x-matroska" && /truehd/i.test(codec ?? "");
   const immersive = mp4?.immersive ?? raw?.immersive ?? ac4?.immersive ??
-    (trueHd && trueHdAtmos(await read(0, 1024 * 1024)) ? "atmos" :
+    (trueHd && await trueHdInMatroska({ size: f.size, read }) ? "atmos" :
       /^(Dolby Digital Plus|Dolby TrueHD) \+ Dolby Atmos$/.test(probe?.profile ?? "") ? "atmos" : null);
   const format = {
     ...meta?.format,

@@ -334,12 +334,11 @@ export function createApp(ctx: AppContext): Hono {
     const base = { path, contentType: row.mime, cacheControl: immutableCache, etagKey: row.id };
     const required = !!stereo || (row.channels ?? 0) > 2;
     const plan = kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms, channels: row.channels, force: required }, kbps) : null;
-    // A conversion was asked for and couldn't be had (failed, queue full, client gone): the original goes out, but not as
-    // an answer to cache for a year: the same URL gives the converted copy once there is one.
+    // Optional bitrate conversions can fall back to the original with a short cache lifetime.
     let cacheControl = immutableCache;
     if (plan?.transcode && transcoder) {
       noIdleTimeout(c); // a request may queue behind other conversions for longer than Bun's idle timeout
-      const out = await transcoder.get(row.id, path, plan.kbps, row.sample_rate, c.req.raw.signal);
+      const out = await transcoder.get(row.id, path, plan.kbps, row.sample_rate, c.req.raw.signal, required);
       if (out) {
         const res = await serveFile(c.req.raw, { path: out, contentType: "audio/mp4", cacheControl: immutableCache, etagKey: `${row.id}-${plan.kbps}` });
         if (res) {
@@ -349,7 +348,11 @@ export function createApp(ctx: AppContext): Hono {
       }
       cacheControl = FALLBACK_CACHE;
     }
-    if (required && kbps) return c.json({ error: "stereo conversion unavailable" }, 503);
+    if (required && kbps) {
+      if (!(await Bun.file(path).exists())) return fail(404, "audio file missing");
+      c.header("Cache-Control", "no-store");
+      return c.json({ error: "stereo conversion unavailable" }, 503);
+    }
     const res = await serveFile(c.req.raw, { ...base, cacheControl });
     if (!res) return fail(404, "audio file missing");
     res.headers.set("X-Stream-Quality", `original; kbps=${row.bitrate ?? 0}`);

@@ -171,6 +171,9 @@ describe("GET /api/tracks/:id/stream?kbps", () => {
       const tid = s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!.id;
       const res = await s.app.request(`/api/tracks/${tid}/stream?kbps=96`);
       expect(res.status).toBe(200);
+      const forced = await s.app.request(`/api/tracks/${tid}/stream?kbps=256&stereo=1`);
+      expect(forced.status).toBe(503);
+      expect(forced.headers.get("cache-control")).toBe("no-store");
       expect(res.headers.get("x-stream-quality")).toMatch(/^original/);
     } finally {
       s.close();
@@ -289,8 +292,9 @@ describe("Transcoder", () => {
 const hasFfmpeg = Bun.which("ffmpeg") !== null && Bun.which("ffprobe") !== null;
 describe.skipIf(!hasFfmpeg)("real ffmpeg", () => {
   test("plain 5.1 E-AC-3 scans without ffprobe and converts to stereo", async () => {
+    const fullScale = Array.from({ length: 6 }, () => "0.999*sin(2*PI*997*t)").join("|");
     const encoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
-      "anullsrc=channel_layout=5.1:sample_rate=48000", "-t", "0.3", "-c:a", "eac3", "-f", "eac3", "-"]);
+      `aevalsrc=${fullScale}:s=48000:c=5.1`, "-t", "0.3", "-c:a", "eac3", "-f", "eac3", "-"]);
     expect(encoded.exitCode).toBe(0);
     const s = testServer({ "Surround.eac3": encoded.stdout }, { FFPROBE_PATH: "/missing/ffprobe" });
     try {
@@ -303,6 +307,12 @@ describe.skipIf(!hasFfmpeg)("real ffmpeg", () => {
       writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
       const probe = Bun.spawnSync(["ffprobe", "-v", "error", "-show_entries", "stream=channels", "-of", "csv=p=0", file]);
       expect(probe.stdout.toString().trim()).toBe("2");
+      const decoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", file, "-f", "f32le", "-"]);
+      expect(decoded.exitCode).toBe(0);
+      let peak = 0;
+      for (let i = 0; i < decoded.stdout.length; i += 4) peak = Math.max(peak, Math.abs(decoded.stdout.readFloatLE(i)));
+      expect(peak).toBeGreaterThan(0.5);
+      expect(peak).toBeLessThan(1);
     } finally {
       s.close();
     }

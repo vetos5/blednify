@@ -42,7 +42,7 @@ export type Config = {
     /** pip that owns yt-dlp; when set, yt-dlp is upgraded at start and daily (YouTube changes often). */
     ytdlpPip: string | null;
   };
-  /** On-demand AAC transcoding of `/stream?kbps=` (transcode.ts). `TRANSCODE=0` turns it off: the original is served. */
+  /** On-demand AAC transcoding of `/stream?kbps=` (transcode.ts). `TRANSCODE=0` turns it off. Required conversions fail. */
   transcode: {
     enabled: boolean;
     /** Cache size limit in bytes (`TRANSCODE_CACHE_MB`, default 2048); least recently used copies go first. */

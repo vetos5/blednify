@@ -105,8 +105,8 @@ export class Transcoder {
     void this.trim(null);
   }
 
-  private name(id: string, kbps: number, src: { size: number; mtimeMs: number }): string {
-    return `${id}-${kbps}-stereo-v2-${src.size.toString(36)}-${Math.floor(src.mtimeMs).toString(36)}.m4a`;
+  private name(id: string, kbps: number, src: { size: number; mtimeMs: number }, stereo: boolean): string {
+    return `${id}-${kbps}-${stereo ? "stereo-v3" : "aac"}-${src.size.toString(36)}-${Math.floor(src.mtimeMs).toString(36)}.m4a`;
   }
 
   /** Jobs waiting for a slot right now (tests assert the cap). */
@@ -181,16 +181,16 @@ export class Transcoder {
 
   /**
    * Path of the transcoded copy of `src` at `kbps`, converting it first when there is none. null when it could not
-   * be made (ffmpeg missing or failed, the queue full, or `signal` aborted): the caller serves the original.
+   * be made (ffmpeg missing or failed, the queue full, or `signal` aborted).
    */
-  async get(id: string, srcPath: string, kbps: number, rate: number | null = null, signal?: AbortSignal): Promise<string | null> {
+  async get(id: string, srcPath: string, kbps: number, rate: number | null = null, signal?: AbortSignal, stereo = false): Promise<string | null> {
     let st;
     try {
       st = await stat(srcPath);
     } catch {
       return null;
     }
-    const name = this.name(id, kbps, st);
+    const name = this.name(id, kbps, st, stereo);
     const out = join(this.o.dir, name);
     try {
       const hit = await stat(out);
@@ -207,20 +207,20 @@ export class Transcoder {
     // Full line: the original now (no backoff: the song is fine, the server is just busy).
     if (this.active >= this.o.concurrency && this.waiting.length >= (this.o.maxQueue ?? DEFAULT_MAX_QUEUE)) return null;
     const job: Job = { promise: null as unknown as Promise<string | null>, refs: 0, started: false, cancel: () => {} };
-    job.promise = this.slot(() => this.convert(id, srcPath, kbps, rate, out, key), job).finally(() => this.jobs.delete(key));
+    job.promise = this.slot(() => this.convert(id, srcPath, kbps, rate, out, key, stereo), job).finally(() => this.jobs.delete(key));
     this.jobs.set(key, job);
     return this.join(job, signal);
   }
 
-  private async convert(id: string, src: string, kbps: number, rate: number | null, out: string, key: string): Promise<string | null> {
+  private async convert(id: string, src: string, kbps: number, rate: number | null, out: string, key: string, stereo: boolean): Promise<string | null> {
     const tmp = join(this.o.dir, `.${randomUUID()}.tmp`);
     const args = [
       "-nostdin", "-v", "error", "-y", "-threads", FFMPEG_THREADS,
       // The source is a file on disk: nothing in the file may make ffmpeg open a URL (an HLS/concat playlist, a data: URI).
       "-protocol_whitelist", "file", "-i", src,
       "-map", "0:a:0", "-vn", "-map_metadata", "0",
-      "-af", "aresample=ochl=stereo:rematrix_maxval=1",
-      "-ac", "2",
+      // Normalize the downmix matrix and leave headroom for peaks added by AAC encoding.
+      ...(stereo ? ["-af", "aresample=ochl=stereo:rematrix_maxval=1,volume=-3dB", "-ac", "2"] : []),
       "-c:a", "aac", "-profile:a", "aac_low", "-b:a", `${kbps}k`,
       // hi-res masters: AAC at 96 kHz is wasted bytes and some phones refuse it
       ...(rate && rate > 48000 ? ["-ar", "48000"] : []),
@@ -233,7 +233,7 @@ export class Transcoder {
       if (r.code !== 0) throw new Error(`ffmpeg exited ${r.code}: ${r.stderr.trim().split("\n").at(-1) ?? ""}`);
       await rename(tmp, out);
       // Older copies of this song/quality (the file changed since) are dead weight.
-      const prefix = `${id}-${kbps}-`;
+      const prefix = `${id}-${kbps}-${stereo ? "stereo-v3" : "aac"}-`;
       for (const n of await readdir(this.o.dir)) if (n.startsWith(prefix) && join(this.o.dir, n) !== out) await rm(join(this.o.dir, n), { force: true });
       void this.trim(out);
       return out;
