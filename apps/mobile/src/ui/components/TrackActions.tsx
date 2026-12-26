@@ -114,7 +114,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         label={liked ? 'Remove from Liked' : 'Like'}
         onPress={() => void attempt(toggleLike(track), liked ? 'Removed from Liked' : 'Added to Liked')}
       />
-      {fileStorageSupported && track.origin === 'remote' ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
+      {fileStorageSupported && (track.origin === 'remote' || track.network) ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
       {playlist ? (
         <SheetAction
           icon="remove-circle-outline"
@@ -129,7 +129,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {!context.hideArtist ? (
         <SheetAction icon="person-outline" label="Go to artist" onPress={() => go(() => nav.artist(track.artistId, track.origin))} />
       ) : null}
-      {admin && track.origin === 'local' ? (
+      {admin && track.origin === 'local' && !track.network ? (
         <SheetAction
           icon="cloud-upload-outline"
           label="Upload to server"
@@ -145,7 +145,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {admin && track.origin === 'remote' ? (
         <SheetAction icon="trash-outline" label="Delete from server" destructive onPress={() => confirmDeleteFromServer(track)} />
       ) : null}
-      {track.origin === 'local' ? (
+      {track.origin === 'local' && !track.network ? (
         <SheetAction icon="trash-outline" label="Delete from device" destructive onPress={() => confirmDeleteLocal(track)} />
       ) : null}
       </SheetScrollView>

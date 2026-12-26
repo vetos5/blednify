@@ -5,6 +5,7 @@ export const SETTINGS_PAGES = {
   playback: 'Playback',
   sound: 'Sound',
   downloads: 'Downloads',
+  'network-storage': 'Network storage',
   stats: 'Stats and scrobbling',
   backup: 'Library backup',
   admin: 'Admin',

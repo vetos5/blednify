@@ -25,6 +25,7 @@ type Extra = {
   g?: [number | null, number | null, number | null, number | null];
   s?: string;
   u?: string | null;
+  n?: AppTrack['network'];
 };
 
 export type QueueRow = [
@@ -63,6 +64,7 @@ export function toRow(t: AppTrack): QueueRow {
   if (local) {
     x.s = s.streamUri;
     x.u = s.localUri;
+    if (s.network) x.n = s.network;
   }
   return [
     t.key,
@@ -123,6 +125,7 @@ export function fromRow(r: unknown, base = getServerBase()): AppTrack | null {
     localUri: null,
   };
   if (local) {
+    if (x.n) t.network = x.n;
     t.artworkUri = typeof art === 'string' ? art : null;
     t.streamUri = x.s ?? '';
     t.localUri = x.u ?? null;

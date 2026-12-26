@@ -56,7 +56,7 @@ function ascii(b: Uint8Array, s: number, e: number): string {
 
 const is = (b: Uint8Array, o: number, sig: string) => o + sig.length <= b.length && ascii(b, o, o + sig.length) === sig;
 
-function utf8(b: Uint8Array, s = 0, e = b.length): string {
+export function utf8(b: Uint8Array, s = 0, e = b.length): string {
   const codes: number[] = [];
   let i = s;
   while (i < e) {

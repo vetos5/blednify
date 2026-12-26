@@ -5,6 +5,7 @@ import { File, FileMode } from 'expo-file-system';
 import { getDb, writeTx } from '../db';
 import { removeTrackReferences, type LocalRow } from '../library';
 import { absUri, DIRS, deleteQuietly, ensureDir, fileAt } from '../paths';
+import { isNetworkId } from '../sources/storage-pure';
 import { removeKeysFromQueue } from '../player/engine';
 import { invalidate, libKeys } from '../query-client';
 import { extForMime, extOf, hashHex, localArtistId, mimeForExt, randomId } from '../util';
@@ -79,7 +80,7 @@ function discard(file: File) {
 }
 
 /** `Artist - Title.ext` → { artist, title }; otherwise the bare name is the title. */
-function parseFileName(name: string): { artist?: string; title: string } {
+export function parseFileName(name: string): { artist?: string; title: string } {
   const base = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
   const m = base.match(/^(.+?)\s+[-–—]\s+(.+)$/);
   if (m) return { artist: m[1].trim(), title: m[2].replace(/^\d{1,3}[.\s-]+/, '').trim() || m[2].trim() };
@@ -261,6 +262,7 @@ export async function importFromDevice(): Promise<{ imported: number; skipped: n
 export async function deleteLocalTrack(key: string): Promise<void> {
   if (!key.startsWith('l:')) return;
   const id = key.slice(2);
+  if (isNetworkId(id)) return;
   const db = await getDb();
   const row = await db.getFirstAsync<{ file: string; art: string | null }>(
     'SELECT file, art FROM local_tracks WHERE id = ?',

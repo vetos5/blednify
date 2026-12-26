@@ -89,7 +89,7 @@ export const networkAllows = (isConnected: boolean | undefined, unmetered: boole
  * Queues remote tracks that aren't downloaded. A track already waiting or running is left alone; a failed one starts
  * over (its retry timer is in `restarted`, to clear). Null when nothing changed.
  */
-export function planEnqueue<T extends { key: string; id: string; origin: string }, I extends Item<T>>(
+export function planEnqueue<T extends { key: string; id: string; origin: string; network?: unknown }, I extends Item<T>>(
   items: Readonly<Record<string, I>>,
   order: readonly string[],
   tracks: readonly T[],
@@ -101,7 +101,7 @@ export function planEnqueue<T extends { key: string; id: string; origin: string 
   const restarted: string[] = [];
   let changed = false;
   for (const t of tracks) {
-    if (t.origin !== 'remote' || isDownloaded(t.key)) continue;
+    if ((t.origin !== 'remote' && !t.network) || isDownloaded(t.key)) continue;
     const existing = nextItems[t.key];
     if (existing && existing.status !== 'error') continue;
     if (existing) restarted.push(t.key);
@@ -113,11 +113,11 @@ export function planEnqueue<T extends { key: string; id: string; origin: string 
 }
 
 /** The tracks `planEnqueue` would add as new: remote, not downloaded, and unknown to the queue in any state (failed ones too). */
-export const missingFrom = <T extends { key: string; origin: string }>(
+export const missingFrom = <T extends { key: string; origin: string; network?: unknown }>(
   tracks: readonly T[],
   isDownloaded: (key: string) => boolean,
   inQueue: (key: string) => boolean,
-): T[] => tracks.filter((t) => t.origin === 'remote' && !isDownloaded(t.key) && !inQueue(t.key));
+): T[] => tracks.filter((t) => (t.origin === 'remote' || t.network) && !isDownloaded(t.key) && !inQueue(t.key));
 
 /** Failed items `which` accepts go back to queued with a fresh round of retries. Null when there are none. */
 export function requeueFailedItems<T extends { key: string; id: string }, I extends Item<T>>(

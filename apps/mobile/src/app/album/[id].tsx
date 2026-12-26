@@ -78,7 +78,7 @@ export default function AlbumScreen() {
       haptics.tap();
       player.playTracks(tracks, index);
     };
-    const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
+    const remoteMissing = tracks.filter((t) => (t.origin === 'remote' || t.network) && !t.localUri);
     const meta = [album.year, plural(album.trackCount || tracks.length, 'song'), album.durationMs > 0 ? humanDuration(album.durationMs) : null]
       .filter(Boolean)
       .join(' · ');
