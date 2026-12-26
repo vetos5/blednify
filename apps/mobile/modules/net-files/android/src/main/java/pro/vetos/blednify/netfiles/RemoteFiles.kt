@@ -162,8 +162,9 @@ internal class SmbFiles(
     private val client = SMBClient(SmbConfig.builder()
         .withSecurityProvider(BCSecurityProvider())
         .withSigningRequired(true)
+        // Bounds every request. No socket read timeout: it would tear down a connection that is only idle,
+        // as it is whenever the player has buffered enough.
         .withTimeout(6, TimeUnit.SECONDS)
-        .withSoTimeout(8, TimeUnit.SECONDS)
         .build())
     private var connection: Connection? = null
     private var disk: DiskShare? = null
@@ -172,7 +173,7 @@ internal class SmbFiles(
     @Synchronized
     private fun disk(): DiskShare {
         check(!closed)
-        disk?.let { if (connection?.isConnected == true) return it }
+        disk?.let { if (connection?.isConnected == true && it.isConnected) return it }
         disconnected()
         val conn = client.connect(host, port)
         connection = conn
@@ -189,12 +190,17 @@ internal class SmbFiles(
     }
 
     private fun <T> access(operation: (DiskShare) -> T): T {
+        val kept = synchronized(this) { disk }
         val share = disk()
         try {
             return operation(share)
         } catch (error: Exception) {
+            // A refused file leaves the connection sound, and other reads are using it.
+            if (failure(error).let { it == "missing" || it == "auth" }) throw error
             drop(share)
-            throw error
+            // A kept connection may have died unnoticed (server restarted, network changed).
+            if (share !== kept) throw error
+            return access(operation)
         }
     }
 
