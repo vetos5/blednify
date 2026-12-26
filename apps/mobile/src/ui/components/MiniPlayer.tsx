@@ -20,6 +20,7 @@ import { BusyRing } from './BusyRing';
 import { DockedDeck } from './Deck';
 import { IconButton } from './IconButton';
 import { Mascot } from './Mascot';
+import { useOwnSideInsets } from './PageFrame';
 import { Text } from './Text';
 
 /**
@@ -128,6 +129,7 @@ export function DockedMiniPlayer() {
   const hasTrack = usePlayer((s) => s.current !== null);
   const selecting = useIsSelecting();
   const insets = useSafeAreaInsets();
+  const sides = useOwnSideInsets();
   const chrome = useChromeStyle();
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
@@ -141,7 +143,7 @@ export function DockedMiniPlayer() {
     );
   }
   return (
-    <View style={[styles.docked, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.docked, { paddingBottom: insets.bottom, paddingLeft: sides.left, paddingRight: sides.right }]}>
       <MiniPlayer />
     </View>
   );

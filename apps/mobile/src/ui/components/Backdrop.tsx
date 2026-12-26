@@ -18,6 +18,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { useLite } from '@/core';
 
 import { blend, gradientFill, metalShade, useColors, type Palette } from '../theme';
+import { usePageMargin } from './PageFrame';
 
 /** Deterministic PRNG so every screen draws the same sky (no jump when navigating). */
 function rng(seed: number) {
@@ -302,13 +303,15 @@ export function Backdrop({ still = false }: { still?: boolean }) {
   const focused = useIsFocused();
   const reduceMotion = useReducedMotion();
   const lite = useLite();
+  const margin = usePageMargin();
   // Metal is one still fill and the look of its themes; the skies and the glow go with "Fewer effects".
   if (colors.backdrop === 'none' || (lite && colors.backdrop !== 'metal')) return null;
   const animate = !still && focused && !reduceMotion;
   // A still copy matches the live sky between twinkles (reduced motion keeps the live sky fully on, so copy that).
   const motion = { animate, idle: still && !reduceMotion ? TWINKLE_REST : 1 };
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    // Across the page's side margins too, so a turned phone's sky doesn't stop short of the screen's edge.
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -margin.left, right: -margin.right }]}>
       {colors.backdrop === 'stars' ? (
         <Stars colors={colors} motion={motion} />
       ) : colors.backdrop === 'night' ? (

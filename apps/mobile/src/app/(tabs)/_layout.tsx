@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { ChromeHost, useChromeStyle } from '@/ui/chrome';
 import { DeckTabBar } from '@/ui/components/Deck';
+import { PageFrame } from '@/ui/components/PageFrame';
 import { FloatingTabs, TabBar, TabBarBridge } from '@/ui/components/TabBar';
 import { isDocked } from '@/ui/chrome-geometry';
 import { useIsWide } from '@/ui/layout';
@@ -11,6 +12,9 @@ import { useColors } from '@/ui/theme';
 
 /** Web: the strip of pages slides on its own GPU layer, so a tab switch moves pixels instead of repainting the pages. */
 const PAGER_STYLE = Platform.OS === 'web' ? ({ willChange: 'transform' } as ViewStyle) : undefined;
+
+/** Home's and the Library's grids take more of a tablet than a page of rows does. */
+const TAB_MAX_WIDTH = 1200;
 
 /**
  * The bottom tabs are a native pager (react-native-pager-view) with the tab bar docked at the
@@ -34,7 +38,8 @@ export default function TabsLayout() {
         initialLayout={{ width }}
         pagerStyle={PAGER_STYLE}
         tabBar={wide ? () => null : floating ? (props) => <TabBarBridge {...props} /> : chrome === 'deck' ? (props) => <DeckTabBar {...props} /> : (props) => <TabBar {...props} />}
-        screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: paged, animationEnabled: paged }}>
+        screenOptions={{ sceneStyle: { backgroundColor: bg }, swipeEnabled: paged, animationEnabled: paged }}
+        screenLayout={({ children }) => <PageFrame max={TAB_MAX_WIDTH}>{children}</PageFrame>}>
         <TopTabs.Screen name="index" options={{ title: 'Home' }} />
         <TopTabs.Screen name="search" options={{ title: 'Search' }} />
         <TopTabs.Screen name="library" options={{ title: 'Library' }} />

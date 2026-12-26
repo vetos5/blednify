@@ -11,6 +11,7 @@ import { CoreProvider } from '@/core';
 import { perfMark } from '@/core/perf-mark';
 import { ChromeHost } from '@/ui/chrome';
 import { ActionSheetHost } from '@/ui/components/ActionSheet';
+import { PageFrame } from '@/ui/components/PageFrame';
 import { SelectionBars } from '@/ui/components/SelectionBars';
 import { ToastHost } from '@/ui/components/Toast';
 import { DesktopShell } from '@/ui/desktop/DesktopShell';
@@ -79,6 +80,11 @@ export default function RootLayout() {
 /** Root-stack screens drawn see-through: what's under them stays mounted and on screen. */
 const TRANSPARENT_OVER = new Set(['player']);
 
+/** Routes that place their own content around a turned phone's side insets. */
+const OWN_SIDES = new Set(['(tabs)', 'player', 'lyrics', 'wrapped', 'album/[id]', 'artist/[id]', 'playlist/[id]', 'mix/[id]', 'server-playlist/[id]']);
+/** The widest a page of rows and settings grows on a tablet. */
+const PAGE_MAX_WIDTH = 840;
+
 /**
  * The player is a transparent modal, so the screen under it stays mounted and in the accessibility tree: TalkBack
  * could swipe from the player's controls into the Home grid behind it and play songs nobody can see. While a
@@ -93,7 +99,7 @@ function CoveredScreen({ name, children }: { name: string; children: ReactNode }
   const covered = top !== name && TRANSPARENT_OVER.has(top);
   return (
     <View style={styles.screen} collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} aria-hidden={covered}>
-      {children}
+      {OWN_SIDES.has(name) ? children : <PageFrame max={PAGE_MAX_WIDTH}>{children}</PageFrame>}
     </View>
   );
 }

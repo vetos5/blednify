@@ -26,6 +26,7 @@ import { LcdPanel, LcdReadout, LcdTitle } from './deck/Lcd';
 import { KnobButton, Led, MetalTitleBar, PillButton, SeekGroove, useMetalPill } from './deck/parts';
 import { Icon } from './Icon';
 import { Mascot } from './Mascot';
+import { useOwnSideInsets } from './PageFrame';
 import { Text } from './Text';
 
 /**
@@ -95,10 +96,10 @@ function DeckShell({ track, bottom, children }: { track: AppTrack | null; bottom
   const bump = useSharedValue(0);
   const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: bump.get() }] }));
   const row = useScreenShape().row;
-  const insets = useSafeAreaInsets();
+  const sides = useOwnSideInsets();
   return (
     <Animated.View style={jolt}>
-      <View style={row && [styles.shellRow, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={row && [styles.shellRow, { paddingLeft: sides.left, paddingRight: sides.right }]}>
         {row ? null : <MetalTitleBar title="Blednify" height={DECK_TITLE_HEIGHT} round="top" />}
         {row ? (
           // One row, the mini deck first in the tree and drawn on the right of the tabs.

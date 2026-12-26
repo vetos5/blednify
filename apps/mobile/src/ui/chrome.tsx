@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 
 import { useLite, useNavStyle, usePlayer, type NavStyle } from '@/core';
 
+import { useOwnSideInsets } from './components/PageFrame';
 import { useIsWide, useScreenShape } from './layout';
 import { CHROME_GAP, chromeInset, dockBottom, navStyleShown, pillGeometryFor, selectionInset, type ChromeLook, type PillGeometry } from './chrome-geometry';
 import { movingList } from './scroll-glass';
@@ -173,11 +174,12 @@ export function ChromeDock({ children }: { children: ReactNode }) {
   const lite = useLite();
   const g = usePillGeometry();
   const insets = useSafeAreaInsets();
+  const sides = useOwnSideInsets();
   const row = useChromeRow();
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.dock, { paddingLeft: g.margin + insets.left, paddingRight: g.margin + insets.right, paddingBottom: dockBottom(g, insets.bottom) }, row && styles.dockRow]}>
+      style={[styles.dock, { paddingLeft: g.margin + sides.left, paddingRight: g.margin + sides.right, paddingBottom: dockBottom(g, insets.bottom) }, row && styles.dockRow]}>
       {chrome === 'floating' && !lite ? (
         // Opaque pills over moving rows: the rows fade out as they pass behind. Glass wants them visible.
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
