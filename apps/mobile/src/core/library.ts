@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, likePattern, writeTx } from './db';
 import { libIndex, setLiked } from './lib-index';
+import { followPlaylistPin } from './library-pins';
 import { absUri } from './paths';
 import { coverIdFits, rowFitsServer } from './cover-ids';
 import { currentSubsonicIdentity } from './server-identity';
@@ -587,6 +588,7 @@ export async function renamePlaylist(id: string, name: string): Promise<void> {
   const trimmed = name.trim();
   if (!trimmed) return;
   await writeTx((db) => db.runAsync('UPDATE playlists SET name = ?, updated_at = ? WHERE id = ?', trimmed, nowIso(), id));
+  followPlaylistPin(id, trimmed);
   invalidatePlaylist(id);
 }
 
@@ -596,6 +598,7 @@ export async function deletePlaylist(id: string): Promise<void> {
     await db.runAsync('DELETE FROM playlists WHERE id = ?', id);
     await addTombstone(db, 'playlist', id);
   });
+  followPlaylistPin(id, null);
   invalidatePlaylist(id);
 }
 
