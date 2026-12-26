@@ -149,3 +149,25 @@ test("a playing room advances when the host cannot report the end", async () => 
     expect((await host.take("state")).state.index).toBe(1);
   } finally { await s.close(); }
 });
+
+test("nobody has to give a name: the unnamed are numbered guests", async () => {
+  const s = await fixture();
+  try {
+    const a = await client(s.url);
+    a.send({ type: "create", name: "" });
+    const { code } = await a.take("state");
+    const b = await client(s.url);
+    b.send({ type: "join", code });
+    await b.take("state");
+    const c = await client(s.url);
+    c.send({ type: "join", code, name: "Guest" });
+    const names = async () => (await c.take("state")).members.map((m: { name: string }) => m.name);
+    expect(await names()).toEqual(["Guest", "Guest 2", "Guest 3"]);
+    // A number given up by leaving is the next one handed out.
+    b.send({ type: "leave" });
+    expect(await names()).toEqual(["Guest", "Guest 3"]);
+    const d = await client(s.url);
+    d.send({ type: "join", code, name: "  " });
+    expect(await names()).toEqual(["Guest", "Guest 3", "Guest 2"]);
+  } finally { await s.close(); }
+});

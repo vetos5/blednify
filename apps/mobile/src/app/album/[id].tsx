@@ -41,6 +41,8 @@ import { useHeldDuringTransition } from '@/ui/transition';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideAlbum: true, anchor, select });
 
+const MENU_SIZE = 40;
+
 export default function AlbumScreen() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ id: string; origin?: string }>();
@@ -69,9 +71,10 @@ export default function AlbumScreen() {
     const extra = lookKey ? <CustomizeAlbumAction album={{ key: lookKey, title: album.title, artworkUri: album.artworkUri }} /> : null;
     openAlbumLibraryActions(album, undefined, extra);
   };
-  // On a phone the menu floats across from the back button; the wide, windowed and two-column layouts have it among
-  // the actions.
-  const floatingMenu = !wide && !silver && !pane;
+  // On a phone the menu floats across from the back button (at the header column's far edge when turned: in the row
+  // of actions it wrapped under the mini player, where it could not be pressed). Wide and windowed layouts have it
+  // among the actions.
+  const floatingMenu = !wide && !silver;
 
   // One tree for every state: the theme backdrop, chrome and back button mount once, so the album
   // arriving (often mid-transition on a first visit) only adds the list instead of rebuilding the screen.
@@ -213,12 +216,12 @@ export default function AlbumScreen() {
             />
             <FloatingBack />
             {floatingMenu && album ? (
-              <View style={[styles.menu, { top: insets.top + space.xs }]}>
+              <View style={[styles.menu, { top: insets.top + space.xs }, pane ? { left: pane.width - MENU_SIZE - space.md } : styles.menuRight]}>
                 <IconButton
                   icon="ellipsis-horizontal"
                   label="Album options"
                   variant="scrim"
-                  diameter={40}
+                  diameter={MENU_SIZE}
                   onPress={openMenu}
                 />
               </View>
@@ -249,5 +252,6 @@ const useStyles = makeStyles(() => ({
   fill: { flex: 1 },
   center: { justifyContent: 'center' },
   listLoading: { paddingVertical: space.xxxl, alignItems: 'center' },
-  menu: { position: 'absolute', right: space.md, zIndex: 10 },
+  menu: { position: 'absolute', zIndex: 10 },
+  menuRight: { right: space.md },
 }));

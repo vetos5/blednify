@@ -13,6 +13,15 @@ type Room = { code: string; members: Map<string, Member>; host: string; everyone
 export type RoomConnection = { room?: Room; member?: Member; budget: number; last: number; opened: number };
 type Socket = ServerWebSocket<RoomConnection>;
 
+const GUEST = "Guest";
+
+function guestName(room: Room): string {
+  const taken = new Set([...room.members.values()].map((m) => m.name));
+  let name = GUEST;
+  for (let n = 2; taken.has(name); n++) name = `${GUEST} ${n}`;
+  return name;
+}
+
 export function createRooms(trackDuration: (id: string) => number | undefined) {
   const rooms = new Map<string, Room>();
   const sockets = new Set<Socket>();
@@ -142,7 +151,7 @@ export function createRooms(trackDuration: (id: string) => number | undefined) {
           return enter(ws, room, member);
         }
         const name = typeof msg.name === "string" ? msg.name.trim() : "";
-        if ((msg.type !== "create" && msg.type !== "join") || !name || name.length > 40 || /[\p{Cc}]/u.test(name)) return error(ws, "Invalid room or name");
+        if ((msg.type !== "create" && msg.type !== "join") || name.length > 40 || /[\p{Cc}]/u.test(name)) return error(ws, "Invalid room or name");
         let room = rooms.get(code);
         const member: Member = { id: crypto.randomUUID(), name, resume: secret(), expires: 0 };
         if (msg.type === "create") {
@@ -155,6 +164,8 @@ export function createRooms(trackDuration: (id: string) => number | undefined) {
         }
         if (!room) return error(ws, "Room not found");
         if (room.members.size >= ROOM_LIMITS.members) return error(ws, "Room is full");
+        // Nobody has to give a name; the unnamed are told apart by number.
+        if (!name || name === GUEST) member.name = guestName(room);
         room.members.set(member.resume, member);
         return enter(ws, room, member);
       }
