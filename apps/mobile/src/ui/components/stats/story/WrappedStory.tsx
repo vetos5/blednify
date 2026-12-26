@@ -158,9 +158,11 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
             styles.stage,
             { width: box.width, height: box.height, left: (box.width * (scale - 1)) / 2, top: (areaH - box.height) / 2, transform: [{ scale }] },
           ]}>
-          {/* Tap zones: the left third goes back, the rest forward; holding either pauses. */}
+          {/* Tap zones: the left third goes back, the rest forward; holding either pauses. A remote uses its arrows:
+              `accessible={false}` is what keeps the focus off them on Android. */}
           <View style={[StyleSheet.absoluteFill, styles.zones]}>
             <Pressable
+              accessible={!isTv}
               focusable={!isTv}
               style={styles.backZone}
               accessibilityRole="button"
@@ -171,6 +173,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
               onPress={() => go(index - 1)}
             />
             <Pressable
+              accessible={!isTv}
               focusable={!isTv}
               style={styles.nextZone}
               accessibilityRole="button"

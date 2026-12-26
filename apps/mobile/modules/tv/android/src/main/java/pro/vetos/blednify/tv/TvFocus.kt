@@ -43,7 +43,7 @@ object TvFocus {
   private var window: WeakReference<Window>? = null
   private var observed: WeakReference<View>? = null
   private var lastCheck = 0L
-  private var lastKey = 0L
+  private var lastMove = 0L
 
   /** The view focused by a scope on its own, until the person presses a key. */
   private var autoPlaced: WeakReference<View>? = null
@@ -76,10 +76,16 @@ object TvFocus {
 
   private val onFocus = ViewTreeObserver.OnGlobalFocusChangeListener { old, new ->
     if (new != null) {
-      // The focus fell onto the rail with no key behind it: the focused control was redrawn away.
-      if (onRail(new) && SystemClock.uptimeMillis() - lastKey > KEY_MS) takeBack()
+      // The focus fell onto the rail with no arrow key behind it: the focused control was redrawn away.
+      if (onRail(new) && SystemClock.uptimeMillis() - lastMove > KEY_MS) takeBack()
       entered(old, new)
+      // Under a sheet, a focus that strays outside it (Android's pick as the sheet swaps its content) is not the
+      // screen's: it must still come back to the control that opened the sheet.
+      val sheetUp = scopes.any { it.trap && it.active }
+      // Nor is Android's pick when the focused view is removed (a sheet closing on a screen with no rail).
+      val fallen = old == null || !old.isAttachedToWindow
       for (scope in scopes) {
+        if ((sheetUp && !scope.trap) || (fallen && scope.wants)) continue
         if (scope.contains(new) && !scrolls(new) && !holder(new)) {
           scope.lastFocused = WeakReference(new)
           scope.wants = false
@@ -139,10 +145,12 @@ object TvFocus {
     // A screen just opened or come back to: Android may have parked the focus on the rail meanwhile.
     for (scope in front) {
       if (!scope.wants) continue
-      val target = scope.lastFocused?.get()?.takeIf { usable(it) && scope.contains(it) } ?: scope.first() ?: continue
+      val back = scope.remembered()
+      val target = back ?: scope.first() ?: continue
       if (target === current || target.requestFocus()) {
         scope.wants = false
-        autoPlaced = WeakReference(target)
+        scope.lastFocused = WeakReference(target)
+        settled(target, back)
       }
       return
     }
@@ -158,9 +166,17 @@ object TvFocus {
       return
     }
     if (fine && !scope.trap) return
-    val target = scope.lastFocused?.get()?.takeIf { usable(it) && scope.contains(it) } ?: scope.first()
-    if (target != null && target.requestFocus()) autoPlaced = WeakReference(target)
+    val back = scope.remembered()
+    val target = back ?: scope.first()
+    if (target != null && target.requestFocus()) settled(target, back)
   }
+
+  /** Only a first guess may later be traded for the marked control; a focus given back where it was stays there. */
+  private fun settled(target: View, back: View?) {
+    autoPlaced = if (back == null || back === autoPlaced?.get()) WeakReference(target) else null
+  }
+
+  private fun TvFocusScopeView.remembered() = lastFocused?.get()?.takeIf { usable(it) && contains(it) }
 
   fun usable(view: View): Boolean {
     if (!view.isAttachedToWindow || !view.isShown || !view.isFocusable || view.width <= 0 || view.height <= 0) return false
@@ -258,7 +274,7 @@ object TvFocus {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val down = event.action == KeyEvent.ACTION_DOWN
-      lastKey = SystemClock.uptimeMillis()
+      if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) lastMove = SystemClock.uptimeMillis()
       if (down) {
         // The person is steering now: nothing still loading may take the focus from them.
         for (scope in scopes) if (scope.active && scope.isShown) scope.wants = false
@@ -314,6 +330,8 @@ object TvFocus {
         long = false
         return true
       }
+      // What OK did may push its own control half off the screen (Home adds a row above it).
+      main.postDelayed({ window.decorView.findFocus()?.let { if (!holder(it)) comfort(it) } }, SETTLE_MS)
       return next.dispatchKeyEvent(event)
     }
 
@@ -397,8 +415,9 @@ object TvFocus {
   }
 
   private const val CHECK_MS = 120L
-  /** How long after a key a focus change still counts as the person's. */
+  /** How long after an arrow key a focus change still counts as the person's. */
   private const val KEY_MS = 400L
   private const val HOLD_MS = 450L
   private const val TOUCH_MS = 700L
+  private const val SETTLE_MS = 600L
 }

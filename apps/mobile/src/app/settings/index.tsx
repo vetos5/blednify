@@ -35,7 +35,7 @@ import { RowIcon, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
 import { resolvePreset } from '@/ui/theme';
-import { isTv } from '@/ui/tv/tv';
+import { hasFilePicker, isTv } from '@/ui/tv/tv';
 import { openLink } from '@/ui/tv/open-link';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
@@ -92,7 +92,7 @@ export default function SettingsScreen() {
       {kind === 'blednify' ? (
         <SettingsCard>
           <PageRow page="backup" icon="key-outline" subtitle="Playlists and likes, library key, restore" />
-          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? `${plural(held, 'song')} missing · review` : 'Upload music, import playlists, rescan'} />
+          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? `${plural(held, 'song')} missing · review` : hasFilePicker ? 'Upload music, import playlists, rescan' : 'Import playlists, rescan'} />
         </SettingsCard>
       ) : null}
       <SettingsCard>

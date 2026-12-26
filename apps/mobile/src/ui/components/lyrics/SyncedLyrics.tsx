@@ -201,6 +201,7 @@ const SyncedLine = memo(function SyncedLine({
   return (
     <Pressable
       // A remote reads the words along; a stop on every line would bury the controls.
+      accessible={!isTv}
       focusable={!isTv}
       onPress={() => onPress(index)}
       onLongPress={() => onLongPress(index)}

@@ -133,7 +133,7 @@ function BottomSheetHost() {
         <SheetPressBoundary key={Platform.OS === 'web' ? rendered.id : undefined}>
           <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
             {/* Back closes it there: a stop for the remote over the whole screen would only be lost. */}
-            <Pressable style={StyleSheet.absoluteFill} focusable={!isTv} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
+            <Pressable style={StyleSheet.absoluteFill} accessible={!isTv} focusable={!isTv} onPress={closeSheet} accessibilityRole="button" accessibilityLabel="Close" />
           </Animated.View>
           <GestureDetector gesture={pan}>
             <Animated.View

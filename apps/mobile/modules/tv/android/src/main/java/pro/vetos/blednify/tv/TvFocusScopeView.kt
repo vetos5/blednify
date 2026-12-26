@@ -1,9 +1,11 @@
 package pro.vetos.blednify.tv
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.FocusFinder
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
@@ -45,11 +47,41 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   override fun focusSearch(focused: View?, direction: Int): View? {
     if (!trap) {
       val next = super.focusSearch(focused, direction)
+      val sideways = direction == FOCUS_LEFT || direction == FOCUS_RIGHT
+      if (sideways && !enterPreferred && focused != null && next != null && intoAnotherRow(focused, next)) {
+        // Left of a row's first card is the rail, not a card scrolled out of another row.
+        val rail = if (direction == FOCUS_LEFT) TvFocus.scopes.firstOrNull { it.enterPreferred }?.preferred() else null
+        return rail ?: focused
+      }
       // Up and down stay in the screen: at the end of a list they don't jump to the rail, which is left of it.
       val vertical = direction == FOCUS_UP || direction == FOCUS_DOWN
       return if (vertical && !enterPreferred && next != null && TvFocus.onRail(next)) focused else next
     }
     return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
+  }
+
+  /** `next` sits in a sideways list that `focused` is not in, out of sight or in another row. */
+  private fun intoAnotherRow(focused: View, next: View): Boolean {
+    val list = sidewaysList(next) ?: return false
+    val from = sidewaysList(focused)
+    if (list === from) return false
+    val seen = Rect()
+    if (!next.getLocalVisibleRect(seen) || seen.width() < next.width) return true
+    if (from == null) return false
+    val a = IntArray(2)
+    val b = IntArray(2)
+    focused.getLocationInWindow(a)
+    next.getLocationInWindow(b)
+    return b[1] >= a[1] + focused.height || a[1] >= b[1] + next.height
+  }
+
+  private fun sidewaysList(view: View): HorizontalScrollView? {
+    var parent = view.parent
+    while (parent != null) {
+      if (parent is HorizontalScrollView) return parent
+      parent = parent.parent
+    }
+    return null
   }
 
   fun contains(view: View?): Boolean {
