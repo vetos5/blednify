@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..728b06c5a9ae8a8bc88c577a529973613c984d48 100644
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..e61f452307497a40e1081b43e7fbfda8b1891298 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -22,6 +22,8 @@ import androidx.media3.common.Player
@@ -102,7 +102,7 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..728b06c5a9ae8a8bc88c577a52997361
                val uri = uriString.toUri()
                when {
                  isRawResource(uri) -> {
-@@ -1059,6 +1111,35 @@ class AudioModule : Module() {
+@@ -1059,6 +1111,49 @@ class AudioModule : Module() {
          }
        }
  
@@ -135,6 +135,20 @@ index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..728b06c5a9ae8a8bc88c577a52997361
 +        }
 +      }
 +
++      // Blednify patch: speed, pitch, silence skipping and the effects (see AudioPlaylist.setSound).
++      Function("setSound") { playlist: AudioPlaylist, json: String ->
++        runOnMain {
++          playlist.setSound(json)
++        }
++      }
++
++      // Blednify patch: the songs (by URI) that crossfade into the next one, and for how long (sound/Crossfader.kt).
++      Function("setCrossfade") { playlist: AudioPlaylist, from: List<String>, to: List<String>, fadeMs: List<Double> ->
++        runOnMain {
++          playlist.setCrossfade(from, to, fadeMs)
++        }
++      }
++
        AsyncFunction("seekTo") { playlist: AudioPlaylist, seconds: Double ->
          playlist.seekTo(seconds)
        }.runOnQueue(Queues.MAIN)
@@ -161,10 +175,27 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca68416194a1c7f2 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..26b3fe9c8d719f51a254afdb654eab6606615a5f 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-@@ -16,6 +16,13 @@ import java.lang.ref.WeakReference
+@@ -2,6 +2,7 @@ package expo.modules.audio
+ 
+ import android.content.Context
+ import androidx.media3.common.AudioAttributes
++import androidx.media3.common.C
+ import androidx.media3.common.MediaItem
+ import androidx.media3.common.PlaybackException
+ import androidx.media3.common.Player
+@@ -11,25 +12,46 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+ import androidx.media3.datasource.DataSource
+ import androidx.media3.session.MediaSession
+ import expo.modules.audio.service.AudioPlaybackServiceConnection
++import expo.modules.audio.sound.Crossfader
++import expo.modules.audio.sound.SoundConfig
++import expo.modules.audio.sound.SoundControl
+ import expo.modules.kotlin.AppContext
++import kotlinx.coroutines.launch
+ import java.lang.ref.WeakReference
  
  private const val PLAYLIST_STATUS_UPDATE = "playlistStatusUpdate"
  private const val TRACK_CHANGED = "trackChanged"
@@ -175,10 +206,49 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
 +private const val EDIT_INSERT = 2
 +private const val EDIT_REMOVE = 3
 +private const val EDIT_SKIP_TO = 4
++
++// Blednify patch: music, and left to the platform whether to spatialize it (multichannel and Dolby Atmos files are
++// never constrained to stereo).
++private val MUSIC_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
++  .setUsage(C.USAGE_MEDIA)
++  .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
++  .setSpatializationBehavior(C.SPATIALIZATION_BEHAVIOR_AUTO)
++  .build()
  
  @UnstableApi
  class AudioPlaylist(
-@@ -97,7 +104,23 @@ class AudioPlaylist(
+-  context: Context,
++  private val androidContext: Context,
+   appContext: AppContext,
+   initialSources: List<AudioSource>,
+   updateInterval: Double,
+-  dataSourceFactory: DataSource.Factory
++  private val dataSourceFactory: DataSource.Factory,
++  // Blednify patch: speed, pitch, silence skipping and the effects of this player (sound/SoundControl.kt).
++  private val sound: SoundControl = SoundControl(androidContext)
+ ) : BaseAudioPlayer(
+-  player = ExoPlayer.Builder(context)
+-    .setLooper(context.mainLooper)
+-    .setAudioAttributes(AudioAttributes.DEFAULT, false)
++  player = ExoPlayer.Builder(androidContext, sound.renderersFactory)
++    .setLooper(androidContext.mainLooper)
++    .setAudioAttributes(MUSIC_ATTRIBUTES, false)
+     .setHandleAudioBecomingNoisy(true)
+-    .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory))
++    .setMediaSourceFactory(DefaultMediaSourceFactory(androidContext).setDataSourceFactory(dataSourceFactory))
+     .build(),
+   appContext = appContext,
+   updateInterval = updateInterval,
+@@ -43,7 +65,7 @@ class AudioPlaylist(
+   override var isActiveForLockScreen = false
+   override var metadata: Metadata? = null
+   override var lockScreenOptions: AudioLockScreenOptions? = null
+-  override var mediaSession: MediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
++  override var mediaSession: MediaSession = buildBasicMediaSession(androidContext, ref) { requestPlay() }
+   override val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
+   override val supportsNextTrack = true
+   override val supportsPreviousTrack = true
+@@ -97,7 +119,43 @@ class AudioPlaylist(
      sendStatusUpdate(mapOf("isLoaded" to (ref.playbackState == Player.STATE_READY)))
    }
  
@@ -196,13 +266,33 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
 +    itemFade = fade.toFloat()
 +  }
 +
++  // Blednify patch: the player's volume is what was asked for (`baseVolume`) times the crossfade's fade-in (`mixGain`,
++  // 1 outside a mix), so JS setting the volume mid-mix doesn't undo the fade.
++  var baseVolume = 1f
++    private set
++  var mixGain = 1f
++    set(value) {
++      field = value
++      if (!isMuted) ref.volume = baseVolume * value
++    }
++
++  override fun setVolume(volume: Float?, rememberVolume: Boolean) = appContext?.mainQueue?.launch {
++    val bounded = volume?.coerceIn(0f, 1f) ?: 1f
++    if (rememberVolume && (!isMuted || bounded > 0f)) previousVolume = bounded
++    baseVolume = if (isMuted) 0f else bounded
++    ref.volume = baseVolume * mixGain
++  }
++
    override fun onMediaItemChanged(mediaItem: MediaItem?, reason: Int) {
 +    val gain = mediaItem?.localConfiguration?.uri?.toString()?.let { itemGains[it] }
-+    if (gain != null && !isMuted) ref.volume = (gain * itemFade).coerceIn(0f, 1f)
++    if (gain != null && !isMuted) {
++      baseVolume = (gain * itemFade).coerceIn(0f, 1f)
++      ref.volume = baseVolume * mixGain
++    }
      val currentIndex = ref.currentMediaItemIndex
      if (currentIndex != previousMediaItemIndex) {
        emitTrackChanged(previousMediaItemIndex, currentIndex)
-@@ -107,11 +130,20 @@ class AudioPlaylist(
+@@ -107,11 +165,20 @@ class AudioPlaylist(
    }
  
    override fun onPlayerError(error: PlaybackException) {
@@ -224,7 +314,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
          )
        )
      )
-@@ -190,6 +222,83 @@ class AudioPlaylist(
+@@ -190,6 +257,112 @@ class AudioPlaylist(
      )
    }
  
@@ -305,10 +395,39 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
 +    emit(REMOTE_SEEK, mapOf("positionMs" to positionMs.toDouble()))
 +  }
 +
++  // Blednify patch: Settings → Sound (core/player/sound-config.ts).
++  fun setSound(json: String) {
++    val config = SoundConfig.parse(json)
++    currentRate = config.speed
++    sound.apply(ref, config)
++  }
++
++  // Blednify patch: which songs of the window mix into the next one (sound/Crossfader.kt). Nothing exists until a mix
++  // is planned.
++  private var crossfader: Crossfader? = null
++
++  fun setCrossfade(from: List<String>, to: List<String>, fadeMs: List<Double>) {
++    val fader = crossfader ?: if (from.isEmpty()) return else Crossfader(this).also { crossfader = it }
++    fader.setPlan(from, to, fadeMs)
++  }
++
++  /** The second player of a mix: this one's sources (and their headers), audio session and sound settings. */
++  fun newTailPlayer(): Pair<ExoPlayer, SoundControl> {
++    val control = SoundControl(androidContext)
++    val tail = ExoPlayer.Builder(androidContext, control.renderersFactory)
++      .setLooper(androidContext.mainLooper)
++      .setAudioAttributes(MUSIC_ATTRIBUTES, false)
++      .setMediaSourceFactory(DefaultMediaSourceFactory(androidContext).setDataSourceFactory(dataSourceFactory))
++      .build()
++    if (ref.audioSessionId != C.AUDIO_SESSION_ID_UNSET) tail.audioSessionId = ref.audioSessionId
++    control.apply(tail, sound.config)
++    return tail to control
++  }
++
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,7 +306,7 @@ class AudioPlaylist(
+@@ -197,12 +370,12 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -317,10 +436,19 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
      mediaSession = buildBasicMediaSession(appContext?.reactContext ?: return, ref) { requestPlay() }
    }
  
-@@ -248,8 +357,9 @@ class AudioPlaylist(
+   override fun currentStatus(): Map<String, Any?> {
+-    val isMuted = ref.volume == 0f
++    val isMuted = ref.volume == 0f && mixGain > 0f
+     val isLoaded = ref.playbackState == Player.STATE_READY
+     val isBuffering = ref.playbackState == Player.STATE_BUFFERING
+     val playingStatus = if (isBuffering) {
+@@ -248,8 +421,12 @@ class AudioPlaylist(
    }
  
    override fun releasePlayer() {
++    crossfader?.release()
++    crossfader = null
++    sound.release()
 +    onSeekRelayChanged = null
      serviceConnection.release()
 -    mediaSession.release()
@@ -328,7 +456,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..ca5a487c522dc1b6fee3580eca684161
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +367,9 @@ class AudioPlaylist(
+@@ -257,3 +434,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -2366,5 +2494,628 @@ index 0000000000000000000000000000000000000000..7434cec94b9fdbd12d855e0c84961e35
 +    override fun onEvents(player: Player, events: Player.Events) {
 +      listener.onEvents(this@PlaylistSessionPlayer, events)
 +    }
++  }
++}
+diff --git a/android/src/main/java/expo/modules/audio/sound/Crossfader.kt b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d29c35543d29d17c49debb096da764d0f9b00d9
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
+@@ -0,0 +1,260 @@
++package expo.modules.audio.sound
++
++import android.os.Handler
++import android.os.Looper
++import androidx.media3.common.C
++import androidx.media3.common.MediaItem
++import androidx.media3.common.PlaybackException
++import androidx.media3.common.Player
++import androidx.media3.common.Timeline
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.ExoPlayer
++import expo.modules.audio.AudioPlaylist
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.sin
++
++/**
++ * Blednify patch: crossfade. The playlist's player keeps the queue, the session and the audio focus. A second,
++ * short-lived player is prepared near the end of a song at the place where the mix starts; it takes over the rest of
++ * that song, fading out, while the playlist moves to the next one, fading in (equal-power curves, so the loudness
++ * holds). Which pairs mix, and for how long, is JS's plan (`planCrossfade` in core/sound-pure.ts).
++ *
++ * Anything that isn't a plain run to the end (pause, seek, skip, an error, a changed window, a second player that isn't
++ * ready or can't seek) drops the second player and leaves the gapless transition as it always was. Main thread only.
++ */
++@UnstableApi
++class Crossfader(private val playlist: AudioPlaylist) : Player.Listener {
++  private class Mix(val to: String, val ms: Long)
++
++  private enum class Stage { IDLE, PREPARING, ROLLING, MIXING }
++
++  private val player: ExoPlayer get() = playlist.ref
++  private val handler = Handler(Looper.getMainLooper())
++  private val tick = Runnable { step() }
++  private var plan: Map<String, Mix> = emptyMap()
++
++  private var stage = Stage.IDLE
++  private var tail: ExoPlayer? = null
++  private var control: SoundControl? = null
++  private var from = ""
++  private var fadeMs = 0L
++  private var durationMs = 0L
++  private var mixStartMs = 0L
++  private var tailLevel = 1f
++  /** The playlist's level as the mix began: what it does to that level afterwards, the outgoing song follows. */
++  private var levelAtStart = 1f
++  /** A song whose mix was given up (not ready, not seekable): not tried again until the player moves. */
++  private var givenUp: String? = null
++  private var movingOn = false
++  /** How long the second player takes from `play()` to sound, learnt from each mix. */
++  private var startLatencyMs = 100L
++
++  init {
++    player.addListener(this)
++  }
++
++  fun setPlan(outgoing: List<String>, incoming: List<String>, milliseconds: List<Double>) {
++    val next = HashMap<String, Mix>()
++    for (i in outgoing.indices) {
++      val to = incoming.getOrNull(i) ?: continue
++      val ms = milliseconds.getOrNull(i)?.toLong() ?: continue
++      if (ms > 0) next[outgoing[i]] = Mix(to, ms)
++    }
++    plan = next
++    // A mix already sounding plays out; one still being set up must still be wanted.
++    if (stage == Stage.PREPARING || stage == Stage.ROLLING) {
++      if (plan[from]?.ms != fadeMs) abort()
++    }
++    schedule(0)
++  }
++
++  fun release() {
++    handler.removeCallbacks(tick)
++    player.removeListener(this)
++    dropTail()
++  }
++
++  private fun schedule(delayMs: Long) {
++    handler.removeCallbacks(tick)
++    if (plan.isNotEmpty() || stage != Stage.IDLE) handler.postDelayed(tick, delayMs)
++  }
++
++  private fun uriOf(item: MediaItem?) = item?.localConfiguration?.uri?.toString()
++
++  private fun nextUri(): String? {
++    val i = player.nextMediaItemIndex
++    return if (i == C.INDEX_UNSET) null else uriOf(player.getMediaItemAt(i))
++  }
++
++  private val speed get() = player.playbackParameters.speed
++
++  /** Milliseconds of clock until the song gets to `positionMs`. */
++  private fun untilMs(positionMs: Long): Long = ((positionMs - player.currentPosition) / speed).toLong()
++
++  private fun step() {
++    when (stage) {
++      Stage.IDLE -> arm()
++      Stage.PREPARING -> roll()
++      Stage.ROLLING -> mix()
++      Stage.MIXING -> fade()
++    }
++  }
++
++  /** Waits for the end of the song to come near, then prepares the second player there. */
++  private fun arm() {
++    if (!player.playWhenReady || player.repeatMode == Player.REPEAT_MODE_ONE) return
++    val uri = uriOf(player.currentMediaItem) ?: return
++    val mix = plan[uri] ?: return
++    if (uri == givenUp || nextUri() != mix.to) return
++    val duration = player.duration
++    if (duration == C.TIME_UNSET) return schedule(1000)
++    val remaining = duration - player.currentPosition
++    val prepareAt = mix.ms + (PREPARE_LEAD_MS * speed).toLong()
++    if (remaining > prepareAt) return schedule(((remaining - prepareAt) / speed).toLong().coerceIn(50, 5000))
++    // Too close to the end to be ready in time, a stream that can't be opened part-way, or a surround song (never
++    // mixed: a second multichannel or passthrough output may not exist).
++    if (remaining < mix.ms + (MIN_LEAD_MS * speed).toLong() ||
++      !player.isCurrentMediaItemSeekable ||
++      (player.audioFormat?.channelCount ?: 2) > 2
++    ) {
++      givenUp = uri
++      return
++    }
++    val item = player.currentMediaItem ?: return
++    from = uri
++    fadeMs = mix.ms
++    durationMs = duration
++    val (second, itsControl) = playlist.newTailPlayer()
++    tail = second
++    control = itsControl
++    second.addListener(object : Player.Listener {
++      override fun onPlayerError(error: PlaybackException) {
++        if (tail !== second) return
++        if (stage == Stage.MIXING) finish() else giveUp()
++      }
++    })
++    second.setMediaItem(item, duration - mix.ms)
++    second.prepare()
++    stage = Stage.PREPARING
++    schedule(50)
++  }
++
++  /** Starts the second player, silent, early enough that it is sounding when the mix begins. */
++  private fun roll() {
++    val second = tail ?: return abort()
++    val startAt = durationMs - fadeMs - (startLatencyMs * speed).toLong()
++    if (player.currentPosition < startAt) return schedule(untilMs(startAt).coerceIn(5, 500))
++    if (second.playbackState != Player.STATE_READY) return giveUp()
++    second.volume = 0f
++    second.play()
++    stage = Stage.ROLLING
++    schedule(5)
++  }
++
++  /** Hands the outgoing song to the second player and moves the playlist on. */
++  private fun mix() {
++    val second = tail ?: return abort()
++    val mixAt = durationMs - fadeMs
++    val position = player.currentPosition
++    if (position < mixAt) return schedule(untilMs(mixAt).coerceIn(5, 100))
++    if (nextUri() != plan[from]?.to) return abort()
++    val behind = position - second.currentPosition
++    if (!second.isPlaying) {
++      // Slower to start than thought: give it more time next time.
++      startLatencyMs = (startLatencyMs + 100).coerceAtMost(MAX_LATENCY_MS)
++      return giveUp()
++    }
++    startLatencyMs = (startLatencyMs + (behind / speed).toLong() / 2).coerceIn(0, MAX_LATENCY_MS)
++    if (abs(behind) > MAX_DRIFT_MS * speed) return giveUp()
++    tailLevel = playlist.baseVolume
++    mixStartMs = second.currentPosition
++    second.volume = tailLevel
++    stage = Stage.MIXING
++    playlist.mixGain = 0f
++    movingOn = true
++    try {
++      player.seekToNextMediaItem()
++    } finally {
++      movingOn = false
++    }
++    levelAtStart = playlist.baseVolume
++    schedule(FADE_STEP_MS)
++  }
++
++  private fun fade() {
++    val second = tail ?: return finish()
++    val progress = ((second.currentPosition - mixStartMs).toDouble() / fadeMs).coerceIn(0.0, 1.0)
++    if (progress >= 1.0 || second.playbackState == Player.STATE_ENDED) return finish()
++    // The sleep timer, ducking or mute may turn the playlist down while the two mix.
++    val turned = if (levelAtStart > 0f) playlist.baseVolume / levelAtStart else 0f
++    second.volume = (tailLevel * turned * cos(progress * PI / 2).toFloat()).coerceIn(0f, 1f)
++    playlist.mixGain = sin(progress * PI / 2).toFloat()
++    schedule(FADE_STEP_MS)
++  }
++
++  private fun dropTail() {
++    control?.release()
++    control = null
++    val second = tail ?: return
++    tail = null
++    second.release()
++  }
++
++  private fun finish() {
++    stage = Stage.IDLE
++    dropTail()
++    playlist.mixGain = 1f
++    schedule(0)
++  }
++
++  private fun abort() {
++    if (stage == Stage.IDLE) return
++    finish()
++  }
++
++  private fun giveUp() {
++    givenUp = from
++    abort()
++  }
++
++  override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
++    if (!playWhenReady) abort() else schedule(0)
++  }
++
++  override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
++    if (movingOn) return
++    // A seek or a skip by hand (from the app, the lock screen, a headset): no mix over it.
++    if (reason == Player.DISCONTINUITY_REASON_SEEK) {
++      givenUp = null
++      abort()
++      schedule(0)
++    }
++  }
++
++  override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
++    if (movingOn) return
++    givenUp = null
++    abort()
++    schedule(0)
++  }
++
++  override fun onRepeatModeChanged(repeatMode: Int) {
++    if (repeatMode == Player.REPEAT_MODE_ONE && stage != Stage.MIXING) abort()
++    schedule(0)
++  }
++
++  override fun onPlayerError(error: PlaybackException) = abort()
++
++  // The window was edited, or a song's length became known: look again.
++  override fun onTimelineChanged(timeline: Timeline, reason: Int) = schedule(0)
++
++  private companion object {
++    const val PREPARE_LEAD_MS = 8000L
++    const val MIN_LEAD_MS = 1000L
++    const val MAX_LATENCY_MS = 500L
++    const val MAX_DRIFT_MS = 300L
++    const val FADE_STEP_MS = 20L
++  }
++}
+diff --git a/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt b/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d884e7f60fca4c1f87cda08fb072c6a5d3e59c2
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt
+@@ -0,0 +1,74 @@
++package expo.modules.audio.sound
++
++import org.json.JSONArray
++import org.json.JSONObject
++import kotlin.math.abs
++
++/**
++ * Blednify patch: what Settings → Sound asks of a player, as JS sends it (core/player/sound-config.ts). The filter
++ * coefficients are worked out in JS (core/sound-dsp-pure.ts, one tested implementation for Android and the web) for
++ * every sample rate; here they are only run.
++ */
++class SoundConfig(val speed: Float, val pitch: Float, val skipSilence: Boolean, val dsp: DspTable?) {
++  companion object {
++    val PLAIN = SoundConfig(1f, 1f, false, null)
++
++    fun parse(json: String): SoundConfig {
++      val o = JSONObject(json)
++      val dsp = o.optJSONObject("dsp")?.let { d ->
++        val rates = d.getJSONArray("rates")
++        val sets = d.getJSONArray("sets")
++        DspTable(
++          IntArray(rates.length()) { rates.getInt(it) },
++          Array(sets.length()) { DspSet.parse(sets.getJSONObject(it)) }
++        )
++      }
++      return SoundConfig(
++        o.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 2f),
++        o.optDouble("pitch", 1.0).toFloat().coerceIn(0.25f, 4f),
++        o.optBoolean("skipSilence", false),
++        dsp
++      )
++    }
++  }
++}
++
++/** Coefficients per sample rate. Never changed after it is built, so the playback thread can read it as it is. */
++class DspTable(private val rates: IntArray, private val sets: Array<DspSet>) {
++  fun forRate(rate: Int): DspSet {
++    var best = 0
++    for (i in rates.indices) {
++      if (abs(rates[i] - rate) < abs(rates[best] - rate)) best = i
++    }
++    return sets[best]
++  }
++}
++
++/** `eq` and the others hold five numbers per biquad: b0, b1, b2, a1, a2. */
++class DspSet(val gain: Double, val eq: DoubleArray, val spatial: SpatialSet?) {
++  companion object {
++    fun parse(o: JSONObject) = DspSet(
++      o.getDouble("gain"),
++      doubles(o.getJSONArray("eq")),
++      o.optJSONObject("spatial")?.let {
++        SpatialSet(
++          doubles(it.getJSONArray("side")),
++          doubles(it.getJSONArray("ambience")),
++          it.getDouble("ambienceGain"),
++          it.getInt("delay").coerceAtLeast(0),
++          it.getDouble("gain")
++        )
++      }
++    )
++
++    private fun doubles(a: JSONArray) = DoubleArray(a.length()) { a.getDouble(it) }
++  }
++}
++
++class SpatialSet(
++  val side: DoubleArray,
++  val ambience: DoubleArray,
++  val ambienceGain: Double,
++  val delay: Int,
++  val gain: Double
++)
+diff --git a/android/src/main/java/expo/modules/audio/sound/SoundControl.kt b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c838b3ca473e69d624eaa966a6a54e778019857
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
+@@ -0,0 +1,81 @@
++package expo.modules.audio.sound
++
++import android.content.Context
++import android.os.Handler
++import android.os.Looper
++import androidx.media3.common.PlaybackParameters
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.DefaultRenderersFactory
++import androidx.media3.exoplayer.ExoPlayer
++import androidx.media3.exoplayer.audio.AudioSink
++import androidx.media3.exoplayer.audio.DefaultAudioSink
++
++/**
++ * Blednify patch: the sound settings of one ExoPlayer. `renderersFactory` is Media3's own with one processor ahead of
++ * its silence-skipping and speed processors; build the player with it, then `apply`. Main thread.
++ */
++@UnstableApi
++class SoundControl(context: Context) {
++  private val processor = SoundProcessor()
++  private var sink: AudioSink? = null
++  private val handler = Handler(Looper.getMainLooper())
++  private var disengage: Runnable? = null
++
++  var config: SoundConfig = SoundConfig.PLAIN
++    private set
++
++  val renderersFactory: DefaultRenderersFactory = object : DefaultRenderersFactory(context) {
++    override fun buildAudioSink(
++      context: Context,
++      enableFloatOutput: Boolean,
++      enableAudioOutputPlaybackParameters: Boolean
++    ): AudioSink = DefaultAudioSink.Builder(context)
++      .setEnableFloatOutput(enableFloatOutput)
++      .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)
++      .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(processor))
++      .build()
++      .also { sink = it }
++  }
++
++  fun apply(player: ExoPlayer, config: SoundConfig) {
++    this.config = config
++    val parameters = PlaybackParameters(config.speed, config.pitch)
++    if (player.playbackParameters != parameters) player.playbackParameters = parameters
++    player.skipSilenceEnabled = config.skipSilence
++    processor.table = config.dsp
++    release()
++    if (config.dsp != null) {
++      if (!processor.engaged) {
++        processor.engaged = true
++        rebuildChain(player)
++      }
++    } else if (processor.engaged) {
++      // The effects fade out first; then the processor leaves the audio path.
++      val leave = Runnable {
++        processor.engaged = false
++        rebuildChain(player)
++      }
++      disengage = leave
++      handler.postDelayed(leave, FADE_OUT_MS)
++    }
++  }
++
++  /**
++   * The sink chooses its active processors when it flushes them. Setting "skip silence" (even to what it is) makes it
++   * drain and flush the chain without a gap; it belongs to the playback thread, hence the player message.
++   */
++  private fun rebuildChain(player: ExoPlayer) {
++    val s = sink ?: return
++    val skip = player.skipSilenceEnabled
++    player.createMessage { _, _ -> s.setSkipSilenceEnabled(skip) }.send()
++  }
++
++  fun release() {
++    disengage?.let { handler.removeCallbacks(it) }
++    disengage = null
++  }
++
++  private companion object {
++    const val FADE_OUT_MS = 500L
++  }
++}
+diff --git a/android/src/main/java/expo/modules/audio/sound/SoundProcessor.kt b/android/src/main/java/expo/modules/audio/sound/SoundProcessor.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d90ee86f059958b1b601070cd84f4a394f55bfc4
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/SoundProcessor.kt
+@@ -0,0 +1,184 @@
++package expo.modules.audio.sound
++
++import androidx.media3.common.C
++import androidx.media3.common.audio.AudioProcessor
++import androidx.media3.common.audio.BaseAudioProcessor
++import androidx.media3.common.util.UnstableApi
++import java.nio.ByteBuffer
++import kotlin.math.floor
++
++/**
++ * Blednify patch: the equalizer and spatial sound, on 16-bit mono or stereo PCM (the sink converts to 16-bit before any
++ * processor). More than two channels are never touched, and passthrough (Dolby Atmos bitstreams) never reaches a
++ * processor at all. With no effect on (`engaged` false) it is inactive, so it is not in the audio path.
++ *
++ * `table` is swapped whole from the main thread. The playback thread notices at the next buffer and fades from the old
++ * filters to the new ones over 20 ms, so a slider drag doesn't click. Same stages as `processStereo` in
++ * core/sound-dsp-pure.ts: preamp, biquads per channel, then the spatial stage.
++ */
++@UnstableApi
++class SoundProcessor : BaseAudioProcessor() {
++  @Volatile var table: DspTable? = null
++  @Volatile var engaged = false
++
++  // Playback thread only.
++  private var current: Stage? = null
++  private var previous: Stage? = null
++  private var applied: DspTable? = null
++  private var faded = 0
++  private var seed = 0x2545F491
++
++  override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
++    if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount in 1..2) {
++      inputAudioFormat
++    } else {
++      AudioProcessor.AudioFormat.NOT_SET
++    }
++
++  override fun isActive(): Boolean = super.isActive() && engaged
++
++  override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
++    // Filter history is kept across songs (a gapless album must not click); switched off, it starts over.
++    if (!engaged) reset0()
++  }
++
++  override fun onReset() = reset0()
++
++  private fun reset0() {
++    current = null
++    previous = null
++    applied = null
++  }
++
++  /** Takes up a new table once the last fade is over. */
++  private fun update(rate: Int, channels: Int) {
++    val wanted = table
++    val now = current
++    if (now == null || now.rate != rate || now.channels != channels) {
++      // Just switched on: fade in from the plain sound. A new format is a new stream and starts as it should be.
++      previous = if (now == null) Stage(null, rate, channels) else null
++      current = Stage(wanted?.forRate(rate), rate, channels)
++      applied = wanted
++      faded = 0
++    } else if (wanted !== applied && previous == null) {
++      previous = now
++      current = Stage(wanted?.forRate(rate), rate, channels).also { it.takeHistory(now) }
++      applied = wanted
++      faded = 0
++    }
++  }
++
++  override fun queueInput(inputBuffer: ByteBuffer) {
++    val channels = inputAudioFormat.channelCount
++    val rate = inputAudioFormat.sampleRate
++    val frames = inputBuffer.remaining() / (2 * channels)
++    if (frames == 0) return
++    update(rate, channels)
++    val stage = current ?: return
++    val out = replaceOutputBuffer(frames * 2 * channels)
++    val fade = rate / 50
++    val frame = DoubleArray(channels)
++    val old = DoubleArray(channels)
++    for (i in 0 until frames) {
++      for (c in 0 until channels) frame[c] = inputBuffer.short / 32768.0
++      val from = previous
++      if (from != null) {
++        frame.copyInto(old)
++        from.process(old)
++      }
++      stage.process(frame)
++      if (from != null) {
++        val w = faded.toDouble() / fade
++        for (c in 0 until channels) frame[c] = old[c] + (frame[c] - old[c]) * w
++        if (++faded >= fade) previous = null
++      }
++      val untouched = stage.dry && from == null
++      for (c in 0 until channels) out.putShort(if (untouched) exact(frame[c]) else dithered(frame[c]))
++    }
++    out.flip()
++  }
++
++  private fun exact(x: Double): Short = (x * 32768.0).toInt().coerceIn(-32768, 32767).toShort()
++
++  /** Back to 16 bits with one step of triangular dither; anything past full scale is clipped (headroom keeps it rare). */
++  private fun dithered(x: Double): Short {
++    val noise = random() - random()
++    return floor(x * 32768.0 + noise + 0.5).toInt().coerceIn(-32768, 32767).toShort()
++  }
++
++  private fun random(): Double {
++    var s = seed
++    s = s xor (s shl 13)
++    s = s xor (s ushr 17)
++    s = s xor (s shl 5)
++    seed = s
++    return (s ushr 1) / 2147483648.0
++  }
++
++  /** One setting of the filters and their history. */
++  private class Stage(private val set: DspSet?, val rate: Int, val channels: Int) {
++    val dry get() = set == null
++    private val eq = Array(channels) { Cascade(set?.eq ?: EMPTY) }
++    private val spatial = set?.spatial?.takeIf { channels == 2 }
++    private val side = Cascade(spatial?.side ?: EMPTY)
++    private val ambience = Cascade(spatial?.ambience ?: EMPTY)
++    private val ring = DoubleArray(spatial?.delay ?: 0)
++    private var at = 0
++
++    fun takeHistory(other: Stage) {
++      for (c in eq.indices) eq[c].takeHistory(other.eq[c])
++      side.takeHistory(other.side)
++      ambience.takeHistory(other.ambience)
++      if (ring.size == other.ring.size) {
++        other.ring.copyInto(ring)
++        at = other.at
++      }
++    }
++
++    fun process(frame: DoubleArray) {
++      val s = set ?: return
++      for (c in 0 until channels) frame[c] = eq[c].run(frame[c] * s.gain)
++      val sp = spatial ?: return
++      val mid = (frame[0] + frame[1]) / 2 * sp.gain
++      var late = mid
++      if (ring.isNotEmpty()) {
++        late = ring[at]
++        ring[at] = mid
++        at = (at + 1) % ring.size
++      }
++      val wide = side.run((frame[0] - frame[1]) / 2 * sp.gain) + ambience.run(late) * sp.ambienceGain
++      frame[0] = mid + wide
++      frame[1] = mid - wide
++    }
++  }
++
++  /** Biquads in series, direct form 1. */
++  private class Cascade(private val k: DoubleArray) {
++    private val h = DoubleArray(k.size / 5 * 4)
++
++    fun takeHistory(other: Cascade) {
++      if (h.size == other.h.size) other.h.copyInto(h)
++    }
++
++    fun run(input: Double): Double {
++      var x = input
++      var i = 0
++      var j = 0
++      while (i + 4 < k.size) {
++        val y = k[i] * x + k[i + 1] * h[j] + k[i + 2] * h[j + 1] - k[i + 3] * h[j + 2] - k[i + 4] * h[j + 3]
++        h[j + 1] = h[j]
++        h[j] = x
++        h[j + 3] = h[j + 2]
++        h[j + 2] = y
++        x = y
++        i += 5
++        j += 4
++      }
++      return x
++    }
++  }
++
++  private companion object {
++    val EMPTY = DoubleArray(0)
 +  }
 +}
