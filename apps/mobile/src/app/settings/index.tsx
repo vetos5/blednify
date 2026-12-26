@@ -14,7 +14,10 @@ import {
   useDownloads,
   useLite,
   useNavStyle,
+  soundSummary,
   useServerKind,
+  useSound,
+  useSoundSupport,
   useThemePref,
 } from '@/core';
 import { navStyleShown } from '@/ui/chrome-geometry';
@@ -44,6 +47,8 @@ export default function SettingsScreen() {
   const held = useAdminInfo()?.held ?? 0;
   const navName = NAV_STYLES.find((n) => n.id === navStyle)?.name;
   const customColors = !!theme.accent || !!theme.background;
+  const sound = useSound((s) => s);
+  const soundSupport = useSoundSupport();
 
   return (
     <SettingsScroll title="Settings">
@@ -71,6 +76,7 @@ export default function SettingsScreen() {
       </SettingsCard>
       <SettingsCard>
         <PageRow page="playback" icon="play-outline" subtitle="Streaming quality, volume, autoplay, lyrics" />
+        <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
         {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · quality, Wi-Fi, import`} /> : null}
         <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz" />
       </SettingsCard>

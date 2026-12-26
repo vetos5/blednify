@@ -61,6 +61,7 @@ import Shuffle from 'lucide-react-native/icons/shuffle';
 import Signal from 'lucide-react-native/icons/signal';
 import SkipBack from 'lucide-react-native/icons/skip-back';
 import SkipForward from 'lucide-react-native/icons/skip-forward';
+import SlidersVertical from 'lucide-react-native/icons/sliders-vertical';
 import Smartphone from 'lucide-react-native/icons/smartphone';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
@@ -177,6 +178,7 @@ const ICON_MAP = {
   'cloud-upload-outline': { icon: Upload },
   'server-outline': { icon: Server },
   'settings-outline': { icon: Settings },
+  'options-outline': { icon: SlidersVertical },
   settings: { icon: Settings },
   'key-outline': { icon: Key },
   'shield-checkmark-outline': { icon: ShieldCheck },

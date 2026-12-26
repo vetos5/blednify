@@ -11,6 +11,7 @@ import { SETTINGS_PAGES, settingsPageOf, type SettingsPage } from '@/ui/settings
 import { NoteRow, RowIcon, Section, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { DownloadsSection, LyricsSection, PlaybackSection } from '@/ui/settings/PreferenceSections';
 import { ServerSection } from '@/ui/settings/ServerSection';
+import { SoundSection } from '@/ui/settings/SoundSection';
 import { StatsSection } from '@/ui/settings/StatsSection';
 
 /** One page of Settings. Each card is a section component in ui/settings/. */
@@ -30,6 +31,7 @@ const PAGES: Record<SettingsPage, ReactNode> = {
       <LyricsSection />
     </>
   ),
+  sound: <SoundSection />,
   downloads: (
     <>
       <StorageCard />

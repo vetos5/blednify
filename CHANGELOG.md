@@ -10,6 +10,13 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.
   On by default.
 - **Blednify's social accounts** (Instagram, X, Mastodon) are in Settings → About.
+- **Sound settings.** A new page, Settings → Sound. Everything on it is off until you turn it on.
+- **Equalizer.** Ten bands, twelve presets and your own saved curves, with headroom taken care of so nothing clips. Paste an
+  AutoEq (Equalizer APO parametric) profile for your headphones.
+- **Spatial sound** for stereo songs on any headphones, Light or Wide. Multichannel and Dolby Atmos files are left as they are.
+- **Playback speed** from 0.5× to 2×, keeping the pitch or not. Android also has pitch from −6 to +6 semitones.
+- **Crossfade (Android)** of up to 12 seconds. Albums played in order stay gapless.
+- **Skip silence (Android).**
 
 ### Changed
 - **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library

@@ -3,6 +3,7 @@ export const SETTINGS_PAGES = {
   server: 'Server',
   navigation: 'Navigation and effects',
   playback: 'Playback',
+  sound: 'Sound',
   downloads: 'Downloads',
   stats: 'Stats and scrobbling',
   backup: 'Library backup',

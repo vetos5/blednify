@@ -228,6 +228,50 @@ export {
   type UserTheme,
 } from './settings';
 
+// Sound settings (equalizer, spatial, speed, pitch, crossfade)
+export {
+  deleteEq,
+  importEq,
+  resetSound,
+  saveEq,
+  selectEq,
+  setAlbumGapless,
+  setBand,
+  setCrossfade,
+  setEqOn,
+  setKeepPitch,
+  setPitch,
+  setPreamp,
+  setSkipSilence,
+  setSpatial,
+  setSpeed,
+  toSliders,
+  useSound,
+  useSoundSupport,
+} from './sound';
+export {
+  BAND_LABELS,
+  currentCurve,
+  EQ_PRESETS,
+  eqName,
+  formatDb,
+  formatPitch,
+  formatSpeed,
+  isPresetId,
+  MAX_CROSSFADE_S,
+  MAX_GAIN_DB,
+  MAX_PITCH_ST,
+  MAX_SPEED,
+  MIN_SPEED,
+  soundSummary,
+  SPATIAL_OPTIONS,
+  SPEED_STEP,
+  type EqCurve,
+  type SoundSupport,
+} from './sound-pure';
+export { curveResponse, frequencyGrid, graphicFrom, headroomPreampDb } from './sound-dsp-pure';
+export { parseParametricEq } from './sound-autoeq-pure';
+
 // ListenBrainz scrobbling (opt-in)
 export {
   connectListenBrainz,
