@@ -363,3 +363,22 @@ export function lyricsFromLrclibHit(hit: LrclibHit | null): Lyrics | null {
   if (synced?.synced) return hit.plainLyrics ? { ...synced, plain: hit.plainLyrics.trim() } : synced;
   return hit.plainLyrics ? lyricsFromText(hit.plainLyrics, 'lrclib') : null;
 }
+
+// --- The share card --------------------------------------------------------------------------------------------------
+
+/**
+ * The largest type at which `lines` fit a box `width` × `height`, estimated from their length (the card is drawn
+ * once and captured, so there is nothing to measure twice). Line height is 1.25, lines are half a line apart.
+ */
+export function cardFontSize(lines: readonly string[], width: number, height: number, max: number, min = max * 0.4): number {
+  for (let size = max; size > min; size -= 1) {
+    // Bold type averages a little over half its size per character; a CJK character is as wide as it is tall.
+    const rows = lines.reduce((n, line) => {
+      let w = 0;
+      for (const ch of line) w += ch >= '⺀' ? 1 : 0.56;
+      return n + Math.max(1, Math.ceil((w * size) / (width * 0.95)));
+    }, 0);
+    if (rows * size * 1.25 + (lines.length - 1) * size * 0.4 <= height) return size;
+  }
+  return min;
+}

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   activeLyricIndex,
   canReuseLocalAnswer,
+  cardFontSize,
   finishLines,
   groupWords,
   lyricsFromServer,
@@ -375,4 +376,12 @@ describe('while it plays', () => {
     expect(pickLine({ from: 3, to: 5 }, 5)).toEqual({ from: 3, to: 4 });
     expect(pickLine({ from: 3, to: 6 }, 4)).toEqual({ from: 3, to: 4 });
   });
+});
+
+test('the share card shrinks its type until the lines fit', () => {
+  expect(cardFontSize(['short'], 300, 300, 30)).toBe(30);
+  const long = Array.from({ length: 6 }, () => 'a rather long line of an invented song that wraps');
+  const size = cardFontSize(long, 300, 300, 30);
+  expect(size).toBeLessThan(20);
+  expect(size).toBeGreaterThanOrEqual(12);
 });
