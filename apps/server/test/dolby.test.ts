@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import { testServer } from "./fixtures";
 import { trueHdInMatroska } from "../src/matroska-dolby";
-import { dec3Info, eac3InMp4, rawEac3, trueHdAtmos } from "../src/dolby-bitstream";
+import { dec3Info, eac3InMp4, rawAc4, rawEac3, trueHdAtmos } from "../src/dolby-bitstream";
 
 function box(type: string, ...parts: Uint8Array[]): Buffer {
   const payload = Buffer.concat(parts);
@@ -72,4 +73,49 @@ test("TrueHD Atmos requires a valid major sync on the first Matroska audio track
   });
   expect(await detected(mkv(1))).toBe(true);
   expect(await detected(mkv(2))).toBe(false);
+});
+
+
+test("plain raw AC-4 sync headers establish timing without implying an immersive presentation", () => {
+  // AC40, 8-byte payload, version 2, 48 kHz, 25 fps (frame rate index 2).
+  const frame = Buffer.from([0xac, 0x40, 0, 8, 0x80, 0x04, 0x80, 0, 0, 0, 0, 0]);
+  const bytes = Buffer.concat([frame, frame, frame]);
+  expect(rawAc4(bytes)).toMatchObject({ sampleRate: 48000, bitrate: 2400 });
+  expect(rawAc4(bytes)?.duration).toBeCloseTo(0.12);
+  expect(rawAc4(bytes.subarray(0, 14))).toBeNull();
+});
+
+
+/** Eight synthetic AC-4 I-frames with a stereo presentation and one presentation substream.
+ * In the substream's additional data the first bit is dolby_atmos_indicator (ETSI TS 103 190-2).
+ * The fixture contains no coded audio.
+ */
+function ac4Presentation(atmos: boolean): Buffer {
+  return Buffer.concat(Array.from({ length: 8 }, (_, i) => Buffer.from([
+    0xac, 0x40, 0, 16, 0x80, 0x04 + 16 * i, 0xb3, 0, 0, 0, 0x0e, 0x24, 0x80,
+    atmos ? 0x80 : 0, 0, 0, 0, 0, 0, 0,
+  ])));
+}
+
+test("the scanner indexes plain AC-4 without ffprobe", async () => {
+  const s = testServer({ "Plain.ac4": ac4Presentation(false) }, { FFPROBE_PATH: "/missing/ffprobe" });
+  try {
+    await s.ctx.scanner.scan();
+    expect(s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0])
+      .toMatchObject({ codec: "ac4", mimeType: "audio/ac4", immersive: null, durationMs: 320 });
+  } finally {
+    s.close();
+  }
+});
+
+test.skipIf(!Bun.which("mediainfo"))("AC-4 Atmos is read from the presentation and exposed in the API", async () => {
+  const s = testServer({ "Objects.ac4": ac4Presentation(true) }, { FFPROBE_PATH: "/missing/ffprobe" });
+  try {
+    await s.ctx.scanner.scan();
+    const track = s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!;
+    const res = await s.app.request(`/api/tracks/${track.id}`);
+    expect(await res.json()).toMatchObject({ codec: "ac4", channels: 2, immersive: "atmos" });
+  } finally {
+    s.close();
+  }
 });

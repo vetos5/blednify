@@ -200,3 +200,39 @@ export function trueHdAtmos(bytes: Uint8Array): boolean {
   }
   return false;
 }
+
+/** AC-4 sync frame timing from ETSI TS 103 190-1 §4.2.3.1 and FFmpeg ac4_parser.c. */
+export function rawAc4(bytes: Uint8Array, size = bytes.length): { duration: number; sampleRate: number; bitrate: number } | null {
+  const samplesTimesFive = [10010, 10000, 9600, 8008, 8000, 5005, 5000, 4800, 4004, 4000, 2400, 2002, 2000, 10240];
+  let sampleRate = 0;
+  let seconds = 0;
+  let frames = 0;
+  let at = 0;
+  try {
+    while (at + 7 <= bytes.length) {
+      const sync = word(bytes, at);
+      if (sync !== 0xac40 && sync !== 0xac41) break;
+      const shortSize = word(bytes, at + 2);
+      const header = shortSize === 0xffff ? 7 : 4;
+      const payload = header === 7 ? bytes[at + 4]! * 65536 + word(bytes, at + 5) : shortSize;
+      const end = at + header + payload;
+      const next = end + (sync === 0xac41 ? 2 : 0);
+      if (payload < 3 || next > bytes.length) break;
+      const bits = new Bits(bytes, (at + header) * 8, end * 8);
+      if (bits.get(2) === 3) bits.variable(2); // bitstream_version
+      bits.skip(10); // sequence_counter
+      if (bits.get(1) && bits.get(3)) bits.skip(2); // wait_frames and br_code
+      const rate = bits.get(1) ? 48000 : 44100;
+      const index = bits.get(4);
+      const samples = samplesTimesFive[index];
+      if (!samples || (rate === 44100 && index !== 13) || (sampleRate && sampleRate !== rate)) break;
+      sampleRate = rate;
+      seconds += samples / (5 * rate);
+      at = next;
+      frames++;
+    }
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+  }
+  return frames >= 2 ? { duration: seconds * size / at, sampleRate, bitrate: at * 8 / seconds } : null;
+}
