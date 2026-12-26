@@ -2908,10 +2908,10 @@ index 0000000000000000000000000000000000000000..33255bf8f6d33f4e7dc4a8bf786579cc
 +)
 diff --git a/android/src/main/java/expo/modules/audio/sound/SoundControl.kt b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a53cef42d7bf43a38532fe2de96e2bfe2b11eb6
+index 0000000000000000000000000000000000000000..c643acb18006938b2db6a49a244f5e5f6cc88039
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,264 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -3023,6 +3023,7 @@ index 0000000000000000000000000000000000000000..3a53cef42d7bf43a38532fe2de96e2bf
 +
 +  fun apply(player: ExoPlayer, config: SoundConfig) {
 +    this.config = config
++    if (Build.VERSION.SDK_INT >= 34) usb?.fallbackConfig = config
 +    val parameters = PlaybackParameters(config.speed, config.pitch)
 +    if (player.playbackParameters != parameters) player.playbackParameters = parameters
 +    player.skipSilenceEnabled = config.skipSilence
@@ -3120,7 +3121,10 @@ index 0000000000000000000000000000000000000000..3a53cef42d7bf43a38532fe2de96e2bf
 +    integerFlacFailed = true
 +    failedUri = currentUri()
 +    usb?.enabled = false
-+    player?.prepare()
++    player?.let {
++      it.prepare()
++      apply(it, config)
++    }
 +    return true
 +  }
 +
@@ -3142,6 +3146,7 @@ index 0000000000000000000000000000000000000000..3a53cef42d7bf43a38532fe2de96e2bf
 +    if (player.playbackState == Player.STATE_IDLE || player.mediaItemCount == 0) return
 +    player.stop()
 +    player.prepare()
++    apply(player, config)
 +  }
 +
 +  fun suspendUsb(player: ExoPlayer) {
@@ -3684,10 +3689,10 @@ index 0000000000000000000000000000000000000000..d2bd6d80c28e818e04af72586470dd9e
 +internal class IntegerFlacException(cause: Throwable) : RuntimeException("Could not decode integer FLAC", cause)
 diff --git a/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..76f40ceb71a9fe8c5458bfb3e0e766fe41021b22
+index 0000000000000000000000000000000000000000..7a11a0f3b8a7fe2e32266ff4f1d6f30e19b1de25
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
-@@ -0,0 +1,349 @@
+@@ -0,0 +1,353 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -3720,6 +3725,7 @@ index 0000000000000000000000000000000000000000..76f40ceb71a9fe8c5458bfb3e0e766fe
 +  private val handler: Handler
 +) : ForwardingAudioSink(normal) {
 +  @Volatile var enabled = false
++  @Volatile var fallbackConfig = SoundConfig.PLAIN
 +  var source: Format? = null
 +  @Volatile var onRouteLost: ((String) -> Unit)? = null
 +  @Volatile var cancelCrossfade: (() -> Unit)? = null
@@ -3829,9 +3835,12 @@ index 0000000000000000000000000000000000000000..76f40ceb71a9fe8c5458bfb3e0e766fe
 +      pendingChoice = null
 +      attempted = true
 +      if (output == null) {
++        val saved = fallbackConfig
 +        crossfadeCancelled = null
 +        blocksCrossfade = false
 +        normal.configure(configured.format, configured.bufferSize, configured.channelMap)
++        normal.setPlaybackParameters(PlaybackParameters(saved.speed, saved.pitch))
++        normal.setSkipSilenceEnabled(saved.skipSilence)
 +        normal.setVolume(volume)
 +        if (playing) normal.play()
 +      }
