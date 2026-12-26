@@ -403,7 +403,7 @@ function NowPlaying({
             accessibilityRole="button"
             accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
             {/* Over the Poster's art the quieter grey would be lost. */}
-            <Text variant="micro" color={style === 'poster' ? colors.text : undefined}>
+            <Text variant="micro" color={style === 'poster' || look.palette ? colors.text : undefined}>
               {flat ? 'PLAYING FROM ALBUM' : 'NOW PLAYING'}
             </Text>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
@@ -520,7 +520,8 @@ function Backdrop({ uri: cover, look }: { uri: string | null; look: Look }) {
       <LinearGradient
         colors={
           uri
-            ? [withAlpha(colors.bg, 0.45), withAlpha(colors.bg, 0.78), withAlpha(colors.bg, 0.96)]
+            ? // Colors from the cover make a lighter page: a white cover needs more of it under the header to stay readable.
+              [withAlpha(colors.bg, look.palette ? 0.65 : 0.45), withAlpha(colors.bg, 0.78), withAlpha(colors.bg, 0.96)]
             : [look.palette ? blend(colors.bg, colors.accent, 0.22) : colors.accentDeep, colors.bg, colors.bg]
         }
         locations={[0, 0.5, 1]}
