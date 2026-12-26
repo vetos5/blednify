@@ -71,6 +71,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,
   could close the app.
 - **Custom album images (Android).** Choosing a poster or a logo in Customize album said "Couldn't save that image".
+- **Playlist files imported as songs (Android).** Adding a folder or files turned an .m3u into a song that can't play.
 
 ## v0.2.2 (2026-12-24)
 
