@@ -4,6 +4,8 @@
  * MP4/M4A (iTunes ilst) and WAV (RIFF INFO). Also derives duration from stream headers.
  */
 
+import { eac3InMoov, rawEac3 } from '../../../../server/src/dolby-bitstream';
+
 export type Picture = { data: Uint8Array; mime: string };
 
 export type Tags = {
@@ -16,6 +18,9 @@ export type Tags = {
   year?: number;
   genre?: string;
   durationMs?: number;
+  codec?: 'eac3';
+  channels?: number;
+  immersive?: 'atmos' | null;
   picture?: Picture;
   /** Unsynchronised lyrics (may itself be LRC text). */
   lyrics?: string;
@@ -161,6 +166,7 @@ function genreName(raw: string | undefined): string | undefined {
 export async function readTags(r: ByteReader): Promise<Tags> {
   if (r.size < 16) return {};
   const head = await r.read(0, Math.min(r.size, 64 * 1024));
+  if (u16be(head, 0) === 0x0b77) return rawDolbyTags(head, r.size);
   if (is(head, 0, 'ID3') || isMpegSync(head, 0)) return readMpeg(r, head);
   if (is(head, 0, 'fLaC')) return readFlac(r, 4);
   if (is(head, 0, 'OggS')) return readOgg(r);
@@ -400,14 +406,25 @@ async function readId3v1(r: ByteReader): Promise<Tags> {
   return tags;
 }
 
+function rawDolbyTags(bytes: Uint8Array, size: number): Tags {
+  const audio = rawEac3(bytes, size);
+  return audio ? {
+    codec: 'eac3', channels: audio.channels, immersive: audio.immersive, durationMs: Math.round(audio.duration * 1000),
+  } : {};
+}
+
 async function readMpeg(r: ByteReader, head: Uint8Array): Promise<Tags> {
   let tags: Tags = {};
   let start = 0;
+  if (u16be(head, 0) === 0x0b77) return rawDolbyTags(head, r.size);
   if (is(head, 0, 'ID3')) {
     const res = await readId3v2(r, head);
     tags = res.tags;
     start = res.end;
     const after = await r.read(start, 4);
+    if (u16be(after, 0) === 0x0b77) {
+      return merge(tags, rawDolbyTags(await r.read(start, Math.min(r.size - start, 64 * 1024)), r.size - start));
+    }
     if (is(after, 0, 'fLaC')) return merge(tags, await readFlac(r, start + 4));
   }
   const v1 = await readId3v1(r);
@@ -661,7 +678,8 @@ function parseIlst(b: Uint8Array, s: number, e: number, tags: Tags) {
 }
 
 function parseMoov(m: Uint8Array): Tags {
-  const tags: Tags = {};
+  const audio = eac3InMoov(m);
+  const tags: Tags = audio ? { codec: 'eac3', channels: audio.channels, immersive: audio.immersive } : {};
   for (const box of boxes(m, 0, m.length)) {
     if (box.type === 'mvhd') {
       const v = m[box.start];

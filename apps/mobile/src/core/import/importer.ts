@@ -144,6 +144,9 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
     year: tags.year ?? null,
     genre: tags.genre ?? null,
     mime_type: mimeType,
+    codec: tags.codec ?? null,
+    channels: tags.channels ?? null,
+    immersive: tags.immersive ?? null,
     size_bytes: size,
     file: fileRel,
     art: artRel,
@@ -153,8 +156,8 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
     await writeTx((tx) =>
       tx.runAsync(
         `INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, duration_ms, track_number,
-           disc_number, year, genre, mime_type, size_bytes, file, art, fingerprint, added_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes, file, art, fingerprint, added_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         row.id,
         row.title,
         row.artist,
@@ -167,6 +170,9 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
         row.year,
         row.genre,
         row.mime_type,
+        row.codec ?? null,
+        row.channels ?? null,
+        row.immersive ?? null,
         row.size_bytes,
         row.file,
         row.art,

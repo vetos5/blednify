@@ -42,7 +42,7 @@ beforeEach(() => {
 const SECRET = /ApiKey|api_key|jf-secret-token|sub-secret-hash|sub-salt|[?&]t=|[?&]s=|[?&]u=/;
 
 const U = await import('../src/core/url-secrets');
-const { MIGRATIONS, runMigrations } = await import('../src/core/migrations');
+const { CREDENTIAL_SCRUB_VERSION, MIGRATIONS, runMigrations } = await import('../src/core/migrations');
 
 const apiTrack = (id: string) => ({
   id,
@@ -193,7 +193,7 @@ describe('the SQLite migration', () => {
   test('rows saved before it lose their URLs; on-device rows and unreadable rows are left alone', async () => {
     const db = openDb();
     // Everything up to the migration before the scrub.
-    await runMigrations(db, MIGRATIONS.slice(0, -1));
+    await runMigrations(db, MIGRATIONS.slice(0, CREDENTIAL_SCRUB_VERSION - 1));
     const remote = (id: string, extra: object = {}) =>
       JSON.stringify({
         key: `r:${id}`, id, origin: 'remote', title: 'T',
