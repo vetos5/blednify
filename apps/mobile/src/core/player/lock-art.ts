@@ -78,7 +78,8 @@ function fetchArt(uri: string, headers: Record<string, string> | undefined): Pro
   p = (async () => {
     try {
       const file = new File(cacheDir(), nameFor(uri));
-      if (!file.exists) {
+      // A crash or a dead battery can leave the file empty; an empty one would mean no cover for good.
+      if (!file.exists || !file.size) {
         const sep = uri.includes('?') ? '&' : '?';
         await File.downloadFileAsync(serverRequestUrl(`${uri}${sep}size=${SIZE}`), file, { headers, idempotent: true });
       }

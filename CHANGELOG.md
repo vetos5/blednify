@@ -75,6 +75,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
   than another accent color. If you had one on, it moves to My themes and looks the same.
 
 ### Fixed
+- **Missing notification cover (Android).** If the phone died while a cover was being saved, the notification and lock screen stayed without it for that song.
 - **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,
   could close the app.
 - **Links into a closed app (Android).** After Android had closed the app in the background, a link to it (also a
