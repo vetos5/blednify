@@ -70,6 +70,9 @@ import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
 import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
 import { soundStore } from '../sound';
+import { bitPerfectUsbFormats } from '../audio-caps';
+import { hasUsbSound, publishUsbReport, usbReportStore } from '../usb-sound';
+import { mayUseUsb, type UsbReport } from '../usb-sound-pure';
 import { DEFAULT_SOUND, planCrossfade } from '../sound-pure';
 import { identityOfSettings } from '../server-identity';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
@@ -91,7 +94,7 @@ type Entry = { uid: number; track: AppTrack };
  * Android adds `error: { message, code }` to playlist status events; it is not in the public type. The web
  * player sends `error` as a string and flags connection failures with `network`.
  */
-type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean };
+type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean; usb?: UsbReport };
 
 const UPDATE_INTERVAL_MS = 250;
 const RESTART_THRESHOLD_MS = 3_000;
@@ -933,6 +936,7 @@ function seekNativeEarly() {
 }
 
 function stopAll() {
+  publishUsbReport();
   clearWatchdog();
   cancelNetworkRetry();
   advancingTo = null;
@@ -1029,6 +1033,7 @@ function handleStatus(s: NativeStatus) {
   }
   // Events emitted before the latest add/remove describe a different window; skip them.
   if (s.trackCount !== natUids.length || !natReady) return;
+  if (hasUsbSound) publishUsbReport(soundStore.getState().bitPerfectUsb && !roomDispatch ? s.usb : undefined);
   if (advancingTo) {
     if (s.currentIndex !== advancingTo.ci && Date.now() < advancingTo.until) return;
     advancingTo = null;
@@ -2166,7 +2171,10 @@ let sentCrossfade = '';
 function pushSound() {
   if (!nat) return;
   const sound = soundStore.getState();
-  const s = roomDispatch ? { ...sound, speed: roomRate, skipSilence: false, keepPitch: true } : sound;
+  const usbRequested = hasUsbSound && sound.bitPerfectUsb;
+  const s = roomDispatch
+    ? { ...sound, bitPerfectUsb: false, speed: usbRequested ? 1 : roomRate, skipSilence: false, keepPitch: true }
+    : { ...sound, bitPerfectUsb: usbRequested };
   const key = soundKey(s);
   if (key === sentSound) return;
   sentSound = key;
@@ -2180,21 +2188,27 @@ function pushSound() {
 
 function pushCrossfade() {
   if (!nat || Platform.OS !== 'android') return;
-  const { crossfadeSec, albumGapless } = soundStore.getState();
+  const { crossfadeSec, albumGapless, bitPerfectUsb } = soundStore.getState();
   const plan: { from: string; to: string; ms: number }[] = [];
   const server = settingsStore.getState().serverKind ?? 'blednify';
   const byUid = !roomDispatch && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  const usbFormats = byUid && hasUsbSound && bitPerfectUsb ? bitPerfectUsbFormats() : [];
   for (let k = 0; byUid && k + 1 < natUids.length; k++) {
     const cur = byUid.get(natUids[k]!);
     if (!cur) continue;
+    const next = byUid.get(natUids[k + 1]!);
+    if (!next) continue;
     const from = natUris[k]!.split('\n')[0]!;
-    const ms = planCrossfade(cur, byUid.get(natUids[k + 1]!), {
+    const to = natUris[k + 1]!.split('\n')[0]!;
+    if (usbFormats.length && (mayUseUsb(usbFormats, cur, !!predictServed(cur, uriKbps(from), server)) ||
+      mayUseUsb(usbFormats, next, !!predictServed(next, uriKbps(to), server)))) continue;
+    const ms = planCrossfade(cur, next, {
       seconds: crossfadeSec,
       albumGapless,
       repeatOne: S().repeat === 'one',
       outSeekable: !seekBlockedOnConverted(from, cur, server),
     });
-    if (ms) plan.push({ from, to: natUris[k + 1]!.split('\n')[0]!, ms });
+    if (ms) plan.push({ from, to, ms });
   }
   const key = JSON.stringify(plan);
   if (key === sentCrossfade) return;
@@ -2206,8 +2220,15 @@ function pushCrossfade() {
   }
 }
 
-soundStore.subscribe(() => {
+soundStore.subscribe((s) => {
+  if (!s.bitPerfectUsb) publishUsbReport();
+  pushCrossfade();
   pushSound();
+});
+
+usbReportStore.subscribe(() => {
+  if (!hasUsbSound || !soundStore.getState().bitPerfectUsb) return;
+  sentCrossfade = '';
   pushCrossfade();
 });
 

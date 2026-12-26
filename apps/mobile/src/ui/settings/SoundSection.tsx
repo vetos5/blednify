@@ -1,6 +1,8 @@
 import { SearchTarget } from './SearchTarget';
 import { setting } from './registry-pure';
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'expo-router';
+import { useStore } from 'zustand';
 import { TextInput, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
@@ -45,6 +47,13 @@ import {
   useSoundSupport,
   type EqCurve,
 } from '@/core';
+import { hasBitPerfectUsb } from '@/core/audio-caps';
+import { roomStore } from '@/core/rooms/client';
+import { settingsStore } from '@/core/settings';
+import { setSound } from '@/core/sound';
+import { currentStreamKbps, onNetKindChange } from '@/core/stream-quality';
+import { hasUsbSound, useUsbReport } from '@/core/usb-sound';
+import { usbCaption, usbSuspends } from '@/core/usb-sound-pure';
 import { Chip } from '@/ui/components/Chip';
 import { confirm } from '@/ui/components/ConfirmSheet';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
@@ -62,6 +71,7 @@ export function SoundSection() {
   const support = useSoundSupport();
   return (
     <>
+      {hasUsbSound ? <UsbSoundCard /> : null}
       <EqualizerCard />
       <SpatialCard />
       <SpeedCard />
@@ -74,6 +84,39 @@ export function SoundSection() {
       )}
       <SearchTarget id="reset-sound"><PrimaryButton label={setting('reset-sound').title} variant="surface" onPress={resetSound} /></SearchTarget>
     </>
+  );
+}
+
+function UsbSoundCard() {
+  const router = useRouter();
+  const enabled = useSound((s) => s.bitPerfectUsb);
+  const report = useUsbReport();
+  const inRoom = useStore(roomStore, (s) => !!s.id);
+  const [capable, setCapable] = useState(hasBitPerfectUsb);
+  useStore(settingsStore, (s) => s.streamQualityWifi);
+  useStore(settingsStore, (s) => s.streamQualityMobile);
+  const kbps = useSyncExternalStore(onNetKindChange, currentStreamKbps, currentStreamKbps);
+  useEffect(() => {
+    const timer = setInterval(() => setCapable(hasBitPerfectUsb()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const caption = !capable
+    ? usbCaption({ reason: 'no-usb' })
+    : enabled && inRoom ? 'Paused while listening together.'
+      : enabled && report ? usbCaption(report) : 'Play original PCM directly to a compatible USB DAC.';
+  return (
+    <Section>
+      <ToggleRow setting="bit-perfect-usb" caption={caption} value={enabled} onChange={(bitPerfectUsb) => setSound({ bitPerfectUsb })} />
+      {usbSuspends(report) ? (
+        <NoteRow title="Sound processing paused" caption="Equalizer, spatial sound, speed, pitch, skip silence, volume normalisation, crossfade and sleep fades resume with regular output." />
+      ) : null}
+      {enabled && kbps !== null ? (
+        <>
+          <NoteRow title="Server streams need Original quality" caption="Your current streaming setting can convert songs." />
+          <PrimaryButton label="Streaming quality" variant="surface" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'playback', setting: 'streaming-quality' } })} />
+        </>
+      ) : null}
+    </Section>
   );
 }
 

@@ -1,3 +1,5 @@
+import { soundStore } from '../sound';
+import { hasUsbSound } from '../usb-sound';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 
@@ -266,7 +268,7 @@ function correct() {
   if (!player.isPlaying || player.isBuffering) return;
   const duration = player.current?.durationMs ?? 0;
   const target = duration > 0 ? Math.min(duration, roomPosition(state, now(), roomStore.getState().nudge)) : roomPosition(state, now());
-  const correction = driftCorrection(target - roomPlayback.position(), roomPlayback.seekable());
+  const correction = driftCorrection(target - roomPlayback.position(), roomPlayback.seekable(), hasUsbSound && soundStore.getState().bitPerfectUsb);
   if (correction.seek) roomPlayback.seek(target);
   roomPlayback.rate(correction.rate);
 }

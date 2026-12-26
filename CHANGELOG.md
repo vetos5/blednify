@@ -5,6 +5,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+
+- Added an optional bit-perfect USB DAC mode on Android 14 and later, with output status in the player.
 - **Listen together.** Start or join a room from the player on a Blednify server. Share the queue and playback controls, and adjust the timing for your device.
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.

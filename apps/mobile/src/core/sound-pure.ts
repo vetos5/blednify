@@ -35,6 +35,7 @@ export const SPATIAL_OPTIONS = [
 ] as const satisfies readonly { value: Spatial; label: string }[];
 
 export type SoundSettings = {
+  bitPerfectUsb: boolean;
   eqOn: boolean;
   /** A preset id, a saved curve's id, or `MANUAL_EQ` (the sliders as they were left). */
   eqId: string;
@@ -59,6 +60,7 @@ export const MANUAL_EQ = 'manual';
 const flatBands = (): number[] => new Array(BAND_COUNT).fill(0);
 
 export const DEFAULT_SOUND: SoundSettings = {
+  bitPerfectUsb: false,
   eqOn: false,
   eqId: 'flat',
   manual: { kind: 'graphic', preamp: 0, bands: flatBands() },
@@ -150,6 +152,7 @@ export function parseSound(raw: string | null | undefined): SoundSettings {
   }
   const eqId = typeof v.eqId === 'string' && (v.eqId === MANUAL_EQ || isPresetId(v.eqId) || saved.some((s) => s.id === v.eqId)) ? v.eqId : 'flat';
   return {
+    bitPerfectUsb: v.bitPerfectUsb === true,
     eqOn: v.eqOn === true,
     eqId,
     manual: cleanCurve(v.manual) ?? DEFAULT_SOUND.manual,

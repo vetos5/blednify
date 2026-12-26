@@ -1,4 +1,5 @@
 import { Platform, StyleSheet, View } from 'react-native';
+import { useStore } from 'zustand';
 
 import {
   formatSampleRate,
@@ -7,6 +8,11 @@ import {
   type AppTrack,
   type QualityLevel,
 } from '@/core';
+import { usePlayer } from '@/core/player/store';
+import { roomStore } from '@/core/rooms/client';
+import { useSound } from '@/core/sound';
+import { hasUsbSound, useUsbReport } from '@/core/usb-sound';
+import { usbFileCaption } from '@/core/usb-sound-pure';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { SilverWindow, useSilverWindows } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
@@ -41,12 +47,20 @@ export function FileInfoCard({ track }: { track: AppTrack }) {
 /** `inWindow`: the Silver window around it draws the card and the title. */
 function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const styles = useStyles();
+  const usbEnabled = useSound((s) => s.bitPerfectUsb);
+  const usb = useUsbReport();
+  const inRoom = useStore(roomStore, (s) => !!s.id);
+  const current = usePlayer((s) => s.current?.key === track.key);
   const finish = useSurfaceFinish();
   const colors = useColors();
   // Stored copies (likes, queue) may predate the server's stream details: ask for the current ones.
   const { track: fresh } = useServerTrack(track.origin === 'remote' ? track.id : '');
   const t = fresh ?? track;
   const { download, kind, original, served, q, badge, playback, spatializer, compatibility } = usePlayingQuality(t);
+  const usbLine = usbFileCaption({
+    android: Platform.OS === 'android', supported: hasUsbSound, enabled: usbEnabled,
+    converted: !!served, inRoom, report: current ? usb : undefined,
+  });
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;
 
@@ -75,6 +89,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
         </View>
       </View>
       {badge ? <Text variant="caption" color={colors.textSecondary}>{badge}</Text> : null}
+      {usbLine ? <Text variant="caption" color={colors.textSecondary}>{usbLine}</Text> : null}
       {playback ? <Text variant="caption" color={colors.textSecondary}>{playback}</Text> : null}
       {Platform.OS === 'android' && spatializer ? (
         <Text variant="caption" color={colors.textSecondary}>
