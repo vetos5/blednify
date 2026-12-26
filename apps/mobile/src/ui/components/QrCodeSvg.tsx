@@ -1,7 +1,6 @@
 import QRCode from 'qrcode';
 import { useMemo } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { t } from '@/i18n';
 
 /**
  * QR code drawn as one SVG path. Always dark modules on white with a quiet zone: scanners expect that
@@ -25,7 +24,7 @@ export default function QrCodeSvg({ value, size }: { value: string; size: number
     return { d: path, count: n + QUIET * 2 };
   }, [value]);
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`} accessibilityLabel={t('QR code')}>
+    <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`} accessibilityLabel="QR code">
       <Rect width={count} height={count} fill="#FFFFFF" />
       <Path d={d} fill="#0A0A0C" />
     </Svg>

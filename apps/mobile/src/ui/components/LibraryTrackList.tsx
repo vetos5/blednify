@@ -2,13 +2,12 @@ import { FlashList } from '@shopify/flash-list';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
-import { useGlassPills } from '@/ui/chrome';
-import { onGlassListScroll } from '@/ui/scroll-glass';
-
 import { player, type AppTrack } from '@/core';
+import { useGlassPills } from '@/ui/chrome';
 import { haptics } from '@/ui/haptics';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { filterTracks, sortTracks, type TrackSort } from '@/ui/list-sort';
+import { onGlassListScroll } from '@/ui/scroll-glass';
 import { makeStyles, space } from '@/ui/theme';
 import { EmptyState } from './EmptyState';
 import { IconButton } from './IconButton';
@@ -18,40 +17,42 @@ import { Text } from './Text';
 import { onTrackMore } from './TrackActions';
 import { TrackRow, TrackTableHeader } from './TrackRow';
 import { FilterField, FILTER_FROM } from './LibraryFilterField';
-import { msg, t, tn } from '@/i18n';
 
 type SortOption = { key: TrackSort; label: string };
 const TRACK_SORTS: Record<string, SortOption[]> = {
   songs: [
-    { key: 'title', label: msg('Title') },
-    { key: 'artist', label: msg('Artist') },
-    { key: 'album', label: msg('Album') },
-    { key: 'added', label: msg('Recently added') },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
+    { key: 'added', label: 'Recently added' },
   ],
   liked: [
-    { key: 'default', label: msg('Recently liked') },
-    { key: 'title', label: msg('Title') },
-    { key: 'artist', label: msg('Artist') },
-    { key: 'album', label: msg('Album') },
+    { key: 'default', label: 'Recently liked' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
   ],
   recents: [
-    { key: 'default', label: msg('Recently played') },
-    { key: 'title', label: msg('Title') },
-    { key: 'artist', label: msg('Artist') },
+    { key: 'default', label: 'Recently played' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
   ],
   downloaded: [
-    { key: 'default', label: msg('Recently downloaded') },
-    { key: 'title', label: msg('Title') },
-    { key: 'artist', label: msg('Artist') },
-    { key: 'album', label: msg('Album') },
+    { key: 'default', label: 'Recently downloaded' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
   ],
   device: [
-    { key: 'default', label: msg('Recently imported') },
-    { key: 'title', label: msg('Title') },
-    { key: 'artist', label: msg('Artist') },
-    { key: 'album', label: msg('Album') },
+    { key: 'default', label: 'Recently imported' },
+    { key: 'title', label: 'Title' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'album', label: 'Album' },
   ],
 };
+
+/** Lists long enough to want a filter box. */
+
 
 export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode; bottomInset: number }) {
   const styles = useStyles();
@@ -78,24 +79,22 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
       contentContainerStyle={{ paddingBottom: space.xl + bottomInset }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title={t('No matches')} message={t('Nothing here matches “{query}”.', { query: filtering.trim() })} /> : empty}
+      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
       ListHeaderComponent={
         tracks.length > 0 ? (
           <>
             {tracks.length >= FILTER_FROM ? (
-              <FilterField value={query} onChange={setQuery} placeholder={tn('Find in {count} song', 'Find in {count} songs', tracks.length)} />
+              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} songs`} />
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
-                {filtering.trim()
-                  ? tn('{shown} of {total} song', '{shown} of {total} songs', tracks.length, { shown: shown.length, total: tracks.length })
-                  : tn('{total} song', '{total} songs', tracks.length, { total: tracks.length })}
+                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
               </Text>
               {extra}
               <ListSortButton options={options} value={sort} onChange={setSort} />
               <IconButton
                 icon="shuffle"
-                label={t('Shuffle')}
+                label="Shuffle"
                 variant="filled"
                 haptic
                 disabled={!shown.length}
@@ -103,7 +102,7 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
               />
               <IconButton
                 icon="play"
-                label={t('Play all')}
+                label="Play all"
                 variant="accent"
                 haptic
                 size={22}

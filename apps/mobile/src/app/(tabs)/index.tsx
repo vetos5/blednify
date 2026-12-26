@@ -50,14 +50,13 @@ import { useGutter, useIsWide } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
-import { t, msg } from '@/i18n';
 
 function greeting(date = new Date()) {
   const h = date.getHours();
-  if (h < 5) return t('Good night');
-  if (h < 12) return t('Good morning');
-  if (h < 18) return t('Good afternoon');
-  return t('Good evening');
+  if (h < 5) return 'Good night';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
 }
 
 const albumKey = (a: AlbumView) => `${a.origin}:${a.id}`;
@@ -165,31 +164,31 @@ export default function HomeScreen() {
             </Text>
             <ServerPill state={conn.state} trackCount={conn.trackCount} />
           </View>
-          {fileStorageSupported ? <IconButton icon="arrow-down-circle-outline" label={t('Downloads')} onPress={nav.downloads} /> : null}
+          {fileStorageSupported ? <IconButton icon="arrow-down-circle-outline" label="Downloads" onPress={nav.downloads} /> : null}
           {/* The wide layout's sidebar has Settings. */}
-          {wide ? null : <IconButton icon="settings-outline" label={t('Settings')} variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
+          {wide ? null : <IconButton icon="settings-outline" label="Settings" variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
         </View>
 
         {showWelcome ? (
           <EmptyState
             stacked
             icon="musical-notes"
-            title={t('Your music, nothing else')}
+            title="Your music, nothing else"
             message={
               fileStorageSupported
-                ? t('Connect your Blednify, Navidrome or Jellyfin server to stream your collection, import audio files already on this phone, or try the demo.')
-                : t('Connect your Blednify, Navidrome or Jellyfin server to stream your collection, or try the demo.')
+                ? 'Connect your Blednify, Navidrome or Jellyfin server to stream your collection, import audio files already on this phone, or try the demo.'
+                : 'Connect your Blednify, Navidrome or Jellyfin server to stream your collection, or try the demo.'
             }>
-            <PrimaryButton label={t('Try the demo')} icon="play" loading={demo === 'checking'} onPress={tryDemo} />
+            <PrimaryButton label="Try the demo" icon="play" loading={demo === 'checking'} onPress={tryDemo} />
             {demo === 'down' ? (
               <Text variant="caption" style={styles.demoDown} accessibilityLiveRegion="polite">
-                {t("The demo server isn't answering right now. Try again later, or connect your own server.")}
+                {"The demo server isn't answering right now. Try again later, or connect your own server."}
               </Text>
             ) : null}
-            <PrimaryButton label={t('Connect Blednify server')} icon="server-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
-            <PrimaryButton label={t('Use Navidrome')} icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
-            <PrimaryButton label={t('Use Jellyfin')} icon="key-outline" variant="surface" onPress={() => nav.settingsJellyfin()} />
-            {fileStorageSupported ? <PrimaryButton label={t('Import music')} icon="add" variant="surface" onPress={importMusic} /> : null}
+            <PrimaryButton label="Connect Blednify server" icon="server-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
+            <PrimaryButton label="Use Navidrome" icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
+            <PrimaryButton label="Use Jellyfin" icon="key-outline" variant="surface" onPress={() => nav.settingsJellyfin()} />
+            {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
           </EmptyState>
         ) : (
           <>
@@ -200,29 +199,29 @@ export default function HomeScreen() {
               <View style={[styles.notice, finish, { marginHorizontal: gutter }]}>
                 <Icon name={notice === 'needs-token' ? 'key-outline' : 'cloud-offline-outline'} size={22} color={colors.textSecondary} />
                 <View style={styles.noticeText}>
-                  <Text variant="bodyStrong">{notice === 'needs-token' && login ? t('Your sign-in was refused') : t(NOTICE_TITLE[notice])}</Text>
+                  <Text variant="bodyStrong">{notice === 'needs-token' && login ? 'Your sign-in was refused' : NOTICE_TITLE[notice]}</Text>
                   <Text variant="caption">{noticeCaption(notice, login)}</Text>
                 </View>
                 {/* Settings can't bring the phone's network back. */}
-                {notice === 'phone-offline' ? null : <IconButton icon="chevron-forward" label={t('Open settings')} onPress={() => nav.settingsPage('server')} />}
+                {notice === 'phone-offline' ? null : <IconButton icon="chevron-forward" label="Open settings" onPress={() => nav.settingsPage('server')} />}
               </View>
             ) : null}
 
             {mixes.length > 0 ? (
               <Rail
-                title={t('Made for you')}
+                title="Made for you"
                 data={mixes}
                 keyExtractor={(m) => m.id}
                 renderItem={({ item }) => (
                   <AlbumCard
                     width={cardW}
-                    title={t(item.title)}
+                    title={item.title}
                     subtitle={plural(item.tracks.length, 'song')}
                     artworkUri={null}
                     renderArtwork={(size) => (
                       <PlaylistArtwork
                         uris={item.tracks.map((t) => t.artworkUri).filter((u): u is string => !!u)}
-                        name={t(item.title)}
+                        name={item.title}
                         size={size}
                         radius={radius.md}
                       />
@@ -235,7 +234,7 @@ export default function HomeScreen() {
 
             {recentAlbums.length > 0 ? (
               <Rail
-                title={t('Jump back in')}
+                title="Jump back in"
                 data={recentAlbums}
                 keyExtractor={(a) => a.key}
                 renderItem={({ item }) => (
@@ -248,13 +247,13 @@ export default function HomeScreen() {
                     onPress={() => nav.album(item.track.albumId, item.track.origin)}
                   />
                 )}
-                actionLabel={t('See all')}
+                actionLabel="See all"
                 onAction={() => nav.library('recents')}
               />
             ) : null}
 
             <Rail
-              title={t('New on server')}
+              title="New on server"
               data={fresh}
               keyExtractor={trackKey}
               renderItem={({ item, index }) => (
@@ -274,7 +273,7 @@ export default function HomeScreen() {
               )}
             />
             <Rail
-              title={t('Albums')}
+              title="Albums"
               data={albums}
               keyExtractor={albumKey}
               renderItem={({ item }) => (
@@ -287,11 +286,11 @@ export default function HomeScreen() {
                   onPress={() => nav.album(item.id, item.origin)}
                 />
               )}
-              actionLabel={t('See all')}
+              actionLabel="See all"
               onAction={() => nav.library('albums')}
             />
             <Rail
-              title={t('On this phone')}
+              title="On this phone"
               data={localAlbums}
               keyExtractor={albumKey}
               renderItem={({ item }) => (
@@ -304,7 +303,7 @@ export default function HomeScreen() {
                   onPress={() => nav.album(item.id, item.origin)}
                 />
               )}
-              actionLabel={fileStorageSupported ? t('Import') : undefined}
+              actionLabel={fileStorageSupported ? 'Import' : undefined}
               onAction={fileStorageSupported ? importMusic : undefined}
             />
           </>
@@ -340,14 +339,14 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
   const gridRecents = recent.slice(0, hasLiked ? 7 : 8);
   if (gridRecents.length === 0 && !hasLiked) return null;
   return (
-    <SilverWindow title={t('Quick play')} style={styles.gridWindow}>
+    <SilverWindow title="Quick play" style={styles.gridWindow}>
     <View style={[styles.grid, windows ? styles.gridInWindow : { paddingHorizontal: gutter }, wide && styles.gridWide]}>
       {hasLiked ? (
         <QuickTile
-          title={t('Liked songs')}
+          title="Liked songs"
           subtitle={plural(likedCount, 'song')}
           wide={wide}
-          art={<Artwork uri={null} label={t('Liked')} size={wide ? 64 : 56} radius={0} fallbackIcon="heart" />}
+          art={<Artwork uri={null} label="Liked" size={wide ? 64 : 56} radius={0} fallbackIcon="heart" />}
           onPress={() => nav.library('liked')}
         />
       ) : null}
@@ -414,19 +413,19 @@ function QuickTile({
 type Notice = 'phone-offline' | 'server-offline' | 'needs-token';
 
 const NOTICE_TITLE: Record<Notice, string> = {
-  'phone-offline': msg('You’re offline'),
-  'server-offline': msg('Server unreachable'),
-  'needs-token': msg('Your server needs an access token'),
+  'phone-offline': 'You’re offline',
+  'server-offline': 'Server unreachable',
+  'needs-token': 'Your server needs an access token',
 };
 
 /** Caption of the Home notice when the server's music can't be reached. */
 function noticeCaption(n: Notice, login: boolean): string {
   if (n === 'phone-offline')
     return fileStorageSupported
-      ? t('Your downloads and on-phone music still play. Server songs come back when you’re online.')
-      : t('Your playlists and likes are here. Songs play again when you’re back online.');
-  if (n === 'needs-token') return login ? t('Check the username and password in Settings.') : t('Add the listen token in Settings.');
-  return fileStorageSupported ? t('Playing from your phone. Check the address in Settings.') : t('Check the server address in Settings.');
+      ? 'Your downloads and on-phone music still play. Server songs come back when you’re online.'
+      : 'Your playlists and likes are here. Songs play again when you’re back online.';
+  if (n === 'needs-token') return login ? 'Check the username and password in Settings.' : 'Add the listen token in Settings.';
+  return fileStorageSupported ? 'Playing from your phone. Check the address in Settings.' : 'Check the server address in Settings.';
 }
 
 const useStyles = makeStyles((colors) => ({

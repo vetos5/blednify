@@ -9,7 +9,6 @@ import { SheetHeader } from './ActionSheet';
 import { PrimaryButton } from './PrimaryButton';
 import { QR_MAX_LENGTH, QrCode } from './QrCode';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 type ShareSheetProps = {
   target: ShareTarget;
@@ -55,10 +54,10 @@ function ShareSheet({ target, title, subtitle, artworkUri }: ShareSheetProps) {
     try {
       await navigator.clipboard.writeText(url);
       haptics.success();
-      showToast(t('Link copied'), 'success');
+      showToast('Link copied', 'success');
       closeSheet();
     } catch {
-      showToast(t('Could not copy the link'), 'error');
+      showToast('Could not copy the link', 'error');
     }
   };
 
@@ -72,19 +71,19 @@ function ShareSheet({ target, title, subtitle, artworkUri }: ShareSheetProps) {
           </View>
         ) : (
           <Text variant="caption" style={styles.center}>
-            {t('Too many songs for a QR code. Share the link instead.')}
+            Too many songs for a QR code. Share the link instead.
           </Text>
         )}
         <Text variant="caption" color={colors.textSecondary} style={styles.center}>
-          {qrFits ? t('Scan with a phone camera. ') : ''}{t('Works for anyone who uses this server.')}
+          {qrFits ? 'Scan with a phone camera. ' : ''}Works for anyone who uses this server.
         </Text>
         <Text variant="mono" numberOfLines={2} selectable style={styles.url}>
           {url}
         </Text>
         <View style={styles.buttons}>
-          <PrimaryButton label={t('Share link')} icon="share-outline" onPress={() => void share()} style={styles.flex} />
+          <PrimaryButton label="Share link" icon="share-outline" onPress={() => void share()} style={styles.flex} />
           {Platform.OS === 'web' ? (
-            <PrimaryButton label={t('Copy')} icon="copy-outline" variant="surface" onPress={() => void copy()} style={styles.flex} />
+            <PrimaryButton label="Copy" icon="copy-outline" variant="surface" onPress={() => void copy()} style={styles.flex} />
           ) : null}
         </View>
       </View>

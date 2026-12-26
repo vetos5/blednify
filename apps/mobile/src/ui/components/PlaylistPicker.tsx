@@ -13,27 +13,26 @@ import { PlaylistArtwork } from './PlaylistArtwork';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
 import { plural } from '@/ui/format';
-import { t, tn } from '@/i18n';
 
 /** Sheet content: choose (or create) a playlist to add `tracks` to. `onAdded` runs once they are in (a selection closes itself then). */
 export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdded?: () => void }) {
   const styles = useStyles();
   const colors = useColors();
   const playlists = usePlaylists();
-  const what = tracks.length === 1 ? tracks[0].title : plural(tracks.length, 'song');
+  const what = tracks.length === 1 ? tracks[0].title : `${tracks.length} songs`;
   return (
     <View>
-      <SheetHeader title={t('Add to playlist')} subtitle={what} />
+      <SheetHeader title="Add to playlist" subtitle={what} />
       <SheetAction
         icon="add-circle-outline"
-        label={t('New playlist')}
+        label="New playlist"
         keepOpen
         onPress={() =>
           showSheet(
             <PromptSheet
-              title={t('New playlist')}
-              placeholder={t('Playlist name')}
-              submitLabel={t("Create")}
+              title="New playlist"
+              placeholder="Playlist name"
+              submitLabel="Create"
               onSubmit={(name) => void createAndAdd(name, tracks, onAdded)}
             />,
           )
@@ -58,7 +57,7 @@ export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdde
       ) : (
         <View style={styles.empty}>
           <Icon name="list" size={18} color={colors.textTertiary} />
-          <Text variant="caption">{t('No playlists yet — create your first one.')}</Text>
+          <Text variant="caption">No playlists yet — create your first one.</Text>
         </View>
       )}
     </View>
@@ -75,7 +74,7 @@ async function addAndSay(playlistId: string, name: string, tracks: AppTrack[], o
     return false;
   }
   onAdded?.();
-  showToast(tracks.length === 1 ? t('Added to {name}', { name }) : tn('Added {count} song to {name}', 'Added {count} songs to {name}', tracks.length, { name }), 'success');
+  showToast(tracks.length === 1 ? `Added to ${name}` : `Added ${plural(tracks.length, 'song')} to ${name}`, 'success');
   return true;
 }
 

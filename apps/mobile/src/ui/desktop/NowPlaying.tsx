@@ -16,7 +16,6 @@ import { closeNowPlaying } from './now-playing';
 import { Tip } from './Tip';
 import { Pressable } from './web';
 import { spokenLabel } from '../a11y';
-import { t } from '@/i18n';
 
 /**
  * Wide layout's Now playing view (the `/player` route): the cover large beside synced lyrics, or beside
@@ -30,10 +29,10 @@ export function DesktopNowPlaying() {
     <View style={styles.root}>
       <Backdrop uri={current?.artworkUri ?? null} />
       <View style={styles.top}>
-        <Tip label={t('Close')} shortcut="Esc" side="bottom">
+        <Tip label="Close" shortcut="Esc" side="bottom">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('Close now playing')}
+            accessibilityLabel="Close now playing"
             onPress={closeNowPlaying}
             style={({ hovered }) => [styles.close, hovered && styles.closeHover]}>
             <Icon name="chevron-down" size={22} />
@@ -44,7 +43,7 @@ export function DesktopNowPlaying() {
         <Stage track={current} />
       ) : (
         <View style={styles.center}>
-          <EmptyState icon="musical-notes-outline" title={t('Nothing playing')} message={t('Pick something from your library to start listening.')} />
+          <EmptyState icon="musical-notes-outline" title="Nothing playing" message="Pick something from your library to start listening." />
         </View>
       )}
     </View>
@@ -89,7 +88,7 @@ function Stage({ track }: { track: AppTrack }) {
             onPress={() => openTrackActions(track, { beforeNavigate: closeNowPlaying })}
             style={({ hovered }) => [styles.more, hovered && styles.closeHover]}>
             <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
-            <Text variant="caption">{t('More')}</Text>
+            <Text variant="caption">More</Text>
           </Pressable>
         </View>
       </View>
@@ -133,27 +132,27 @@ function UpNext() {
   return (
     <View style={styles.upNext}>
       <Text variant="micro" color={colors.textTertiary}>
-        {t('UP NEXT')}
+        UP NEXT
       </Text>
       {next.length === 0 ? (
         <Text variant="body" color={colors.textSecondary}>
-          {t('Nothing queued after this song.')}
+          Nothing queued after this song.
         </Text>
       ) : (
-        next.map((item, i) => (
+        next.map((t, i) => (
           <Pressable
-            key={`${index + 1 + i}:${item.key}`}
+            key={`${index + 1 + i}:${t.key}`}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: item.title, artist: item.artist }))}
+            accessibilityLabel={spokenLabel(`Play ${t.title} by ${t.artist}`)}
             onPress={() => player.jumpTo(index + 1 + i)}
             style={({ hovered }) => [styles.nextRow, hovered && styles.closeHover]}>
-            <Artwork uri={item.artworkUri} label={item.album || item.title} size={48} recyclingKey={item.key} />
+            <Artwork uri={t.artworkUri} label={t.album || t.title} size={48} recyclingKey={t.key} />
             <View style={styles.nextMeta}>
               <Text variant="bodyStrong" numberOfLines={1}>
-                {item.title}
+                {t.title}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {item.artist}
+                {t.artist}
               </Text>
             </View>
           </Pressable>

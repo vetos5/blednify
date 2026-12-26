@@ -8,9 +8,6 @@
   <string name="widget_pause">Pause</string>
   <string name="widget_previous">Previous song</string>
   <string name="widget_next">Next song</string>
-  <!-- The heart in the media notification (patches/expo-audio). -->
-  <string name="media_like">Like</string>
-  <string name="media_unlike">Remove from Liked</string>
   <string name="widget_like">Like</string>
   <string name="widget_unlike">Remove from liked songs</string>
   <color name="widget_shortcut_background">#34363B</color>

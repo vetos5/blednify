@@ -10,11 +10,10 @@ import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
-import { t } from '@/i18n';
 
 export function UpNextCard() {
   return (
-    <SilverWindow title={t('Up next')}>
+    <SilverWindow title="Up next">
       <UpNext inWindow={useSilverWindows()} />
     </SilverWindow>
   );
@@ -48,13 +47,13 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
         <View style={styles.headerLeft}>
           {inWindow ? null : (
             <Text variant="subheading" style={styles.title}>
-              {t('Up next')}
+              Up next
             </Text>
           )}
           {upNext.length > 0 ? (
             <Text variant="caption" color={colors.textSecondary}>
               {inWindow ? '' : '· '}
-              {repeatAll ? t('{n} on repeat', { n: queue.length - 1 }) : t('{n} in queue', { n: queue.length - 1 - index })}
+              {repeatAll ? `${queue.length - 1} on repeat` : `${queue.length - 1 - index} in queue`}
             </Text>
           ) : null}
         </View>
@@ -62,10 +61,10 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
           onPress={openQueue}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={t('Open queue')}
+          accessibilityLabel="Open queue"
           style={({ pressed }) => [styles.linkPressable, pressed && styles.pressed]}>
           <Text variant="caption" color={colors.accentText} style={styles.openQueueText}>
-            {t('Open queue')}
+            Open queue
           </Text>
           <Icon name="chevron-forward" size={14} color={colors.accentText} />
         </Pressable>
@@ -79,7 +78,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
                 key={`${queueIndex}:${track.key}`}
                 onPress={() => handleJump(queueIndex)}
                 accessibilityRole="button"
-                accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: track.title, artist: track.artist }))}
+                accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
                 android_ripple={{ color: colors.ripple }}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                 <Artwork
@@ -105,7 +104,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
       ) : (
         <View style={styles.emptyContainer}>
           <Text variant="caption" color={colors.textSecondary}>
-            {t('Nothing up next in queue')}
+            Nothing up next in queue
           </Text>
         </View>
       )}
@@ -113,10 +112,10 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
       <Pressable
         onPress={openQueue}
         accessibilityRole="button"
-        accessibilityLabel={t('Open full queue')}
+        accessibilityLabel="Open full queue"
         style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}>
         <Text variant="bodyStrong" color={colors.text}>
-          {t('Open queue')}
+          Open queue
         </Text>
         <Icon name="chevron-forward" size={16} color={colors.textSecondary} />
       </Pressable>

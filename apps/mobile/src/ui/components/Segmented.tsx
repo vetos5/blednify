@@ -3,7 +3,6 @@ import { Pressable, View } from 'react-native';
 import { haptics } from '../haptics';
 import { cardEdge, makeStyles, radius, space, useColors } from '../theme';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 /**
  * A row of mutually exclusive options in one rounded track; the picked one is filled with the accent.
@@ -31,7 +30,7 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="radio"
-            accessibilityLabel={t(o.label)}
+            accessibilityLabel={o.label}
             accessibilityState={{ selected, checked: selected }}
             onPress={() => {
               if (selected) return;
@@ -40,7 +39,7 @@ export function Segmented<T extends string>({
             }}
             style={[styles.segment, selected && styles.selected]}>
             <Text variant="caption" color={selected ? colors.onAccent : colors.textSecondary} style={styles.label}>
-              {t(o.label)}
+              {o.label}
             </Text>
           </Pressable>
         );

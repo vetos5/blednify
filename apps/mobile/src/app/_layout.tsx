@@ -7,7 +7,7 @@ import { Fragment, useEffect, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { CoreProvider, useLanguage } from '@/core';
+import { CoreProvider } from '@/core';
 import { perfMark } from '@/core/perf-mark';
 import { ChromeHost } from '@/ui/chrome';
 import { ActionSheetHost } from '@/ui/components/ActionSheet';
@@ -26,9 +26,6 @@ export default function RootLayout() {
   const styles = useStyles();
   const colors = useColors();
   const wide = useIsWide();
-  // Every screen takes its texts while it renders, so a new language redraws all of them; where you are is kept by the
-  // navigation container above this layout.
-  const language = useLanguage();
   useWebChrome();
   useEffect(() => perfMark('root-layout'), []);
   useEffect(() => {
@@ -58,7 +55,7 @@ export default function RootLayout() {
     <SafeArea>
       <GestureHandlerRootView style={styles.root}>
         <CoreProvider>
-          <ThemeProvider key={language} value={navigationThemeFor(colors)}>
+          <ThemeProvider value={navigationThemeFor(colors)}>
             <StatusBar style={colors.isLight ? 'dark' : 'light'} />
             {wide ? (
               <DesktopShell>{stack}</DesktopShell>

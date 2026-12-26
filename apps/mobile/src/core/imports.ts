@@ -12,7 +12,6 @@ import { createImportedPlaylist, playlistForImport, setPlaylistTracks } from './
 import { getServerBase, kv } from './settings';
 import { fromApiTrack } from './tracks';
 import { errorMessage } from './util';
-import { t } from '@/i18n';
 
 export type ImportState = 'queued' | 'resolving' | 'running' | 'done' | 'failed' | 'cancelled';
 export type ImportItem = {
@@ -129,7 +128,7 @@ async function doSync(id: string): Promise<void> {
   const base = getServerBase();
   const tracks = job.items.flatMap((i) => (i.state === 'done' && i.track ? [fromApiTrack(i.track, base)] : []));
   let playlistId = entry.playlistId ?? (await playlistForImport(id));
-  if (!playlistId && tracks.length) playlistId = await createImportedPlaylist(job.name ?? t('Imported playlist'), id, coverPath(job));
+  if (!playlistId && tracks.length) playlistId = await createImportedPlaylist(job.name ?? 'Imported playlist', id, coverPath(job));
   if (playlistId) {
     await setPlaylistTracks(playlistId, tracks);
     put(store.getState().entries[id]?.job ?? job, playlistId);

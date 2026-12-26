@@ -36,7 +36,6 @@ import { makeStyles, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
 import { showSheet } from '@/ui/overlay';
-import { t } from '@/i18n';
 
 /** Dragging within this many rows of the list's top or bottom edge scrolls it. */
 const EDGE_ROWS = 1.25;
@@ -76,8 +75,8 @@ function QueueScreenContent() {
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title={t('Queue')} backIcon="chevron-down" />
-      <SilverWindow title={t('Play queue')} fill open>
+      <ScreenHeader title="Queue" backIcon="chevron-down" />
+      <SilverWindow title="Play queue" fill open>
         <QueueList />
       </SilverWindow>
     </View>
@@ -215,7 +214,7 @@ function QueueList() {
               {current ? (
                 <>
                   <Text variant="micro" style={styles.section}>
-                    {t('NOW PLAYING')}
+                    NOW PLAYING
                   </Text>
                   <View style={styles.nowRow}>
                     <Artwork uri={current.artworkUri} label={current.album || current.title} size={56} recyclingKey={current.key} />
@@ -233,14 +232,14 @@ function QueueList() {
               ) : null}
               {upNext.length > 0 ? (
                 <View style={styles.upNextHeader}>
-                  <Text variant="micro">{t('UP NEXT · {n}', { n: upNext.length })}</Text>
+                  <Text variant="micro">UP NEXT · {upNext.length}</Text>
                   <View style={styles.actions}>
-                    <Pressable accessibilityRole="button" onPress={() => { setSelecting(!selecting); setSelected(new Set()); }}><Text color={colors.accentText}>{selecting ? t('Cancel') : t('Select')}</Text></Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => selecting ? setSelected(new Set(upNext.map((item) => item.abs))) : addTracks(upNext.map((item) => item.track))}><Text color={colors.accentText}>{selecting ? t('Select all') : t('Add all to playlist')}</Text></Pressable>
-                    {selecting ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: selected.size === 0 }} disabled={selected.size === 0} onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}><Text color={colors.accentText}>{t('Add selected ({n})', { n: selected.size })}</Text></Pressable> : null}
+                    <Pressable accessibilityRole="button" onPress={() => { setSelecting(!selecting); setSelected(new Set()); }}><Text color={colors.accentText}>{selecting ? 'Cancel' : 'Select'}</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => selecting ? setSelected(new Set(upNext.map((item) => item.abs))) : addTracks(upNext.map((item) => item.track))}><Text color={colors.accentText}>{selecting ? 'Select all' : 'Add all to playlist'}</Text></Pressable>
+                    {selecting ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: selected.size === 0 }} disabled={selected.size === 0} onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}><Text color={colors.accentText}>Add selected ({selected.size})</Text></Pressable> : null}
                   </View>
                   <Text variant="caption" style={styles.hint}>
-                    {t('Drag ≡ to reorder · swipe left to remove')}
+                    Drag ≡ to reorder · swipe left to remove
                   </Text>
                 </View>
               ) : null}
@@ -250,8 +249,8 @@ function QueueList() {
             wrapped.length > 0 || autoplay.length > 0 ? undefined : (
               <EmptyState
                 icon={repeatAll ? 'repeat' : 'list-outline'}
-                title={repeatAll ? t('This song plays again') : t('Nothing up next')}
-                message={repeatAll ? t('Repeat all is on. Add songs with “Play next” or “Add to queue”.') : t('Use “Play next” or “Add to queue” from any song’s menu.')}
+                title={repeatAll ? 'This song plays again' : 'Nothing up next'}
+                message={repeatAll ? 'Repeat all is on. Add songs with “Play next” or “Add to queue”.' : 'Use “Play next” or “Add to queue” from any song’s menu.'}
               />
             )
           }
@@ -259,16 +258,16 @@ function QueueList() {
             wrapped.length > 0 || autoplay.length > 0 ? (
               <>
                 {autoplay.length > 0 ? (
-                  <MoreSection title={t('AUTOPLAY')} hint={t('Similar songs play after your queue')} modes indices={autoplay} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" modes indices={autoplay} queue={queue} rowH={rowHeight} />
                 ) : null}
                 {wrapped.length > 0 ? (
-                  <MoreSection title={t('THEN FROM THE TOP')} hint={t('Repeat all is on')} indices={wrapped} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="THEN FROM THE TOP" hint="Repeat all is on" indices={wrapped} queue={queue} rowH={rowHeight} />
                 ) : null}
               </>
             ) : undefined
           }
           extraData={selected}
-          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(t('{title} by {artist}', { title: item.track.title, artist: item.track.artist }))} onPress={() => toggle(item.abs)}><RowBody track={item.track} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
+          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>
@@ -377,7 +376,7 @@ const QueueRow = memo(function QueueRow({
       <Animated.View style={[styles.underlay, underlayStyle]}>
         <Icon name="trash-outline" size={20} color={colors.onAccent} />
         <Text variant="bodyStrong" color={colors.onAccent}>
-          {t('Remove')}
+          Remove
         </Text>
       </Animated.View>
       <GestureDetector gesture={swipe}>
@@ -386,12 +385,12 @@ const QueueRow = memo(function QueueRow({
             ref={pressRef}
             style={[styles.rowPress, { height: rowH }]}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: track.title, artist: track.artist }))}
+            accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
             // Dragging the handle has no screen-reader equivalent, so moving is offered as actions too.
             accessibilityActions={[
-              { name: 'delete', label: t('Remove from queue') },
-              { name: 'moveUp', label: t('Move up') },
-              { name: 'moveDown', label: t('Move down') },
+              { name: 'delete', label: 'Remove from queue' },
+              { name: 'moveUp', label: 'Move up' },
+              { name: 'moveDown', label: 'Move down' },
             ]}
             onAccessibilityAction={(e) => {
               const action = e.nativeEvent.actionName;
@@ -399,11 +398,11 @@ const QueueRow = memo(function QueueRow({
               else if (action === 'moveUp' && rel > 0) {
                 a11yFocus.abs = abs - 1;
                 player.moveInQueue(abs, abs - 1);
-                AccessibilityInfo.announceForAccessibility(t('{title} moved to position {n} in Up next', { title: track.title, n: rel }));
+                AccessibilityInfo.announceForAccessibility(`${track.title} moved to position ${rel} in Up next`);
               } else if (action === 'moveDown' && rel < drag.count.get() - 1) {
                 a11yFocus.abs = abs + 1;
                 player.moveInQueue(abs, abs + 1);
-                AccessibilityInfo.announceForAccessibility(t('{title} moved to position {n} in Up next', { title: track.title, n: rel + 2 }));
+                AccessibilityInfo.announceForAccessibility(`${track.title} moved to position ${rel + 2} in Up next`);
               }
             }}
             android_ripple={{ color: colors.ripple }}
@@ -466,7 +465,7 @@ function MoreSection({
           key={`${title}:${i}:${queue[i].key}`}
           style={[styles.rowLayout, styles.wrappedRow, { height: rowH }]}
           accessibilityRole="button"
-          accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: queue[i].title, artist: queue[i].artist }))}
+          accessibilityLabel={spokenLabel(`Play ${queue[i].title} by ${queue[i].artist}`)}
           android_ripple={{ color: colors.ripple }}
           onPress={() => {
             haptics.tap();
@@ -477,7 +476,7 @@ function MoreSection({
       ))}
       {more > 0 ? (
         <Text variant="caption" style={styles.more}>
-          {t('and {n} more', { n: more })}
+          and {more} more
         </Text>
       ) : null}
     </View>
@@ -490,9 +489,9 @@ function AutoplayModeChooser() {
     <View style={{ alignItems: 'flex-start' }}>
       <Chip label={autoplayMode} onPress={() => showSheet(
         <>
-          <SheetHeader title={t('Autoplay mode')} />
+          <SheetHeader title="Autoplay mode" />
           {AUTOPLAY_MODES.map((mode) => (
-            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={t(mode)} onPress={() => setAutoplayMode(mode)} />
+            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={mode} onPress={() => setAutoplayMode(mode)} />
           ))}
         </>
       )} />

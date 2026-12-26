@@ -26,7 +26,6 @@ import { goBack } from '@/ui/nav';
 import { showToast, type SheetAnchor } from '@/ui/overlay';
 import { useAfter } from '@/ui/useAfter';
 import { makeStyles, radius, space } from '@/ui/theme';
-import { t, tn } from '@/i18n';
 
 export default function PlaylistScreen() {
   const styles = useStyles();
@@ -43,8 +42,8 @@ export default function PlaylistScreen() {
         <Backdrop />
         {settled ? (
           <View style={[styles.root, styles.center]}>
-            <EmptyState icon="list-outline" title={t('Playlist not found')} message={t('It may have been deleted.')}>
-              <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
+            <EmptyState icon="list-outline" title="Playlist not found" message="It may have been deleted.">
+              <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
             </EmptyState>
           </View>
         ) : (
@@ -68,7 +67,7 @@ export default function PlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t(t('Playlist'))}>
+      <SilverPageWindow title="Playlist">
       <SelectionScope tracks={tracks} playlistId={playlist.id}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -80,9 +79,9 @@ export default function PlaylistScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={playlist.name} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow={t('Playlist')}
+            eyebrow="Playlist"
             title={playlist.name}
-            meta={tracks.length ? `${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}` : t('Empty playlist')}
+            meta={tracks.length ? `${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}` : 'Empty playlist'}
             onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
             onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
             actions={
@@ -90,18 +89,18 @@ export default function PlaylistScreen() {
                 {fileStorageSupported && remoteMissing.length > 0 ? (
                   <IconButton
                     icon="arrow-down-circle-outline"
-                    label={t('Download playlist')}
+                    label="Download playlist"
                     variant="filled"
                     haptic
                     onPress={() => {
                       downloadTracks(remoteMissing);
-                      showToast(tn('Downloading {count} song', 'Downloading {count} songs', remoteMissing.length));
+                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
                     }}
                   />
                 ) : null}
                 <IconButton
                   icon="ellipsis-horizontal"
-                  label={t('Playlist options')}
+                  label="Playlist options"
                   variant="filled"
                   onPress={() => openPlaylistActions(playlist, { onDeleted: goBack, tracks })}
                 />
@@ -111,7 +110,7 @@ export default function PlaylistScreen() {
           </DetailHeader>
         }
         ListEmptyComponent={
-          <EmptyState icon="musical-notes-outline" title={t('No songs yet')} message={t('Long-press any song and choose “Add to playlist”.')} />
+          <EmptyState icon="musical-notes-outline" title="No songs yet" message="Long-press any song and choose “Add to playlist”." />
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />

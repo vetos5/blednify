@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import {
   EQ_PRESETS,
-  isPresetId,
   formatPitch,
   formatSpeed,
   MAX_PITCH_ST,
@@ -28,7 +27,6 @@ import { SheetAction, SheetHeader, SheetScrollView } from '../ActionSheet';
 import { Chip } from '../Chip';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
-import { t, tn } from '@/i18n';
 
 /** The player's quick sound controls: speed, pitch, equalizer preset, spatial, and the way to the whole page. */
 export function openSoundSheet(opts: { anchor?: SheetAnchor } = {}) {
@@ -49,52 +47,52 @@ export function SoundSheet() {
 
   return (
     <View>
-      <SheetHeader title={t('Sound')} />
+      <SheetHeader title="Sound" />
       <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         {support.speed ? null : (
           <View style={styles.block}>
             <View style={styles.valueHead}>
-              <Text variant="bodyStrong">{t('Speed')}</Text>
+              <Text variant="bodyStrong">Speed</Text>
               <Text variant="mono">{formatSpeed(dragSpeed ?? speed)}</Text>
             </View>
-            <RangeSlider label={t('Speed')} value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
+            <RangeSlider label="Speed" value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
           </View>
         )}
         {support.androidOnly ? null : (
           <View style={styles.block}>
             <View style={styles.valueHead}>
-              <Text variant="bodyStrong">{t('Pitch')}</Text>
-              <Text variant="mono">{tn('{pitch} semitone', '{pitch} semitones', Math.abs(dragPitch ?? pitch), { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
+              <Text variant="bodyStrong">Pitch</Text>
+              <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
             </View>
-            <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
+            <RangeSlider label="Pitch in semitones" value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>
         )}
         <View style={styles.block}>
-          <Text variant="bodyStrong">{t('Equalizer')}</Text>
+          <Text variant="bodyStrong">Equalizer</Text>
           {support.eq ? (
-            <Text variant="caption">{t(support.eq)}</Text>
+            <Text variant="caption">{support.eq}</Text>
           ) : (
             <View style={styles.chips}>
-              <Chip label={t('Off')} selected={!eqOn} onPress={() => setEqOn(false)} />
+              <Chip label="Off" selected={!eqOn} onPress={() => setEqOn(false)} />
               {[...EQ_PRESETS, ...saved].map((p) => (
-                <Chip key={p.id} label={isPresetId(p.id) ? t(p.name) : p.name} selected={eqOn && p.id === eqId} onPress={() => selectEq(p.id)} />
+                <Chip key={p.id} label={p.name} selected={eqOn && p.id === eqId} onPress={() => selectEq(p.id)} />
               ))}
-              {eqId === 'manual' ? <Chip label={t('Custom')} selected={eqOn} onPress={() => setEqOn(true)} /> : null}
+              {eqId === 'manual' ? <Chip label="Custom" selected={eqOn} onPress={() => setEqOn(true)} /> : null}
             </View>
           )}
         </View>
         <View style={styles.block}>
-          <Text variant="bodyStrong">{t('Spatial sound')}</Text>
+          <Text variant="bodyStrong">Spatial sound</Text>
           {support.spatial ? (
-            <Text variant="caption">{t(support.spatial)}</Text>
+            <Text variant="caption">{support.spatial}</Text>
           ) : (
-            <Segmented label={t('Spatial sound')} options={SPATIAL_OPTIONS} value={spatial} onChange={setSpatial} />
+            <Segmented label="Spatial sound" options={SPATIAL_OPTIONS} value={spatial} onChange={setSpatial} />
           )}
         </View>
       </SheetScrollView>
       <SheetAction
         icon="options-outline"
-        label={t('All sound settings')}
+        label="All sound settings"
         onPress={() => nav.settingsPage('sound')}
       />
     </View>

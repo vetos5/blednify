@@ -4,7 +4,6 @@ import { makeMutable, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 
 import { dropsOnRouteChange, ROUTE_CHANGE_GRACE_MS } from './toast-scope';
-import { t } from '@/i18n';
 
 export type ToastKind = 'info' | 'success' | 'error' | 'progress';
 /** Optional button on a toast (e.g. "Undo"). Pressing it dismisses the toast first, then runs `onPress`. */
@@ -54,7 +53,7 @@ export function showToast(text: ToastText, kind: ToastKind = 'info', action?: To
   toastVeil.set(0);
   // A live region on a freshly mounted view isn't announced reliably on Android; say it explicitly.
   const spoken = detail ? `${message}. ${detail}` : message;
-  if (Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(action ? t('{message}. {action} available', { message: spoken, action: action.label }) : spoken);
+  if (Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(action ? `${spoken}. ${action.label} available` : spoken);
   if (kind !== 'progress') {
     toastTimer = setTimeout(() => dismissToast(id), kind === 'error' ? 4000 : action ? 6000 : 2400);
   }

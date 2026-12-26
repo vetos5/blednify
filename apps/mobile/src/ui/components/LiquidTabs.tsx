@@ -8,7 +8,6 @@ import { useLiquidIndicator } from '../liquid';
 import { makeStyles, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 /**
  * The navigation of Liquid Glass (iPhone/iPad web), in the proportions of iOS 26's Apple Music: a floating capsule of tabs with
@@ -78,7 +77,7 @@ export function LiquidTabBar({
           {capsule.map(({ tab, index }) => (
             <LiquidPress
               key={tab.name}
-              label={t(tab.label)}
+              label={tab.label}
               selected={index === focused}
               onPress={() => shouldJumpToTab(focused, index) && onPick(index)}
               style={[styles.tab, { height: inner, borderRadius: inner / 2 }]}>
@@ -90,7 +89,7 @@ export function LiquidTabBar({
       {search && g.searchSize ? (
         <ChromeSurface radius={g.searchSize / 2} style={{ width: g.searchSize, height: g.searchSize }}>
           <LiquidPress
-            label={t(search.tab.label)}
+            label={search.tab.label}
             selected={search.index === focused}
             onPress={() => shouldJumpToTab(focused, search.index) && onPick(search.index)}
             style={[styles.searchButton, { borderRadius: g.searchSize / 2 }]}>
@@ -113,7 +112,7 @@ export function MinimizedTab({ tab, onPress }: { tab: LiquidTab; onPress: () => 
   const g = usePillGeometry();
   return (
     <ChromeSurface radius={g.miniHeight / 2} style={{ width: g.miniHeight, height: g.miniHeight }}>
-      <LiquidPress label={t('{tab}, show all tabs', { tab: t(tab.label) })} selected onPress={onPress} style={[styles.searchButton, { borderRadius: g.miniHeight / 2 }]}>
+      <LiquidPress label={`${tab.label}, show all tabs`} selected onPress={onPress} style={[styles.searchButton, { borderRadius: g.miniHeight / 2 }]}>
         <Icon name={tab.iconActive} size={24} color={colors.accentText} strokeWidth={2.4} />
       </LiquidPress>
     </ChromeSurface>
@@ -161,7 +160,7 @@ function Face({ pos, index, tab, iconOnly }: { pos: SharedValue<number>; index: 
       <Icon name={name} size={iconOnly ? 24 : 23} color={color} strokeWidth={strokeWidth} />
       {iconOnly ? null : (
         <Text variant="micro" color={color} numberOfLines={1} style={styles.label} maxFontSizeMultiplier={1.2}>
-          {t(tab.label)}
+          {tab.label}
         </Text>
       )}
     </View>

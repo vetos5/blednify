@@ -56,7 +56,6 @@ import { noWidow } from '@/ui/text';
 
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 import { RangeSlider } from './RangeSlider';
-import { t, tn } from '@/i18n';
 
 /** Settings → Sound. Everything is off until it is turned on here (or in the player's Sound sheet). */
 export function SoundSection() {
@@ -68,7 +67,7 @@ export function SoundSection() {
       <SpeedCard />
       {support.androidOnly ? (
         <Section setting="between-songs" icon="play-skip-forward">
-          <NoteRow title={t('Crossfade and skip silence')} caption={t(support.androidOnly)} />
+          <NoteRow title="Crossfade and skip silence" caption={support.androidOnly} />
         </Section>
       ) : (
         <TransitionsCard />
@@ -89,29 +88,28 @@ function EqualizerCard() {
   if (support.eq) {
     return (
       <Section setting="equalizer" icon="options-outline">
-        <NoteRow title={t('Equalizer')} caption={t(support.eq)} />
+        <NoteRow title="Equalizer" caption={support.eq} />
       </Section>
     );
   }
 
   const curve = currentCurve({ eqId, manual, saved });
-  const eq = eqName({ eqId, saved });
-  const name = saved.some((s) => s.id === eqId) ? eq : t(eq);
+  const name = eqName({ eqId, saved });
   const custom = !isPresetId(eqId);
   const isSaved = saved.some((s) => s.id === eqId);
 
   const save = () =>
     showSheet(
       <PromptSheet
-        title={t('Save equalizer')}
-        placeholder={t('Name')}
+        title="Save equalizer"
+        placeholder="Name"
         onSubmit={(value) => {
-          if (saveEq(value) === null) showToast(t('Too many saved equalizers. Delete one first.'), 'error');
+          if (saveEq(value) === null) showToast('Too many saved equalizers. Delete one first.', 'error');
         }}
       />,
     );
   const remove = () =>
-    confirm({ title: t('Delete “{name}”?', { name }), confirmLabel: t('Delete'), destructive: true, onConfirm: () => deleteEq(eqId) });
+    confirm({ title: `Delete “${name}”?`, confirmLabel: 'Delete', destructive: true, onConfirm: () => deleteEq(eqId) });
 
   return (
     <Section setting="equalizer" anchor={false} icon="options-outline">
@@ -120,16 +118,16 @@ function EqualizerCard() {
         <>
           <View style={styles.chips}>
             {[...EQ_PRESETS, ...saved].map((p) => (
-              <Chip key={p.id} label={isPresetId(p.id) ? t(p.name) : p.name} selected={p.id === eqId} onPress={() => selectEq(p.id)} />
+              <Chip key={p.id} label={p.name} selected={p.id === eqId} onPress={() => selectEq(p.id)} />
             ))}
-            {eqId === 'manual' ? <Chip label={t('Custom')} selected onPress={() => {}} /> : null}
+            {eqId === 'manual' ? <Chip label="Custom" selected onPress={() => {}} /> : null}
           </View>
           <CurveGraph curve={curve} />
           {curve.kind === 'graphic' ? <Faders curve={curve} /> : <Parametric curve={curve} />}
           <Preamp curve={curve} />
           <View style={styles.buttons}>
-            {custom ? <PrimaryButton label={isSaved ? t('Save a copy') : t('Save')} variant="surface" onPress={save} style={styles.button} /> : null}
-            {isSaved ? <PrimaryButton label={t('Delete')} variant="outline" onPress={remove} style={styles.button} /> : null}
+            {custom ? <PrimaryButton label={isSaved ? 'Save a copy' : 'Save'} variant="surface" onPress={save} style={styles.button} /> : null}
+            {isSaved ? <PrimaryButton label="Delete" variant="outline" onPress={remove} style={styles.button} /> : null}
           </View>
         </>
       ) : null}
@@ -149,7 +147,7 @@ function CurveGraph({ curve }: { curve: EqCurve }) {
   const y = (v: number) => GRAPH_H / 2 - (Math.max(-15, Math.min(15, v)) / 15) * (GRAPH_H / 2 - 2);
   const path = db.map((v, i) => `${i ? 'L' : 'M'}${((i / (db.length - 1)) * GRAPH_W).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   return (
-    <Svg width="100%" height={GRAPH_H} viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`} preserveAspectRatio="none" accessibilityLabel={t('Equalizer curve')}>
+    <Svg width="100%" height={GRAPH_H} viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`} preserveAspectRatio="none" accessibilityLabel="Equalizer curve">
       <Line x1={0} x2={GRAPH_W} y1={GRAPH_H / 2} y2={GRAPH_H / 2} stroke={colors.border} strokeWidth={1} />
       <Path d={path} stroke={colors.accent} strokeWidth={2} fill="none" />
     </Svg>
@@ -171,7 +169,7 @@ function Faders({ curve }: { curve: Extract<EqCurve, { kind: 'graphic' }> }) {
             <RangeSlider
               vertical
               length={150}
-              label={t('{band} hertz', { band: BAND_LABELS[i]! })}
+              label={`${BAND_LABELS[i]} hertz`}
               value={gain}
               min={-MAX_GAIN_DB}
               max={MAX_GAIN_DB}
@@ -196,15 +194,15 @@ function Parametric({ curve }: { curve: Extract<EqCurve, { kind: 'parametric' }>
   const count = curve.filters.length;
   return (
     <View style={styles.block}>
-      <Text variant="caption">{noWidow(tn('A parametric curve with {count} filter, used exactly as imported.', 'A parametric curve with {count} filters, used exactly as imported.', count))}</Text>
+      <Text variant="caption">{noWidow(`A parametric curve with ${count} ${count === 1 ? 'filter' : 'filters'}, used exactly as imported.`)}</Text>
       <PrimaryButton
-        label={t('Edit as 10 bands')}
+        label="Edit as 10 bands"
         variant="outline"
         onPress={() =>
           confirm({
-            title: t('Edit as 10 bands?'),
-            message: t('The ten sliders can only come close to this curve ({count} of them move). A saved copy stays as it is.', { count: graphicFrom(curve).filter((b) => b !== 0).length }),
-            confirmLabel: t('Edit'),
+            title: 'Edit as 10 bands?',
+            message: `The ten sliders can only come close to this curve (${graphicFrom(curve).filter((b) => b !== 0).length} of them move). A saved copy stays as it is.`,
+            confirmLabel: 'Edit',
             onConfirm: toSliders,
           })
         }
@@ -225,9 +223,9 @@ function Preamp({ curve }: { curve: EqCurve }) {
           <Text variant="bodyStrong">{setting('preamp').title}</Text>
           <Text variant="mono">{formatDb(drag ?? curve.preamp)}</Text>
         </View>
-        <RangeSlider label={t('Preamp')} value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
+        <RangeSlider label="Preamp" value={chosen} min={-MAX_GAIN_DB} max={0} step={0.5} from={0} format={formatDb} onDrag={setDrag} onCommit={setPreamp} />
         <Text variant="caption">
-          {noWidow(applied < curve.preamp - 0.05 ? t('Lowered to {level} so the boosts don’t clip.', { level: formatDb(Math.round(applied * 10) / 10) }) : t('Lowered by itself when a boost would clip.'))}
+          {noWidow(applied < curve.preamp - 0.05 ? `Lowered to ${formatDb(Math.round(applied * 10) / 10)} so the boosts don’t clip.` : 'Lowered by itself when a boost would clip.')}
         </Text>
       </View>
     </SearchTarget>
@@ -244,23 +242,23 @@ function ImportSheet() {
   const submit = () => {
     const parsed = parseParametricEq(text);
     if (!parsed) {
-      setError(t('No filters found. Paste the Preamp and Filter lines of a ParametricEQ.txt.'));
+      setError('No filters found. Paste the Preamp and Filter lines of a ParametricEQ.txt.');
       return;
     }
     if (importEq(name.trim() || 'AutoEq', parsed) === null) {
-      setError(t('Too many saved equalizers. Delete one first.'));
+      setError('Too many saved equalizers. Delete one first.');
       return;
     }
     closeSheet();
     const n = parsed.curve.kind === 'parametric' ? parsed.curve.filters.length : 0;
-    showToast({ title: tn('Imported {count} filter', 'Imported {count} filters', n), detail: parsed.skipped ? tn('{count} unsupported skipped', '{count} unsupported skipped', parsed.skipped) : undefined }, 'success');
+    showToast({ title: `Imported ${n} ${n === 1 ? 'filter' : 'filters'}`, detail: parsed.skipped ? `${parsed.skipped} unsupported skipped` : undefined }, 'success');
   };
   const input = { placeholderTextColor: colors.textTertiary, selectionColor: colors.accent, cursorColor: colors.accent };
   return (
     <View style={styles.sheet}>
-      <Text variant="heading">{t('Import AutoEq')}</Text>
-      <Text variant="caption">{noWidow(t('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.'))}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder={t('Name, e.g. your headphones')} maxLength={40} accessibilityLabel={t('Name')} style={styles.input} {...input} />
+      <Text variant="heading">Import AutoEq</Text>
+      <Text variant="caption">{noWidow('Find your headphones on autoeq.app, choose Equalizer APO parametric, and paste the text here.')}</Text>
+      <TextInput value={name} onChangeText={setName} placeholder="Name, e.g. your headphones" maxLength={40} accessibilityLabel="Name" style={styles.input} {...input} />
       <TextInput
         value={text}
         onChangeText={(v) => {
@@ -270,8 +268,8 @@ function ImportSheet() {
         multiline
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder={t('Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70')}
-        accessibilityLabel={t('Equalizer text')}
+        placeholder={'Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70'}
+        accessibilityLabel="Equalizer text"
         style={[styles.input, styles.textArea]}
         {...input}
       />
@@ -281,8 +279,8 @@ function ImportSheet() {
         </Text>
       ) : null}
       <View style={styles.buttons}>
-        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.button} />
-        <PrimaryButton label={t('Import')} onPress={submit} disabled={!text.trim()} style={styles.button} />
+        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.button} />
+        <PrimaryButton label="Import" onPress={submit} disabled={!text.trim()} style={styles.button} />
       </View>
     </View>
   );
@@ -294,7 +292,7 @@ function SpatialCard() {
   return (
     <Section setting="spatial-sound" anchor={false} icon="disc-outline">
       {support.spatial ? (
-        <NoteRow title={t('Spatial sound')} caption={t(support.spatial)} />
+        <NoteRow title="Spatial sound" caption={support.spatial} />
       ) : (
         <ChoiceRow
           setting="spatial-sound"
@@ -318,7 +316,7 @@ function SpeedCard() {
   if (support.speed) {
     return (
       <Section setting="speed-and-pitch" icon="play-forward-outline">
-        <NoteRow title={t('Speed and pitch')} caption={t(support.speed)} />
+        <NoteRow title="Speed and pitch" caption={support.speed} />
       </Section>
     );
   }
@@ -330,19 +328,19 @@ function SpeedCard() {
             <Text variant="bodyStrong">{setting('speed').title}</Text>
             <Text variant="mono">{formatSpeed(dragSpeed ?? speed)}</Text>
           </View>
-          <RangeSlider label={t('Speed')} value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
+          <RangeSlider label="Speed" value={speed} min={MIN_SPEED} max={MAX_SPEED} step={SPEED_STEP} from={1} format={formatSpeed} onDrag={setDragSpeed} onCommit={setSpeed} />
         </View>
       </SearchTarget>
       {support.androidOnly ? (
-        <NoteRow title={t('Pitch')} caption={t(support.androidOnly)} />
+        <NoteRow title="Pitch" caption={support.androidOnly} />
       ) : (
         <SearchTarget id="pitch">
           <View style={styles.block}>
             <View style={styles.valueHead}>
               <Text variant="bodyStrong">{setting('pitch').title}</Text>
-              <Text variant="mono">{tn('{pitch} semitone', '{pitch} semitones', Math.abs(dragPitch ?? pitch), { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
+              <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
             </View>
-            <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
+            <RangeSlider label="Pitch in semitones" value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>
         </SearchTarget>
       )}
@@ -357,7 +355,7 @@ function TransitionsCard() {
   const albumGapless = useSound((s) => s.albumGapless);
   const skipSilence = useSound((s) => s.skipSilence);
   const [drag, setDrag] = useState<number | null>(null);
-  const label = (s: number) => (s ? t('{n} s', { n: s }) : t('Off'));
+  const label = (s: number) => (s ? `${s} s` : 'Off');
   return (
     <Section setting="between-songs" icon="play-skip-forward">
       <SearchTarget id="crossfade">
@@ -366,8 +364,8 @@ function TransitionsCard() {
             <Text variant="bodyStrong">{setting('crossfade').title}</Text>
             <Text variant="mono">{label(drag ?? crossfade)}</Text>
           </View>
-          <RangeSlider label={t('Crossfade')} value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
-          <Text variant="caption">{noWidow(t('The end of a song fades into the start of the next.'))}</Text>
+          <RangeSlider label="Crossfade" value={crossfade} min={0} max={MAX_CROSSFADE_S} step={1} format={label} onDrag={setDrag} onCommit={setCrossfade} />
+          <Text variant="caption">{noWidow('The end of a song fades into the start of the next.')}</Text>
         </View>
       </SearchTarget>
       {crossfade ? (

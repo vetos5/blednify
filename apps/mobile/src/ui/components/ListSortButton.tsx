@@ -7,7 +7,6 @@ import { useColors } from '../theme';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { t } from '@/i18n';
 
 /** Each list's chosen order, kept across launches (`list.sort.<list>`). */
 const prefs = create<Record<string, string>>(() => ({}));
@@ -37,7 +36,7 @@ export function ListSortButton<T extends string>({
   return (
     <IconButton
       icon="arrow-down-up"
-      label={t('Sort by: {option}', { option: t(current) })}
+      label={`Sort by: ${current}`}
       variant="filled"
       onPress={() => showSheet(<SortSheet options={options} value={value} onChange={onChange} />)}
     />
@@ -48,13 +47,13 @@ function SortSheet<T extends string>({ options, value, onChange }: { options: re
   const colors = useColors();
   return (
     <>
-      <SheetHeader title={t('Sort by')} />
+      <SheetHeader title="Sort by" />
       {options.map((o) => (
         <SheetAction
           key={o.key}
           icon="arrow-down-up"
           iconColor={o.key === value ? colors.accentText : colors.textTertiary}
-          label={t(o.label)}
+          label={o.label}
           trailing={o.key === value ? <Icon name="checkmark" size={18} color={colors.accentText} /> : undefined}
           onPress={() => {
             onChange(o.key);

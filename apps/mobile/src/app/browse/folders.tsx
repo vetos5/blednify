@@ -11,19 +11,18 @@ import { Loading } from '@/ui/components/Loading';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { plural } from '@/ui/format';
 import { space } from '@/ui/theme';
-import { t } from '@/i18n';
 
 export default function BrowseFolders() {
   const { source, path = '', songs } = useLocalSearchParams<{ source?: string; path?: string; songs?: 'yes' }>();
   const server = source === 'server';
   const { bottom } = useSafeAreaInsets();
   const { folders, tracks, isLoading, isError, retry } = useFolders(server, path);
-  const title = path.split('/').at(-1) || (server ? t('Server folders') : t('Device folders'));
+  const title = path.split('/').at(-1) || (server ? 'Server folders' : 'Device folders');
   const empty = isLoading ? <Loading /> : isError ? (
-    <EmptyState icon="folder-open-outline" title={t('Could not load folders')}>
-      <PrimaryButton label={t('Try again')} onPress={retry} />
+    <EmptyState icon="folder-open-outline" title="Could not load folders">
+      <PrimaryButton label="Try again" onPress={retry} />
     </EmptyState>
-  ) : <EmptyState icon="folder-open-outline" title={t('No songs in this folder')} />;
+  ) : <EmptyState icon="folder-open-outline" title="No songs in this folder" />;
 
   return (
     <BrowseScreen title={title}>
@@ -35,7 +34,7 @@ export default function BrowseFolders() {
           keyExtractor={(row) => row.name}
           contentContainerStyle={{ paddingBottom: bottom + space.xl }}
           ListHeaderComponent={tracks.length ? (
-            <ListRow leading={<BrowseIcon icon="musical-notes-outline" />} title={t('Songs here')} subtitle={plural(tracks.length, 'song')} chevron onPress={() => router.push({
+            <ListRow leading={<BrowseIcon icon="musical-notes-outline" />} title="Songs here" subtitle={plural(tracks.length, 'song')} chevron onPress={() => router.push({
               pathname: '/browse/folders', params: { source, path, songs: 'yes' },
             })} />
           ) : null}

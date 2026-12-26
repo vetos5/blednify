@@ -13,7 +13,6 @@ import { nav } from '@/ui/nav';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useSurfaceFinish } from '../../chrome';
 import { spokenLabel } from '../../a11y';
-import { t } from '@/i18n';
 
 export function ArtistCard({ track }: { track: AppTrack }) {
   const styles = useStyles();
@@ -36,11 +35,11 @@ export function ArtistCard({ track }: { track: AppTrack }) {
     : 'Artist';
 
   return (
-    <SilverWindow title={t('About the artist')}>
+    <SilverWindow title="About the artist">
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel(t('About {artist}, tap to view artist', { artist: track.artist }))}
+      accessibilityLabel={spokenLabel(`About ${track.artist}, tap to view artist`)}
       style={({ pressed }) => [styles.card, windows ? styles.inWindow : finish, pressed && styles.pressed]}>
       {imageUri ? (
         <Image
@@ -65,7 +64,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
         <View style={!windows && styles.topBadge}>
           {windows ? null : (
             <Text variant="micro" color="rgba(255,255,255,0.85)">
-              {t('ABOUT THE ARTIST')}
+              ABOUT THE ARTIST
             </Text>
           )}
         </View>

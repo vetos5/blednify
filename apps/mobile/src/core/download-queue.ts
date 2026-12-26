@@ -1,5 +1,3 @@
-import { msg } from '@/i18n';
-
 /**
  * Pure transforms of the download queue (items by key + order), so their edge cases are unit-tested
  * (test/download-queue.test.ts). No native or React imports.
@@ -144,7 +142,7 @@ export function restoreFailedItems<T extends { key: string; id: string }, I exte
   const nextOrder = order.slice();
   for (const { track, error, auth } of failed) {
     if (isDownloaded(track.key) || nextItems[track.key]) continue;
-    nextItems[track.key] = { track, status: 'error', error: error ?? msg('Failed'), permanent: true, auth } as I;
+    nextItems[track.key] = { track, status: 'error', error: error ?? 'Failed', permanent: true, auth } as I;
     nextOrder.push(track.key);
   }
   return nextOrder.length !== order.length ? { items: nextItems, order: nextOrder } : null;
@@ -164,7 +162,7 @@ export function serializeQueue<T extends { key: string; id: string }>(
     if (it.status !== 'error') return { track: serializeTrack(it.track) };
     return {
       track: serializeTrack(it.track),
-      error: it.error ?? msg('Failed'),
+      error: it.error ?? 'Failed',
       ...(it.permanent ? { permanent: true } : {}),
       ...(it.auth ? { auth: true } : {}),
     };

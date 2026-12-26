@@ -12,7 +12,6 @@ import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
-import { t } from '@/i18n';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
@@ -37,7 +36,7 @@ export function StorageCard() {
           onPress={nav.downloads}
         />
       </SearchTarget>
-      <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle={t('Add audio files from this phone')} chevron onPress={importMusic} /></SearchTarget>
+      <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget>
     </SettingsCard>
   );
 }
@@ -62,7 +61,7 @@ export function AboutSection() {
           <ListRow
             leading={<RowIcon name="information-circle-outline" />}
             title={setting('licence').title}
-            subtitle={t('Free software. Read the full licence')}
+            subtitle="Free software. Read the full licence"
             chevron
             onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
           />
@@ -71,7 +70,7 @@ export function AboutSection() {
           <ListRow
             leading={<RowIcon name="musical-notes-outline" />}
             title={setting('demo-credits').title}
-            subtitle={t('Who made the songs on the demo server')}
+            subtitle="Who made the songs on the demo server"
             chevron
             onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
           />
@@ -94,10 +93,9 @@ export function AboutSection() {
       <View style={styles.about}>
         <BrandMark size={64} />
         <Text variant="subheading">Blednify</Text>
-        <Text variant="caption">{t('Version {version}', { version })}</Text>
+        <Text variant="caption">Version {version}</Text>
         <Text variant="caption" style={styles.centerText}>
-          {t('No ads. No tracking. No accounts.')}{'\n'}
-          {t('Your music stays on your server and your phone.')}
+          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your phone.
         </Text>
       </View>
     </>

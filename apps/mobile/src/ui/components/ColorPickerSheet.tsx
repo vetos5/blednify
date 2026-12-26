@@ -15,7 +15,6 @@ import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 import { ThemePreview } from './ThemePreview';
-import { t } from '@/i18n';
 
 // --- HSV <-> hex (worklet-safe) ------------------------------------------------------------------
 
@@ -246,7 +245,7 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
                   setFrom(c);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={t('Pick {color}', { color: c })}
+                accessibilityLabel={`Pick ${c}`}
                 style={[styles.swatch, { backgroundColor: c }, c === hex && { borderColor: colors.text, borderWidth: 2 }]}
               />
             ))}
@@ -268,9 +267,9 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
       </SheetScrollView>
 
       <View style={styles.buttons}>
-        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
         <PrimaryButton
-          label={t('Apply')}
+          label="Apply"
           icon="checkmark"
           onPress={() => {
             closeSheet();

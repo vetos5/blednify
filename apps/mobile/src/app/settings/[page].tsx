@@ -13,14 +13,13 @@ import { DownloadsSection, LyricsSection, PlaybackSection } from '@/ui/settings/
 import { ServerSection } from '@/ui/settings/ServerSection';
 import { SoundSection } from '@/ui/settings/SoundSection';
 import { StatsSection } from '@/ui/settings/StatsSection';
-import { t } from '@/i18n';
 
 /** One page of Settings. Each card is a section component in ui/settings/. */
 export default function SettingsPageScreen() {
   const page = settingsPageOf(useLocalSearchParams<{ page?: string }>().page);
   const hasNavigation = useHasNavigationPage();
   if (!page || (page === 'navigation' && !hasNavigation)) return <Redirect href="/settings" />;
-  return <SettingsScroll title={t(SETTINGS_PAGES[page])}>{PAGES[page]}</SettingsScroll>;
+  return <SettingsScroll title={SETTINGS_PAGES[page]}>{PAGES[page]}</SettingsScroll>;
 }
 
 const PAGES: Record<SettingsPage, ReactNode> = {
@@ -65,7 +64,7 @@ function BlednifyOnly({ children }: { children: ReactNode }) {
   if (useServerKind() === 'blednify') return children;
   return (
     <Section>
-      <NoteRow title={t('Needs a Blednify server')} caption={t('This works with your own Blednify server, not with Navidrome, Subsonic or Jellyfin.')} />
+      <NoteRow title="Needs a Blednify server" caption="This works with your own Blednify server, not with Navidrome, Subsonic or Jellyfin." />
     </Section>
   );
 }

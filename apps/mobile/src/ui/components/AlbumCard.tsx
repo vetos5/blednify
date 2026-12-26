@@ -11,7 +11,6 @@ import { Artwork } from './Artwork';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 import { spokenLabel } from '../a11y';
-import { t } from '@/i18n';
 
 export type AlbumCardProps = {
   title: string;
@@ -45,8 +44,8 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel(song ? t('Play {name}', { name: label }) : label)}
-      accessibilityHint={song && onLongPress ? t('Long press for more options') : undefined}
+      accessibilityLabel={spokenLabel(song ? `Play ${label}` : label)}
+      accessibilityHint={song && onLongPress ? 'Long press for more options' : undefined}
       onPress={onPress}
       onLongPress={onLongPress ? () => onLongPress() : undefined}
       onHoverIn={() => setHovered(true)}

@@ -29,9 +29,8 @@ import { PressableScale } from './PressableScale';
 import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
-import { t, tn } from '@/i18n';
 
-const tracksLabel = (n: number) => tn('{count} song', '{count} songs', n);
+const tracksLabel = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
 /** Admin actions for a server artist (artist page "…"). */
 export function openArtistAdmin(artist: ArtistView) {
@@ -44,28 +43,28 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
     <View>
       <SheetHeader
         title={artist.name}
-        subtitle={aliases.length ? t('Also shown for: {names}', { names: aliases.join(', ') }) : tracksLabel(artist.trackCount)}
+        subtitle={aliases.length ? `Also shown for: ${aliases.join(', ')}` : tracksLabel(artist.trackCount)}
         artworkUri={artist.artworkUri}
         artworkLabel={artist.name}
       />
       <SheetAction
         icon="person-outline"
-        label={t('Merge with another artist…')}
+        label="Merge with another artist…"
         keepOpen
         onPress={() => showSheet(<MergePicker artist={artist} />)}
       />
       <SheetAction
         icon="pencil-outline"
-        label={t('Rename')}
+        label="Rename"
         keepOpen
         onPress={() =>
           showSheet(
             <PromptSheet
-              title={t('Rename artist')}
+              title="Rename artist"
               initialValue={artist.name}
-              placeholder={t('Artist name')}
+              placeholder="Artist name"
               onSubmit={(name) => {
-                if (name !== artist.name) void attempt(renameArtist(artist.id, name), t('Renamed to {name}', { name }));
+                if (name !== artist.name) void attempt(renameArtist(artist.id, name), `Renamed to ${name}`);
               }}
             />,
           )
@@ -74,15 +73,15 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
       {artist.merged ? (
         <SheetAction
           icon="remove-circle-outline"
-          label={t('Undo merges')}
+          label="Undo merges"
           destructive
           onPress={() =>
             confirm({
-              title: t('Undo merges?'),
-              message: aliases.length ? t('{names} will be separate artists again.', { names: aliases.join(', ') }) : t('The merged artists will be separate artists again.'),
-              confirmLabel: t('Undo'),
+              title: 'Undo merges?',
+              message: `${aliases.length ? aliases.join(', ') : 'The merged artists'} will be separate artists again.`,
+              confirmLabel: 'Undo',
               destructive: true,
-              onConfirm: () => void attempt(unmergeArtist(artist.id), t('Merges undone')),
+              onConfirm: () => void attempt(unmergeArtist(artist.id), 'Merges undone'),
             })
           }
         />
@@ -101,11 +100,11 @@ function MergePicker({ artist }: { artist: ArtistView }) {
   return (
     <View style={styles.picker}>
       <View style={styles.pad}>
-        <Text variant="heading">{t('Merge “{name}” with…', { name: artist.name })}</Text>
+        <Text variant="heading">Merge “{artist.name}” with…</Text>
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder={t('Search artists')}
+          placeholder="Search artists"
           placeholderTextColor={colors.textTertiary}
           autoFocus={Platform.OS === 'web'}
           autoCorrect={false}
@@ -126,7 +125,7 @@ function MergePicker({ artist }: { artist: ArtistView }) {
         ))}
         {!others.length ? (
           <Text variant="caption" style={styles.pad}>
-            {isLoading ? t('Searching…') : t('No other artists found')}
+            {isLoading ? 'Searching…' : 'No other artists found'}
           </Text>
         ) : null}
       </SheetScrollView>
@@ -149,23 +148,20 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
   const merge = () => {
     closeSheet();
     haptics.success();
-    void attempt(mergeArtists([keep.id, other.id], name), t('Merged as {name}', { name }));
+    void attempt(mergeArtists([keep.id, other.id], name), `Merged as ${name}`);
   };
   return (
     <View style={[styles.pad, styles.gap]}>
       <View style={styles.copy}>
-        <Text variant="heading">{t('Show them as')}</Text>
+        <Text variant="heading">Show them as</Text>
         <Text variant="caption">
-          {t('{songs} by “{first}” and “{second}” appear under one artist. Your files are not changed, and you can undo it from the artist page.', {
-            songs: tracksLabel(keep.trackCount + other.trackCount),
-            first: keep.name,
-            second: other.name,
-          })}
+          {tracksLabel(keep.trackCount + other.trackCount)} by “{keep.name}” and “{other.name}” appear under one artist. Your files
+          are not changed, and you can undo it from the artist page.
         </Text>
       </View>
       <View>
         {names.map((n) => (
-          <PressableScale key={n} onPress={() => setName(n)} accessibilityLabel={t('Show as {name}', { name: n })} style={styles.option}>
+          <PressableScale key={n} onPress={() => setName(n)} accessibilityLabel={`Show as ${n}`} style={styles.option}>
             <Icon name={n === name ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={n === name ? colors.accentText : colors.textTertiary} />
             <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
               {n}
@@ -174,8 +170,8 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
         ))}
       </View>
       <View style={styles.buttons}>
-        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
-        <PrimaryButton label={t('Merge')} onPress={merge} style={styles.flex} />
+        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label="Merge" onPress={merge} style={styles.flex} />
       </View>
     </View>
   );
@@ -200,29 +196,29 @@ function EditTrackSheet({ track }: { track: AppTrack }) {
   const save = () => {
     if (!dirty || !valid) return;
     closeSheet();
-    void attempt(editTrackInfo(track, edit), t('Saved'));
+    void attempt(editTrackInfo(track, edit), 'Saved');
   };
   return (
     <View style={[styles.pad, styles.gap]}>
       <View style={styles.copy}>
-        <Text variant="heading">{t('Edit info')}</Text>
-        <Text variant="caption">{t('Saved on the server for everyone; the file keeps its tags. Separate artists with “, ”.')}</Text>
+        <Text variant="heading">Edit info</Text>
+        <Text variant="caption">Saved on the server for everyone; the file keeps its tags. Separate artists with “, ”.</Text>
       </View>
-      <Field label={t('Title')} value={title} onChange={setTitle} />
-      <Field label={t('Artist')} value={artist} onChange={setArtist} />
-      <Field label={t('Album')} value={album} onChange={setAlbum} onSubmit={save} />
+      <Field label="Title" value={title} onChange={setTitle} />
+      <Field label="Artist" value={artist} onChange={setArtist} />
+      <Field label="Album" value={album} onChange={setAlbum} onSubmit={save} />
       <View style={styles.buttons}>
-        <PrimaryButton label={t('Cancel')} variant="surface" onPress={closeSheet} style={styles.flex} />
-        <PrimaryButton label={t('Save')} onPress={save} disabled={!dirty || !valid} style={styles.flex} />
+        <PrimaryButton label="Cancel" variant="surface" onPress={closeSheet} style={styles.flex} />
+        <PrimaryButton label="Save" onPress={save} disabled={!dirty || !valid} style={styles.flex} />
       </View>
       {track.edited ? (
         <PrimaryButton
-          label={t("Restore the file's tags")}
+          label="Restore the file's tags"
           icon="refresh"
           variant="surface"
           onPress={() => {
             closeSheet();
-            void attempt(editTrackInfo(track, { title: null, artist: null, album: null }), t('Restored'));
+            void attempt(editTrackInfo(track, { title: null, artist: null, album: null }), 'Restored');
           }}
         />
       ) : null}

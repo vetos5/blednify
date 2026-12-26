@@ -21,7 +21,6 @@ import { queryClient } from './query-client';
 import { getServerBase, normalizeServerUrl, settingsStore } from './settings';
 import type { AppTrack } from './types';
 import { errorMessage, randomId } from './util';
-import { msg, t } from '@/i18n';
 
 /** Admin requests carry only the admin token: the server accepts writes without the listen token. */
 export async function adminRequest<T>(
@@ -41,7 +40,7 @@ export async function adminRequest<T>(
     if (!res.ok) throw new ApiError(await errorFrom(res), res.status);
     return (res.status === 204 ? undefined : await res.json()) as T;
   } catch (e) {
-    if (ctrl.signal.aborted) throw new ApiError(t('Server did not respond in time'));
+    if (ctrl.signal.aborted) throw new ApiError('Server did not respond in time');
     throw toApiError(e);
   } finally {
     clearTimeout(timer);
@@ -254,9 +253,9 @@ function send(id: string, job: Job): Promise<ApiTrack[]> {
       if (xhr.status >= 200 && xhr.status < 300) return resolve(body?.items ?? []);
       reject(new Error(uploadErrorText(xhr.status, body)));
     };
-    xhr.onerror = () => reject(new Error(t('Network error while uploading')));
-    xhr.ontimeout = () => reject(new Error(t('Upload timed out')));
-    xhr.onabort = () => reject(new Error(msg('Cancelled')));
+    xhr.onerror = () => reject(new Error('Network error while uploading'));
+    xhr.ontimeout = () => reject(new Error('Upload timed out'));
+    xhr.onabort = () => reject(new Error('Cancelled'));
     xhr.timeout = 30 * 60_000;
     const form = new FormData();
     // React Native's FormData streams the file from its URI.
@@ -274,7 +273,7 @@ async function pump() {
       if (!next) break;
       const job = jobs.get(next.id);
       if (!job) {
-        patch(next.id, { status: 'error', error: t('File is gone') });
+        patch(next.id, { status: 'error', error: 'File is gone' });
         continue;
       }
       patch(next.id, { status: 'uploading', progress: 0, error: undefined });
@@ -329,7 +328,7 @@ export function retryUpload(id: string) {
 export function cancelUpload(id: string) {
   if (current?.id === id) current.xhr.abort();
   const item = uploadStore.getState().items.find((it) => it.id === id);
-  if (item?.status === 'queued') patch(id, { status: 'error', error: msg('Cancelled') });
+  if (item?.status === 'queued') patch(id, { status: 'error', error: 'Cancelled' });
 }
 
 /** Removes finished and failed rows. */

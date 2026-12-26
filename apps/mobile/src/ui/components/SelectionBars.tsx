@@ -8,6 +8,7 @@ import { fileStorageSupported, libIndex, useSettings, type AppTrack } from '@/co
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked, selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
+import { plural } from '../format';
 import { haptics } from '../haptics';
 import { HEADER_ROW_HEIGHT, useGutter, useIsWide } from '../layout';
 import { showSheet } from '../overlay';
@@ -30,7 +31,6 @@ import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { PlaylistPicker } from './PlaylistPicker';
 import { Text } from './Text';
-import { t, tn, tx } from '@/i18n';
 
 /**
  * The chrome of selecting several songs (see selection.ts): a bar over the screen's header with the count, and an action
@@ -75,13 +75,13 @@ function TopBar() {
     <Animated.View entering={FadeInUp.duration(160)} exiting={FadeOutUp.duration(120)} style={styles.top}>
       {/* The header's surface in Classic and Floating; frosted glass over the page in Expressive. */}
       <ChromeSurface bar radius={0} style={[styles.topRow, box]}>
-        <IconButton icon="close" label={t('Cancel selection')} onPress={() => exitSelection()} />
+        <IconButton icon="close" label="Cancel selection" onPress={() => exitSelection()} />
         <Text variant="subheading" numberOfLines={1} style={styles.title} accessibilityLiveRegion="polite">
-          {tn('{count} selected', '{count} selected', count)}
+          {count} selected
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={all ? t('Deselect all') : t('Select all')}
+          accessibilityLabel={all ? 'Deselect all' : 'Select all'}
           hitSlop={8}
           onPress={() => {
             haptics.select();
@@ -89,7 +89,7 @@ function TopBar() {
           }}
           style={styles.selectAll}>
           <Text variant="bodyStrong" color={colors.accentText}>
-            {all ? t('Deselect all') : t('Select all')}
+            {all ? 'Deselect all' : 'Select all'}
           </Text>
         </Pressable>
       </ChromeSurface>
@@ -111,10 +111,10 @@ function ActionBar() {
 
   const buttons = (
     <>
-      <BarButton look={look} icon="add-circle-outline" label={t('Add to playlist')} short={t('Playlist')} disabled={none} onPress={addToPlaylist} />
-      <BarButton look={look} icon="play-forward-outline" label={t('Play next')} short={tx('tab', 'Play next')} disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
-      <BarButton look={look} icon="list-outline" label={t('Add to queue')} short={tx('tab', 'Queue')} disabled={none} onPress={() => queueSelection(currentSelection()?.tracks ?? [])} />
-      <BarButton look={look} icon="ellipsis-horizontal" label={t('More actions')} short={t('More')} disabled={none} onPress={openMore} />
+      <BarButton look={look} icon="add-circle-outline" label="Add to playlist" short="Playlist" disabled={none} onPress={addToPlaylist} />
+      <BarButton look={look} icon="play-forward-outline" label="Play next" short="Play next" disabled={none} onPress={() => playSelectionNext(currentSelection()?.tracks ?? [])} />
+      <BarButton look={look} icon="list-outline" label="Add to queue" short="Queue" disabled={none} onPress={() => queueSelection(currentSelection()?.tracks ?? [])} />
+      <BarButton look={look} icon="ellipsis-horizontal" label="More actions" short="More" disabled={none} onPress={openMore} />
     </>
   );
 
@@ -224,30 +224,30 @@ function SelectionMore({ tracks, inPlaylist }: { tracks: readonly AppTrack[]; in
     );
   return (
     <View>
-      <SheetHeader title={tn('{count} song selected', '{count} songs selected', tracks.length)} />
+      <SheetHeader title={`${plural(tracks.length, 'song')} selected`} />
       {plan.like ? (
         <SheetAction
           icon={plan.like === 'unlike' ? 'heart' : 'heart-outline'}
           iconColor={plan.like === 'unlike' ? colors.accentText : undefined}
-          label={plan.like === 'unlike' ? t('Remove from Liked') : t('Like')}
+          label={plan.like === 'unlike' ? 'Remove from Liked' : 'Like'}
           trailing={plan.like === 'like' ? some(plan.likeTargets) : undefined}
           onPress={() => void likeSelection(plan.likeTargets, plan.like === 'like')}
         />
       ) : null}
       {plan.download.length ? (
-        <SheetAction icon="arrow-down-circle-outline" label={t('Download')} trailing={some(plan.download)} onPress={() => downloadSelection(plan.download)} />
+        <SheetAction icon="arrow-down-circle-outline" label="Download" trailing={some(plan.download)} onPress={() => downloadSelection(plan.download)} />
       ) : null}
       {plan.removeDownload.length ? (
-        <SheetAction icon="trash-outline" label={t('Remove downloads')} trailing={some(plan.removeDownload)} onPress={() => void removeDownloadsOfSelection(plan.removeDownload)} />
+        <SheetAction icon="trash-outline" label="Remove downloads" trailing={some(plan.removeDownload)} onPress={() => void removeDownloadsOfSelection(plan.removeDownload)} />
       ) : null}
-      {inPlaylist ? <SheetAction icon="remove-circle-outline" label={t('Remove from this playlist')} onPress={() => void removeSelectionFromPlaylist()} /> : null}
+      {inPlaylist ? <SheetAction icon="remove-circle-outline" label="Remove from this playlist" onPress={() => void removeSelectionFromPlaylist()} /> : null}
       {plan.upload.length ? (
-        <SheetAction icon="cloud-upload-outline" label={t('Upload to server')} trailing={some(plan.upload)} onPress={() => uploadSelection(plan.upload)} />
+        <SheetAction icon="cloud-upload-outline" label="Upload to server" trailing={some(plan.upload)} onPress={() => uploadSelection(plan.upload)} />
       ) : null}
       {plan.deleteServer.length ? (
         <SheetAction
           icon="trash-outline"
-          label={t('Delete from server')}
+          label="Delete from server"
           destructive
           trailing={some(plan.deleteServer)}
           onPress={() => confirmDeleteServerSelection(plan.deleteServer)}
@@ -256,7 +256,7 @@ function SelectionMore({ tracks, inPlaylist }: { tracks: readonly AppTrack[]; in
       {plan.deleteLocal.length ? (
         <SheetAction
           icon="trash-outline"
-          label={t('Delete from device')}
+          label="Delete from device"
           destructive
           trailing={some(plan.deleteLocal)}
           onPress={() => confirmDeleteLocalSelection(plan.deleteLocal)}

@@ -33,7 +33,6 @@ import { nav } from '@/ui/nav';
 import { useReadableColumn } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
-import { t, tn } from '@/i18n';
 
 const SOURCE_LABEL = { spotify: 'Spotify', soundcloud: 'SoundCloud', youtube: 'YouTube' } as const;
 
@@ -76,12 +75,14 @@ export default function ImportScreen() {
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title={t('Import playlist')} />
+      <ScreenHeader title="Import playlist" />
       <ScrollView contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.xl }]} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text variant="bodyStrong">{t('Paste a playlist link')}</Text>
+          <Text variant="bodyStrong">Paste a playlist link</Text>
           <Text variant="caption">
-            {t('Spotify playlists, albums and songs, SoundCloud sets and tracks, or YouTube playlists. The server downloads every song into its library and you get a playlist with the same name and cover. You can leave this screen; it keeps going.')}
+            Spotify playlists, albums and songs, SoundCloud sets and tracks, or YouTube playlists. The server downloads every
+            song into its library and you get a playlist with the same name and cover. You can leave this screen; it keeps
+            going.
           </Text>
           <TextInput
             value={url}
@@ -102,11 +103,11 @@ export default function ImportScreen() {
             style={styles.input}
           />
           <View style={styles.options}>
-            <Text variant="micro">{t('OPTIONAL')}</Text>
+            <Text variant="micro">OPTIONAL</Text>
             <TextInput
               value={artist}
               onChangeText={setArtist}
-              placeholder={t('Artist for every song')}
+              placeholder="Artist for every song"
               placeholderTextColor={colors.textTertiary}
               autoCorrect={false}
               selectionColor={colors.accent}
@@ -118,7 +119,7 @@ export default function ImportScreen() {
             <TextInput
               value={album}
               onChangeText={setAlbum}
-              placeholder={t('Album for every song')}
+              placeholder="Album for every song"
               placeholderTextColor={colors.textTertiary}
               autoCorrect={false}
               selectionColor={colors.accent}
@@ -127,30 +128,32 @@ export default function ImportScreen() {
               style={styles.input}
             />
             <Text variant="caption">
-              {t('Set an artist for songs uploaded by someone else, like a fan’s SoundCloud uploads of unreleased tracks: every song goes under that artist, and “Artist - ” is dropped from titles. Without an album, a SoundCloud set’s songs get the set’s name and a single song becomes a single.')}
+              Set an artist for songs uploaded by someone else, like a fan’s SoundCloud uploads of unreleased tracks: every
+              song goes under that artist, and “Artist - ” is dropped from titles. Without an album, a SoundCloud set’s
+              songs get the set’s name and a single song becomes a single.
             </Text>
           </View>
           {error ? <Warn text={error} danger /> : null}
           {!ready ? (
-            <Warn text={!serverUrl ? t('Set a server first.') : t('Turn on Admin mode and save the admin token in Settings.')} danger />
+            <Warn text={!serverUrl ? 'Set a server first.' : 'Turn on Admin mode and save the admin token in Settings.'} danger />
           ) : info && !info.imports ? (
-            <Warn text={t('This server cannot import: it needs yt-dlp and ffmpeg (included in the Docker image). Update the server.')} danger />
+            <Warn text="This server cannot import: it needs yt-dlp and ffmpeg (included in the Docker image). Update the server." danger />
           ) : !status.online && !status.isLoading ? (
-            <Warn text={t('Server looks offline; imports will fail until it is reachable.')} />
+            <Warn text="Server looks offline; imports will fail until it is reachable." />
           ) : null}
           <PrimaryButton
-            label={t(t('Import'))}
+            label="Import"
             icon="playlist-import"
             onPress={() => void submit()}
             loading={busy}
             disabled={!ready || !url.trim() || (info !== null && !info.imports)}
           />
-          {!ready ? <PrimaryButton label={t('Open Settings')} icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
+          {!ready ? <PrimaryButton label="Open Settings" icon="settings-outline" variant="surface" onPress={() => nav.settingsPage('admin')} /> : null}
         </View>
 
         {imports.length ? (
           <Text variant="micro" style={styles.section}>
-            {t('IMPORTS')}
+            IMPORTS
           </Text>
         ) : null}
         {imports.map((entry) => (
@@ -193,17 +196,17 @@ function Warn({ text, danger }: { text: string; danger?: boolean }) {
 function summary(job: ImportJob): string {
   switch (job.state) {
     case 'queued':
-      return t('Waiting for the server…');
+      return 'Waiting for the server…';
     case 'resolving':
-      return t('Reading the playlist…');
+      return 'Reading the playlist…';
     case 'running':
-      return `${tn('{done} of {total} song', '{done} of {total} songs', job.total, { done: job.done, total: job.total })}${job.failed ? ` · ${t('{n} failed', { n: job.failed })}` : ''}`;
+      return `${job.done} of ${job.total} songs${job.failed ? ` · ${job.failed} failed` : ''}`;
     case 'done':
-      return `${tn('{done} of {total} song imported', '{done} of {total} songs imported', job.total, { done: job.done, total: job.total })}${job.failed ? ` · ${t('{n} not found', { n: job.failed })}` : ''}`;
+      return `${job.done} of ${job.total} songs imported${job.failed ? ` · ${job.failed} not found` : ''}`;
     case 'cancelled':
-      return t('Cancelled · {done} of {total} imported', { done: job.done, total: job.total });
+      return `Cancelled · ${job.done} of ${job.total} imported`;
     case 'failed':
-      return job.error ?? t('Import failed');
+      return job.error ?? 'Import failed';
   }
 }
 
@@ -224,7 +227,7 @@ function ImportCard({ entry }: { entry: ImportEntry }) {
       <PressableScale
         onPress={() => (playlistId ? nav.playlist(playlistId) : setOpen((v) => !v))}
         accessibilityRole="button"
-        accessibilityLabel={spokenLabel(job.name ?? t('Import'))}
+        accessibilityLabel={spokenLabel(job.name ?? 'Import')}
         style={styles.jobMain}>
         <View style={styles.art}>
           {playlistId || cover ? (
@@ -238,28 +241,28 @@ function ImportCard({ entry }: { entry: ImportEntry }) {
             {job.name ?? job.url}
           </Text>
           <Text variant="caption" numberOfLines={2} color={job.state === 'failed' ? colors.danger : colors.textSecondary}>
-            {[source, job.owner, job.artist ? t('as {artist}', { artist: job.artist }) : null].filter(Boolean).join(' · ')}
+            {[source, job.owner, job.artist ? `as ${job.artist}` : null].filter(Boolean).join(' · ')}
             {source || job.owner || job.artist ? '\n' : ''}
             {summary(job)}
           </Text>
         </View>
       </PressableScale>
         {active ? (
-          <IconButton icon="close" label={t('Cancel import')} color={colors.textSecondary} onPress={() =>
+          <IconButton icon="close" label="Cancel import" color={colors.textSecondary} onPress={() =>
               confirm({
-                title: t('Cancel import?'),
-                message: tn('{done} of {total} song are already imported and stay in your library. The rest will be skipped.', '{done} of {total} songs are already imported and stay in your library. The rest will be skipped.', job.total, { done: job.done, total: job.total }),
-                confirmLabel: t('Cancel import'),
-                cancelLabel: t('Keep importing'),
+                title: 'Cancel import?',
+                message: `${job.done} of ${job.total} songs are already imported and stay in your library. The rest will be skipped.`,
+                confirmLabel: 'Cancel import',
+                cancelLabel: 'Keep importing',
                 destructive: true,
                 onConfirm: () => void attempt(cancelImport(job.id)),
               })
             }
           />
         ) : job.failed > 0 || job.state === 'failed' ? (
-          <IconButton icon="refresh" label={t('Retry failed songs')} onPress={() => void attempt(retryImport(job.id))} />
+          <IconButton icon="refresh" label="Retry failed songs" onPress={() => void attempt(retryImport(job.id))} />
         ) : (
-          <IconButton icon="close" label={t('Remove from list')} color={colors.textSecondary} onPress={() => dismissImport(job.id)} />
+          <IconButton icon="close" label="Remove from list" color={colors.textSecondary} onPress={() => dismissImport(job.id)} />
         )}
       </View>
       {active && job.total ? (
@@ -270,9 +273,9 @@ function ImportCard({ entry }: { entry: ImportEntry }) {
       {job.warning ? <Warn text={job.warning} /> : null}
       {active ? <CurrentSongs job={job} /> : null}
       {failedItems.length ? (
-        <PressableScale onPress={() => setOpen((v) => !v)} accessibilityLabel={spokenLabel(t('Show songs that failed'))}>
+        <PressableScale onPress={() => setOpen((v) => !v)} accessibilityLabel={spokenLabel('Show songs that failed')}>
           <Text variant="caption" color={colors.textSecondary}>
-            {open ? tn('Hide {count} song that failed', 'Hide {count} songs that failed', failedItems.length) : tn('Show {count} song that failed', 'Show {count} songs that failed', failedItems.length)}
+            {open ? 'Hide' : 'Show'} {failedItems.length} {failedItems.length === 1 ? 'song' : 'songs'} that failed
           </Text>
         </PressableScale>
       ) : null}

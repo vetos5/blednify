@@ -16,7 +16,6 @@ import { shareViewImage } from '@/ui/share-image';
 import { minutesOf } from '@/ui/stats-range';
 
 import { Body, fitFont, kit, type CardProps } from '../kit';
-import { locale, t } from '@/i18n';
 
 const W = '#FFFFFF';
 const W2 = 'rgba(255,255,255,0.74)';
@@ -61,7 +60,7 @@ export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: C
   const share = async () => {
     setSharing(true);
     try {
-      await shareViewImage(shareRef, `blednify-encore-${title.replace(/\W+/g, '-').toLowerCase()}`, t('My {title} on Blednify', { title }));
+      await shareViewImage(shareRef, `blednify-encore-${title.replace(/\W+/g, '-').toLowerCase()}`, `My ${title} on Blednify`);
     } catch (e) {
       showToast(errorMessage(e), 'error');
     } finally {
@@ -94,9 +93,9 @@ export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: C
         <BlurIn delay={350} duration={600} style={styles.passThrough}>
           <View style={styles.actions}>
             {empty ? null : (
-              <PrimaryButton label={t('Share')} icon="share-outline" onPress={() => void share()} loading={sharing} style={kit.flex} />
+              <PrimaryButton label="Share" icon="share-outline" onPress={() => void share()} loading={sharing} style={kit.flex} />
             )}
-            <PrimaryButton label={t('Replay')} icon="refresh" variant="surface" onPress={onReplay} style={kit.flex} />
+            <PrimaryButton label="Replay" icon="refresh" variant="surface" onPress={onReplay} style={kit.flex} />
           </View>
         </BlurIn>
       </Body>
@@ -120,7 +119,7 @@ function ShareContent({
 }) {
   const persona = personaOf(s);
   const rows = compact ? 4 : 5;
-  const minutes = minutesOf(s.ms).toLocaleString(locale());
+  const minutes = minutesOf(s.ms).toLocaleString();
   // Two columns inside the padding; web has no adjustsFontSizeToFit, so the big values are sized to fit.
   const col = (width - (compact ? 40 : 48) - 16) / 2;
   const titleSize = fitFont(title, width - (compact ? 40 : 48) - (compact ? 84 : 112) - 16, 36, 20, 0.6);
@@ -131,7 +130,7 @@ function ShareContent({
         <Artwork uri={cover} label={s.tracks[0]?.info.al ?? '♪'} size={compact ? 84 : 112} radius={8} fallbackIcon={s.tracks[0] ? undefined : 'musical-note'} />
         <View style={kit.flex}>
           <Text style={styles.kicker} color={W2}>
-            {t('MY ENCORE')}
+            MY ENCORE
           </Text>
           <Text style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.06) }]} color={W} numberOfLines={2}>
             {title}
@@ -140,7 +139,7 @@ function ShareContent({
       </View>
       {s.tracks.length === 0 ? (
         <Text style={styles.item} color={W2}>
-          {t('Nothing played yet. Your story fills in as you listen.')}
+          Nothing played yet. Your story fills in as you listen.
         </Text>
       ) : (
         <ListsAndTotals summary={s} rows={rows} minutes={minutes} bigSize={bigSize} />
@@ -165,7 +164,7 @@ function ListsAndTotals({ summary: s, rows, minutes, bigSize }: { summary: CardP
       <View style={styles.cols}>
         <View style={kit.flex}>
           <Text style={styles.label} color={W2}>
-            {t('Top artists')}
+            Top artists
           </Text>
           {s.artists.slice(0, rows).map((a, i) => (
             <Text key={a.name} style={styles.item} color={W} numberOfLines={1}>
@@ -176,7 +175,7 @@ function ListsAndTotals({ summary: s, rows, minutes, bigSize }: { summary: CardP
         </View>
         <View style={kit.flex}>
           <Text style={styles.label} color={W2}>
-            {t('Top songs')}
+            Top songs
           </Text>
           {s.tracks.slice(0, rows).map((t, i) => (
             <Text key={t.key} style={styles.item} color={W} numberOfLines={1}>
@@ -189,7 +188,7 @@ function ListsAndTotals({ summary: s, rows, minutes, bigSize }: { summary: CardP
       <View style={styles.cols}>
         <View style={kit.flex}>
           <Text style={styles.label} color={W2}>
-            {t('Minutes listened')}
+            Minutes listened
           </Text>
           <Text style={[styles.big, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.1) }]} color={W} numberOfLines={1}>
             {minutes}
@@ -198,7 +197,7 @@ function ListsAndTotals({ summary: s, rows, minutes, bigSize }: { summary: CardP
         {persona ? (
           <View style={kit.flex}>
             <Text style={styles.label} color={W2}>
-              {t('Listening personality')}
+              Listening personality
             </Text>
             <Text style={[styles.big, { fontSize: bigSize, lineHeight: Math.round(bigSize * 1.1) }]} color={W} numberOfLines={2}>
               {persona.title}

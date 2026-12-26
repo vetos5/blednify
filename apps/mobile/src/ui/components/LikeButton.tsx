@@ -6,7 +6,6 @@ import { attempt } from '../actions';
 import { haptics } from '../haptics';
 import { useColors } from '../theme';
 import { IconButton } from './IconButton';
-import { t } from '@/i18n';
 
 export function LikeButton({ track, size = 24 }: { track: AppTrack; size?: number }) {
   const colors = useColors();
@@ -17,7 +16,7 @@ export function LikeButton({ track, size = 24 }: { track: AppTrack; size?: numbe
     <Animated.View style={style}>
       <IconButton
         icon={liked ? 'heart' : 'heart-outline'}
-        label={liked ? t('Remove from Liked') : t('Like')}
+        label={liked ? 'Remove from Liked' : 'Like'}
         size={size}
         color={liked ? colors.accentText : colors.text}
         onPress={() => {

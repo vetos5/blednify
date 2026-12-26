@@ -18,7 +18,6 @@ import { ResultLine, RowIcon, Section, ToggleRow, type TestResult } from './part
 import { setting } from './registry-pure';
 import { SearchTarget } from './SearchTarget';
 import { useSettingsStyles } from './styles';
-import { t, tn } from '@/i18n';
 
 /** How often opening Settings asks the server again what its last scan held back. */
 const ADMIN_RECHECK_MS = 30_000;
@@ -82,8 +81,8 @@ export function AdminSection() {
     setChecking(false);
     setResult(
       r.ok
-        ? { ok: true, message: t('Admin access OK · uploads up to {size}', { size: formatBytes(r.maxUploadBytes ?? 0) }) }
-        : { ok: false, message: r.error ?? t('Admin check failed') },
+        ? { ok: true, message: `Admin access OK · uploads up to ${formatBytes(r.maxUploadBytes ?? 0)}` }
+        : { ok: false, message: r.error ?? 'Admin check failed' },
     );
     if (r.ok) {
       haptics.success();
@@ -103,7 +102,7 @@ export function AdminSection() {
       confirm({ ...heldConfirm({ held: n, heldFolders: r.heldFolders, heldWithCopy: r.heldWithCopy }), onConfirm: () => void rescan(n) });
       return;
     }
-    showToast(t('Rescanned · +{added} −{removed} · {songs}', { added: r.added, removed: r.removed, songs: plural(r.total, 'song') }), 'success');
+    showToast(`Rescanned · +${r.added} −${r.removed} · ${plural(r.total, 'song')}`, 'success');
   };
 
   return (
@@ -116,7 +115,7 @@ export function AdminSection() {
       {settings.adminMode ? (
         <>
           <Text variant="caption">
-            {t('The server’s ADMIN_TOKEN. Stored on this phone and sent only with uploads, deletes and rescans.')}
+            The server’s ADMIN_TOKEN. Stored on this phone and sent only with uploads, deletes and rescans.
           </Text>
           <SearchTarget id="admin-token">
             <TextInput
@@ -125,8 +124,8 @@ export function AdminSection() {
                 setToken(v);
                 setResult(null);
               }}
-              placeholder={t('Admin token')}
-              accessibilityLabel={t('Admin token')}
+              placeholder="Admin token"
+              accessibilityLabel="Admin token"
               placeholderTextColor={colors.textTertiary}
               autoCapitalize="none"
               autoCorrect={false}
@@ -141,7 +140,7 @@ export function AdminSection() {
           {result ? <ResultLine result={result} /> : null}
           <View style={styles.buttons}>
             <PrimaryButton
-              label={t('Check')}
+              label="Check"
               icon="key-outline"
               variant="surface"
               onPress={check}
@@ -150,11 +149,11 @@ export function AdminSection() {
               style={styles.flex}
             />
             <PrimaryButton
-              label={t('Save')}
+              label="Save"
               icon="checkmark"
               onPress={() => {
                 settings.setAdminToken(token);
-                showToast(t('Admin token saved'), 'success');
+                showToast('Admin token saved', 'success');
               }}
               disabled={!dirty}
               style={styles.flex}
@@ -166,7 +165,7 @@ export function AdminSection() {
                 <ListRow
                   leading={<RowIcon name="cloud-upload-outline" />}
                   title={setting('upload-music').title}
-                  subtitle={active ? tn('{count} file in progress', '{count} files in progress', active) : t('Send audio files from this phone to the server')}
+                  subtitle={active ? `${plural(active, 'file')} in progress` : 'Send audio files from this phone to the server'}
                   chevron
                   onPress={nav.upload}
                 />
@@ -176,7 +175,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name="playlist-import" />}
                 title={setting('import-playlist').title}
-                subtitle={t('Copy a Spotify, SoundCloud or YouTube playlist to the server')}
+                subtitle="Copy a Spotify, SoundCloud or YouTube playlist to the server"
                 chevron
                 onPress={nav.importPlaylist}
               />
@@ -185,7 +184,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name="person-outline" />}
                 title={setting('duplicate-artists').title}
-                subtitle={t('Merge artists written differently, like Пошлая Молли and Poshlaya Molly')}
+                subtitle="Merge artists written differently, like Пошлая Молли and Poshlaya Molly"
                 chevron
                 onPress={nav.duplicates}
               />
@@ -194,8 +193,8 @@ export function AdminSection() {
             <SearchTarget id="rescan-library">
               <ListRow
                 leading={<RowIcon name={held > 0 ? 'alert-circle-outline' : 'refresh'} color={held > 0 ? colors.warning : undefined} />}
-                title={rescanning ? t('Rescanning…') : held > 0 ? t('Review missing songs') : setting('rescan-library').title}
-                subtitle={held > 0 ? tn('{count} song missing · rescan to review', '{count} songs missing · rescan to review', held) : t('Pick up files added to the music folder directly')}
+                title={rescanning ? 'Rescanning…' : held > 0 ? 'Review missing songs' : setting('rescan-library').title}
+                subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : 'Pick up files added to the music folder directly'}
                 subtitleColor={held > 0 ? colors.warning : undefined}
                 onPress={rescanning ? undefined : () => void rescan()}
               />

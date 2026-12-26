@@ -9,11 +9,6 @@ const shortcuts = [
   ['continue', 'Continue playing', 'play', 'surface-action?command=continue'],
 ];
 
-// The launcher's labels follow the phone's language (not the app's Language setting); a new language is a line here.
-const translations = {
-  uk: { search: 'Пошук', liked: 'Улюблене', shuffle: 'Перемішати все', continue: 'Слухати далі' },
-};
-
 module.exports = function withWidgetShortcuts(config) {
   return withDangerousMod(config, ['android', (cfg) => {
     const pkg = cfg.android?.package;
@@ -29,12 +24,6 @@ module.exports = function withWidgetShortcuts(config) {
 ${shortcuts.map(([id, label]) => `  <string name="widget_shortcut_${id}">${label}</string>`).join('\n')}
 </resources>
 `);
-    for (const [lang, labels] of Object.entries(translations)) {
-      write(`values-${lang}`, 'widget_shortcut_labels.xml', `<resources>
-${shortcuts.map(([id]) => `  <string name="widget_shortcut_${id}">${labels[id]}</string>`).join('\n')}
-</resources>
-`);
-    }
     for (const [, , icon] of shortcuts) {
       write('drawable', `widget_shortcut_${icon}.xml`, `<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:width="48dp" android:height="48dp" android:gravity="center">

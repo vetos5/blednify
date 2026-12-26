@@ -4,7 +4,6 @@
 import { ApiError } from './api-error';
 import type { ApiServerPlaylist } from './api';
 import type { Playlist, ServerPlaylist } from './types';
-import { msg, t } from '@/i18n';
 
 /** A server playlist as the app shows it. `coverUrl` is the server's own cover (Navidrome draws a mosaic), if any. */
 export function toServerPlaylist(p: ApiServerPlaylist, coverUrl: string | null): ServerPlaylist {
@@ -39,12 +38,12 @@ export type PlaylistItem =
   | { type: 'heading'; title: string }
   | { type: 'server'; playlist: ServerPlaylist };
 
-export const SERVER_PLAYLISTS_HEADING = msg('On your server');
+export const SERVER_PLAYLISTS_HEADING = 'On your server';
 
 export function playlistRows(local: readonly Playlist[], server: readonly ServerPlaylist[]): PlaylistItem[] {
   const out: PlaylistItem[] = local.map((p) => ({ type: 'local', playlist: p }));
   if (server.length) {
-    out.push({ type: 'heading', title: t(SERVER_PLAYLISTS_HEADING) });
+    out.push({ type: 'heading', title: SERVER_PLAYLISTS_HEADING });
     for (const p of server) out.push({ type: 'server', playlist: p });
   }
   return out;

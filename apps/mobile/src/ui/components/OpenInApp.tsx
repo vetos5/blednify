@@ -7,7 +7,6 @@ import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 const ANDROID_PACKAGE = 'pro.vetos.blednify';
 
@@ -33,14 +32,14 @@ export function OpenInApp({ path }: { path: string }) {
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + space.sm }]}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={t('Open in app, Blednify')}
+        accessibilityLabel="Open in app, Blednify"
         onPress={() => {
           window.location.href = href;
         }}
         style={styles.pill}>
         <Icon name="open-outline" size={16} color={colors.onAccent} />
         <Text variant="bodyStrong" color={colors.onAccent}>
-          {t('Open in app')}
+          Open in app
         </Text>
       </Pressable>
     </View>
@@ -52,13 +51,13 @@ export function SharedNotFound({ kind, hasServer }: { kind: string; hasServer: b
   return (
     <EmptyState
       icon="link-outline"
-      title={hasServer ? kind === 'album' ? t('Couldn’t open this album') : kind === 'artist' ? t('Couldn’t open this artist') : kind === 'playlist' ? t('Couldn’t open this playlist') : t('Couldn’t open this song') : t('Not connected to a server')}
+      title={hasServer ? `Couldn’t open this ${kind}` : 'Not connected to a server'}
       message={
         hasServer
-          ? t('It may have been removed, or this device isn’t signed in to the server it was shared from.')
-          : t('Shared links open music from a Blednify server. Connect to the same server in Settings first.')
+          ? 'It may have been removed, or this device isn’t signed in to the server it was shared from.'
+          : 'Shared links open music from a Blednify server. Connect to the same server in Settings first.'
       }>
-      <PrimaryButton label={t('Open settings')} variant="surface" onPress={() => nav.settingsPage('server')} />
+      <PrimaryButton label="Open settings" variant="surface" onPress={() => nav.settingsPage('server')} />
     </EmptyState>
   );
 }

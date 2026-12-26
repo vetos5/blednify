@@ -25,7 +25,6 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
-import { t } from '@/i18n';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { anchor, select });
 
@@ -33,7 +32,7 @@ const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () =
 export default function SharedPlaylistScreen() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ n?: string; t?: string }>();
-  const name = (Array.isArray(params.n) ? params.n[0] : params.n)?.trim() || t('Shared playlist');
+  const name = (Array.isArray(params.n) ? params.n[0] : params.n)?.trim() || 'Shared playlist';
   const ids = parseSharedIds(params.t);
   const insets = useSafeAreaInsets();
   const chromeInset = useChromeInset('detail');
@@ -61,7 +60,7 @@ export default function SharedPlaylistScreen() {
 
   const cover = [...new Set(tracks.map((t) => t.artworkUri).filter((u): u is string => !!u))].slice(0, 4);
   const totalMs = tracks.reduce((sum, t) => sum + t.durationMs, 0);
-  const meta = [plural(tracks.length, 'song'), humanDuration(totalMs), missing ? t('{n} no longer on the server', { n: missing }) : null]
+  const meta = [plural(tracks.length, 'song'), humanDuration(totalMs), missing ? `${missing} no longer on the server` : null]
     .filter(Boolean)
     .join(' · ');
   const play = (index: number) => {
@@ -77,7 +76,7 @@ export default function SharedPlaylistScreen() {
         await addToPlaylist(newId, tracks);
         return newId;
       }),
-      t('Saved “{name}” to your playlists', { name }),
+      `Saved “${name}” to your playlists`,
     ).finally(() => setSaving(false));
     if (id) nav.playlist(id);
   };
@@ -85,7 +84,7 @@ export default function SharedPlaylistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t(t('Shared playlist'))}>
+      <SilverPageWindow title="Shared playlist">
       <SelectionScope tracks={tracks}>
       <FlashList
         data={tracks}
@@ -95,17 +94,17 @@ export default function SharedPlaylistScreen() {
           <DetailHeader
             renderArtwork={(size) => <PlaylistArtwork uris={cover} name={name} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow={t('Shared playlist')}
+            eyebrow="Shared playlist"
             title={name}
             meta={meta}
             onPlay={() => play(0)}
             onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
             actions={
               <>
-                <IconButton icon="add" label={t('Save to my playlists')} variant="filled" haptic disabled={saving} onPress={() => void save()} />
+                <IconButton icon="add" label="Save to my playlists" variant="filled" haptic disabled={saving} onPress={() => void save()} />
                 <IconButton
                   icon="share-outline"
-                  label={t('Share playlist')}
+                  label="Share playlist"
                   variant="filled"
                   onPress={() =>
                     openShare({

@@ -33,7 +33,6 @@ import { parseTrack, serializeTrack } from './tracks';
 import { containsUrlSecret } from './url-secrets';
 import type { AppTrack, DownloadStatus } from './types';
 import { errorMessage, extForMime } from './util';
-import { msg } from '@/i18n';
 
 const CONCURRENCY = 2;
 const PROGRESS_THROTTLE_MS = 250;
@@ -290,7 +289,7 @@ async function run(key: string): Promise<void> {
   // A network-policy abort (`requeue`) after the audio landed is ignored: finishing is cheaper than refetching.
   const cancelled = () => ctrl.signal.aborted && !handle.requeue;
   const bail = () => {
-    if (cancelled()) throw new Error(msg('Download cancelled'));
+    if (cancelled()) throw new Error('Download cancelled');
   };
 
   try {
@@ -328,7 +327,7 @@ async function run(key: string): Promise<void> {
       if (bad) throw new Error(bad);
     }
     // An empty answer is not a song (a server that cut the stream short): retried like a dropped connection.
-    if (got === 0) throw new Error(msg('Download came back empty (connection lost)'));
+    if (got === 0) throw new Error('Download came back empty (connection lost)');
     const final = fileAt(fileRel);
     await part.move(final, { overwrite: true });
     bail();

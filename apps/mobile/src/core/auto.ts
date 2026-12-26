@@ -86,8 +86,6 @@ import { albumsFromTracks, artistsFromTracks, dedupeByKey, fromApiAlbum, fromApi
 import type { AlbumView, AppTrack, ArtistView } from './types';
 import { urlSecretsOf } from './url-secrets';
 import { errorMessage } from './util';
-import { t, tn } from '@/i18n';
-import { languageStore } from './language';
 
 type AutoRequest = { type: 'play' | 'search' | 'resume' | 'browse' | 'refresh' | 'like'; value: string };
 
@@ -186,7 +184,7 @@ async function buildTree(): Promise<AutoNode[]> {
     playlistNodes.push({
       id: list,
       title: row.name,
-      sub: tn('{count} song', '{count} songs', row.track_count),
+      sub: row.track_count === 1 ? '1 song' : `${row.track_count} songs`,
       art: coverOf(tracks),
       kind: 'playlist',
       kids: trackNodes(list, tracks, true),
@@ -194,39 +192,39 @@ async function buildTree(): Promise<AutoNode[]> {
   }
   if (onServer.items.length) {
     // Two groups in the folder: the phone's playlists, then the server's.
-    for (const n of playlistNodes) n.group = t('Your playlists');
+    for (const n of playlistNodes) n.group = 'Your playlists';
     playlistNodes.push(...onServer.items.map((p) => serverPlaylistNode(p, onServer.base)));
   }
   const server = !!getServerBase();
   const home: AutoNode[] = [
-    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS, settingsStore.getState().serverKind ?? 'blednify', currentSubsonicIdentity()).map((a) => albumNode(a, t('Jump back in'))),
+    ...recentAlbums(recents.map((t) => resolveTrack(t)), JUMP_BACK_ALBUMS, settingsStore.getState().serverKind ?? 'blednify', currentSubsonicIdentity()).map((a) => albumNode(a, 'Jump back in')),
     ...mixes.map((m) => ({
       id: mixList(m.id),
-      title: t(m.title),
-      sub: t(m.description),
+      title: m.title,
+      sub: m.description,
       art: coverOf(m.tracks),
       kind: 'playlist' as const,
-      group: t('Made for you'),
+      group: 'Made for you',
       kids: trackNodes(mixList(m.id), m.tracks, true),
     })),
-    ...trackNodes(LISTS.recent, recents.slice(0, RECENT_SHOWN), false, t('Recently played')),
+    ...trackNodes(LISTS.recent, recents.slice(0, RECENT_SHOWN), false, 'Recently played'),
   ];
-  if (server) home.push({ id: LISTS.newest, title: t('New on server'), sub: t('Recently added songs'), lazy: true, group: t('More') });
-  if (!home.length) home.push({ id: `${LISTS.liked}${SEP}${SHUFFLE}`, title: t('Shuffle your liked songs'), play: true });
+  if (server) home.push({ id: LISTS.newest, title: 'New on server', sub: 'Recently added songs', lazy: true, group: 'More' });
+  if (!home.length) home.push({ id: `${LISTS.liked}${SEP}${SHUFFLE}`, title: 'Shuffle your liked songs', play: true });
   return [
-    { id: TABS.home, title: t('Home'), style: 'grid', kids: home },
+    { id: TABS.home, title: 'Home', style: 'grid', kids: home },
     {
       id: TABS.library,
-      title: t('Library'),
+      title: 'Library',
       style: 'list',
       kids: [
-        { id: LISTS.liked, title: t('Liked songs'), sub: tn('{count} song', '{count} songs', likes.length), art: coverOf(likes), kids: trackNodes(LISTS.liked, likes, true) },
-        { id: LISTS.playlists, title: t('Playlists'), sub: tn('{count} playlist', '{count} playlists', playlistNodes.length), style: 'grid', kids: playlistNodes },
-        { id: LISTS.offline, title: t('Downloads'), sub: tn('{count} song', '{count} songs', offline.length), kids: trackNodes(LISTS.offline, offline, true) },
+        { id: LISTS.liked, title: 'Liked songs', sub: likes.length === 1 ? '1 song' : `${likes.length} songs`, art: coverOf(likes), kids: trackNodes(LISTS.liked, likes, true) },
+        { id: LISTS.playlists, title: 'Playlists', sub: playlistNodes.length === 1 ? '1 playlist' : `${playlistNodes.length} playlists`, style: 'grid', kids: playlistNodes },
+        { id: LISTS.offline, title: 'Downloads', sub: offline.length === 1 ? '1 song' : `${offline.length} songs`, kids: trackNodes(LISTS.offline, offline, true) },
       ],
     },
-    { id: TABS.albums, title: t('Albums'), style: 'grid', lazy: true },
-    { id: TABS.artists, title: t('Artists'), style: 'list', lazy: true },
+    { id: TABS.albums, title: 'Albums', style: 'grid', lazy: true },
+    { id: TABS.artists, title: 'Artists', style: 'list', lazy: true },
   ];
 }
 
@@ -385,10 +383,10 @@ async function browseFolder(parent: string): Promise<BrowseAnswer> {
     const q = parent.slice(1).trim();
     const found = await serverSearch(q, SEARCH_LIMIT);
     const base = getServerBase();
-    const nodes = trackNodes(parent, await listTracks(parent, true), false, t('Songs'));
+    const nodes = trackNodes(parent, await listTracks(parent, true), false, 'Songs');
     if (found && base) {
-      nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), t('Albums'))));
-      nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: t('Artists') })));
+      nodes.push(...found.albums.slice(0, 10).map((a) => albumNode(fromApiAlbum(a, base), 'Albums')));
+      nodes.push(...found.artists.slice(0, 10).map((a) => ({ ...artistNode(fromApiArtist(a, base)), group: 'Artists' })));
     }
     // Without the server only the phone's own songs matched.
     return { items: nodes, partial: !!base && !found };
@@ -536,12 +534,6 @@ if (native) {
     serverPlaylistsCache = null;
     // Another kind of server: the folders the car was shown (kept natively) are the old server's lists.
     if (s.serverKind !== prev.serverKind || identityOfSettings(s) !== identityOfSettings(prev)) native.clearAutoFolders?.();
-    schedulePublish();
-  });
-  // The car's folder titles are texts of ours: publish them again, and drop the folders it keeps natively.
-  languageStore.subscribe((s, prev) => {
-    if (s.code === prev.code) return;
-    native.clearAutoFolders?.();
     schedulePublish();
   });
 }

@@ -7,7 +7,6 @@ import { SheetAction } from '../ActionSheet';
 import { openTrackActions } from '../TrackActions';
 import { openSoundSheet } from './SoundSheet';
 import { openPlayerStyle } from './StylePicker';
-import { t } from '@/i18n';
 
 export function openPlayerMenu(track: AppTrack) {
   openTrackActions(track, { beforeNavigate: goBack, extra: <PlayerEntries /> });
@@ -18,8 +17,8 @@ function PlayerEntries() {
   const silver = useColors().silver;
   return (
     <>
-      {silver ? null : <SheetAction icon="color-palette-outline" label={t('Player style')} keepOpen onPress={openPlayerStyle} />}
-      <SheetAction icon="options-outline" label={t('Sound')} keepOpen onPress={() => openSoundSheet()} />
+      {silver ? null : <SheetAction icon="color-palette-outline" label="Player style" keepOpen onPress={openPlayerStyle} />}
+      <SheetAction icon="options-outline" label="Sound" keepOpen onPress={() => openSoundSheet()} />
     </>
   );
 }

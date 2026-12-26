@@ -3,7 +3,6 @@ import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { t } from '@/i18n';
 
 export const FILTER_FROM = 12;
 
@@ -27,7 +26,7 @@ export function FilterField({ value, onChange, placeholder, flush }: { value: st
         returnKeyType="search"
         accessibilityLabel={placeholder}
       />
-      {value ? <IconButton icon="close" label={t('Clear')} size={18} diameter={32} onPress={() => onChange('')} /> : null}
+      {value ? <IconButton icon="close" label="Clear" size={18} diameter={32} onPress={() => onChange('')} /> : null}
     </View>
   );
 }

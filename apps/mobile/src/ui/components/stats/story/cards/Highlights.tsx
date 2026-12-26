@@ -7,7 +7,6 @@ import { Text } from '@/ui/components/Text';
 import { longDay, minutesOf, shortDay } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
-import { t, tn } from '@/i18n';
 
 type Fact = { n: number; unit: string; line: string };
 
@@ -17,15 +16,15 @@ export function highlightsOf(s: Summary): Fact[] {
   if (s.longestStreak && s.longestStreak.days > 1)
     facts.push({
       n: s.longestStreak.days,
-      unit: tn('days in a row', 'days in a row', s.longestStreak.days),
-      line: t('of music, {from} – {to}', { from: shortDay(s.longestStreak.from), to: shortDay(s.longestStreak.to) }),
+      unit: 'days in a row',
+      line: `of music, ${shortDay(s.longestStreak.from)} – ${shortDay(s.longestStreak.to)}`,
     });
   if (s.busiestDay && minutesOf(s.busiestDay.ms) > 0) {
     const m = minutesOf(s.busiestDay.ms);
-    facts.push({ n: m, unit: tn('minute', 'minutes', m), line: t('on {day}, your busiest day', { day: longDay(s.busiestDay.day) }) });
+    facts.push({ n: m, unit: m === 1 ? 'minute' : 'minutes', line: `on ${longDay(s.busiestDay.day)}, your busiest day` });
   }
   if (s.discoveries > 0)
-    facts.push({ n: s.discoveries, unit: tn('new song', 'new songs', s.discoveries), line: t('played for the very first time') });
+    facts.push({ n: s.discoveries, unit: s.discoveries === 1 ? 'new song' : 'new songs', line: 'played for the very first time' });
   return facts;
 }
 
@@ -39,7 +38,7 @@ export function HighlightsCard({ summary: s, insets }: CardProps) {
     <>
       <RippleRings palette={FX_PALETTES.ember} origin={{ x: 1.05, y: -0.05 }} seed={13} />
       <Body insets={insets} align="stretch">
-        <WordsIn text={t('A few more things')} delay={200} stagger={110} color={c} style={kit.headline} />
+        <WordsIn text="A few more things" delay={200} stagger={110} color={c} style={kit.headline} />
         <StaggerIn delay={ROW_DELAY} stagger={ROW_STAGGER} from="below" style={styles.list}>
           {facts.map((f, i) => (
             <View key={f.unit} style={[styles.fact, i > 0 && styles.rule]}>

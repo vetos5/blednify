@@ -5,13 +5,12 @@ import { dayOf, type DayRange } from '@/core';
 
 import { haptics } from '../../haptics';
 import { closeSheet, showSheet } from '../../overlay';
-import { longDay, monthName, WEEKDAYS } from '../../stats-range';
+import { longDay, monthName } from '../../stats-range';
 import { makeStyles, radius, space, useColors } from '../../theme';
 import { SheetHeader } from '../ActionSheet';
 import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import { Text } from '../Text';
-import { t } from '@/i18n';
 
 /** Calendar sheet: tap the first day, then the last. Future days can't be picked. */
 export function pickRange(initial: DayRange | null, onPick: (r: DayRange) => void) {
@@ -51,18 +50,18 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
   return (
     <View style={styles.root}>
       <SheetHeader
-        title={t('Pick dates')}
-        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : t('{day} · tap the last day', { day: longDay(from) })) : t('Tap the first day')}
+        title="Pick dates"
+        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : `${longDay(from)} · tap the last day`) : 'Tap the first day'}
       />
       <View style={styles.monthRow}>
-        <IconButton icon="chevron-back" label={t('Previous month')} onPress={() => shift(-1)} />
+        <IconButton icon="chevron-back" label="Previous month" onPress={() => shift(-1)} />
         <Text variant="subheading" style={styles.monthTitle}>
           {monthName(month.m)} {month.y}
         </Text>
-        <IconButton icon="chevron-forward" label={t('Next month')} onPress={() => shift(1)} disabled={atNow} />
+        <IconButton icon="chevron-forward" label="Next month" onPress={() => shift(1)} disabled={atNow} />
       </View>
       <View style={styles.grid}>
-        {WEEKDAYS.map((d) => t(d)[0]).map((d, i) => (
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
           <View key={`h${i}`} style={styles.cell}>
             <Text variant="micro">{d}</Text>
           </View>
@@ -93,7 +92,7 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
         })}
       </View>
       <PrimaryButton
-        label={t('Show stats')}
+        label="Show stats"
         icon="checkmark"
         disabled={!from}
         onPress={() => {

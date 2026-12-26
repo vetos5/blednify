@@ -26,7 +26,6 @@ import { KnobButton, Led, MetalTitleBar, PillButton, SeekGroove, useMetalPill } 
 import { Icon } from './Icon';
 import { Mascot } from './Mascot';
 import { Text } from './Text';
-import { t, msg } from '@/i18n';
 
 /**
  * The Deck navigation style: the bottom of the screen as a hardware player of the early 2000s. A title bar, an LCD with
@@ -56,7 +55,7 @@ export function DeckTabBar({ state, position, jumpTo, emitter, navigateToTab, in
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={t(tab.label)}
+              accessibilityLabel={tab.label}
               hitSlop={{ top: 6, bottom: 8, left: 4, right: 4 }}
               style={styles.tab}
               onPress={() => {
@@ -96,7 +95,7 @@ function DeckShell({ track, bottom, children }: { track: AppTrack | null; bottom
   return (
     <Animated.View style={jolt}>
       <View>
-        <MetalTitleBar title={t('Blednify')} height={DECK_TITLE_HEIGHT} round="top" />
+        <MetalTitleBar title="Blednify" height={DECK_TITLE_HEIGHT} round="top" />
         {track ? <DeckPlayer track={track} /> : null}
         {children}
         <View style={[styles.foot, { height: bottom }]} />
@@ -106,7 +105,7 @@ function DeckShell({ track, bottom, children }: { track: AppTrack | null; bottom
   );
 }
 
-export const REPEAT_LABEL: Record<RepeatMode, string> = { off: msg('Repeat off'), all: msg('Repeat all'), one: msg('Repeat one') };
+export const REPEAT_LABEL: Record<RepeatMode, string> = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' };
 
 /** The LCD (tap or swipe up for Now Playing, sideways to skip), the seek groove and the transport. */
 function DeckPlayer({ track }: { track: AppTrack }) {
@@ -144,21 +143,21 @@ function DeckPlayer({ track }: { track: AppTrack }) {
       <View style={styles.transport}>
         <View style={styles.well}>
           <Well from={d.m4} to={d.m3} />
-          <KnobButton icon="play-skip-back" label={t('Previous song')} size={29} iconSize={14} onPress={player.previous} />
+          <KnobButton icon="play-skip-back" label="Previous song" size={29} iconSize={14} onPress={player.previous} />
           {/* Busy (loading, or retrying for as long as an outage lasts) is the same Pause with a ring around it. */}
           <KnobButton icon={mode === 'play' ? 'play' : 'pause'} label={label} busy={mode === 'busy'} size={32} iconSize={16} lit onPress={player.togglePlay}>
             {mode === 'busy' ? <BusyRing size={30} stroke={2.5} color={d.glyph} /> : null}
           </KnobButton>
-          <KnobButton icon="play-skip-forward" label={t('Next song')} size={29} iconSize={14} onPress={player.next} />
+          <KnobButton icon="play-skip-forward" label="Next song" size={29} iconSize={14} onPress={player.next} />
         </View>
         <View style={styles.modes}>
-          <KnobButton icon="shuffle" label={shuffle ? t('Shuffle on') : t('Shuffle off')} size={26} iconSize={13} onPress={player.toggleShuffle} />
+          <KnobButton icon="shuffle" label={shuffle ? 'Shuffle on' : 'Shuffle off'} size={26} iconSize={13} onPress={player.toggleShuffle} />
           <Led on={shuffle} />
-          <KnobButton icon="repeat" label={t(REPEAT_LABEL[repeat])} size={26} iconSize={13} onPress={player.cycleRepeat}>
+          <KnobButton icon="repeat" label={REPEAT_LABEL[repeat]} size={26} iconSize={13} onPress={player.cycleRepeat}>
             {repeat === 'one' ? <RepeatOne /> : null}
           </KnobButton>
           <Led on={repeat !== 'off'} />
-          <PillButton icon="list" label={t('Queue')} height={28} onPress={nav.queue} />
+          <PillButton icon="list" label="Queue" height={28} onPress={nav.queue} />
         </View>
       </View>
     </View>
@@ -217,7 +216,7 @@ function TabFace({ tab, index, focused, position }: { tab: (typeof TABS)[string]
     <>
       <Icon name={icon} size={16} color={color} strokeWidth={2.4} />
       <Text variant="caption" color={color} style={styles.tabText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-        {t(tab.label)}
+        {tab.label}
       </Text>
     </>
   );

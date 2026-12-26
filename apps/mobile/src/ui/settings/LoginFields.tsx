@@ -5,7 +5,6 @@ import { TextInput } from 'react-native';
 import { Text } from '@/ui/components/Text';
 import { useColors } from '@/ui/theme';
 import { useSettingsStyles } from './styles';
-import { t } from '@/i18n';
 
 /** The login of a Navidrome/Subsonic or Jellyfin server: username and password. */
 export function LoginFields({
@@ -33,14 +32,14 @@ export function LoginFields({
     <>
       <Text variant="caption">
         {kind === 'jellyfin'
-          ? t('Your login on this Jellyfin server. The password isn’t stored: the phone keeps the access token Jellyfin gives it, and only music libraries are used.')
-          : t('Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token the Subsonic API asks for.')}
+          ? 'Your login on this Jellyfin server. The password isn’t stored: the phone keeps the access token Jellyfin gives it, and only music libraries are used.'
+          : 'Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token the Subsonic API asks for.'}
       </Text>
       <SearchTarget id="username">
         <TextInput
           value={user}
           onChangeText={onUserChange}
-          placeholder={t('Username')}
+          placeholder="Username"
           accessibilityLabel={setting('username').title}
           placeholderTextColor={colors.textTertiary}
           autoCapitalize="none"
@@ -56,7 +55,7 @@ export function LoginFields({
         <TextInput
           value={password}
           onChangeText={onPasswordChange}
-          placeholder={passwordSaved ? t('Password (saved, type to change)') : t('Password')}
+          placeholder={passwordSaved ? 'Password (saved, type to change)' : 'Password'}
           accessibilityLabel={setting('password').title}
           placeholderTextColor={colors.textTertiary}
           autoCapitalize="none"

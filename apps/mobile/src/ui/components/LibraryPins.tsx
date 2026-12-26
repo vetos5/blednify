@@ -10,7 +10,6 @@ import { makeStyles, space } from '@/ui/theme';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { Chip } from './Chip';
 import { IconButton } from './IconButton';
-import { t } from '@/i18n';
 
 const icons = { album: 'disc-outline', artist: 'person-outline', playlist: 'list' } as const;
 
@@ -29,11 +28,11 @@ export function PinAction({ target }: { target: PinTarget }) {
   return (
     <SheetAction
       icon="pin-outline"
-      label={pinned ? t('Unpin from Library') : t('Pin to Library')}
+      label={pinned ? 'Unpin from Library' : 'Pin to Library'}
       onPress={() => {
         const result = togglePin(target, scope);
-        if (result === 'full') showToast(t('Library has six pins. Remove a pin to add another.'));
-        else showToast(result === 'pinned' ? t('Pinned to Library') : t('Removed from pins'), 'success');
+        if (result === 'full') showToast('Library has six pins. Remove a pin to add another.');
+        else showToast(result === 'pinned' ? 'Pinned to Library' : 'Removed from pins', 'success');
       }}
     />
   );
@@ -51,7 +50,7 @@ function AlbumLibraryActions({ album, extra }: { album: AlbumView; extra?: React
       <SheetHeader title={album.title} subtitle={album.artist} artworkUri={album.artworkUri} artworkLabel={album.title} />
       <PinAction target={{ kind: 'album', id: album.id, origin: album.origin, title: album.title }} />
       {tracks.length ? (
-        <SheetAction icon="radio-outline" label={t('Start radio')} onPress={() => player.playTracks(tracks, 0, { radio: true })} />
+        <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} />
       ) : null}
       {extra}
     </>
@@ -62,9 +61,9 @@ function ManagePins() {
   const pins = useLibraryPins();
   return (
     <>
-      <SheetHeader title={t('Library pins')} subtitle={pins.length ? t('Choose a pin to remove it') : t('No pins yet')} />
+      <SheetHeader title="Library pins" subtitle={pins.length ? 'Choose a pin to remove it' : 'No pins yet'} />
       {pins.map((pin) => (
-        <SheetAction key={libraryPinKey(pin)} icon={icons[pin.kind]} label={t('Unpin {name}', { name: pin.title })} keepOpen onPress={() => removePin(pin)} />
+        <SheetAction key={libraryPinKey(pin)} icon={icons[pin.kind]} label={`Unpin ${pin.title}`} keepOpen onPress={() => removePin(pin)} />
       ))}
     </>
   );
@@ -81,7 +80,7 @@ export function LibraryPins() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pins}>
         {visible.map((pin) => <Chip key={libraryPinKey(pin)} icon={icons[pin.kind]} label={pin.title} onPress={() => openPin(pin)} />)}
       </ScrollView>
-      <IconButton icon="pin-outline" label={t('Manage pins')} onPress={() => showSheet(<ManagePins />)} />
+      <IconButton icon="pin-outline" label="Manage pins" onPress={() => showSheet(<ManagePins />)} />
     </View>
   );
 }

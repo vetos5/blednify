@@ -7,7 +7,6 @@ import { goBack } from '../nav';
 import { makeStyles, space } from '../theme';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 /** Simple top bar for secondary screens: back, title, optional trailing actions. */
 export function ScreenHeader({
@@ -23,7 +22,7 @@ export function ScreenHeader({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
-      <IconButton icon={backIcon} label={t('Back')} size={26} onPress={goBack} />
+      <IconButton icon={backIcon} label="Back" size={26} onPress={goBack} />
       <Text variant="subheading" numberOfLines={1} style={styles.title}>
         {title}
       </Text>
@@ -39,7 +38,7 @@ export function FloatingBack() {
   const wide = useIsWide();
   return (
     <View style={[styles.floating, wide && styles.floatingWide, { top: insets.top + (wide ? space.lg : space.xs) }]} pointerEvents="box-none">
-      <IconButton icon="chevron-back" label={t('Back')} variant="scrim" size={24} diameter={40} onPress={goBack} />
+      <IconButton icon="chevron-back" label="Back" variant="scrim" size={24} diameter={40} onPress={goBack} />
     </View>
   );
 }

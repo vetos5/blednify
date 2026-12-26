@@ -13,7 +13,6 @@ import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { makeStyles, metalOf, radius, space, useColors } from '@/ui/theme';
 import { Section, ToggleRow } from './parts';
-import { msg, t } from '@/i18n';
 
 /** "Fewer effects" is for slow Android phones; the wide layout has no navigation style or mascot to set. */
 export function useHasNavigationPage(): boolean {
@@ -69,20 +68,20 @@ export function NavigationSection() {
 }
 
 export const NAV_STYLES: readonly { id: NavStyle; name: string; hint: string }[] = [
-  { id: 'classic', name: msg('Classic'), hint: msg('A docked bar with labels.') },
-  { id: 'floating', name: msg('Floating'), hint: msg('Solid pills floating over your music.') },
+  { id: 'classic', name: 'Classic', hint: 'A docked bar with labels.' },
+  { id: 'floating', name: 'Floating', hint: 'Solid pills floating over your music.' },
   // On iPhone and iPad this one is Apple's Liquid Glass (ui/liquid.tsx).
   isIosWeb
-    ? { id: 'expressive', name: msg('Liquid Glass'), hint: msg('Clear glass over your music, like in iOS apps.') }
-    : { id: 'expressive', name: msg('Expressive'), hint: msg('Slim glass pills; the active tab shows its name.') },
-  { id: 'deck', name: msg('Deck'), hint: msg('A 2000s player: LCD, chrome buttons, green lamps.') },
+    ? { id: 'expressive', name: 'Liquid Glass', hint: 'Clear glass over your music, like in iOS apps.' }
+    : { id: 'expressive', name: 'Expressive', hint: 'Slim glass pills; the active tab shows its name.' },
+  { id: 'deck', name: 'Deck', hint: 'A 2000s player: LCD, chrome buttons, green lamps.' },
 ];
 
 /** A navigation style, drawn as the bottom edge of a phone showing it. */
 function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLES)[number]; selected: boolean; onPress(): void }) {
   const styles = useStyles();
   const colors = useColors();
-  const name = t(option.name);
+  const { name } = option;
   const glass = option.id === 'expressive';
   const expressive = glass && !isIosWeb;
   const dots = (
@@ -105,7 +104,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={t('{name} navigation', { name })}
+      accessibilityLabel={`${name} navigation`}
       style={[styles.navCard, selected && { borderColor: colors.accent }]}>
       <View style={styles.navArt}>
         {glass ? <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navArtwork} /> : null}
@@ -127,7 +126,7 @@ function NavStyleCard({ option, selected, onPress }: { option: (typeof NAV_STYLE
           {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
         </View>
         <Text variant="caption" numberOfLines={3}>
-          {t(option.hint)}
+          {option.hint}
         </Text>
       </View>
     </PressableScale>

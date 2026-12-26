@@ -1,5 +1,4 @@
-
-import { msg } from '@/i18n';/**
+/**
  * Volume normalisation (ReplayGain): how loud to play a song so a quiet record and a loud master sound alike.
  * Pure: no player, no stores. The engine multiplies the result with the sleep-timer fade (engine.ts `outputGain`).
  *
@@ -11,10 +10,10 @@ import { msg } from '@/i18n';/**
 export type NormMode = 'off' | 'track' | 'album' | 'auto';
 
 export const NORM_OPTIONS: readonly { value: NormMode; label: string }[] = [
-  { value: 'off', label: msg('Off') },
-  { value: 'track', label: msg('Song') },
-  { value: 'album', label: msg('Album') },
-  { value: 'auto', label: msg('Auto') },
+  { value: 'off', label: 'Off' },
+  { value: 'track', label: 'Song' },
+  { value: 'album', label: 'Album' },
+  { value: 'auto', label: 'Auto' },
 ];
 
 /**
@@ -28,9 +27,9 @@ export type Loudness = 'quiet' | 'standard' | 'loud';
 export const LOUDNESS_DB: Readonly<Record<Loudness, number>> = { quiet: 0, standard: 2, loud: 4 };
 
 export const LOUDNESS_OPTIONS: readonly { value: Loudness; label: string }[] = [
-  { value: 'quiet', label: msg('Quiet') },
-  { value: 'standard', label: msg('Standard') },
-  { value: 'loud', label: msg('Loud') },
+  { value: 'quiet', label: 'Quiet' },
+  { value: 'standard', label: 'Standard' },
+  { value: 'loud', label: 'Loud' },
 ];
 
 export function parseLoudness(v: unknown, fallback: Loudness): Loudness {

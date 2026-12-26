@@ -10,7 +10,6 @@ import { makeStyles, space } from '@/ui/theme';
 
 import { useLyricClock } from './useLyricClock';
 import { WordLine } from './WordLine';
-import { t } from '@/i18n';
 
 /** After the user scrolls by hand, wait this long before following the song again. */
 const USER_SCROLL_HOLD_MS = 3500;
@@ -181,7 +180,7 @@ const SyncedLine = memo(function SyncedLine({
       delayLongPress={350}
       onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y)}
       accessibilityRole="button"
-      accessibilityLabel={[line.text, line.back?.text, line.translation].filter(Boolean).join('. ') || t('Instrumental break')}
+      accessibilityLabel={[line.text, line.back?.text, line.translation].filter(Boolean).join('. ') || 'Instrumental break'}
       accessibilityState={{ selected: active }}
       // A duet keeps each singer to their side of the page.
       style={[duet && line.voice === 2 ? styles.right : duet ? styles.left : null, blur ? blurStyle(blur) : null]}>

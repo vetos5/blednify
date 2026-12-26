@@ -1,5 +1,3 @@
-import { t } from '@/i18n';
-
 /**
  * What the load/play watchdog does when a song hasn't started in time (see `armWatchdog` in engine.ts), and how a
  * playback error is taken. Pure, so the decisions are unit-tested (test/stall.test.ts); the engine does the I/O.
@@ -131,8 +129,8 @@ export function playButtonMode({
 
 /** Spoken label of the play button: the busy one says what a tap does (it stops the load or the retry). */
 export function playButtonLabel(mode: PlayButtonMode, retrying: boolean): string {
-  if (mode === 'busy') return retrying ? t('Reconnecting, pause') : t('Loading, pause');
-  return mode === 'pause' ? t('Pause') : t('Play');
+  if (mode === 'busy') return retrying ? 'Reconnecting, pause' : 'Loading, pause';
+  return mode === 'pause' ? 'Pause' : 'Play';
 }
 
 /**

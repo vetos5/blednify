@@ -14,16 +14,15 @@ import { makeStyles, radius, space, useColors } from '@/ui/theme';
 
 import { CAPTURE_WIDTH, cardHeight, ShareCard, type CardLook, type CardShape } from './ShareCard';
 import { useCardArt } from './useCardArt';
-import { msg, t } from '@/i18n';
 
 const LOOKS: readonly { value: CardLook; label: string }[] = [
-  { value: 'gradient', label: msg('Gradient') },
-  { value: 'blurred', label: msg('Blurred') },
-  { value: 'paper', label: msg('Paper') },
+  { value: 'gradient', label: 'Gradient' },
+  { value: 'blurred', label: 'Blurred' },
+  { value: 'paper', label: 'Paper' },
 ];
 const SHAPES: readonly { value: CardShape; label: string }[] = [
-  { value: 'story', label: msg('Story') },
-  { value: 'square', label: msg('Square') },
+  { value: 'story', label: 'Story' },
+  { value: 'square', label: 'Square' },
 ];
 
 /** The picked lines on a card: choose a look and a shape, then share or save the picture. */
@@ -50,7 +49,7 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
     setSharing(true);
     try {
       const name = `blednify-lyrics-${track.title.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}`;
-      await shareViewImage(capture, name, t('Share lyrics'));
+      await shareViewImage(capture, name, 'Share lyrics');
     } catch (e) {
       showToast(errorMessage(e), 'error');
     } finally {
@@ -67,9 +66,9 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
   return (
     <View style={[styles.root, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md }]}>
       <View style={styles.header}>
-        <IconButton icon="arrow-back" label={t('Back to the lines')} onPress={onClose} />
+        <IconButton icon="arrow-back" label="Back to the lines" onPress={onClose} />
         <Text variant="bodyStrong" style={styles.title}>
-          {t(t('Share lyrics'))}
+          Share lyrics
         </Text>
         <View style={styles.headerSpacer} />
       </View>
@@ -80,9 +79,9 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
           </View>
         ) : null}
       </View>
-      <Segmented label={t('Look')} options={LOOKS} value={look} onChange={setLook} />
-      <Segmented label={t('Shape')} options={SHAPES} value={shape} onChange={setShape} />
-      <PrimaryButton label={t('Share')} icon="share-outline" loading={sharing} disabled={!ready} onPress={() => void share()} />
+      <Segmented label="Look" options={LOOKS} value={look} onChange={setLook} />
+      <Segmented label="Shape" options={SHAPES} value={shape} onChange={setShape} />
+      <PrimaryButton label="Share" icon="share-outline" loading={sharing} disabled={!ready} onPress={() => void share()} />
       {card ? (
         <View style={[styles.offscreen, { width: CAPTURE_WIDTH, left: -CAPTURE_WIDTH * 2 }]} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
           <View ref={capture} collapsable={false}>
@@ -90,7 +89,7 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
           </View>
         </View>
       ) : null}
-      {!art ? <Text variant="caption" color={colors.textSecondary} style={styles.title}>{t('Preparing the cover…')}</Text> : null}
+      {!art ? <Text variant="caption" color={colors.textSecondary} style={styles.title}>Preparing the cover…</Text> : null}
     </View>
   );
 }

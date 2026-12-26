@@ -4,7 +4,6 @@ import { StyleSheet, Text as RNText, View } from 'react-native';
 import type { Palette } from '../theme';
 import { radius, space } from '../theme';
 import { Icon } from './Icon';
-import { t } from '@/i18n';
 
 /**
  * A compact miniature of the app drawn in any palette (not the active one): a title, a now-playing row, a button and a
@@ -17,10 +16,10 @@ export function ThemePreview({ palette: p }: { palette: Palette }) {
         <LinearGradient colors={[p.accent, p.accentDeep]} style={styles.art} />
         <View style={styles.flex}>
           <RNText numberOfLines={1} style={[styles.title, { color: p.accentText }]}>
-            {t('Now playing')}
+            Now playing
           </RNText>
           <RNText numberOfLines={1} style={[styles.sub, { color: p.textSecondary }]}>
-            {t('Your favourite artist')}
+            Your favourite artist
           </RNText>
         </View>
         <Icon name="heart" size={18} color={p.accentText} />
@@ -31,11 +30,11 @@ export function ThemePreview({ palette: p }: { palette: Palette }) {
         </View>
         <View style={styles.cardRow}>
           <RNText numberOfLines={1} style={[styles.cardTitle, { color: p.text }]}>
-            {t('Up next')}
+            Up next
           </RNText>
           <View style={[styles.button, { backgroundColor: p.accent }]}>
             <Icon name="play" size={12} color={p.onAccent} />
-            <RNText style={[styles.buttonText, { color: p.onAccent }]}>{t('Play')}</RNText>
+            <RNText style={[styles.buttonText, { color: p.onAccent }]}>Play</RNText>
           </View>
         </View>
       </View>

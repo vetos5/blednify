@@ -21,7 +21,6 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { showSheet } from '@/ui/overlay';
 import { makeStyles, radius, space } from '@/ui/theme';
-import { t } from '@/i18n';
 
 /** A single server song, mostly reached from a shared link (`/track/<id>`). */
 export default function TrackScreen() {
@@ -54,12 +53,12 @@ export default function TrackScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t(t('Song'))}>
+      <SilverPageWindow title="Song">
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}>
         <DetailHeader
           renderArtwork={(size) => <Artwork uri={track.artworkUri} label={track.album || track.title} size={size} radius={radius.lg} priority="high" />}
           backdropUri={track.artworkUri}
-          eyebrow={t('Song')}
+          eyebrow="Song"
           title={track.title}
           subtitle={track.artist}
           onSubtitlePress={() => nav.artist(track.artistId, track.origin)}
@@ -71,16 +70,16 @@ export default function TrackScreen() {
           onShuffle={null}
           actions={
             <>
-              <IconButton icon="add" label={t('Add to playlist')} variant="filled" onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+              <IconButton icon="add" label="Add to playlist" variant="filled" onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
               <IconButton
                 icon="share-outline"
-                label={t('Share song')}
+                label="Share song"
                 variant="filled"
                 onPress={() =>
                   openShare({ target: { kind: 'track', id: track.id }, title: track.title, subtitle: track.artist, artworkUri: track.artworkUri })
                 }
               />
-              <IconButton icon="ellipsis-horizontal" label={t('More options')} variant="filled" onPress={() => openTrackActions(track, { hideArtist: true })} />
+              <IconButton icon="ellipsis-horizontal" label="More options" variant="filled" onPress={() => openTrackActions(track, { hideArtist: true })} />
             </>
           }
         />
@@ -89,7 +88,7 @@ export default function TrackScreen() {
             <ListRow
               leading={<Artwork uri={track.artworkUri} label={track.album} size={48} />}
               title={track.album}
-              subtitle={`${t('Album')} · ${track.artist}`}
+              subtitle={`Album · ${track.artist}`}
               chevron
               onPress={() => nav.album(track.albumId, track.origin)}
             />

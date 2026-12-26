@@ -10,12 +10,12 @@ import { Icon } from '@/ui/components/Icon';
 import { ListRow } from '@/ui/components/ListRow';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Text } from '@/ui/components/Text';
+import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { RowIcon, Section, ToggleRow } from './parts';
 import { useSettingsStyles } from './styles';
-import { t, tn } from '@/i18n';
 
 /** Scrobbling to ListenBrainz: off until a user token is pasted. */
 export function ListenBrainzSection() {
@@ -34,7 +34,7 @@ export function ListenBrainzSection() {
       const user = await connectListenBrainz(token);
       setToken('');
       haptics.success();
-      showToast(t('Connected to ListenBrainz as {user}', { user }), 'success');
+      showToast(`Connected to ListenBrainz as ${user}`, 'success');
     } catch (e) {
       setError(errorMessage(e));
       haptics.warn();
@@ -45,18 +45,16 @@ export function ListenBrainzSection() {
 
   const disconnect = () =>
     confirm({
-      title: t('Disconnect ListenBrainz?'),
+      title: 'Disconnect ListenBrainz?',
       message:
-        (lb.pending
-          ? tn('The token is removed from this device and the unsent {count} listen is dropped.', 'The token is removed from this device and the unsent {count} listens are dropped.', lb.pending)
-          : t('The token is removed from this device.')) +
-        ' ' +
-        t('Listens already on ListenBrainz stay there.'),
-      confirmLabel: t('Disconnect'),
+        'The token is removed from this device' +
+        (lb.pending ? ` and the unsent ${plural(lb.pending, 'listen')} ${lb.pending === 1 ? 'is' : 'are'} dropped.` : '.') +
+        ' Listens already on ListenBrainz stay there.',
+      confirmLabel: 'Disconnect',
       destructive: true,
       onConfirm: () => {
         disconnectListenBrainz();
-        showToast(t('ListenBrainz disconnected'), 'success');
+        showToast('ListenBrainz disconnected', 'success');
       },
     });
 
@@ -64,10 +62,11 @@ export function ListenBrainzSection() {
     return (
       <Section setting="listenbrainz" icon="cloud-upload-outline">
         <Text variant="caption">
-          {t('Off unless you connect it. Sends the artist, title, album and length of each song you play, and when you played it, to your ListenBrainz account (listenbrainz.org). Nothing else, and nothing to your server.')}
+          Off unless you connect it. Sends the artist, title, album and length of each song you play, and when you played
+          it, to your ListenBrainz account (listenbrainz.org). Nothing else, and nothing to your server.
         </Text>
         <PrimaryButton
-          label={t('Get your token at listenbrainz.org')}
+          label="Get your token at listenbrainz.org"
           icon="open-outline"
           variant="surface"
           onPress={() => void Linking.openURL(LB_TOKEN_URL)}
@@ -79,8 +78,8 @@ export function ListenBrainzSection() {
               setToken(v);
               setError(null);
             }}
-            placeholder={t('ListenBrainz user token')}
-            accessibilityLabel={t('ListenBrainz user token')}
+            placeholder="ListenBrainz user token"
+            accessibilityLabel="ListenBrainz user token"
             placeholderTextColor={colors.textTertiary}
             autoCapitalize="none"
             autoCorrect={false}
@@ -100,7 +99,7 @@ export function ListenBrainzSection() {
             </Text>
           </View>
         ) : null}
-        <PrimaryButton label={t('Connect')} icon="link-outline" onPress={() => void connect()} loading={busy} disabled={!token.trim()} />
+        <PrimaryButton label="Connect" icon="link-outline" onPress={() => void connect()} loading={busy} disabled={!token.trim()} />
       </Section>
     );
   }
@@ -109,7 +108,7 @@ export function ListenBrainzSection() {
     <Section setting="listenbrainz" icon="cloud-upload-outline">
       <ToggleRow
         setting="send-listens-to-listenbrainz"
-        caption={t('As {user}. Sends the artist, title, album and length of each song you play, and when, nothing else.', { user: lb.user })}
+        caption={`As ${lb.user}. Sends the artist, title, album and length of each song you play, and when, nothing else.`}
         value={lb.enabled}
         onChange={setListenBrainzEnabled}
       />
@@ -117,19 +116,19 @@ export function ListenBrainzSection() {
         <View style={styles.result}>
           <Icon name="alert-circle" size={16} color={colors.danger} />
           <Text variant="caption" color={colors.danger} style={styles.flex}>
-            {t('ListenBrainz refused the token. Disconnect and paste a new one; listens wait here until then.')}
+            ListenBrainz refused the token. Disconnect and paste a new one; listens wait here until then.
           </Text>
         </View>
       ) : lb.enabled && lb.pending ? (
         <View style={styles.result}>
           <Icon name="time-outline" size={16} color={colors.textSecondary} />
           <Text variant="caption" style={styles.flex}>
-            {tn('{count} listen waiting to be sent', '{count} listens waiting to be sent', lb.pending)}
+            {plural(lb.pending, 'listen')} waiting to be sent
           </Text>
         </View>
       ) : null}
       <View style={styles.adminLinks}>
-        <SearchTarget id="disconnect"><ListRow leading={<RowIcon name="close-circle-outline" />} title={setting('disconnect').title} subtitle={t('Remove the token from this device')} onPress={disconnect} /></SearchTarget>
+        <SearchTarget id="disconnect"><ListRow leading={<RowIcon name="close-circle-outline" />} title={setting('disconnect').title} subtitle="Remove the token from this device" onPress={disconnect} /></SearchTarget>
       </View>
     </Section>
   );

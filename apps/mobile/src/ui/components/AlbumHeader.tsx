@@ -16,7 +16,6 @@ import { IconButton } from './IconButton';
 import { PosterArt } from './player/PosterArt';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 export type AlbumHeaderProps = {
   title: string;
@@ -51,7 +50,7 @@ export function PosterAlbumHeader({
   const art = Math.round(tall ? Math.min(width * 1.3, height * 0.62) : Math.min(width, height * 0.62));
   const overlap = Math.round(art * 0.17);
   const shuffle = (
-    <IconButton key="shuffle" icon="shuffle" label={t('Shuffle')} variant="filled" disabled={!onShuffle} haptic onPress={() => onShuffle?.()} />
+    <IconButton key="shuffle" icon="shuffle" label="Shuffle" variant="filled" disabled={!onShuffle} haptic onPress={() => onShuffle?.()} />
   );
   // Play stays in the middle however many buttons the album has.
   const side = [...actions.slice(0, 1), shuffle, ...actions.slice(1)];
@@ -71,7 +70,7 @@ export function PosterAlbumHeader({
             {title}
           </Text>
         )}
-        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={t('Artist {artist}', { artist })} hitSlop={6} style={styles.full}>
+        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6} style={styles.full}>
           <Text variant="subheading" numberOfLines={1} style={styles.center}>
             {artist}
           </Text>
@@ -84,7 +83,7 @@ export function PosterAlbumHeader({
         <View style={styles.leftSide}>{side.slice(0, half)}</View>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={t('Play')}
+          accessibilityLabel="Play"
           accessibilityState={{ disabled: !onPlay }}
           disabled={!onPlay}
           onPress={() => {
@@ -94,7 +93,7 @@ export function PosterAlbumHeader({
           style={[styles.pill, !onPlay && styles.disabled]}>
           <Icon name="play" size={18} color={colors.bg} />
           <Text variant="bodyStrong" color={colors.bg}>
-            {t('Play')}
+            Play
           </Text>
         </PressableScale>
         <View style={styles.rightSide}>{side.slice(half)}</View>
@@ -121,7 +120,7 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
         <Text variant="title" numberOfLines={2}>
           {title}
         </Text>
-        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={t('Artist {artist}', { artist })} hitSlop={6} style={styles.artist}>
+        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6} style={styles.artist}>
           <Text variant="bodyStrong" numberOfLines={1}>
             {artist}
           </Text>
@@ -132,10 +131,10 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
       </View>
       <View style={styles.flatButtons}>
         <View style={styles.flatActions}>{actions}</View>
-        <IconButton icon="shuffle" label={t('Shuffle')} size={24} color={colors.textSecondary} disabled={!onShuffle} haptic onPress={() => onShuffle?.()} />
+        <IconButton icon="shuffle" label="Shuffle" size={24} color={colors.textSecondary} disabled={!onShuffle} haptic onPress={() => onShuffle?.()} />
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={t('Play')}
+          accessibilityLabel="Play"
           accessibilityState={{ disabled: !onPlay }}
           disabled={!onPlay}
           activeScale={0.92}

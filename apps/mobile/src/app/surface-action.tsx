@@ -11,7 +11,6 @@ import { dedupeByKey } from '@/core/tracks';
 import type { AppTrack } from '@/core/types';
 import { Text } from '@/ui/components/Text';
 import { makeStyles } from '@/ui/theme';
-import { t } from '@/i18n';
 
 export default function SurfaceAction() {
   const { command } = useLocalSearchParams<{ command?: string }>();
@@ -39,7 +38,7 @@ function PlaybackAction({ command }: { command: 'continue' | 'previous' | 'next'
     });
     return () => { cancelled = true; };
   }, [command]);
-  return <ActionStatus label={t('Opening player…')} />;
+  return <ActionStatus label="Opening player…" />;
 }
 
 function ShuffleLibrary() {
@@ -67,7 +66,7 @@ function ShuffleLibrary() {
     }
   }, [isLoading, local, tracks]);
 
-  return <ActionStatus label={t('Loading songs…')} />;
+  return <ActionStatus label="Loading songs…" />;
 }
 
 function ActionStatus({ label }: { label: string }) {

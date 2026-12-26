@@ -20,7 +20,6 @@ import { isCrossOrigin } from '../auth';
 import { player } from './engine';
 import { applyWebSound } from './effects.web';
 import type { SoundConfig } from './sound-config';
-import { t } from '@/i18n';
 
 export type { AudioMetadata, AudioPlaylist, AudioPlaylistStatus } from 'expo-audio';
 
@@ -405,12 +404,12 @@ class WebPlaylist {
     const err = this.el.error;
     const reason =
       err?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-        ? t('This audio format is not supported by the browser, or the server refused the request')
+        ? 'This audio format is not supported by the browser, or the server refused the request'
         : err?.code === MediaError.MEDIA_ERR_NETWORK
-          ? t('Network error while loading the song')
+          ? 'Network error while loading the song'
           : err?.code === MediaError.MEDIA_ERR_DECODE
-            ? t('The audio file could not be decoded')
-            : t('Song could not be played');
+            ? 'The audio file could not be decoded'
+            : 'Song could not be played';
     this.isLoaded = false;
     this.buffering = false;
     const error = err?.message ? `${reason} (${err.message})` : reason;

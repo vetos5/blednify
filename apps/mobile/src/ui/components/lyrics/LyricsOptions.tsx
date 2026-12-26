@@ -12,19 +12,18 @@ import { SwitchRow } from '@/ui/settings/parts';
 import { makeStyles, space } from '@/ui/theme';
 
 import { CAN_BLUR } from './SyncedLyrics';
-import { msg, t } from '@/i18n';
 
 const SIZES: readonly { value: LyricsSize; label: string }[] = [
-  { value: 's', label: msg('Small') },
-  { value: 'm', label: msg('Medium') },
-  { value: 'l', label: msg('Large') },
+  { value: 's', label: 'Small' },
+  { value: 'm', label: 'Medium' },
+  { value: 'l', label: 'Large' },
 ];
 const ALIGNS: readonly { value: LyricsAlign; label: string }[] = [
-  { value: 'left', label: msg('Left') },
-  { value: 'center', label: msg('Center') },
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
 ];
 
-const offsetLabel = (ms: number) => (ms ? `${Math.abs(ms) / 1000} s ${ms > 0 ? 'later' : 'earlier'}` : t('As in the file'));
+const offsetLabel = (ms: number) => (ms ? `${Math.abs(ms) / 1000} s ${ms > 0 ? 'later' : 'earlier'}` : 'As in the file');
 
 /** The lyrics page's own menu: how the text looks, the song's timing, and what to do with the words. */
 export function LyricsOptions({
@@ -49,33 +48,33 @@ export function LyricsOptions({
   // The song moved on while the sheet was open: its words and nudge are not for the new one.
   const same = usePlayer((s) => s.current?.key === trackKey);
 
-  const translate = () => void Share.share({ message: text }, { dialogTitle: t('Translate with') }).catch((e) => showToast(errorMessage(e), 'error'));
+  const translate = () => void Share.share({ message: text }, { dialogTitle: 'Translate with' }).catch((e) => showToast(errorMessage(e), 'error'));
 
   return (
     <SheetScrollView>
-      <SheetHeader title={t('Lyrics')} />
+      <SheetHeader title="Lyrics" />
       <View style={styles.block}>
-        <Text variant="caption">{t('Text size')}</Text>
-        <Segmented label={t('Text size')} options={SIZES} value={size} onChange={(v) => setLyricsPrefs({ size: v })} />
-        <Text variant="caption">{t('Alignment')}</Text>
-        <Segmented label={t('Alignment')} options={ALIGNS} value={align} onChange={(v) => setLyricsPrefs({ align: v })} />
+        <Text variant="caption">Text size</Text>
+        <Segmented label="Text size" options={SIZES} value={size} onChange={(v) => setLyricsPrefs({ size: v })} />
+        <Text variant="caption">Alignment</Text>
+        <Segmented label="Alignment" options={ALIGNS} value={align} onChange={(v) => setLyricsPrefs({ align: v })} />
         {synced && CAN_BLUR && !lite ? (
-          <SwitchRow title={t('Blur other lines')} caption={t('Only the line being sung stays sharp.')} value={blur} onChange={(v) => setLyricsPrefs({ blur: v })} />
+          <SwitchRow title="Blur other lines" caption="Only the line being sung stays sharp." value={blur} onChange={(v) => setLyricsPrefs({ blur: v })} />
         ) : null}
-        <SwitchRow title={t('Keep screen on')} caption={t('While this page is open and music plays.')} value={keepAwake} onChange={(v) => setLyricsPrefs({ keepAwake: v })} />
+        <SwitchRow title="Keep screen on" caption="While this page is open and music plays." value={keepAwake} onChange={(v) => setLyricsPrefs({ keepAwake: v })} />
         {synced && same ? (
           <View style={styles.timing}>
             <View style={styles.timingText}>
-              <Text variant="bodyStrong">{t('Timing')}</Text>
+              <Text variant="bodyStrong">Timing</Text>
               <Text variant="caption">{offsetLabel(offset)}</Text>
             </View>
-            <Chip label={t('Earlier')} onPress={() => nudgeLyrics(trackKey, -NUDGE_MS)} />
-            <Chip label={t('Later')} onPress={() => nudgeLyrics(trackKey, NUDGE_MS)} />
+            <Chip label="Earlier" onPress={() => nudgeLyrics(trackKey, -NUDGE_MS)} />
+            <Chip label="Later" onPress={() => nudgeLyrics(trackKey, NUDGE_MS)} />
           </View>
         ) : null}
       </View>
-      {text && same ? <SheetAction icon="share-outline" label={t('Share lyrics as a picture')} onPress={onShare} /> : null}
-      {text && same && Platform.OS === 'android' ? <SheetAction icon="language-outline" label={t('Translate in another app')} onPress={translate} /> : null}
+      {text && same ? <SheetAction icon="share-outline" label="Share lyrics as a picture" onPress={onShare} /> : null}
+      {text && same && Platform.OS === 'android' ? <SheetAction icon="language-outline" label="Translate in another app" onPress={translate} /> : null}
     </SheetScrollView>
   );
 }

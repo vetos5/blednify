@@ -5,12 +5,11 @@ import { playerStore } from '@/core/player/store';
 import { haptics } from './haptics';
 import { confirm } from './components/ConfirmSheet';
 import { dismissToast, showToast } from './overlay';
-import { t, tn } from '@/i18n';
+import { plural } from '@/ui/format';
 
 export function errorMessage(e: unknown): string {
-  // Messages the core keeps in English (it can't know the language they are read in) are translated here.
-  if (e instanceof Error && e.message) return t(e.message);
-  return typeof e === 'string' && e ? t(e) : t('Something went wrong');
+  if (e instanceof Error && e.message) return e.message;
+  return typeof e === 'string' && e ? e : 'Something went wrong';
 }
 
 /** Await a core mutation, surfacing failures as an error toast and success as an optional toast. */
@@ -35,8 +34,8 @@ export async function removeFromPlaylistWithUndo(playlistId: string, index: numb
     showToast(errorMessage(e), 'error');
     return;
   }
-  showToast(t('Removed from playlist'), 'success', {
-    label: t('Undo'),
+  showToast('Removed from playlist', 'success', {
+    label: 'Undo',
     onPress: () => void attempt(insertIntoPlaylist(playlistId, index, track)),
   });
 }
@@ -50,11 +49,11 @@ export function removeFromQueueWithUndo(abs: number) {
   const offset = abs - index;
   player.removeFromQueue(abs);
   if (offset <= 0) {
-    showToast(t('Removed from queue'), 'success');
+    showToast('Removed from queue', 'success');
     return;
   }
-  showToast(t('Removed from queue'), 'success', {
-    label: t('Undo'),
+  showToast('Removed from queue', 'success', {
+    label: 'Undo',
     onPress: () => {
       const now = playerStore.getState();
       if (!now.queue.length) return player.playTracks([track], 0);
@@ -71,14 +70,14 @@ let importing = false;
 export async function importMusic() {
   if (importing) return;
   importing = true;
-  const toastId = showToast(t('Importing music…'), 'progress');
+  const toastId = showToast('Importing music…', 'progress');
   try {
     const { imported, skipped } = await importFromDevice();
     dismissToast(toastId);
     if (imported === 0 && skipped === 0) return; // picker cancelled
     haptics.success();
-    const parts = [tn('Imported {count} song', 'Imported {count} songs', imported)];
-    if (skipped > 0) parts.push(t('{n} skipped', { n: skipped }));
+    const parts = [`Imported ${plural(imported, 'song')}`];
+    if (skipped > 0) parts.push(`${skipped} skipped`);
     showToast(parts.join(' · '), imported > 0 ? 'success' : 'info');
   } catch (e) {
     dismissToast(toastId);
@@ -91,10 +90,10 @@ export async function importMusic() {
 
 export function confirmDeleteLocal(track: AppTrack) {
   confirm({
-    title: t('Delete from device?'),
-    message: t('“{title}” will be removed from this phone.', { title: track.title }),
-    confirmLabel: t('Delete'),
+    title: 'Delete from device?',
+    message: `“${track.title}” will be removed from this phone.`,
+    confirmLabel: 'Delete',
     destructive: true,
-    onConfirm: () => void attempt(deleteLocalTrack(track.key), t('Deleted from device')),
+    onConfirm: () => void attempt(deleteLocalTrack(track.key), 'Deleted from device'),
   });
 }

@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { setThemePref, updateUserTheme, useLite, useThemePref, type UserTheme, setLanguagePref, useLanguagePref } from '@/core';
+import { setThemePref, updateUserTheme, useLite, useThemePref, type UserTheme } from '@/core';
 import { BACKDROPS } from '@/core/theme-pref';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Chip } from '@/ui/components/Chip';
@@ -30,7 +30,6 @@ import {
   silverEdge,
   paletteFor,
   resolvePreset,
-  themeLabel,
   radius,
   space,
   THEME_PRESETS,
@@ -39,7 +38,6 @@ import {
   type Backdrop as BackdropKind,
   type ThemePreset,
 } from '@/ui/theme';
-import { LANGUAGES, t, msg } from '@/i18n';
 
 export default function AppearanceScreen() {
   const styles = useStyles();
@@ -50,7 +48,7 @@ export default function AppearanceScreen() {
   const preset = resolvePreset(pref);
   // In the metal looks the accent is the color their LCDs are lit in.
   const metal = colors.silver;
-  const accentName = metal ? msg('Backlight') : msg('Accent');
+  const accentName = metal ? 'Backlight' : 'Accent';
   const customized = pref.accent !== null || pref.background !== null || (pref.backdrop ?? null) !== null;
   const userThemes = pref.custom ?? [];
   const activeUserTheme = userThemes.find((t) => t.id === pref.preset) ?? null;
@@ -84,7 +82,7 @@ export default function AppearanceScreen() {
   const pickColor = (kind: 'accent' | 'background', current: string, swatches: readonly string[], apply: (hex: string) => void) =>
     showSheet(
       <ColorPickerSheet
-        title={kind === 'accent' ? metal ? t('Backlight color') : t('Accent color') : t('Background color')}
+        title={kind === 'accent' ? `${accentName} color` : 'Background color'}
         initial={current}
         swatches={swatches}
         // The live preview and the notes are what the app would look like with this one pick, the other color as it is now.
@@ -114,7 +112,6 @@ export default function AppearanceScreen() {
           <Preview />
         )}
         </SearchTarget>
-        <LanguageOptions />
         <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
           {setting('player-style').title.toUpperCase()}
         </Text>
@@ -133,22 +130,22 @@ export default function AppearanceScreen() {
 
         <SearchTarget id="accent">
           <Text variant="micro" style={styles.label}>
-            {metal ? t('BACKLIGHT') : setting('accent').title.toUpperCase()}
+            {metal ? 'BACKLIGHT' : setting('accent').title.toUpperCase()}
           </Text>
         </SearchTarget>
         <View style={styles.swatches}>
-          <Swatch color={preset.accent} selected={pref.accent === null} label={metal ? t('Backlight: Theme default') : t('Accent: Theme default')} onPress={() => pickAccent(null)} badge="T" />
+          <Swatch color={preset.accent} selected={pref.accent === null} label={`${accentName}: Theme default`} onPress={() => pickAccent(null)} badge="T" />
           {ACCENT_SWATCHES.filter((c) => c !== preset.accent).map((c) => (
-            <Swatch key={c} color={c} selected={pref.accent === c} label={`${t(accentName)}: ${t(SWATCH_NAMES[c] ?? c)}`} onPress={() => pickAccent(c)} />
+            <Swatch key={c} color={c} selected={pref.accent === c} label={`${accentName}: ${SWATCH_NAMES[c] ?? c}`} onPress={() => pickAccent(c)} />
           ))}
           <CustomSwatch
             active={pref.accent !== null && !(ACCENT_SWATCHES as readonly string[]).includes(pref.accent)}
             color={pref.accent}
-            label={metal ? t('Custom backlight') : t('Custom accent')}
+            label={`Custom ${accentName.toLowerCase()}`}
             onPress={() => pickColor('accent', pref.accent ?? colors.accent, ACCENT_SWATCHES, pickAccent)}
           />
         </View>
-        {metal ? <Text variant="caption">{t('Lights the LCDs, the title bars and the selected buttons.')}</Text> : null}
+        {metal ? <Text variant="caption">Lights the LCDs, the title bars and the selected buttons.</Text> : null}
 
         <SearchTarget id="background">
           <Text variant="micro" style={styles.label}>
@@ -156,18 +153,18 @@ export default function AppearanceScreen() {
           </Text>
         </SearchTarget>
         <View style={styles.swatches}>
-          <Swatch color={preset.bg} selected={pref.background === null} label={t('Background: Theme default')} onPress={() => pickBackground(null)} badge="T" />
+          <Swatch color={preset.bg} selected={pref.background === null} label="Background: Theme default" onPress={() => pickBackground(null)} badge="T" />
           {BACKGROUND_SWATCHES.filter((c) => c !== preset.bg).map((c) => (
-            <Swatch key={c} color={c} selected={pref.background === c} label={t('Background: {color}', { color: t(SWATCH_NAMES[c] ?? c) })} onPress={() => pickBackground(c)} />
+            <Swatch key={c} color={c} selected={pref.background === c} label={`Background: ${SWATCH_NAMES[c] ?? c}`} onPress={() => pickBackground(c)} />
           ))}
           <CustomSwatch
             active={pref.background !== null && !(BACKGROUND_SWATCHES as readonly string[]).includes(pref.background)}
             color={pref.background}
-            label={t('Custom background')}
+            label="Custom background"
             onPress={() => pickColor('background', pref.background ?? colors.bg, BACKGROUND_SWATCHES, pickBackground)}
           />
         </View>
-        <Text variant="caption">{t('Surfaces, text and contrast are derived from the background, so any color stays readable.')}{metal ? t(' Another background leaves the metal look.') : ''}</Text>
+        <Text variant="caption">Surfaces, text and contrast are derived from the background, so any color stays readable.{metal ? ' Another background leaves the metal look.' : ''}</Text>
 
         {/* "Fewer effects" draws no backdrops, so there is nothing to pick. */}
         {lite ? null : (
@@ -179,7 +176,7 @@ export default function AppearanceScreen() {
             </SearchTarget>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {BACKDROPS.map((b) => (
-                <Chip key={b} label={t(BACKDROP_NAMES[b])} selected={colors.backdrop === b} onPress={() => pickBackdrop(b)} />
+                <Chip key={b} label={BACKDROP_NAMES[b]} selected={colors.backdrop === b} onPress={() => pickBackdrop(b)} />
               ))}
             </View>
           </>
@@ -187,7 +184,7 @@ export default function AppearanceScreen() {
 
         {customized ? (
           <PrimaryButton
-            label={t('Reset to {name}', { name: themeLabel(preset) })}
+            label={`Reset to ${preset.name}`}
             icon="refresh-outline"
             variant="surface"
             onPress={() => {
@@ -215,12 +212,12 @@ export default function AppearanceScreen() {
             ))}
           </View>
         ) : (
-          <Text variant="caption">{t('Pick colors above, then save your look here. Or import a theme someone shared.')}</Text>
+          <Text variant="caption">Pick colors above, then save your look here. Or import a theme someone shared.</Text>
         )}
         <View style={styles.themeButtons}>
           {activeUserTheme && customized ? (
             <PrimaryButton
-              label={t('Update “{name}”', { name: activeUserTheme.name })}
+              label={`Update “${activeUserTheme.name}”`}
               icon="checkmark"
               onPress={() => {
                 haptics.success();
@@ -230,13 +227,13 @@ export default function AppearanceScreen() {
           ) : null}
           {customized || !activeUserTheme ? (
             <PrimaryButton
-              label={activeUserTheme ? t('Save as new theme') : t('Save as my theme')}
+              label={activeUserTheme ? 'Save as new theme' : 'Save as my theme'}
               icon="add-circle-outline"
               variant="surface"
               onPress={() => promptSaveTheme(current)}
             />
           ) : null}
-          <PrimaryButton label={t('Import a theme')} icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
+          <PrimaryButton label="Import a theme" icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
         </View>
       </SettingsTargetScroll>
     </View>
@@ -250,15 +247,15 @@ function Preview() {
   return (
     <View style={styles.preview}>
       <Backdrop />
-      <Text variant="heading">{t('Good evening')}</Text>
+      <Text variant="heading">Good evening</Text>
       <View style={styles.previewRow}>
         <LinearGradient colors={[colors.accent, colors.accentDeep]} style={styles.previewArt} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" color={colors.accentText} numberOfLines={1}>
-            {t('Now playing')}
+            Now playing
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {t('Your favourite artist')}
+            Your favourite artist
           </Text>
         </View>
         <Icon name="heart" size={20} color={colors.accentText} />
@@ -267,10 +264,10 @@ function Preview() {
         <View style={[styles.previewArt, { backgroundColor: colors.surface3 }]} />
         <View style={styles.flex}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {t('Up next')}
+            Up next
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            {t('Another song')}
+            Another song
           </Text>
         </View>
         <Icon name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
@@ -293,35 +290,7 @@ function Preview() {
   );
 }
 
-/** The interface's language; System follows the device. */
-function LanguageOptions() {
-  const styles = useStyles();
-  const pref = useLanguagePref();
-  const options = [{ code: 'system', name: t('System') }, ...LANGUAGES];
-  return (
-    <SearchTarget id="language">
-      <Text variant="micro" style={styles.label}>
-        {setting('language').title.toUpperCase()}
-      </Text>
-      <View style={styles.chips} accessibilityRole="radiogroup">
-        {options.map((o) => (
-          <Chip
-            key={o.code}
-            label={o.name}
-            selected={pref === o.code}
-            onPress={() => {
-              haptics.select();
-              setLanguagePref(o.code);
-            }}
-          />
-        ))}
-      </View>
-      <Text variant="caption" style={styles.languageHint}>{setting('language').caption}</Text>
-    </SearchTarget>
-  );
-}
-
-const BACKDROP_NAMES: Record<BackdropKind, string> = { none: msg('None'), stars: msg('Stars'), night: msg('Night sky'), glow: msg('Glow'), metal: msg('Metal') };
+const BACKDROP_NAMES: Record<BackdropKind, string> = { none: 'None', stars: 'Stars', night: 'Night sky', glow: 'Glow', metal: 'Metal' };
 
 function PresetCard({ preset, selected, onPress }: { preset: ThemePreset; selected: boolean; onPress(): void }) {
   const styles = useStyles();
@@ -332,7 +301,7 @@ function PresetCard({ preset, selected, onPress }: { preset: ThemePreset; select
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={themeLabel(preset)}
+      accessibilityLabel={preset.name}
       style={[styles.presetCard, selected && { borderColor: colors.accent }]}
     >
       <View style={[styles.presetSwatch, { backgroundColor: p.bg }]}>
@@ -343,7 +312,7 @@ function PresetCard({ preset, selected, onPress }: { preset: ThemePreset; select
       </View>
       <View style={styles.presetFoot}>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
-          {themeLabel(preset)}
+          {preset.name}
         </Text>
         {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
       </View>
@@ -372,7 +341,7 @@ function UserThemeCard({ theme, selected, onPress, onMenu }: { theme: UserTheme;
           {selected ? <Icon name="checkmark-circle" size={18} color={colors.accentText} /> : null}
         </View>
       </PressableScale>
-      <PressableScale onPress={onMenu} accessibilityRole="button" accessibilityLabel={t('{name} options', { name: theme.name })} hitSlop={6} style={styles.menuButton}>
+      <PressableScale onPress={onMenu} accessibilityRole="button" accessibilityLabel={`${theme.name} options`} hitSlop={6} style={styles.menuButton}>
         <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
       </PressableScale>
     </View>
@@ -477,7 +446,6 @@ const useStyles = makeStyles((colors) => ({
   userFoot: { paddingRight: 40 },
   menuButton: { position: 'absolute', right: 0, bottom: 0, width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
   themeButtons: { gap: space.sm },
-  languageHint: { marginTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatchRing: { padding: 3, borderRadius: SWATCH, borderWidth: 2, borderColor: 'transparent' },

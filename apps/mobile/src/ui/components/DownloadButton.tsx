@@ -9,7 +9,6 @@ import { Icon } from './Icon';
 import { confirm } from './ConfirmSheet';
 import { IconButton } from './IconButton';
 import { ProgressRing } from './ProgressRing';
-import { t } from '@/i18n';
 
 /** Download state toggle for a single remote track. Local (imported) tracks show an "on device" badge. */
 export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: number }) {
@@ -19,13 +18,13 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
 
   if (!fileStorageSupported) return null;
   if (track.origin === 'local') {
-    return <IconButton icon="phone-portrait-outline" label={t('Stored on this device')} size={size} color={colors.textSecondary} disabled />;
+    return <IconButton icon="phone-portrait-outline" label="Stored on this device" size={size} color={colors.textSecondary} disabled />;
   }
   if (status === 'queued' || status === 'downloading') {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('Downloading {percent} percent. Cancel', { percent: Math.round(progress * 100) })}
+        accessibilityLabel={`Downloading ${Math.round(progress * 100)} percent. Cancel`}
         onPress={() => {
           haptics.tap();
           cancelDownload(track.key);
@@ -42,16 +41,16 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
     return (
       <IconButton
         icon="arrow-down-circle"
-        label={t('Downloaded. Remove download')}
+        label="Downloaded. Remove download"
         size={size}
         color={colors.accentText}
         onPress={() =>
           confirm({
-            title: t('Remove download?'),
-            message: t('“{title}” will still be available to stream.', { title: track.title }),
-            confirmLabel: t('Remove'),
+            title: 'Remove download?',
+            message: `“${track.title}” will still be available to stream.`,
+            confirmLabel: 'Remove',
             destructive: true,
-            onConfirm: () => void attempt(removeDownload(track.key), t('Download removed')),
+            onConfirm: () => void attempt(removeDownload(track.key), 'Download removed'),
           })
         }
       />
@@ -60,7 +59,7 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
   return (
     <IconButton
       icon={status === 'error' ? 'alert-circle-outline' : 'arrow-down-circle-outline'}
-      label={status === 'error' ? t('Download failed. Retry') : t('Download')}
+      label={status === 'error' ? 'Download failed. Retry' : 'Download'}
       size={size}
       color={status === 'error' ? colors.danger : colors.text}
       haptic

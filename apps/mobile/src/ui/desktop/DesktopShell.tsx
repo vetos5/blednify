@@ -11,7 +11,6 @@ import { Sidebar } from './Sidebar';
 import { SidePanel } from './SidePanel';
 import { setPanel, setShortcutsOpen, useDesk } from './store';
 import { Kbd } from './Tip';
-import { t } from '@/i18n';
 
 /**
  * Wide layout (desktop browser, tablet): sidebar | page | queue or lyrics panel, with the player bar along
@@ -32,7 +31,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
           {children}
           <SelectionBars />
           {panelOpen && !panelInline ? (
-            <Pressable style={styles.scrim} accessibilityLabel={t('Close panel')} onPress={() => setPanel(null)} />
+            <Pressable style={styles.scrim} accessibilityLabel="Close panel" onPress={() => setPanel(null)} />
           ) : null}
           {panelInline ? null : <SidePanel overlay />}
         </View>
@@ -51,19 +50,19 @@ function ShortcutsOverlay() {
   if (!open) return null;
   return (
     <View style={styles.dialogHost}>
-      <Pressable style={[StyleSheet.absoluteFill, styles.dialogScrim]} accessibilityLabel={t('Close')} onPress={() => setShortcutsOpen(false)} />
-      <View style={styles.dialog} role="dialog" aria-modal aria-label={t('Keyboard shortcuts')}>
-        <Text variant="heading">{t('Keyboard shortcuts')}</Text>
+      <Pressable style={[StyleSheet.absoluteFill, styles.dialogScrim]} accessibilityLabel="Close" onPress={() => setShortcutsOpen(false)} />
+      <View style={styles.dialog} role="dialog" aria-modal aria-label="Keyboard shortcuts">
+        <Text variant="heading">Keyboard shortcuts</Text>
         <View style={styles.columns}>
           {SHORTCUTS.map((group) => (
             <View key={group.title} style={styles.column}>
               <Text variant="micro" color={colors.textTertiary}>
-                {t(group.title).toUpperCase()}
+                {group.title.toUpperCase()}
               </Text>
               {group.items.map((s) => (
                 <View key={s.label} style={styles.shortcut}>
                   <Text variant="body" style={styles.flex}>
-                    {t(s.label)}
+                    {s.label}
                   </Text>
                   <Kbd>{s.keys}</Kbd>
                 </View>

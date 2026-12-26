@@ -22,7 +22,6 @@ import { PlaylistPicker } from '../PlaylistPicker';
 import { Text } from '../Text';
 import { openPlayerMenu } from './player-menu';
 import { SleepTimerButton } from './SleepTimer';
-import { t } from '@/i18n';
 
 /**
  * The player's first page in the Silver theme: the same controls as the immersive one, as a hardware player. The cover
@@ -55,24 +54,24 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
 
   return (
     <View style={{ height, paddingTop: insets.top, paddingBottom: insets.bottom + (small ? space.sm : space.md) }}>
-      <MetalTitleBar title={t('Now playing')} height={20} />
+      <MetalTitleBar title="Now playing" height={20} />
       <View style={[styles.page, { gap: small ? space.sm : space.md }]}>
         <View style={styles.top}>
           <Knob size={36}>
-            <IconButton icon="chevron-down" label={t('Close player')} size={20} diameter={36} onPress={goBack} />
+            <IconButton icon="chevron-down" label="Close player" size={20} diameter={36} onPress={goBack} />
           </Knob>
           <Pressable
             style={styles.album}
             disabled={!track.album}
             onPress={goAlbum}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(t('Album {album}', { album: track.album }))}>
+            accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
-              {track.album || t('Single')}
+              {track.album || 'Single'}
             </Text>
           </Pressable>
           <Knob size={36}>
-            <IconButton icon="ellipsis-horizontal" label={t('More options')} size={20} diameter={36} onPress={() => openPlayerMenu(track)} />
+            <IconButton icon="ellipsis-horizontal" label="More options" size={20} diameter={36} onPress={() => openPlayerMenu(track)} />
           </Knob>
         </View>
 
@@ -82,7 +81,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
           </MetalFrame>
         </View>
 
-        <Pressable onPress={goArtist} accessibilityRole="link" accessibilityLabel={spokenLabel(t('{title}, artist {artist}', { title: track.title, artist: track.artist }))}>
+        <Pressable onPress={goArtist} accessibilityRole="link" accessibilityLabel={spokenLabel(`${track.title}, artist ${track.artist}`)}>
           <LcdPanel style={styles.lcd}>
             <LcdReadout track={track} playing={mode !== 'play'} height={30} bars={20} />
             <View style={styles.lcdTitle}>
@@ -97,15 +96,15 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
 
         <View style={styles.row}>
           <Lamp on={shuffle}>
-            <KnobButton icon="shuffle" label={shuffle ? t('Shuffle on') : t('Shuffle off')} size={36} iconSize={18} onPress={player.toggleShuffle} />
+            <KnobButton icon="shuffle" label={shuffle ? 'Shuffle on' : 'Shuffle off'} size={36} iconSize={18} onPress={player.toggleShuffle} />
           </Lamp>
-          <KnobButton icon="play-skip-back" label={t('Previous')} size={50} iconSize={24} onPress={player.previous} />
+          <KnobButton icon="play-skip-back" label="Previous" size={50} iconSize={24} onPress={player.previous} />
           <KnobButton icon={mode === 'play' ? 'play' : 'pause'} label={label} busy={mode === 'busy'} size={66} iconSize={31} lit onPress={player.togglePlay}>
             {mode === 'busy' ? <BusyRing size={60} color={d.glyph} /> : null}
           </KnobButton>
-          <KnobButton icon="play-skip-forward" label={t('Next')} size={50} iconSize={24} onPress={player.next} />
+          <KnobButton icon="play-skip-forward" label="Next" size={50} iconSize={24} onPress={player.next} />
           <Lamp on={repeat !== 'off'}>
-            <KnobButton icon="repeat" label={t(REPEAT_LABEL[repeat])} size={36} iconSize={18} onPress={player.cycleRepeat}>
+            <KnobButton icon="repeat" label={REPEAT_LABEL[repeat]} size={36} iconSize={18} onPress={player.cycleRepeat}>
               {repeat === 'one' ? <RepeatOne /> : null}
             </KnobButton>
           </Lamp>
@@ -121,7 +120,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
             </Knob>
           ) : null}
           <Knob size={40}>
-            <IconButton icon="add-circle-outline" label={t('Add to playlist')} size={21} onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+            <IconButton icon="add-circle-outline" label="Add to playlist" size={21} onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
           </Knob>
           {/* A running timer is a pill with the time left, too wide for a cap. */}
           {timer ? (
@@ -131,7 +130,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
               <SleepTimerButton />
             </Knob>
           )}
-          <PillButton icon="list" label={t('Queue')} height={36} onPress={nav.queue} />
+          <PillButton icon="list" label="Queue" height={36} onPress={nav.queue} />
         </View>
 
         {/* Always laid out (hidden without lyrics) so the page doesn't shift when it comes and goes. */}
@@ -141,7 +140,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
           accessibilityElementsHidden={!withLyrics}
           importantForAccessibility={withLyrics ? 'auto' : 'no-hide-descendants'}
           aria-hidden={!withLyrics}>
-          <PillButton icon="chevron-down" label={t('Lyrics')} spoken={t('Scroll to lyrics')} height={28} onPress={onScrollToLyrics} />
+          <PillButton icon="chevron-down" label="Lyrics" spoken="Scroll to lyrics" height={28} onPress={onScrollToLyrics} />
         </View>
       </View>
     </View>

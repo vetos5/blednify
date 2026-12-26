@@ -37,7 +37,6 @@ import { haptics } from '@/ui/haptics';
 import { goBack, nav, parseOrigin } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
 import { makeStyles, space } from '@/ui/theme';
-import { t } from '@/i18n';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideArtist: true, anchor, select });
 const albumKey = (a: AlbumView) => `${a.origin}:${a.id}`;
@@ -63,12 +62,12 @@ export default function ArtistScreen() {
           <Loading />
         ) : unreachable ? (
           <View style={[styles.root, styles.center]}>
-            <ServerUnreachable reason={unreachable} message={t('This artist opens once the server is back. Downloaded songs play offline.')} retry={retry} />
+            <ServerUnreachable reason={unreachable} message="This artist opens once the server is back. Downloaded songs play offline." retry={retry} />
           </View>
         ) : (
           <View style={[styles.root, styles.center]}>
-            <EmptyState icon="person-outline" title={t('Artist not found')} message={t('It may have been removed from the server or this device.')}>
-              <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
+            <EmptyState icon="person-outline" title="Artist not found" message="It may have been removed from the server or this device.">
+              <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
             </EmptyState>
           </View>
         )}
@@ -86,7 +85,7 @@ export default function ArtistScreen() {
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t('Artist')}>
+      <SilverPageWindow title="Artist">
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -100,30 +99,30 @@ export default function ArtistScreen() {
               renderArtwork={(size) => <Artwork uri={backdrop} label={artist.name} size={size} round priority="high" />}
               round
               backdropUri={backdrop}
-              eyebrow={t('Artist')}
+              eyebrow="Artist"
               title={artist.name}
               meta={[plural(artist.albumCount || albums.length, 'album'), plural(artist.trackCount || tracks.length, 'song')].join(' · ')}
               onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
               onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
               actions={
                 <>
-                  <IconButton icon="ellipsis-horizontal" label={t('Artist options')} variant="filled" onPress={() => showSheet(
+                  <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
                     <>
                       <SheetHeader title={artist.name} />
                       <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
-                      {tracks.length ? <SheetAction icon="radio-outline" label={t('Start radio')} onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
+                      {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
                       {admin && artist.origin === 'remote' ? (
-                        <SheetAction icon="shield-checkmark-outline" label={t('Manage artist')} keepOpen onPress={() => openArtistAdmin(artist)} />
+                        <SheetAction icon="shield-checkmark-outline" label="Manage artist" keepOpen onPress={() => openArtistAdmin(artist)} />
                       ) : null}
                     </>
                   )} />
                   {artist.origin === 'remote' ? (
                     <IconButton
                       icon="share-outline"
-                      label={t('Share artist')}
+                      label="Share artist"
                       variant="filled"
                       onPress={() =>
-                        openShare({ target: { kind: 'artist', id: artist.id }, title: artist.name, subtitle: t('Artist'), artworkUri: backdrop })
+                        openShare({ target: { kind: 'artist', id: artist.id }, title: artist.name, subtitle: 'Artist', artworkUri: backdrop })
                       }
                     />
                   ) : null}
@@ -132,7 +131,7 @@ export default function ArtistScreen() {
             />
             {newest ? (
               <View style={styles.newest}>
-                <SectionHeader title={t('Newest release')} />
+                <SectionHeader title="Newest release" />
                 <ListRow
                   leading={<Artwork uri={newest.artworkUri} label={newest.title} size={56} />}
                   title={newest.title}
@@ -143,7 +142,7 @@ export default function ArtistScreen() {
               </View>
             ) : null}
             <Rail
-              title={t('Albums')}
+              title="Albums"
               data={albums}
               keyExtractor={albumKey}
               renderItem={({ item }) => (
@@ -157,7 +156,7 @@ export default function ArtistScreen() {
                 />
               )}
             />
-            {tracks.length > 0 ? <SectionHeader title={t('Songs')} /> : null}
+            {tracks.length > 0 ? <SectionHeader title="Songs" /> : null}
           </>
         }
         ListEmptyComponent={isLoading ? <Loading /> : null}

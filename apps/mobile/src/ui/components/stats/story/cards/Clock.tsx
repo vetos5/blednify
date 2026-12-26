@@ -8,7 +8,6 @@ import { Text } from '@/ui/components/Text';
 
 import { HourBars } from '../HourBars';
 import { ACCENT, Body, contentWidth, fitLine, kit, soft, type CardProps } from '../kit';
-import { t } from '@/i18n';
 
 /** "10:00 PM": a clock face for the rolling peak hour. */
 export function clockLabel(h: number): string {
@@ -53,7 +52,7 @@ export function ClockCard({ summary: s, box, insets }: CardProps) {
       <Body insets={insets}>
         <BlurIn delay={150}>
           <Text style={kit.kicker} color={soft(c, 0.85)}>
-            {t('YOU PRESSED PLAY MOST AT')}
+            YOU PRESSED PLAY MOST AT
           </Text>
         </BlurIn>
         <View style={{ height: Math.round(clockSize * 1.15), justifyContent: 'center', marginTop: 8 }}>
@@ -70,7 +69,7 @@ export function ClockCard({ summary: s, box, insets }: CardProps) {
         {persona ? (
           <BlurIn delay={3300} style={{ marginTop: 40, alignItems: 'center' }}>
             <Text style={kit.kicker} color={soft(c, 0.85)}>
-              {t('YOUR LISTENING PERSONALITY')}
+              YOUR LISTENING PERSONALITY
             </Text>
             <Text style={[kit.headline, { fontSize: personaSize, lineHeight: Math.round(personaSize * 1.08), letterSpacing: -personaSize * 0.045, marginTop: 8 }]} color={c} numberOfLines={1}>
               {persona.title}

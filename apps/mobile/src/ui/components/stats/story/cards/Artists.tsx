@@ -8,7 +8,6 @@ import { plural } from '@/ui/format';
 import { minutesOf } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
-import { locale, t } from '@/i18n';
 
 export function ArtistsCard({ summary: s, art, box, insets }: CardProps) {
   const c = ACCENT.artists;
@@ -20,7 +19,7 @@ export function ArtistsCard({ summary: s, art, box, insets }: CardProps) {
     <>
       <SwirlRings palette={FX_PALETTES.thermal} seed={5} />
       <Body insets={insets} align="stretch">
-        <WordsIn text={top.length === 1 ? t('Your top artist') : t('Your top artists')} delay={200} stagger={120} color={c} style={kit.headline} />
+        <WordsIn text={top.length === 1 ? 'Your top artist' : 'Your top artists'} delay={200} stagger={120} color={c} style={kit.headline} />
         <StaggerIn delay={800} stagger={230} from="below" style={styles.list}>
           {top.map((a, i) => (
             <View key={a.name} style={[styles.row, i > 0 && styles.rule]}>
@@ -40,7 +39,7 @@ export function ArtistsCard({ summary: s, art, box, insets }: CardProps) {
                   {a.name}
                 </Text>
                 <Text style={styles.sub} color={soft(c, 0.72)} numberOfLines={1}>
-                  {`${plural(a.plays, 'play')} · ${t('{n} min', { n: minutesOf(a.ms).toLocaleString(locale()) })}`}
+                  {`${plural(a.plays, 'play')} · ${minutesOf(a.ms).toLocaleString()} min`}
                 </Text>
               </View>
             </View>

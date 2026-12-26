@@ -10,7 +10,6 @@ import { listenTime } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
 import { Phases } from '../Phases';
-import { t, tn } from '@/i18n';
 
 /** When the mosaic takes over from the opening line. */
 const MOSAIC_AT = 2300;
@@ -43,10 +42,10 @@ export function TopSongCard({ summary: s, art, box, insets }: CardProps) {
         at={MOSAIC_AT}
         first={
           <Body insets={insets}>
-            <WordsIn text={tn('{count} song kept you company', '{count} songs kept you company', s.tracks.length)} delay={200} stagger={110} color={c} style={kit.headline} />
+            <WordsIn text={`${plural(s.tracks.length, 'song')} kept you company`} delay={200} stagger={110} color={c} style={kit.headline} />
             <BlurIn delay={1100} style={{ marginTop: 14 }}>
               <Text style={kit.lead} color={soft(c, 0.8)}>
-                {t('But one rose above them all.')}
+                But one rose above them all.
               </Text>
             </BlurIn>
           </Body>
@@ -94,7 +93,7 @@ function Reveal({
           <View style={[styles.text, { top: textTop, bottom: insets.bottom + 20 }]}>
             <BlurIn delay={80} duration={600}>
               <Text style={kit.kicker} color={c}>
-                {t('#1 · YOUR TOP SONG')}
+                #1 · YOUR TOP SONG
               </Text>
             </BlurIn>
             <BlurIn delay={260} duration={650}>

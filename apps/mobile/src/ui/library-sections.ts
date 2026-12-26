@@ -1,5 +1,4 @@
 import type { LibraryFilter } from './nav';
-import { msg } from '@/i18n';
 
 // The Library's sections and which one to show, kept free of React so it can be tested.
 
@@ -9,14 +8,14 @@ export type LibrarySection = LibraryFilter;
 export const LIBRARY_SECTION_KEY = 'library.section';
 
 const ALL: readonly { key: LibrarySection; label: string }[] = [
-  { key: 'playlists', label: msg('Playlists') },
-  { key: 'recents', label: msg('Recents') },
-  { key: 'albums', label: msg('Albums') },
-  { key: 'artists', label: msg('Artists') },
-  { key: 'songs', label: msg('Songs') },
-  { key: 'liked', label: msg('Liked') },
-  { key: 'downloaded', label: msg('Downloaded') },
-  { key: 'device', label: msg('On this device') },
+  { key: 'playlists', label: 'Playlists' },
+  { key: 'recents', label: 'Recents' },
+  { key: 'albums', label: 'Albums' },
+  { key: 'artists', label: 'Artists' },
+  { key: 'songs', label: 'Songs' },
+  { key: 'liked', label: 'Liked' },
+  { key: 'downloaded', label: 'Downloaded' },
+  { key: 'device', label: 'On this device' },
 ];
 
 /** Downloaded and On this device need file storage, so the web build has six sections and native eight. */

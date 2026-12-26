@@ -1,5 +1,4 @@
-
-import { t, tn } from '@/i18n';/** The library backup document and its merge (pure: no device or network access, unit-tested). */
+/** The library backup document and its merge (pure: no device or network access, unit-tested). */
 
 export type SyncedPlaylist =
   | { name: string; createdAt: number; updatedAt: number; cover: string | null; importId: string | null; tracks: string[] }
@@ -46,6 +45,7 @@ export function isDoc(x: unknown): x is LibraryDoc {
  * second line, so on a narrow phone a number never wraps away from its noun.
  */
 export function restoredMessage(counts: { playlists: number; likes: number } | null): { title: string; detail?: string } {
-  if (!counts) return { title: t('Library restored') };
-  return { title: t('Library restored'), detail: `${tn('{count}\u00a0playlist', '{count}\u00a0playlists', counts.playlists)} · ${tn('{count}\u00a0liked song', '{count}\u00a0liked songs', counts.likes)}` };
+  if (!counts) return { title: 'Library restored' };
+  const n = (k: number, one: string, many: string) => `${k}\u00A0${k === 1 ? one : many}`;
+  return { title: 'Library restored', detail: `${n(counts.playlists, 'playlist', 'playlists')} · ${n(counts.likes, 'liked song', 'liked songs')}` };
 }

@@ -21,7 +21,6 @@ import { DockedDeck } from './Deck';
 import { IconButton } from './IconButton';
 import { Mascot } from './Mascot';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 /**
  * Mini player above the tab bar: a docked card, or a pill with the floating navigation styles.
@@ -99,7 +98,7 @@ export function MiniPlayer() {
             <IconButton icon={mode === 'play' ? 'play' : 'pause'} label={label} busy={mode === 'busy'} size={26} haptic onPress={player.togglePlay} />
             {mode === 'busy' && <BusyRing size={40} stroke={2.5} color={colors.textSecondary} />}
           </View>
-          <IconButton icon="play-skip-forward" label={t('Next song')} size={22} haptic onPress={player.next} />
+          <IconButton icon="play-skip-forward" label="Next song" size={22} haptic onPress={player.next} />
           <MiniProgress inset={floating ? pillRadius : space.sm} />
         </View>
       </GestureDetector>

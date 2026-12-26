@@ -28,7 +28,6 @@ import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
 import { PlaylistPicker } from './PlaylistPicker';
 import { openShare } from './ShareSheet';
 import { Text } from './Text';
-import { t } from '@/i18n';
 
 export type TrackActionContext = {
   /** Present when opened from a playlist: enables "Remove from this playlist". */
@@ -83,26 +82,26 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {context.extra}
       <SheetAction
         icon="play-forward-outline"
-        label={t('Play next')}
+        label="Play next"
         onPress={() => {
           player.playNext([track]);
-          showToast(t('Playing next'));
+          showToast('Playing next');
         }}
       />
       <SheetAction
         icon="list-outline"
-        label={t('Add to queue')}
+        label="Add to queue"
         onPress={() => {
           player.addToQueue([track]);
-          showToast(t('Added to queue'));
+          showToast('Added to queue');
         }}
       />
-      <SheetAction icon="radio-outline" label={t('Start radio')} onPress={() => player.playTracks([track], 0, { radio: true })} />
-      <SheetAction icon="add-circle-outline" label={t('Add to playlist')} keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+      <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks([track], 0, { radio: true })} />
+      <SheetAction icon="add-circle-outline" label="Add to playlist" keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
       {track.origin === 'remote' ? (
         <SheetAction
           icon="share-outline"
-          label={t('Share')}
+          label="Share"
           keepOpen
           onPress={() =>
             openShare({ target: { kind: 'track', id: track.id }, title: track.title, subtitle: track.artist, artworkUri: track.artworkUri })
@@ -112,42 +111,42 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       <SheetAction
         icon={liked ? 'heart' : 'heart-outline'}
         iconColor={liked ? colors.accentText : undefined}
-        label={liked ? t('Remove from Liked') : t('Like')}
-        onPress={() => void attempt(toggleLike(track), liked ? t('Removed from Liked') : t('Added to Liked'))}
+        label={liked ? 'Remove from Liked' : 'Like'}
+        onPress={() => void attempt(toggleLike(track), liked ? 'Removed from Liked' : 'Added to Liked')}
       />
       {fileStorageSupported && track.origin === 'remote' ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
       {playlist ? (
         <SheetAction
           icon="remove-circle-outline"
-          label={t('Remove from this playlist')}
+          label="Remove from this playlist"
           onPress={() => void removeFromPlaylistWithUndo(playlist.id, playlist.index, track)}
         />
       ) : null}
-      {context.select ? <SheetAction icon="checkmark-circle" label={t('Select')} onPress={context.select} /> : null}
+      {context.select ? <SheetAction icon="checkmark-circle" label="Select" onPress={context.select} /> : null}
       {!context.hideAlbum && track.album ? (
-        <SheetAction icon="disc-outline" label={t('Go to album')} onPress={() => go(() => nav.album(track.albumId, track.origin))} />
+        <SheetAction icon="disc-outline" label="Go to album" onPress={() => go(() => nav.album(track.albumId, track.origin))} />
       ) : null}
       {!context.hideArtist ? (
-        <SheetAction icon="person-outline" label={t('Go to artist')} onPress={() => go(() => nav.artist(track.artistId, track.origin))} />
+        <SheetAction icon="person-outline" label="Go to artist" onPress={() => go(() => nav.artist(track.artistId, track.origin))} />
       ) : null}
       {admin && track.origin === 'local' ? (
         <SheetAction
           icon="cloud-upload-outline"
-          label={t('Upload to server')}
+          label="Upload to server"
           onPress={() => {
             uploadLocalTracks([track]);
-            showToast(t('Uploading to server'));
+            showToast('Uploading to server');
           }}
         />
       ) : null}
       {admin && track.origin === 'remote' ? (
-        <SheetAction icon="pencil-outline" label={t('Edit info')} keepOpen onPress={() => openEditTrack(track)} />
+        <SheetAction icon="pencil-outline" label="Edit info" keepOpen onPress={() => openEditTrack(track)} />
       ) : null}
       {admin && track.origin === 'remote' ? (
-        <SheetAction icon="trash-outline" label={t('Delete from server')} destructive onPress={() => confirmDeleteFromServer(track)} />
+        <SheetAction icon="trash-outline" label="Delete from server" destructive onPress={() => confirmDeleteFromServer(track)} />
       ) : null}
       {track.origin === 'local' ? (
-        <SheetAction icon="trash-outline" label={t('Delete from device')} destructive onPress={() => confirmDeleteLocal(track)} />
+        <SheetAction icon="trash-outline" label="Delete from device" destructive onPress={() => confirmDeleteLocal(track)} />
       ) : null}
       </SheetScrollView>
     </View>
@@ -156,24 +155,24 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
 
 function confirmDeleteFromServer(track: AppTrack) {
   confirm({
-    title: t('Delete from server?'),
-    message: t('“{title}” will be deleted from the server’s music folder for everyone.', { title: track.title }),
-    confirmLabel: t('Delete'),
+    title: 'Delete from server?',
+    message: `“${track.title}” will be deleted from the server’s music folder for everyone.`,
+    confirmLabel: 'Delete',
     destructive: true,
-    onConfirm: () => void attempt(deleteFromServer(track), t('Deleted from server')),
+    onConfirm: () => void attempt(deleteFromServer(track), 'Deleted from server'),
   });
 }
 
 function DownloadAction({ track, status, progress }: { track: AppTrack; status: DownloadStatus; progress: number }) {
   const colors = useColors();
   if (status === 'done') {
-    return <SheetAction icon="trash-outline" label={t('Remove download')} onPress={() => void attempt(removeDownload(track.key), t('Download removed'))} />;
+    return <SheetAction icon="trash-outline" label="Remove download" onPress={() => void attempt(removeDownload(track.key), 'Download removed')} />;
   }
   if (status === 'queued' || status === 'downloading') {
     return (
       <SheetAction
         icon="close-circle-outline"
-        label={t('Cancel download')}
+        label="Cancel download"
         onPress={() => cancelDownload(track.key)}
         trailing={
           <Text variant="mono" color={colors.accentText}>
@@ -186,10 +185,10 @@ function DownloadAction({ track, status, progress }: { track: AppTrack; status: 
   return (
     <SheetAction
       icon="arrow-down-circle-outline"
-      label={status === 'error' ? t('Retry download') : t('Download')}
+      label={status === 'error' ? 'Retry download' : 'Download'}
       onPress={() => {
         downloadTracks([track]);
-        showToast(t('Downloading'));
+        showToast('Downloading');
       }}
     />
   );

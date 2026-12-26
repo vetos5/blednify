@@ -33,26 +33,22 @@ import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
-import { msg, t, tx } from '@/i18n';
 
 const CAPTIONS: Record<PlayerStyle, string> = {
-  classic: msg('The cover on a soft blur of itself.'),
-  poster: msg('The cover fills the top and melts into its own color. Albums too: open one and use its menu to give it your own poster.'),
-  flat: msg('A color fading to black, a square cover and a white play button.'),
-  vinyl: msg('A spinning record with the cover as its label.'),
-  cassette: msg('A tape that winds across as the song plays.'),
+  classic: 'The cover on a soft blur of itself.',
+  poster: 'The cover fills the top and melts into its own color. Albums too: open one and use its menu to give it your own poster.',
+  flat: 'A color fading to black, a square cover and a white play button.',
+  vinyl: 'A spinning record with the cover as its label.',
+  cassette: 'A tape that winds across as the song plays.',
 };
 
 const COLOR_MODES: readonly { value: CoverColorsMode; label: string }[] = [
-  { value: 'off', label: msg('Off') },
-  { value: 'player', label: msg('Player') },
-  { value: 'all', label: msg('Player and album') },
+  { value: 'off', label: 'Off' },
+  { value: 'player', label: 'Player' },
+  { value: 'all', label: 'Player and album' },
 ];
 
 /** The player's menu entry: the choices in a sheet, applied behind it at once. */
-/** "Flat" is also an equalizer curve, so the player style has its own translation. */
-const styleName = (style: PlayerStyle) => (style === 'flat' ? tx('player style', 'Flat') : t(PLAYER_STYLE_NAMES[style]));
-
 export function openPlayerStyle() {
   showSheet(<PlayerStyleSheet />);
 }
@@ -63,7 +59,7 @@ function PlayerStyleSheet() {
   const insets = useSafeAreaInsets();
   return (
     <View>
-      <SheetHeader title={t('Player style')} />
+      <SheetHeader title="Player style" />
       <SheetScrollView style={{ maxHeight: height * 0.86 - 96 - insets.bottom }} contentContainerStyle={styles.sheet}>
         <PlayerStyleOptions />
       </SheetScrollView>
@@ -100,7 +96,7 @@ export function PlayerStyleOptions() {
             accessibilityRole="radio"
             accessibilityState={{ selected: chosen === style }}
             aria-checked={chosen === style}
-            accessibilityLabel={styleName(style)}
+            accessibilityLabel={PLAYER_STYLE_NAMES[style]}
             onPress={() => {
               haptics.select();
               // Classic is the default: stored as nothing.
@@ -111,17 +107,17 @@ export function PlayerStyleOptions() {
               <StylePreview
                 style={style}
                 uri={current?.artworkUri ?? null}
-                label={current?.album || current?.title || t('Blednify')}
+                label={current?.album || current?.title || 'Blednify'}
                 colored={coverColorsFor({ playerStyle: style, coverColors: pref.coverColors }) !== 'off'}
               />
             </View>
             <Text variant="caption" color={chosen === style ? colors.text : colors.textSecondary} style={chosen === style ? styles.bold : undefined}>
-              {styleName(style)}
+              {PLAYER_STYLE_NAMES[style]}
             </Text>
           </PressableScale>
         ))}
       </ScrollView>
-      <Text variant="caption">{colors.silver ? t('The metal themes keep their own player. Your pick applies when you switch back.') : t(CAPTIONS[chosen])}</Text>
+      <Text variant="caption">{colors.silver ? 'The metal themes keep their own player. Your pick applies when you switch back.' : CAPTIONS[chosen]}</Text>
       {colors.silver ? null : (
         <>
           <SearchTarget id="cover-colors">

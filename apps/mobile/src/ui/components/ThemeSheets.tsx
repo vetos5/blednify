@@ -13,33 +13,32 @@ import { PromptSheet } from './PromptSheet';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 import { ThemePreview } from './ThemePreview';
-import { t } from '@/i18n';
 
 const canCopy = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!navigator.clipboard;
 
 /** The palette of a theme that is not (yet) the saved or active one. */
 const paletteOfDraft = (t: ThemeDraft) => paletteFor({ preset: 'draft', accent: t.accent, background: t.bg, backdrop: t.backdrop });
 
-const validName = (name: string) => (name.length > MAX_THEME_NAME ? t('Keep the name to {n} characters or fewer.', { n: MAX_THEME_NAME }) : null);
+const validName = (name: string) => (name.length > MAX_THEME_NAME ? `Keep the name to ${MAX_THEME_NAME} characters or fewer.` : null);
 
 /** Asks for a name, then saves `draft` as a new theme and switches to it. */
 export function promptSaveTheme(draft: Omit<ThemeDraft, 'name'>) {
   const taken = themeStore.getState().custom ?? [];
   if (taken.length >= MAX_USER_THEMES) {
-    showToast(t('You can keep up to {n} themes. Delete one first.', { n: MAX_USER_THEMES }), 'error');
+    showToast(`You can keep up to ${MAX_USER_THEMES} themes. Delete one first.`, 'error');
     return;
   }
   showSheet(
     <PromptSheet
-      title={t('Name your theme')}
+      title="Name your theme"
       initialValue={nextThemeName(taken)}
       validate={validName}
-      submitLabel={t("Save theme")}
+      submitLabel="Save theme"
       onSubmit={(name) => {
         const saved = addUserTheme({ ...draft, name });
         if (saved) {
           haptics.success();
-          showToast(t('Saved “{name}”', { name: saved.name }), 'success');
+          showToast(`Saved “${saved.name}”`, 'success');
         }
       }}
     />,
@@ -54,39 +53,39 @@ export function openThemeActions(theme: UserTheme) {
 function ThemeActions({ theme }: { theme: UserTheme }) {
   return (
     <View>
-      <SheetHeader title={theme.name} subtitle={t('Your theme')} />
+      <SheetHeader title={theme.name} subtitle="Your theme" />
       <SheetAction
         icon="pencil-outline"
-        label={t(t('Rename'))}
+        label="Rename"
         onPress={() =>
           showSheet(
             <PromptSheet
-              title={t('Rename theme')}
+              title="Rename theme"
               initialValue={theme.name}
               validate={validName}
-              submitLabel={t('Rename')}
+              submitLabel="Rename"
               onSubmit={(name) => updateUserTheme(theme.id, { name })}
             />,
           )
         }
       />
-      <SheetAction icon="share-outline" label={t('Share theme code')} onPress={() => showSheet(<ThemeShareSheet theme={theme} />)} />
+      <SheetAction icon="share-outline" label="Share theme code" onPress={() => showSheet(<ThemeShareSheet theme={theme} />)} />
       <SheetAction
         icon="trash-outline"
-        label={t('Delete')}
+        label="Delete"
         destructive
         onPress={() =>
           confirm({
-            title: t('Delete “{name}”?', { name: theme.name }),
+            title: `Delete “${theme.name}”?`,
             message:
               themeStore.getState().preset === theme.id
-                ? t('This is the theme you are using; the app goes back to the default look. You can import it again from its code.')
-                : t('You can import it again later from its theme code.'),
-            confirmLabel: t('Delete'),
+                ? 'This is the theme you are using; the app goes back to the default look. You can import it again from its code.'
+                : 'You can import it again later from its theme code.',
+            confirmLabel: 'Delete',
             destructive: true,
             onConfirm: () => {
               deleteUserTheme(theme.id);
-              showToast(t('Deleted “{name}”', { name: theme.name }));
+              showToast(`Deleted “${theme.name}”`);
             },
           })
         }
@@ -105,28 +104,28 @@ function ThemeShareSheet({ theme }: { theme: UserTheme }) {
       if (canCopy) {
         await navigator.clipboard.writeText(code);
         haptics.success();
-        showToast(t('Theme code copied'), 'success');
+        showToast('Theme code copied', 'success');
         closeSheet();
       } else {
         // No clipboard module on native; the system share sheet has "Copy" next to every app that can take it.
         await Share.share({ message: code, title: theme.name });
       }
     } catch {
-      showToast(t('Could not share the code'), 'error');
+      showToast('Could not share the code', 'error');
     }
   };
   return (
     <View style={styles.root}>
-      <SheetHeader title={theme.name} subtitle={t('Share this theme as a code')} />
+      <SheetHeader title={theme.name} subtitle="Share this theme as a code" />
       <View style={styles.body}>
         <ThemePreview palette={paletteOfDraft(theme)} />
         <Text variant="mono" selectable style={[styles.code, { color: colors.text }]}>
           {code}
         </Text>
         <Text variant="caption" color={colors.textSecondary}>
-          {t('Anyone can paste this under Appearance, My themes, Import.')}
+          Anyone can paste this under Appearance, My themes, Import.
         </Text>
-        <PrimaryButton label={canCopy ? t('Copy code') : t('Share code')} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
+        <PrimaryButton label={canCopy ? 'Copy code' : 'Share code'} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
       </View>
     </View>
   );
@@ -148,7 +147,7 @@ function ThemeImportSheet() {
     try {
       setText(await navigator.clipboard.readText());
     } catch {
-      showToast(t('Could not read the clipboard. Paste into the field instead.'), 'error');
+      showToast('Could not read the clipboard. Paste into the field instead.', 'error');
     }
   };
 
@@ -161,22 +160,22 @@ function ThemeImportSheet() {
       // Importing the same code twice just switches to the theme that is already there.
       setThemePref({ preset: existing.id, accent: null, background: null, backdrop: null });
       closeSheet();
-      showToast(t('“{name}” is already in My themes', { name: existing.name }));
+      showToast(`“${existing.name}” is already in My themes`);
       return;
     }
     const saved = addUserTheme(theme);
     if (!saved) {
-      showToast(t('You can keep up to {n} themes. Delete one first.', { n: MAX_USER_THEMES }), 'error');
+      showToast(`You can keep up to ${MAX_USER_THEMES} themes. Delete one first.`, 'error');
       return;
     }
     haptics.success();
     closeSheet();
-    showToast(t('Imported “{name}”', { name: saved.name }), 'success');
+    showToast(`Imported “${saved.name}”`, 'success');
   };
 
   return (
     <View style={styles.root}>
-      <SheetHeader title={t('Import a theme')} subtitle={t('Paste a theme code')} />
+      <SheetHeader title="Import a theme" subtitle="Paste a theme code" />
       <View style={styles.body}>
         <TextInput
           value={text}
@@ -207,8 +206,8 @@ function ThemeImportSheet() {
           </View>
         ) : null}
         <View style={styles.buttons}>
-          {canCopy ? <PrimaryButton label={t('Paste')} icon="copy-outline" variant="surface" onPress={() => void paste()} style={styles.flex} /> : null}
-          <PrimaryButton label={t('Import')} icon="checkmark" disabled={!theme} onPress={doImport} style={styles.flex} />
+          {canCopy ? <PrimaryButton label="Paste" icon="copy-outline" variant="surface" onPress={() => void paste()} style={styles.flex} /> : null}
+          <PrimaryButton label="Import" icon="checkmark" disabled={!theme} onPress={doImport} style={styles.flex} />
         </View>
       </View>
     </View>

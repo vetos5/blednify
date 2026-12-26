@@ -18,7 +18,6 @@ import { makeStyles, metalOf, metalShade, space, useColors, withAlpha } from '..
 import { Chip } from './Chip';
 import { DockedPeek } from './Mascot';
 import { useTabPosition } from '../tab-position';
-import { t } from '@/i18n';
 
 /** The last Library section, kept across launches (`library.section`). */
 const remembered = create<{ section: string | undefined }>(() => ({ section: kv.getString(LIBRARY_SECTION_KEY) }));
@@ -219,7 +218,7 @@ export function LibrarySectionRail({
               spans.current.set(s.key, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width });
               if (pilled) setMeasured((n) => n + 1);
             }}>
-            <Chip label={t(s.label)} selected={section === s.key} onPress={() => onSelect(s.key)} inTrack={pilled} />
+            <Chip label={s.label} selected={section === s.key} onPress={() => onSelect(s.key)} inTrack={pilled} />
           </View>
         ))}
       </ScrollView>

@@ -13,7 +13,6 @@ import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-import { t } from '@/i18n';
 
 /** Squircle-ish corner ratio of the launcher masks the previews imitate. */
 const CORNER = 0.3;
@@ -28,9 +27,9 @@ export default function AppIconScreen() {
     haptics.select();
     try {
       setAppIcon(id);
-      showToast(t('Icon set to {name}. Your launcher may take a moment to update.', { name: appIconById(id).name }), 'success');
+      showToast(`Icon set to ${appIconById(id).name}. Your launcher may take a moment to update.`, 'success');
     } catch {
-      showToast(t('Could not change the icon'), 'error');
+      showToast('Could not change the icon', 'error');
     }
   };
 
@@ -43,7 +42,7 @@ export default function AppIconScreen() {
           <Image source={appIconById(current).image} style={styles.heroIcon} contentFit="cover" transition={150} />
           <Text variant="subheading">{appIconById(current).name}</Text>
           <Text variant="caption" style={styles.center}>
-            {t('Pick how Blednify looks on your home screen. Some launchers drop a pinned shortcut when the icon changes.')}
+            Pick how Blednify looks on your home screen. Some launchers drop a pinned shortcut when the icon changes.
           </Text>
         </View>
         </SearchTarget><View style={styles.grid}>
@@ -65,7 +64,7 @@ function IconCell({ id, selected, onPress }: { id: AppIconId; selected: boolean;
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={t('{name} icon', { name: icon.name })}
+      accessibilityLabel={`${icon.name} icon`}
       style={[styles.cell, selected && styles.cellSelected]}
     >
       <View>

@@ -11,7 +11,6 @@ import { redactSecrets } from './redact';
 import { currentStreamKbps } from './stream-quality';
 import { compatibilityQuality, dolbyCodec, predictServed, type SourceInfo } from './stream-quality-pure';
 import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
-import { t } from '@/i18n';
 
 export type ApiTrack = {
   id: string;
@@ -92,9 +91,9 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 /** Plain-language reason for a server URL that can't work, or null when it looks fine. */
 export function serverUrlProblem(url: string): string | null {
   const m = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)/i.exec(url);
-  if (!m) return t('Enter an address like https://music.example.com');
-  if (!/^https?$/i.test(m[1])) return t('The address must start with http:// or https://');
-  if (!m[2]) return t('The address is missing a host name');
+  if (!m) return 'Enter an address like https://music.example.com';
+  if (!/^https?$/i.test(m[1])) return 'The address must start with http:// or https://';
+  if (!m[2]) return 'The address is missing a host name';
   return null;
 }
 
@@ -109,17 +108,17 @@ export function toApiError(e: unknown): ApiError {
   console.warn('[api] request failed:', raw);
   const has = (re: RegExp) => re.test(raw);
   if (has(/MalformedURL|unknown protocol|invalid url|cannot be cast to type class java\.net\.URL/i))
-    return new ApiError(t('The server address is not valid'));
+    return new ApiError('The server address is not valid');
   if (has(/UnknownHost|Unable to resolve host|ENOTFOUND|No address associated/i))
-    return new ApiError(t("Couldn't find that server — check the address"));
+    return new ApiError("Couldn't find that server — check the address");
   if (has(/ConnectException|ECONNREFUSED|Failed to connect|Connection refused/i))
-    return new ApiError(t("Couldn't connect — is the server running?"));
-  if (has(/SSL|TLS|certificate|CertPath|handshake/i)) return new ApiError(t('Secure connection failed — check https and the certificate'));
-  if (has(/Cleartext HTTP traffic|CLEARTEXT/i)) return new ApiError(t('This server needs https://'));
-  if (has(/timeout|timed out|SocketTimeout/i)) return new ApiError(t('Server did not respond in time'));
+    return new ApiError("Couldn't connect — is the server running?");
+  if (has(/SSL|TLS|certificate|CertPath|handshake/i)) return new ApiError('Secure connection failed — check https and the certificate');
+  if (has(/Cleartext HTTP traffic|CLEARTEXT/i)) return new ApiError('This server needs https://');
+  if (has(/timeout|timed out|SocketTimeout/i)) return new ApiError('Server did not respond in time');
   if (has(/JSON Parse|Unexpected token|not valid JSON/i))
-    return new ApiError(t("That address didn't answer like a {kind} server", { kind: getJellyfin() ? 'Jellyfin' : getSubsonic() ? 'Subsonic' : 'Blednify' }));
-  return new ApiError(t("Couldn't reach the server — check the address and your connection"));
+    return new ApiError(`That address didn't answer like a ${getJellyfin() ? 'Jellyfin' : getSubsonic() ? 'Subsonic' : 'Blednify'} server`);
+  return new ApiError("Couldn't reach the server — check the address and your connection");
 }
 
 export function queryString(params: Record<string, string | number | undefined>): string {
@@ -139,7 +138,7 @@ export async function apiGet<T>(
   timeoutMs = DEFAULT_TIMEOUT_MS,
   token: string = settingsStore.getState().accessToken,
 ): Promise<T> {
-  if (!base) throw new ApiError(t('No server configured'));
+  if (!base) throw new ApiError('No server configured');
   const subsonic = getSubsonic();
   const jellyfin = getJellyfin();
   const ctrl = new AbortController();
@@ -170,7 +169,7 @@ export async function apiGet<T>(
     }
     return (await res.json()) as T;
   } catch (e) {
-    if (timedOut) throw new ApiError(t('Server did not respond in time'));
+    if (timedOut) throw new ApiError('Server did not respond in time');
     if (signal?.aborted) throw e;
     if (e instanceof SubsonicError || e instanceof JellyfinError) throw new ApiError(e.message, e.status);
     throw toApiError(e);

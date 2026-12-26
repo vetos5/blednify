@@ -9,8 +9,7 @@ const ROOT = join(import.meta.dir, '..', 'src');
 const LITERAL = /(['"`])([^'"`\n]*?(?:\s[Tt]racks?\b|\b[Tt]racks?\s)[^'"`\n]*?)\1/g;
 const CODE = /\b(SELECT|INSERT|UPDATE|DELETE|FROM|json_set)\b|\$\{[^}]*$|^[^$]*\}/;
 /** "track 3" in an album row's label is the album track number, which is the right word there. */
-/** SoundCloud calls them tracks, and so does the help text about its sets and uploads. */
-const ALLOWED = [/, track \$\{track\.trackNumber/, /SoundCloud (sets and tracks|uploads of unreleased tracks)/];
+const ALLOWED = [/, track \$\{track\.trackNumber/];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

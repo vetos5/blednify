@@ -37,7 +37,6 @@ import { useWideRedirect } from '@/ui/desktop/redirect';
 import { haptics } from '@/ui/haptics';
 import { goBack } from '@/ui/nav';
 import { ForceDark, gradientFor, makeStyles, radius, space, useColors } from '@/ui/theme';
-import { t } from '@/i18n';
 
 const close = goBack;
 
@@ -94,8 +93,8 @@ function LyricsScreenContent() {
   if (!current) {
     return (
       <View style={[styles.root, styles.center]}>
-        <EmptyState icon="musical-notes-outline" title={t('Nothing playing')} message={t('Play a song to see its lyrics.')}>
-          <IconButton icon="chevron-down" label={t('Close')} variant="filled" onPress={close} />
+        <EmptyState icon="musical-notes-outline" title="Nothing playing" message="Play a song to see its lyrics.">
+          <IconButton icon="chevron-down" label="Close" variant="filled" onPress={close} />
         </EmptyState>
       </View>
     );
@@ -117,7 +116,7 @@ function LyricsScreenContent() {
     <View style={[styles.root, { backgroundColor: tint }]}>
       <Backdrop track={current} tint={tint} />
       <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-        <IconButton icon="chevron-down" label={t('Close lyrics')} size={28} onPress={close} />
+        <IconButton icon="chevron-down" label="Close lyrics" size={28} onPress={close} />
         <View style={styles.headerSpacer} />
         <View style={styles.headerText}>
           <Text variant="bodyStrong" numberOfLines={1} style={styles.centerText}>
@@ -130,7 +129,7 @@ function LyricsScreenContent() {
         {lines.length ? <ShareButton synced={lyrics?.synced ?? null} onPick={pick} /> : <View style={styles.headerSpacer} />}
         <IconButton
           icon="ellipsis-horizontal"
-          label={t('Lyrics options')}
+          label="Lyrics options"
           onPress={() =>
             showSheet(
               <LyricsOptions
@@ -181,7 +180,7 @@ function LyricsScreenContent() {
 /** Starts picking at the line being sung. Its own component, so the page doesn't re-render as the lines go by. */
 function ShareButton({ synced, onPick }: { synced: LyricLine[] | null; onPick: (at: number | null) => void }) {
   const active = useActiveLyric(synced ?? NO_LINES);
-  return <IconButton icon="share-outline" label={t('Share lyrics')} size={20} onPress={() => onPick(synced ? active : null)} />;
+  return <IconButton icon="share-outline" label="Share lyrics" size={20} onPress={() => onPick(synced ? active : null)} />;
 }
 
 const NO_LINES: LyricLine[] = [];
@@ -214,7 +213,7 @@ function PlainLyrics({ lyrics }: { lyrics: Lyrics }) {
       <View style={[styles.notice, align === 'center' && styles.noticeCenter]}>
         <Icon name="time-outline" size={14} color="rgba(255,255,255,0.75)" />
         <Text variant="caption" color="rgba(255,255,255,0.75)">
-          {t('These lyrics aren’t synced to the song yet.')}
+          These lyrics aren’t synced to the song yet.
         </Text>
       </View>
       <Text style={[styles.plain, { fontSize: font - 4, lineHeight: line - 2, textAlign: align }]}>{lyrics.plain}</Text>
@@ -229,15 +228,15 @@ function NoLyrics({ instrumental, failed, onRetry }: { instrumental: boolean; fa
     <View style={[styles.flex, styles.center]}>
       <EmptyState
         icon={instrumental ? 'musical-notes-outline' : failed ? 'cloud-offline-outline' : 'musical-notes-outline'}
-        title={instrumental ? t('Instrumental') : failed ? t('Couldn’t load lyrics') : t('No lyrics for this song')}
+        title={instrumental ? 'Instrumental' : failed ? 'Couldn’t load lyrics' : 'No lyrics for this song'}
         message={
           instrumental
-            ? t('Just enjoy the music.')
+            ? 'Just enjoy the music.'
             : failed
-              ? t('Check your connection and try again.')
-              : t('Put a .lrc file with the same name next to the song on your server to add them.')
+              ? 'Check your connection and try again.'
+              : 'Put a .lrc file with the same name next to the song on your server to add them.'
         }>
-        {failed && !instrumental ? <PrimaryButton label={t('Try again')} icon="refresh" variant="surface" onPress={onRetry} /> : null}
+        {failed && !instrumental ? <PrimaryButton label="Try again" icon="refresh" variant="surface" onPress={onRetry} /> : null}
       </EmptyState>
     </View>
   );
@@ -248,7 +247,7 @@ function Credit({ source }: { source: Lyrics['source'] }) {
   if (source !== 'lrclib') return null;
   return (
     <Text variant="caption" color="rgba(255,255,255,0.6)" style={styles.credit}>
-      {t('Lyrics from LRCLIB')}
+      Lyrics from LRCLIB
     </Text>
   );
 }
@@ -259,7 +258,7 @@ function MiniTransport() {
   const { mode, label } = usePlayButton();
   return (
     <View style={styles.transport}>
-      <IconButton icon="play-skip-back" label={t('Previous')} size={28} diameter={52} haptic onPress={player.previous} />
+      <IconButton icon="play-skip-back" label="Previous" size={28} diameter={52} haptic onPress={player.previous} />
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -275,7 +274,7 @@ function MiniTransport() {
         {mode === 'busy' && <BusyRing size={58} color={colors.black} />}
         <Icon name={mode === 'play' ? 'play' : 'pause'} size={30} color={colors.black} />
       </PressableScale>
-      <IconButton icon="play-skip-forward" label={t('Next')} size={28} diameter={52} haptic onPress={player.next} />
+      <IconButton icon="play-skip-forward" label="Next" size={28} diameter={52} haptic onPress={player.next} />
     </View>
   );
 }

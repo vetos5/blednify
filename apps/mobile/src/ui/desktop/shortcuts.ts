@@ -11,43 +11,42 @@ import { seekPlayer } from '../seek';
 import { exitSelection, isSelecting, toggleSelectAll } from '../selection';
 import { closeNowPlaying, toggleNowPlaying } from './now-playing';
 import { deskStore, requestSearchFocus, setPanel, setShortcutsOpen, togglePanel } from './store';
-import { msg, t } from '@/i18n';
 
 export type Shortcut = { keys: string; label: string };
 
 /** Shown in the "?" overview; keep in sync with `handle` below. */
 export const SHORTCUTS: { title: string; items: Shortcut[] }[] = [
   {
-    title: msg('Playback'),
+    title: 'Playback',
     items: [
-      { keys: 'Space', label: msg('Play / pause') },
-      { keys: 'Shift →', label: msg('Next song') },
-      { keys: 'Shift ←', label: msg('Previous song') },
-      { keys: '→  ←', label: msg('Seek 5 seconds') },
-      { keys: '↑  ↓', label: msg('Volume') },
-      { keys: 'M', label: msg('Mute') },
-      { keys: 'S', label: msg('Shuffle') },
-      { keys: 'R', label: msg('Repeat') },
-      { keys: 'L', label: msg('Like the current song') },
+      { keys: 'Space', label: 'Play / pause' },
+      { keys: 'Shift →', label: 'Next song' },
+      { keys: 'Shift ←', label: 'Previous song' },
+      { keys: '→  ←', label: 'Seek 5 seconds' },
+      { keys: '↑  ↓', label: 'Volume' },
+      { keys: 'M', label: 'Mute' },
+      { keys: 'S', label: 'Shuffle' },
+      { keys: 'R', label: 'Repeat' },
+      { keys: 'L', label: 'Like the current song' },
     ],
   },
   {
-    title: msg('View'),
+    title: 'View',
     items: [
-      { keys: 'Ctrl K', label: msg('Search') },
-      { keys: 'Q', label: msg('Queue panel') },
-      { keys: 'Y', label: msg('Lyrics panel') },
-      { keys: 'F', label: msg('Now playing view') },
-      { keys: 'Esc', label: msg('Close menu, panel, view or selection') },
-      { keys: '?', label: msg('This list') },
+      { keys: 'Ctrl K', label: 'Search' },
+      { keys: 'Q', label: 'Queue panel' },
+      { keys: 'Y', label: 'Lyrics panel' },
+      { keys: 'F', label: 'Now playing view' },
+      { keys: 'Esc', label: 'Close menu, panel, view or selection' },
+      { keys: '?', label: 'This list' },
     ],
   },
   {
-    title: msg('Songs'),
+    title: 'Songs',
     items: [
-      { keys: 'Ctrl click', label: msg('Select songs') },
-      { keys: 'Shift click', label: msg('Select a range') },
-      { keys: 'Ctrl A', label: msg('Select all songs (while selecting)') },
+      { keys: 'Ctrl click', label: 'Select songs' },
+      { keys: 'Shift click', label: 'Select a range' },
+      { keys: 'Ctrl A', label: 'Select all songs (while selecting)' },
     ],
   },
 ];
@@ -145,7 +144,7 @@ function handle(e: KeyboardEvent): boolean {
       const track = playerStore.getState().current;
       if (track) {
         const was = libIndex.getState().liked.has(track.key);
-        void attempt(toggleLike(track), was ? t('Removed “{title}” from Liked', { title: track.title }) : t('Liked “{title}”', { title: track.title }));
+        void attempt(toggleLike(track), was ? `Removed “${track.title}” from Liked` : `Liked “${track.title}”`);
       }
       return true;
     }

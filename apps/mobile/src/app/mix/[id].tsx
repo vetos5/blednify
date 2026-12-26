@@ -26,7 +26,6 @@ import { goBack, nav } from '@/ui/nav';
 import { showToast, type SheetAnchor } from '@/ui/overlay';
 import { useAfter } from '@/ui/useAfter';
 import { makeStyles, radius, space } from '@/ui/theme';
-import { t, tn } from '@/i18n';
 
 /** A "Made for you" mix (core/mixes.ts): built from listening stats, so it changes as you listen. */
 export default function MixScreen() {
@@ -44,8 +43,8 @@ export default function MixScreen() {
         <Backdrop />
         {settled ? (
           <View style={[styles.root, styles.center]}>
-            <EmptyState icon="sparkles" title={t('Nothing here yet')} message={t('This mix fills up as you listen.')}>
-              <PrimaryButton label={t('Go back')} variant="surface" onPress={goBack} />
+            <EmptyState icon="sparkles" title="Nothing here yet" message="This mix fills up as you listen.">
+              <PrimaryButton label="Go back" variant="surface" onPress={goBack} />
             </EmptyState>
           </View>
         ) : (
@@ -66,15 +65,15 @@ export default function MixScreen() {
   const remoteMissing = tracks.filter((t) => t.origin === 'remote' && !t.localUri);
   const cover = tracks.map((t) => t.artworkUri).filter((u): u is string => !!u);
   const save = async () => {
-    const pid = await attempt(createPlaylist(t(mix.title)));
+    const pid = await attempt(createPlaylist(mix.title));
     if (!pid) return;
-    if (await attempt(addToPlaylist(pid, tracks).then(() => true), t('Saved as “{name}”', { name: t(mix.title) }))) nav.playlist(pid);
+    if (await attempt(addToPlaylist(pid, tracks).then(() => true), `Saved as “${mix.title}”`)) nav.playlist(pid);
   };
 
   return (
     <ChromeHost overlay={<DockedMiniPlayer />}>
       <Backdrop />
-      <SilverPageWindow title={t(t('Made for you'))}>
+      <SilverPageWindow title="Made for you">
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -84,11 +83,11 @@ export default function MixScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
         ListHeaderComponent={
           <DetailHeader
-            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={t(mix.title)} size={size} radius={radius.lg} />}
+            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={mix.title} size={size} radius={radius.lg} />}
             backdropUri={cover[0]}
-            eyebrow={t('Made for you')}
-            title={t(mix.title)}
-            subtitle={t(mix.description)}
+            eyebrow="Made for you"
+            title={mix.title}
+            subtitle={mix.description}
             meta={`${plural(tracks.length, 'song')} · ${humanDuration(totalMs)}`}
             onPlay={() => player.playTracks(tracks, 0)}
             onShuffle={() => player.playTracks(tracks, undefined, { shuffle: true })}
@@ -97,16 +96,16 @@ export default function MixScreen() {
                 {fileStorageSupported && remoteMissing.length > 0 ? (
                   <IconButton
                     icon="arrow-down-circle-outline"
-                    label={t('Download mix')}
+                    label="Download mix"
                     variant="filled"
                     haptic
                     onPress={() => {
                       downloadTracks(remoteMissing);
-                      showToast(tn('Downloading {count} song', 'Downloading {count} songs', remoteMissing.length));
+                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
                     }}
                   />
                 ) : null}
-                <IconButton icon="add-circle-outline" label={t('Save as playlist')} variant="filled" haptic onPress={() => void save()} />
+                <IconButton icon="add-circle-outline" label="Save as playlist" variant="filled" haptic onPress={() => void save()} />
               </>
             }>
             <TrackTableHeader album />
