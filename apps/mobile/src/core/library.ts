@@ -5,6 +5,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, likePattern, writeTx } from './db';
 import { libIndex, setLiked } from './lib-index';
+import { followPlaylistPin } from './library-pins';
+import { networkFileFromRow } from './sources/storage-pure';
 import { absUri } from './paths';
 import { coverIdFits, rowFitsServer } from './cover-ids';
 import { currentSubsonicIdentity } from './server-identity';
@@ -57,7 +59,8 @@ const LOCAL_COLS =
   'id, title, artist, album, album_id, artist_id, duration_ms, track_number, disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes, file, art, added_at';
 
 export function localRowToTrack(r: LocalRow): AppTrack {
-  const uri = absUri(r.file);
+  const network = networkFileFromRow(r.file);
+  const uri = network ? '' : absUri(r.file);
   return {
     key: `l:${r.id}`,
     id: r.id,
@@ -79,7 +82,8 @@ export function localRowToTrack(r: LocalRow): AppTrack {
     sizeBytes: r.size_bytes,
     artworkUri: r.art ? absUri(r.art) : null,
     streamUri: uri,
-    localUri: uri,
+    localUri: uri || null,
+    ...(network ? { network } : {}),
     addedAt: r.added_at,
   };
 }
@@ -127,7 +131,7 @@ export async function fetchLocalLibrary(): Promise<AppTrack[]> {
     if (lt >= dt) out.push(localRowToTrack(locals[i++]));
     else {
       const t = parseTrack(downloads[j++].track);
-      if (t) out.push(t);
+      if (t && !t.network) out.push(t);
     }
   }
   return out;
@@ -186,9 +190,9 @@ export async function searchLocal(q: string, limit = 50): Promise<AppTrack[]> {
   );
   const downloads = await db.getAllAsync<{ track: string }>(
     `SELECT track FROM downloads
-     WHERE json_extract(track, '$.title') LIKE ?1 ESCAPE '\\'
+     WHERE key NOT GLOB 'l:nas-*' AND (json_extract(track, '$.title') LIKE ?1 ESCAPE '\\'
         OR json_extract(track, '$.artist') LIKE ?1 ESCAPE '\\'
-        OR json_extract(track, '$.album') LIKE ?1 ESCAPE '\\'
+        OR json_extract(track, '$.album') LIKE ?1 ESCAPE '\\')
      ORDER BY json_extract(track, '$.title') COLLATE NOCASE LIMIT ?2`,
     p,
     limit,
@@ -587,6 +591,7 @@ export async function renamePlaylist(id: string, name: string): Promise<void> {
   const trimmed = name.trim();
   if (!trimmed) return;
   await writeTx((db) => db.runAsync('UPDATE playlists SET name = ?, updated_at = ? WHERE id = ?', trimmed, nowIso(), id));
+  followPlaylistPin(id, trimmed);
   invalidatePlaylist(id);
 }
 
@@ -596,6 +601,7 @@ export async function deletePlaylist(id: string): Promise<void> {
     await db.runAsync('DELETE FROM playlists WHERE id = ?', id);
     await addTombstone(db, 'playlist', id);
   });
+  followPlaylistPin(id, null);
   invalidatePlaylist(id);
 }
 

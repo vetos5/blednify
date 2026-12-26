@@ -32,6 +32,7 @@ async function client(url: string, auth: { cookie?: string; ticket?: string; ori
   if (auth.origin) headers.Origin = auth.origin;
   if (auth.bearer) headers.Authorization = `Bearer ${auth.bearer}`;
   const ws = new WebSocket(url, { protocols: auth.ticket ? [PROTOCOL, `ticket.${auth.ticket}`] : [PROTOCOL], headers });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- frames are read field by field in the assertions
   const frames: { type: string; [key: string]: any }[] = [];
   ws.addEventListener("message", (e) => frames.push(JSON.parse(String(e.data))));
   const opened = await new Promise<boolean>((resolve) => {
@@ -146,5 +147,27 @@ test("a playing room advances when the host cannot report the end", async () => 
     await host.take("state");
     await Bun.sleep(2450);
     expect((await host.take("state")).state.index).toBe(1);
+  } finally { await s.close(); }
+});
+
+test("nobody has to give a name: the unnamed are numbered guests", async () => {
+  const s = await fixture();
+  try {
+    const a = await client(s.url);
+    a.send({ type: "create", name: "" });
+    const { code } = await a.take("state");
+    const b = await client(s.url);
+    b.send({ type: "join", code });
+    await b.take("state");
+    const c = await client(s.url);
+    c.send({ type: "join", code, name: "Guest" });
+    const names = async () => (await c.take("state")).members.map((m: { name: string }) => m.name);
+    expect(await names()).toEqual(["Guest", "Guest 2", "Guest 3"]);
+    // A number given up by leaving is the next one handed out.
+    b.send({ type: "leave" });
+    expect(await names()).toEqual(["Guest", "Guest 3"]);
+    const d = await client(s.url);
+    d.send({ type: "join", code, name: "  " });
+    expect(await names()).toEqual(["Guest", "Guest 3", "Guest 2"]);
   } finally { await s.close(); }
 });

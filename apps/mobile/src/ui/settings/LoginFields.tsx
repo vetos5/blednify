@@ -37,6 +37,7 @@ export function LoginFields({
       </Text>
       <SearchTarget id="username">
         <TextInput
+          disableFullscreenUI
           value={user}
           onChangeText={onUserChange}
           placeholder="Username"
@@ -53,6 +54,7 @@ export function LoginFields({
       </SearchTarget>
       <SearchTarget id="password">
         <TextInput
+          disableFullscreenUI
           value={password}
           onChangeText={onPasswordChange}
           placeholder={passwordSaved ? 'Password (saved, type to change)' : 'Password'}

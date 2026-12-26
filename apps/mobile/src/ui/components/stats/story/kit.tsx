@@ -41,6 +41,8 @@ export type CardProps = {
   /** Size of the story frame. */
   box: { width: number; height: number };
   insets: { top: number; bottom: number };
+  /** A finger-sized height in the frame's own units (more than 44 when the frame is scaled down). */
+  touch: number;
   onReplay: () => void;
 };
 

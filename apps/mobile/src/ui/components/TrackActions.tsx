@@ -24,7 +24,7 @@ import { showSheet, showToast, type SheetAnchor } from '../overlay';
 import { openEditTrack } from './ArtistAdmin';
 import { confirm } from './ConfirmSheet';
 import { useColors } from '../theme';
-import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { PlaylistPicker } from './PlaylistPicker';
 import { openShare } from './ShareSheet';
 import { Text } from './Text';
@@ -64,6 +64,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
   const { playlist } = context;
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const listHeight = useSheetListHeight(height * 0.86 - 112 - insets.bottom);
   const go = (fn: () => void) => {
     context.beforeNavigate?.();
     fn();
@@ -78,7 +79,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         artworkLabel={track.album || track.title}
       />
       {/* With a screen's own entries the list can pass a short phone's sheet: it scrolls. */}
-      <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
+      <SheetScrollView style={{ maxHeight: listHeight }}>
       {context.extra}
       <SheetAction
         icon="play-forward-outline"
@@ -114,7 +115,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         label={liked ? 'Remove from Liked' : 'Like'}
         onPress={() => void attempt(toggleLike(track), liked ? 'Removed from Liked' : 'Added to Liked')}
       />
-      {fileStorageSupported && track.origin === 'remote' ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
+      {fileStorageSupported && (track.origin === 'remote' || track.network) ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
       {playlist ? (
         <SheetAction
           icon="remove-circle-outline"
@@ -129,7 +130,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {!context.hideArtist ? (
         <SheetAction icon="person-outline" label="Go to artist" onPress={() => go(() => nav.artist(track.artistId, track.origin))} />
       ) : null}
-      {admin && track.origin === 'local' ? (
+      {admin && track.origin === 'local' && !track.network ? (
         <SheetAction
           icon="cloud-upload-outline"
           label="Upload to server"
@@ -145,7 +146,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {admin && track.origin === 'remote' ? (
         <SheetAction icon="trash-outline" label="Delete from server" destructive onPress={() => confirmDeleteFromServer(track)} />
       ) : null}
-      {track.origin === 'local' ? (
+      {track.origin === 'local' && !track.network ? (
         <SheetAction icon="trash-outline" label="Delete from device" destructive onPress={() => confirmDeleteLocal(track)} />
       ) : null}
       </SheetScrollView>

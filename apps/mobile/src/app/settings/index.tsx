@@ -1,3 +1,4 @@
+import { networkStorageSupported } from '@/core/sources/runtime';
 import { useState } from 'react';
 import { SearchField, SearchResults } from '@/ui/settings/SettingsSearch';
 import { setting } from '@/ui/settings/registry-pure';
@@ -83,6 +84,7 @@ export default function SettingsScreen() {
       <SettingsCard>
         <PageRow page="playback" icon="play-outline" subtitle="Streaming quality, volume, autoplay, lyrics" />
         <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
+        {networkStorageSupported ? <PageRow page="network-storage" icon="server-outline" subtitle="SMB and WebDAV" /> : null}
         {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · quality, Wi-Fi, import`} /> : null}
         <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz" />
       </SettingsCard>

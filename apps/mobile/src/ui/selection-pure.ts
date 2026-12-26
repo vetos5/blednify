@@ -105,12 +105,13 @@ export type BatchContext = {
 export function planBatch(tracks: readonly AppTrack[], ctx: BatchContext): BatchPlan {
   const unliked = tracks.filter((t) => !ctx.liked(t.key));
   const remote = tracks.filter((t) => t.origin === 'remote');
-  const local = tracks.filter((t) => t.origin === 'local');
+  const local = tracks.filter((t) => t.origin === 'local' && !t.network);
+  const streamable = tracks.filter((t) => t.origin === 'remote' || t.network);
   return {
     like: tracks.length === 0 ? null : unliked.length === 0 ? 'unlike' : 'like',
     likeTargets: unliked.length === 0 ? [...tracks] : unliked,
-    download: ctx.fileStorage ? remote.filter((t) => !ctx.downloaded(t.key)) : [],
-    removeDownload: ctx.fileStorage ? remote.filter((t) => ctx.downloaded(t.key)) : [],
+    download: ctx.fileStorage ? streamable.filter((t) => !ctx.downloaded(t.key)) : [],
+    removeDownload: ctx.fileStorage ? streamable.filter((t) => ctx.downloaded(t.key)) : [],
     deleteLocal: local,
     upload: ctx.admin ? local : [],
     deleteServer: ctx.admin ? remote : [],

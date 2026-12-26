@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,7 +46,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import type { SheetAnchor } from '@/ui/overlay';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
-import { useGutter, useIsWide } from '@/ui/layout';
+import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
@@ -90,6 +90,7 @@ export default function HomeScreen() {
   });
   const wide = useIsWide();
   const gutter = useGutter();
+  const { short } = useScreenShape();
   const cardW = useRailCardWidth();
   const conn = useConnection();
   const recent = useRecentlyPlayed(20);
@@ -144,7 +145,7 @@ export default function HomeScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         style={styles.fill}
-        contentContainerStyle={{ paddingTop: insets.top + (wide ? space.xxl : space.md), paddingBottom: space.xxl + chromeInset }}
+        contentContainerStyle={{ paddingTop: insets.top + (wide ? space.xxl : short ? space.sm : space.md), paddingBottom: space.xxl + chromeInset }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           hasServer ? (
@@ -157,7 +158,7 @@ export default function HomeScreen() {
             />
           ) : undefined
         }>
-        <View style={[styles.header, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
+        <View style={[styles.header, short && styles.headerShort, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
           <View style={styles.headerText}>
             <Text variant="display" numberOfLines={1} adjustsFontSizeToFit>
               {greeting()}
@@ -334,6 +335,9 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
   const styles = useStyles();
   const wide = useIsWide();
   const gutter = useGutter();
+  // Turned phones and tablets fit more tiles across.
+  const { tablet, row } = useScreenShape();
+  const tileShape = wide || !row ? null : tablet ? styles.tileQuarter : styles.tileThird;
   const hasLiked = likedCount > 0;
   const windows = useSilverWindows();
   const gridRecents = recent.slice(0, hasLiked ? 7 : 8);
@@ -346,6 +350,7 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
           title="Liked songs"
           subtitle={plural(likedCount, 'song')}
           wide={wide}
+          shape={tileShape}
           art={<Artwork uri={null} label="Liked" size={wide ? 64 : 56} radius={0} fallbackIcon="heart" />}
           onPress={() => nav.library('liked')}
         />
@@ -356,6 +361,7 @@ function QuickGrid({ recent, likedCount }: { recent: AppTrack[]; likedCount: num
           title={t.title}
           subtitle={t.artist}
           wide={wide}
+          shape={tileShape}
           art={<Artwork uri={t.artworkUri} label={t.album || t.title} size={wide ? 64 : 56} radius={0} recyclingKey={t.key} />}
           onPress={() => {
             haptics.tap();
@@ -374,10 +380,12 @@ function QuickTile({
   subtitle,
   art,
   wide,
+  shape,
   onPress,
   onLongPress,
 }: {
   wide: boolean;
+  shape: StyleProp<ViewStyle>;
   title: string;
   subtitle: string;
   art: ReactNode;
@@ -396,7 +404,7 @@ function QuickTile({
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       {...contextMenu(onLongPress)}
-      style={[styles.tile, finish, wide && styles.tileWide, hovered && styles.tileHover]}>
+      style={[styles.tile, finish, wide && styles.tileWide, shape, hovered && styles.tileHover]}>
       {art}
       <View style={styles.tileText}>
         <Text variant="bodyStrong" numberOfLines={1} style={styles.tileTitle}>
@@ -433,6 +441,7 @@ const useStyles = makeStyles((colors) => ({
   fill: { flex: 1 },
   demoDown: { textAlign: 'center', color: colors.warning },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xl },
+  headerShort: { marginBottom: space.md },
   headerText: { flex: 1, gap: space.xs },
   pill: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pillDot: { width: 7, height: 7, borderRadius: 4 },
@@ -451,6 +460,8 @@ const useStyles = makeStyles((colors) => ({
   gridWindow: { marginBottom: space.lg },
   gridInWindow: { padding: space.sm, marginBottom: 0 },
   tileWide: { width: '23.5%', flexGrow: 0, height: 64 },
+  tileThird: { width: '32%' },
+  tileQuarter: { width: '23.8%' },
   tileHover: { backgroundColor: colors.surface3 },
   tileText: { flex: 1, minWidth: 0, paddingHorizontal: space.sm + 2 },
   tileTitle: { fontSize: 13, lineHeight: 17 },

@@ -215,7 +215,8 @@ cookie/header access, request a ticket and offer `ticket.<ticket>` as an additio
 selects only `blednify-rooms-v1`. Never put credentials or tickets in URLs. The server sends ping frames every 15 seconds.
 
 Frames are JSON text. The first membership message is `{type:"create", name}`, `{type:"join", code, name}` or
-`{type:"resume", code, resume}`. Room codes have six uppercase hexadecimal characters and names have 1–40 characters.
+`{type:"resume", code, resume}`. Room codes have six uppercase hexadecimal characters. Names are optional, up to 40
+characters: an empty one (or `Guest`) becomes `Guest`, `Guest 2` and so on within the room.
 The server replies `{type:"joined", id, resume}` with a private reconnect credential and then broadcasts
 `{type:"state", code, host, everyone, members:[{id,name}], state:{queue:[{id,addedBy}], index, positionMs, at, playing, revision}}`.
 `id` in a queue entry is a server track ID. `index` is −1 for an empty queue. `at` is Unix milliseconds at the playback

@@ -76,6 +76,7 @@ export const SETTINGS = {
   "backup-now": { page: "backup", title: "Library backup", caption: "Sync playlists, likes and listening stats.", when: "blednify" },
   "library-key": { page: "backup", title: "Library key", caption: "View or share your library key.", when: "hasKey" },
   "restore-backup": { page: "backup", title: "Restore a library", caption: "Open a backed-up library.", when: "backupConnected" },
+  "network-storage": { page: "network-storage", title: "Network storage", caption: "Stream music from an SMB share or WebDAV folder.", when: "android", aliases: "nas samba nextcloud synology rclone" },
   "storage-used": { page: "downloads", title: "Storage used", caption: "See how much space downloads use." },
   "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone." },
   "source-code": { page: "about", title: "Source code", caption: "Read the code on GitHub." },

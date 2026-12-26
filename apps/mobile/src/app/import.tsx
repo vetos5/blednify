@@ -85,6 +85,7 @@ export default function ImportScreen() {
             going.
           </Text>
           <TextInput
+            disableFullscreenUI
             value={url}
             onChangeText={(v) => {
               setUrl(v);
@@ -105,6 +106,7 @@ export default function ImportScreen() {
           <View style={styles.options}>
             <Text variant="micro">OPTIONAL</Text>
             <TextInput
+              disableFullscreenUI
               value={artist}
               onChangeText={setArtist}
               placeholder="Artist for every song"
@@ -117,6 +119,7 @@ export default function ImportScreen() {
             />
             {ready ? <ArtistChips query={artist} onPick={setArtist} /> : null}
             <TextInput
+              disableFullscreenUI
               value={album}
               onChangeText={setAlbum}
               placeholder="Album for every song"

@@ -2,7 +2,7 @@ import { FlashList, type FlashListRef, type ListRenderItem } from '@shopify/flas
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { useGutter, useIsWide } from '../layout';
+import { useGutter, useIsWide, useScreenShape } from '../layout';
 import { makeStyles, space } from '../theme';
 import { IconButton } from './IconButton';
 import { SectionHeader } from './SectionHeader';
@@ -10,10 +10,13 @@ import { SilverWindow, useSilverWindows } from './SilverWindow';
 
 export const RAIL_CARD_WIDTH = 148;
 const WIDE_RAIL_CARD_WIDTH = 176;
+const SHORT_RAIL_CARD_WIDTH = 124;
 
-/** Card width for rails: larger covers in the wide layout. */
+/** Card width for rails: larger covers in the wide layout and on tablets, smaller on a turned phone. */
 export function useRailCardWidth(): number {
-  return useIsWide() ? WIDE_RAIL_CARD_WIDTH : RAIL_CARD_WIDTH;
+  const wide = useIsWide();
+  const { tablet, short } = useScreenShape();
+  return wide || tablet ? WIDE_RAIL_CARD_WIDTH : short ? SHORT_RAIL_CARD_WIDTH : RAIL_CARD_WIDTH;
 }
 
 /**

@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { resumeDownloads } from './downloads';
+import { startNetworkSources } from './sources/runtime';
 import { resumeImports } from './imports';
 import { setJellyfinClientInfo } from './jellyfin';
 import { loadLibIndex } from './lib-index';
@@ -65,6 +66,7 @@ export function startCore(): Promise<void> {
       startAutoDownloads();
       afterLaunch(() => {
         startPruning();
+        startNetworkSources();
         startLibraryWatch();
         startLibrarySync();
         startRemoteSync();

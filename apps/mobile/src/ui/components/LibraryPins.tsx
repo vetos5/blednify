@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { player, useAlbum, type AlbumView } from '@/core';
+import { serverIdentity } from '@/core/catalog-pure';
 import { libraryPinKey, type PinTarget } from '@/core/library-pins-pure';
-import { removePin, togglePin, useLibraryPins, useLibraryPinScope } from '@/core/library-pins';
+import { removePin, togglePin, useLibraryPins } from '@/core/library-pins';
+import { useServerBase, useSettings } from '@/core/settings';
+import { hashHex } from '@/core/util';
 import { nav } from '@/ui/nav';
 import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
 import { makeStyles, space } from '@/ui/theme';
@@ -18,6 +21,13 @@ function openPin(target: PinTarget) {
   else if (target.kind === 'artist') nav.artist(target.id, target.origin);
   else if (target.origin === 'remote') nav.serverPlaylist(target.id);
   else nav.playlist(target.id);
+}
+
+/** A server pin belongs to the server and account it was made on. */
+function useLibraryPinScope(): string {
+  const base = useServerBase();
+  const settings = useSettings();
+  return base ? hashHex(JSON.stringify([base, serverIdentity(settings)])) : '';
 }
 
 export function PinAction({ target }: { target: PinTarget }) {

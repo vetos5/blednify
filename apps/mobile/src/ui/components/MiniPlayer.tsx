@@ -1,14 +1,14 @@
 import { RoomIndicator } from './player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { onProgress, player, useLite, useMascot, usePlayButton, usePlayer } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, useChromeRow, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked } from '../chrome-geometry';
 import { nowPlayingLabel } from '../now-playing-label';
 import { useIsWide } from '../layout';
@@ -21,13 +21,14 @@ import { BusyRing } from './BusyRing';
 import { DockedDeck } from './Deck';
 import { IconButton } from './IconButton';
 import { Mascot } from './Mascot';
+import { useOwnSideInsets } from './PageFrame';
 import { Text } from './Text';
 
 /**
  * Mini player above the tab bar: a docked card, or a pill with the floating navigation styles.
- * Tap or swipe ↑ → Now Playing, swipe ←/→ for next/previous.
+ * Tap or swipe ↑ → Now Playing, swipe ←/→ for next/previous. `style` places it beside the navigation in one row.
  */
-export function MiniPlayer() {
+export function MiniPlayer({ style }: { style?: StyleProp<ViewStyle> } = {}) {
   const styles = useStyles();
   const colors = useColors();
   const lite = useLite();
@@ -38,6 +39,7 @@ export function MiniPlayer() {
   const { mode, label } = usePlayButton();
   const floating = !isDocked(useChromeStyle());
   const geometry = usePillGeometry();
+  const row = useChromeRow();
   const pillRadius = geometry.miniRadius;
   // Apple's Liquid Glass look (iPhone/iPad web): a slimmer capsule that dips like a pressed glass button.
   const liquid = useChromeLook() === 'liquid';
@@ -61,7 +63,7 @@ export function MiniPlayer() {
       <GestureDetector gesture={pan}>
         {/* The play and next buttons are siblings of the main button, not nested in it: a screen reader on web
             can't reach a button inside a button. */}
-        <View style={floating ? [styles.pill, { borderRadius: pillRadius, height: geometry.miniHeight }] : styles.card}>
+        <View style={floating ? [styles.pill, { borderRadius: pillRadius, height: geometry.miniHeight }] : [styles.card, row && styles.cardRow]}>
           {/* The ledge tiny Bled sits on: a lit top edge, so her legs read as hanging over it. */}
           {mascot ? (
             <LinearGradient
@@ -106,7 +108,7 @@ export function MiniPlayer() {
       </GestureDetector>
   );
   return (
-    <Animated.View style={[floating ? null : styles.wrap, liftStyle]}>
+    <Animated.View style={[floating ? null : styles.wrap, style, liftStyle]}>
       {floating ? (
         liquid ? (
           <View style={[styles.pressable, down && styles.pressed]}>
@@ -129,6 +131,7 @@ export function DockedMiniPlayer() {
   const hasTrack = usePlayer((s) => s.current !== null);
   const selecting = useIsSelecting();
   const insets = useSafeAreaInsets();
+  const sides = useOwnSideInsets();
   const chrome = useChromeStyle();
   // The wide layout has a player bar under every page.
   const wide = useIsWide();
@@ -142,7 +145,7 @@ export function DockedMiniPlayer() {
     );
   }
   return (
-    <View style={[styles.docked, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.docked, { paddingBottom: insets.bottom, paddingLeft: sides.left, paddingRight: sides.right }]}>
       <MiniPlayer />
     </View>
   );
@@ -189,6 +192,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
     overflow: 'hidden',
   },
+  cardRow: { height: MINI_PLAYER_HEIGHT - space.sm },
   pill: {
     height: MINI_PLAYER_HEIGHT,
     flexDirection: 'row',

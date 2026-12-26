@@ -52,6 +52,7 @@ import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
 
 import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type ApiTrack } from '../api';
+import { networkStreamUrl, networkUnavailable } from '../sources/runtime';
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
 import { currentRequestUrl, onServerRouteChange, onServerRouteSettled, serverConnectionFailed, serverRequestUrl, waitForServerRoute } from '../server-route';
@@ -278,6 +279,10 @@ type Source = { uri: string; name: string; headers?: Record<string, string> };
 
 function sourceOf(t: AppTrack): Source | null {
   const r = resolveTrack(t);
+  if (r.network && !r.localUri) {
+    const uri = networkStreamUrl(r);
+    return uri ? { uri, name: r.title } : null;
+  }
   if (!r.streamUri) return null;
   return { uri: currentRequestUrl(r.streamUri), name: r.title, headers: authHeadersFor(r.streamUri) };
 }
@@ -307,9 +312,12 @@ function prevIndexOf(i: number): number | null {
 
 /** Offline (`offlineOnly`) only songs that play without the network count as a place to move to. */
 function offlinePlayable(): ((j: number) => boolean) | undefined {
-  if (!offlineOnly) return undefined;
   const downloads = libIndex.getState().downloads;
-  return (j: number) => playsOffline(entries[j].track, downloads);
+  return (j: number) => {
+    const track = entries[j].track;
+    if (track.network) return playsOffline(track, downloads) || !networkUnavailable(track.network.source);
+    return !offlineOnly || playsOffline(track, downloads);
+  };
 }
 
 /**
@@ -601,13 +609,15 @@ function armWatchdog() {
   if (uid === undefined) return;
   const quiet = quietRetryUid !== uid;
   const cur = entries[index]?.track;
+  const networkFile = !!cur?.network && !playsOffline(cur);
   const converting = !!cur && !playsOffline(cur) && convertsOnBlednify(cur);
   watchdog = setTimeout(
     () => {
       watchdog = null;
-      void onStall(uid, quiet);
+      if (networkFile && !isNativePlaying()) onPlaybackError('Network storage took too long to respond');
+      else void onStall(uid, quiet);
     },
-    loadWindowMs({ quiet, converting, stallMs: STALL_MS, loadMs: LOAD_TIMEOUT_MS, convertMs: CONVERT_LOAD_MS }),
+    networkFile ? 45_000 : loadWindowMs({ quiet, converting, stallMs: STALL_MS, loadMs: LOAD_TIMEOUT_MS, convertMs: CONVERT_LOAD_MS }),
   );
 }
 
@@ -790,7 +800,8 @@ function desiredTail(): Slot[] {
   if (S().repeat === 'one' && !loopsNatively()) return [];
   return planTail(entries.length, index, S().repeat === 'all', WINDOW_AHEAD, (i) => {
     const t = entries[i].track;
-    if (offlineOnly && !playsOffline(t)) return 'skip';
+    if (offlineOnly && !t.network && !playsOffline(t)) return 'skip';
+    if (t.network && !playsOffline(t) && networkUnavailable(t.network.source)) return 'skip';
     const src = sourceOf(t);
     return src ? { uid: entries[i].uid, src, key: srcKey(src) } : null;
   });
@@ -869,7 +880,7 @@ function load(idx: number, play: boolean, positionMs = 0) {
   if (!src) {
     nat?.pause();
     publishIndex({ isPlaying: false, isBuffering: false });
-    onPlaybackError(cur.track.origin === 'remote' ? 'No server configured' : 'File is missing');
+    onPlaybackError(cur.track.network ? 'Network storage is unavailable' : cur.track.origin === 'remote' ? 'No server configured' : 'File is missing');
     return;
   }
 
@@ -1050,7 +1061,9 @@ function handleStatus(s: NativeStatus) {
   if (s.error) {
     const e = s.error;
     const network = s.network === true || isNetworkError(e);
-    if (network) onPlaybackError("Can't reach the server", true);
+    const track = entries[index]?.track;
+    if (track?.network && !playsOffline(track)) onPlaybackError('Could not play this song from network storage');
+    else if (network) onPlaybackError("Can't reach the server", true);
     else {
       console.warn('[player] playback error', errorMessage(e));
       const { message, stop } = describeError(e, entries[index]?.track);

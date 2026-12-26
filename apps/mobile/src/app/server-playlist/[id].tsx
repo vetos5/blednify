@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { downloadTracks, fileStorageSupported, player, useServerPlaylist, useSettings, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
-import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
+import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
+import { DETAIL_GLOW_HEIGHT, DetailGlow, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { IconButton } from '@/ui/components/IconButton';
 import { Loading } from '@/ui/components/Loading';
@@ -37,7 +38,8 @@ export default function ServerPlaylistScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(DETAIL_GLOW_HEIGHT);
+  const pane = useDetailPane();
+  const { scrollY, offsetY, renderScrollComponent } = useScrimScroll(pane ? 0 : DETAIL_GLOW_HEIGHT);
   const chromeInset = useChromeInset('detail');
   const { subsonic } = useSettings();
   const { playlist, tracks, isLoading, unreachable, retry } = useHeldDuringTransition(useServerPlaylist(id));
@@ -55,7 +57,52 @@ export default function ServerPlaylistScreen() {
     const durationMs = playlist.durationMs || tracks.reduce((sum, t) => sum + t.durationMs, 0);
     const meta = count ? [plural(count, 'song'), durationMs > 0 ? humanDuration(durationMs) : null].filter(Boolean).join(' · ') : 'Empty playlist';
     const byOther = playlist.owner && playlist.owner !== subsonic?.user ? `By ${playlist.owner}` : undefined;
+    const header = (
+      <DetailHeader
+        pane={pane}
+        renderArtwork={(size) => <PlaylistArtwork uris={cover} name={playlist.name} size={size} radius={radius.lg} />}
+        backdropUri={cover[0]}
+        eyebrow="Playlist · On your server"
+        title={playlist.name}
+        subtitle={playlist.comment ?? byOther}
+        meta={playlist.comment && byOther ? `${byOther} · ${meta}` : meta}
+        onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
+        onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
+        actions={
+          <>
+            {fileStorageSupported && remoteMissing.length > 0 ? (
+              <IconButton
+                icon="arrow-down-circle-outline"
+                label="Download playlist"
+                variant="filled"
+                haptic
+                onPress={() => {
+                  downloadTracks(remoteMissing);
+                  showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
+                }}
+              />
+            ) : null}
+            <IconButton
+              icon="copy-outline"
+              label="Save a copy"
+              variant="filled"
+              disabled={!tracks.length}
+              onPress={() => void saveServerPlaylistCopyAndTell(playlist)}
+            />
+            <IconButton
+              icon="add"
+              label="Add songs to playlist"
+              variant="filled"
+              disabled={!tracks.length}
+              onPress={() => showSheet(<PlaylistPicker tracks={tracks} />)}
+            />
+          </>
+        }>
+        {tracks.length ? <TrackTableHeader album /> : null}
+      </DetailHeader>
+    );
     body = (
+      <DetailColumns pane={pane} header={header} backdrop={<DetailGlow uri={cover[0]} />}>
       <SelectionScope tracks={tracks}>
       <FlashList
         renderScrollComponent={renderScrollComponent}
@@ -64,49 +111,7 @@ export default function ServerPlaylistScreen() {
         // A server playlist may hold the same song twice.
         keyExtractor={(t, i) => `${i}:${t.key}`}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
-        ListHeaderComponent={
-          <DetailHeader
-            renderArtwork={(size) => <PlaylistArtwork uris={cover} name={playlist.name} size={size} radius={radius.lg} />}
-            backdropUri={cover[0]}
-            eyebrow="Playlist · On your server"
-            title={playlist.name}
-            subtitle={playlist.comment ?? byOther}
-            meta={playlist.comment && byOther ? `${byOther} · ${meta}` : meta}
-            onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
-            onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
-            actions={
-              <>
-                {fileStorageSupported && remoteMissing.length > 0 ? (
-                  <IconButton
-                    icon="arrow-down-circle-outline"
-                    label="Download playlist"
-                    variant="filled"
-                    haptic
-                    onPress={() => {
-                      downloadTracks(remoteMissing);
-                      showToast(`Downloading ${plural(remoteMissing.length, 'song')}`);
-                    }}
-                  />
-                ) : null}
-                <IconButton
-                  icon="copy-outline"
-                  label="Save a copy"
-                  variant="filled"
-                  disabled={!tracks.length}
-                  onPress={() => void saveServerPlaylistCopyAndTell(playlist)}
-                />
-                <IconButton
-                  icon="add"
-                  label="Add songs to playlist"
-                  variant="filled"
-                  disabled={!tracks.length}
-                  onPress={() => showSheet(<PlaylistPicker tracks={tracks} />)}
-                />
-              </>
-            }>
-            {tracks.length ? <TrackTableHeader album /> : null}
-          </DetailHeader>
-        }
+        ListHeaderComponent={pane ? null : header}
         ListEmptyComponent={
           isLoading ? (
             <View style={styles.listLoading}>
@@ -121,6 +126,7 @@ export default function ServerPlaylistScreen() {
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />
       </SelectionScope>
+      </DetailColumns>
     );
   } else if (isLoading) {
     body = <Loading />;

@@ -1,3 +1,4 @@
+import { absUri } from './paths';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { File } from 'expo-file-system';
@@ -129,8 +130,10 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
   }
   // Imported tracks: the file's own tag never changes, so a hit is final; misses retry later.
   const outdated = cached?.v !== CACHE_VERSION && cached?.lyrics.source === 'embedded' && !!t.localUri;
-  if (cached && !outdated && canReuseLocalAnswer(cached, Date.now())) return cached.lyrics;
-  let l = t.localUri ? await fromFile(t.localUri) : null;
+  if (!t.network && cached && !outdated && canReuseLocalAnswer(cached, Date.now())) return cached.lyrics;
+  const lyricFile = t.network?.lyrics;
+  let l = lyricFile ? await new File(absUri(lyricFile)).text().then((text) => lyricsFromText(text, 'embedded')).catch(() => null)
+    : t.localUri ? await fromFile(t.localUri) : null;
   if (!l && settingsStore.getState().lyricsOnline) l = await fromLrclib(t);
   // The file is gone (or unreadable): what was read from it before is better than nothing.
   if (!l && outdated) return cached!.lyrics;

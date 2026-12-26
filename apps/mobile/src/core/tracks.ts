@@ -27,7 +27,7 @@ export function useResolveCtx(): ResolveCtx {
  * over the whole queue.
  */
 export function playsOffline(t: AppTrack, downloads: ReadonlyMap<string, DownloadEntry> = libIndex.getState().downloads): boolean {
-  return t.origin === 'local' ? !!t.localUri : downloads.has(t.key);
+  return t.origin === 'local' && !t.network ? !!t.localUri : downloads.has(t.key);
 }
 
 /**
@@ -35,6 +35,11 @@ export function playsOffline(t: AppTrack, downloads: ReadonlyMap<string, Downloa
  * Local tracks are returned unchanged. Returns the same object when nothing changed.
  */
 export function resolveTrack(t: AppTrack, ctx: ResolveCtx = currentCtx()): AppTrack {
+  if (t.network) {
+    const dl = ctx.downloads.get(t.key);
+    const uri = dl ? absUri(dl.file) : null;
+    return t.localUri === uri && t.streamUri === (uri ?? '') ? t : { ...t, localUri: uri, streamUri: uri ?? '' };
+  }
   if (t.origin === 'local') return t;
   const dl = ctx.downloads.get(t.key);
   const localUri = dl ? absUri(dl.file) : null;
@@ -137,8 +142,8 @@ export function toStorable(t: AppTrack): AppTrack {
   return {
     ...t,
     artworkUri: t.artworkUri && relUri(t.artworkUri),
-    streamUri: relUri(t.streamUri),
-    localUri: t.localUri && relUri(t.localUri),
+    streamUri: t.network ? '' : relUri(t.streamUri),
+    localUri: t.network ? null : t.localUri && relUri(t.localUri),
   };
 }
 

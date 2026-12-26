@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -18,7 +18,7 @@ import {
 import type { LineRange } from '@/core/lyrics-pure';
 import { useLyricsPrefs } from '@/core/lyrics-prefs';
 import { showSheet } from '@/ui/overlay';
-import { ArtworkBackdrop } from '@/ui/components/Artwork';
+import { Artwork, ArtworkBackdrop } from '@/ui/components/Artwork';
 import { BusyRing } from '@/ui/components/BusyRing';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { ImmersiveStatusBar } from '@/ui/components/ImmersiveStatusBar';
@@ -35,10 +35,15 @@ import { SeekBar } from '@/ui/components/SeekBar';
 import { Text } from '@/ui/components/Text';
 import { useWideRedirect } from '@/ui/desktop/redirect';
 import { haptics } from '@/ui/haptics';
+import { useScreenShape } from '@/ui/layout';
+import { lyricsSideWidth, readableMargin } from '@/ui/layout-pure';
 import { goBack } from '@/ui/nav';
 import { ForceDark, gradientFor, makeStyles, radius, space, useColors } from '@/ui/theme';
 
 const close = goBack;
+
+/** The widest the lines and controls grow on an upright tablet. */
+const TABLET_COLUMN = 700;
 
 /** Immersive screen over artwork: stays dark in light themes. */
 export default function LyricsScreen() {
@@ -75,6 +80,12 @@ function LyricsScreenContent() {
   const keepAwake = useLyricsPrefs((p) => p.keepAwake);
   const isPlaying = usePlayer((s) => s.isPlaying);
   useKeepScreenOn(keepAwake && isPlaying);
+  const shape = useScreenShape();
+  const { width } = useWindowDimensions();
+  // Turned: the song and its controls in a column on the left, the lines on the right at the screen's full height.
+  const split = shape.split;
+  const leftW = split ? lyricsSideWidth(width) + insets.left : 0;
+  const centred = shape.tablet && !split ? readableMargin(width, TABLET_COLUMN) : 0;
 
   const [picked, setPicked] = useState<Picking | null>(null);
   // Another song started: its lines are not the ones that were being picked.
@@ -115,16 +126,20 @@ function LyricsScreenContent() {
   return (
     <View style={[styles.root, { backgroundColor: tint }]}>
       <Backdrop track={current} tint={tint} />
-      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
+      <View style={[styles.header, { paddingTop: insets.top + space.xs }, split && { width: leftW, paddingLeft: insets.left + space.sm }]}>
         <IconButton icon="chevron-down" label="Close lyrics" size={28} onPress={close} />
         <View style={styles.headerSpacer} />
         <View style={styles.headerText}>
-          <Text variant="bodyStrong" numberOfLines={1} style={styles.centerText}>
-            {current.title}
-          </Text>
-          <Text variant="caption" color="rgba(255,255,255,0.75)" numberOfLines={1} style={styles.centerText}>
-            {current.artist}
-          </Text>
+          {split ? null : (
+            <>
+              <Text variant="bodyStrong" numberOfLines={1} style={styles.centerText}>
+                {current.title}
+              </Text>
+              <Text variant="caption" color="rgba(255,255,255,0.75)" numberOfLines={1} style={styles.centerText}>
+                {current.artist}
+              </Text>
+            </>
+          )}
         </View>
         {lines.length ? <ShareButton synced={lyrics?.synced ?? null} onPick={pick} /> : <View style={styles.headerSpacer} />}
         <IconButton
@@ -143,7 +158,13 @@ function LyricsScreenContent() {
         />
       </View>
 
-      <View style={styles.body}>
+      {/* Stays in its place in the tree, so turning the screen keeps the scroll and the picked lines. */}
+      <View
+        style={[
+          styles.body,
+          split && [styles.bodySplit, { left: leftW, paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }],
+          centred > 0 && { paddingHorizontal: centred },
+        ]}>
         {picking ? (
           <LinePicker lines={lines} range={picking.range} onChange={(range) => setPicked({ ...picking, range })} />
         ) : isLoading ? (
@@ -159,7 +180,15 @@ function LyricsScreenContent() {
         )}
       </View>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+      {split ? <SongSlot track={current} width={leftW} left={insets.left} /> : null}
+
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: insets.bottom + space.md },
+          split && { width: leftW, paddingLeft: insets.left + space.xl },
+          centred > 0 && { paddingHorizontal: centred + space.xl },
+        ]}>
         {picking ? (
           <PickerBar range={picking.range} onCancel={() => setPicked(null)} onShare={() => setPicked({ ...picking, card: true })} />
         ) : (
@@ -176,6 +205,29 @@ function LyricsScreenContent() {
     </View>
   );
 }
+
+/** The cover and the song's name between a turned screen's header and controls; the cover only where it fits. */
+function SongSlot({ track, width, left }: { track: AppTrack; width: number; left: number }) {
+  const styles = useStyles();
+  const [height, setHeight] = useState(0);
+  const art = Math.floor(Math.min(height - SONG_TEXT, width - left - space.xl * 2, 320));
+  return (
+    <View style={[styles.song, { width, paddingLeft: left + space.xl }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+      {art >= 72 ? <Artwork uri={track.artworkUri} label={track.album || track.title} size={art} radius={radius.md} recyclingKey={track.key} priority="high" /> : null}
+      <View style={styles.songText}>
+        <Text variant="bodyStrong" numberOfLines={1} style={styles.centerText}>
+          {track.title}
+        </Text>
+        <Text variant="caption" color="rgba(255,255,255,0.75)" numberOfLines={1} style={styles.centerText}>
+          {track.artist}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Height kept for the title and artist under that cover. */
+const SONG_TEXT = 48;
 
 /** Starts picking at the line being sung. Its own component, so the page doesn't re-render as the lines go by. */
 function ShareButton({ synced, onPick }: { synced: LyricLine[] | null; onPick: (at: number | null) => void }) {
@@ -289,6 +341,9 @@ const useStyles = makeStyles((colors) => ({
   noticeCenter: { alignSelf: 'center' },
   centerText: { textAlign: 'center' },
   body: { flex: 1 },
+  bodySplit: { position: 'absolute', top: 0, right: 0, bottom: 0 },
+  song: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', paddingRight: space.xl, gap: space.sm, overflow: 'hidden' },
+  songText: { alignSelf: 'stretch' },
   lines: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.lg },
   plain: { color: colors.white, fontWeight: '700', letterSpacing: -0.3 },
   notice: {

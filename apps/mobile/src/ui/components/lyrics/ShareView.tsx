@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AppTrack } from '@/core';
 import { errorMessage } from '@/ui/actions';
 import { IconButton } from '@/ui/components/IconButton';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
+import { useScreenShape } from '@/ui/layout';
+import { lyricsSideWidth } from '@/ui/layout-pure';
 import { Segmented } from '@/ui/components/Segmented';
 import { Text } from '@/ui/components/Text';
 import { showToast } from '@/ui/overlay';
@@ -30,6 +32,9 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // Turned: the card on the left at full height, the choices on the right.
+  const { split } = useScreenShape();
+  const controlsW = lyricsSideWidth(useWindowDimensions().width);
   const [look, setLook] = useState<CardLook>('gradient');
   const [shape, setShape] = useState<CardShape>('story');
   const [stage, setStage] = useState<{ width: number; height: number } | null>(null);
@@ -64,24 +69,36 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
     : null;
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md }]}>
-      <View style={styles.header}>
+    <View
+      style={[
+        styles.root,
+        { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md },
+        split && [styles.split, { paddingRight: insets.right + space.xl }],
+      ]}>
+      <View style={[styles.header, split && { width: controlsW }]}>
         <IconButton icon="arrow-back" label="Back to the lines" onPress={onClose} />
         <Text variant="bodyStrong" style={styles.title}>
           Share lyrics
         </Text>
         <View style={styles.headerSpacer} />
       </View>
-      <View style={styles.stage} onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      <View
+        style={[
+          styles.stage,
+          split && [styles.stageSplit, { left: insets.left + space.xl, right: insets.right + space.xl * 2 + controlsW, top: insets.top + space.md, bottom: insets.bottom + space.md }],
+        ]}
+        onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
         {card && width > 0 ? (
           <View style={[styles.preview, { width, height: cardHeight(width, shape) }]} aria-label={lines.join(', ')}>
             <ShareCard width={width} {...card} />
           </View>
         ) : null}
       </View>
-      <Segmented label="Look" options={LOOKS} value={look} onChange={setLook} />
-      <Segmented label="Shape" options={SHAPES} value={shape} onChange={setShape} />
-      <PrimaryButton label="Share" icon="share-outline" loading={sharing} disabled={!ready} onPress={() => void share()} />
+      <View style={[styles.controls, split && { width: controlsW }]}>
+        <Segmented label="Look" options={LOOKS} value={look} onChange={setLook} />
+        <Segmented label="Shape" options={SHAPES} value={shape} onChange={setShape} />
+        <PrimaryButton label="Share" icon="share-outline" loading={sharing} disabled={!ready} onPress={() => void share()} />
+      </View>
       {card ? (
         <View style={[styles.offscreen, { width: CAPTURE_WIDTH, left: -CAPTURE_WIDTH * 2 }]} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
           <View ref={capture} collapsable={false}>
@@ -100,6 +117,9 @@ const useStyles = makeStyles((colors) => ({
   title: { flex: 1, textAlign: 'center' },
   headerSpacer: { width: 44 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  split: { alignItems: 'flex-end', justifyContent: 'center' },
+  stageSplit: { position: 'absolute', flex: 0 },
+  controls: { gap: space.md },
   preview: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   offscreen: { position: 'absolute', top: 0 },
 }));

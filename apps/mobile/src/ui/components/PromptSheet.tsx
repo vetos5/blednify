@@ -42,6 +42,7 @@ export function PromptSheet({
     <View style={styles.root}>
       <Text variant="heading">{title}</Text>
       <TextInput
+        disableFullscreenUI
         value={value}
         onChangeText={(v) => {
           setValue(v);

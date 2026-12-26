@@ -49,7 +49,7 @@ function useTexture(size: { width: number; height: number } | null): string | nu
   return uri;
 }
 
-export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: CardProps) {
+export function SummaryCard({ summary: s, title, art, box, insets, touch, onReplay }: CardProps) {
   const shareRef = useRef<ComponentRef<typeof View>>(null);
   const [sharing, setSharing] = useState(false);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -93,9 +93,9 @@ export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: C
         <BlurIn delay={350} duration={600} style={styles.passThrough}>
           <View style={styles.actions}>
             {empty ? null : (
-              <PrimaryButton label="Share" icon="share-outline" onPress={() => void share()} loading={sharing} style={kit.flex} />
+              <PrimaryButton label="Share" icon="share-outline" onPress={() => void share()} loading={sharing} style={[kit.flex, { height: touch }]} />
             )}
-            <PrimaryButton label="Replay" icon="refresh" variant="surface" onPress={onReplay} style={kit.flex} />
+            <PrimaryButton label="Replay" icon="refresh" variant="surface" onPress={onReplay} style={[kit.flex, { height: touch }]} />
           </View>
         </BlurIn>
       </Body>

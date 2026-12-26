@@ -6,6 +6,7 @@ import { useIsWide } from '../layout';
 import { goBack } from '../nav';
 import { makeStyles, space } from '../theme';
 import { IconButton } from './IconButton';
+import { useOwnSideInsets } from './PageFrame';
 import { Text } from './Text';
 
 /** Simple top bar for secondary screens: back, title, optional trailing actions. */
@@ -36,8 +37,9 @@ export function FloatingBack() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const sides = useOwnSideInsets();
   return (
-    <View style={[styles.floating, wide && styles.floatingWide, { top: insets.top + (wide ? space.lg : space.xs) }]} pointerEvents="box-none">
+    <View style={[styles.floating, wide && styles.floatingWide, { top: insets.top + (wide ? space.lg : space.xs) }, sides.left > 0 && { left: sides.left + space.md }]} pointerEvents="box-none">
       <IconButton icon="chevron-back" label="Back" variant="scrim" size={24} diameter={40} onPress={goBack} />
     </View>
   );

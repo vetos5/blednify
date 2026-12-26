@@ -4,7 +4,8 @@ import { Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent
 import Reanimated, { Extrapolation, FadeIn, interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
-import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, useGlassPills, usePillGeometry, type PillGeometry } from '../chrome';
+import { CHROME_GAP, QUIET_ALPHA, ChromeDock, ChromeSurface, useChromeLook, useChromeMinimized, useChromeRow, useGlassPills, usePillGeometry, useShowsMini, type PillGeometry } from '../chrome';
+import { ROW_NAV_WIDTH, ROW_TABS_WIDTH } from '../chrome-geometry';
 import { minimizeStore, trackScrolling } from '../chrome-minimize';
 import { haptics } from '../haptics';
 import { useRootTop } from '../nav';
@@ -29,10 +30,12 @@ export function TabBar({ state, position, jumpTo, emitter, navigateToTab, insets
     if (state.index !== lastIndex.current) haptics.select();
     lastIndex.current = state.index;
   }, [state.index]);
+  const oneRow = useChromeRow();
+  const mini = useShowsMini();
   return (
-    <View role="navigation" style={[styles.root, { paddingBottom: insets.bottom }]}>
-      <MiniPlayer />
-      <View style={styles.row} accessibilityRole="tablist">
+    <View role="navigation" style={[styles.root, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }, oneRow && styles.rootRow]}>
+      <MiniPlayer style={oneRow && styles.rowMini} />
+      <View style={[styles.row, oneRow && (mini ? styles.rowTabs : styles.rowTabsAlone)]} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return null;
@@ -78,7 +81,9 @@ function indicatorSize(g: PillGeometry): number {
 
 /** Mini player and navigation as pills floating over the tab screens. */
 export function FloatingTabs() {
+  const styles = useStyles();
   const liquid = useChromeLook() === 'liquid';
+  const row = useChromeRow();
   // While songs are being selected the selection bar is the navigation (see SelectionBars): its pill, glass over this one,
   // must not show through, so the dock gives way entirely and the bar brings its own.
   if (useIsSelecting()) return null;
@@ -88,7 +93,7 @@ export function FloatingTabs() {
         <LiquidChrome />
       ) : (
         <>
-          <MiniPlayer />
+          <MiniPlayer style={row && styles.rowMini} />
           <FloatingTabBar />
         </>
       )}
@@ -104,6 +109,7 @@ export function FloatingTabs() {
 function LiquidChrome() {
   const styles = useStyles();
   const minimized = useChromeMinimized();
+  const row = useChromeRow();
   const names = useStore(tabsStore, (s) => s.names);
   const focused = useStore(tabsStore, (s) => s.index);
   const rootTop = useRootTop();
@@ -111,6 +117,16 @@ function LiquidChrome() {
   useEffect(() => minimizeStore.getState().set(false), [focused, rootTop]);
   const name = names[focused];
   const tab = name ? TABS[name] : undefined;
+  if (row) {
+    return (
+      <>
+        <MiniPlayer style={styles.rowMini} />
+        <View style={styles.rowNav}>
+          <LiquidBar />
+        </View>
+      </>
+    );
+  }
   if (minimized && tab) {
     return (
       <Reanimated.View key="folded" entering={FadeIn.duration(180)} style={styles.foldedRow}>
@@ -164,6 +180,7 @@ function LiquidBar() {
 function FloatingTabBar() {
   const styles = useStyles();
   const g = usePillGeometry();
+  const row = useChromeRow();
   const indicator = indicatorSize(g);
   const names = useStore(tabsStore, (s) => s.names);
   const keys = useStore(tabsStore, (s) => s.keys);
@@ -192,7 +209,7 @@ function FloatingTabBar() {
   }, [position, pos]);
   const motion: Motion = WEB_MOTION ? { kind: 'web', pos } : { kind: 'native', position };
   return (
-    <ChromeSurface radius={g.navHeight / 2} style={{ height: g.navHeight }}>
+    <ChromeSurface radius={g.navHeight / 2} style={[{ height: g.navHeight }, row && styles.rowNav]}>
       <View style={[styles.pillRow, { gap: g.tabGap, paddingHorizontal: g.navPad }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {/* JS-driven Animated only notifies listeners of a node some view is bound to; this one keeps it bound. */}
         {WEB_MOTION ? <Animated.View pointerEvents="none" style={[styles.probe, { transform: [{ translateX: position }] }]} /> : null}
@@ -352,6 +369,12 @@ function FaceLayout({
 
 const useStyles = makeStyles((colors) => ({
   probe: { position: 'absolute', width: 0, height: 0 },
+  // One row (turned phones, tablets): the tree keeps the mini player first and draws it on the right.
+  rootRow: { flexDirection: 'row-reverse', alignItems: 'center' },
+  rowMini: { flex: 1, minWidth: 0 },
+  rowTabs: { width: ROW_TABS_WIDTH },
+  rowTabsAlone: { flex: 1 },
+  rowNav: { width: ROW_NAV_WIDTH },
   open: { gap: CHROME_GAP },
   foldedRow: { flexDirection: 'row', alignItems: 'center', gap: CHROME_GAP },
   foldedMini: { flex: 1, minWidth: 0 },

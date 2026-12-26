@@ -252,6 +252,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       </View>
       <SearchTarget id="server-address">
         <TextInput
+          disableFullscreenUI
           editable={!saving}
           value={url}
           onChangeText={(v) => {
@@ -280,6 +281,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
               <Text variant="caption">{setting('home-address').caption}</Text>
             </View>
             <TextInput
+              disableFullscreenUI
               value={home}
               editable={!saving}
               onChangeText={(v) => {
@@ -316,6 +318,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           </Text>
           <SearchTarget id="access-token">
             <TextInput
+              disableFullscreenUI
               editable={!saving}
               value={token}
               onChangeText={(v) => {

@@ -23,6 +23,7 @@ import {
   serializeQueue,
 } from './download-queue';
 import { DIRS, deleteQuietly, ensureDir, fileAt } from './paths';
+import { networkStreamUrl } from './sources/runtime';
 import { authHeadersFor } from './auth';
 import { currentDownloadKbps } from './stream-quality';
 import { encodeServed, servedFromAnswer, type Served } from './stream-quality-pure';
@@ -218,7 +219,8 @@ async function pump(): Promise<void> {
       pumpAgain = false;
       const { items, order } = dlStore.getState();
       if (running >= CONCURRENCY || !order.some((k) => items[k].status === 'queued')) break;
-      if (!getServerBase()) break;
+      const base = getServerBase();
+      if (!base && !order.some((k) => items[k].status === 'queued' && items[k].track.network)) break;
       watchNetwork();
       let net: NetworkState;
       try {
@@ -229,7 +231,7 @@ async function pump(): Promise<void> {
       if (!allowedOn(net)) break;
       while (running < CONCURRENCY) {
         const s = dlStore.getState();
-        const key = s.order.find((k) => s.items[k].status === 'queued');
+        const key = s.order.find((k) => s.items[k].status === 'queued' && (base || s.items[k].track.network));
         if (!key) break;
         running++;
         const r = run(key).finally(() => {
@@ -295,8 +297,9 @@ async function run(key: string): Promise<void> {
   try {
     // Made at the Download quality in force now; what it comes back as (and so the file's real type) is read from
     // the server's answer first, so the quality shown for the copy on the phone stays true.
-    const kbps = currentDownloadKbps();
-    const streamUrl = trackStreamUrl(base, track.id, kbps, undefined, true);
+    const kbps = track.network ? null : currentDownloadKbps();
+    const streamUrl = track.network ? networkStreamUrl(track, false) : trackStreamUrl(base, track.id, kbps, undefined, true);
+    if (!streamUrl) throw new Error('Network storage is unavailable');
     let served: Served | null = null;
     if (kbps !== null) {
       const answer = await probeAnswer(streamUrl, ctrl.signal);
@@ -327,13 +330,14 @@ async function run(key: string): Promise<void> {
       if (bad) throw new Error(bad);
     }
     // An empty answer is not a song (a server that cut the stream short): retried like a dropped connection.
+    if (track.network && got !== track.sizeBytes) throw new Error('Network storage download was incomplete');
     if (got === 0) throw new Error('Download came back empty (connection lost)');
     const final = fileAt(fileRel);
     await part.move(final, { overwrite: true });
     bail();
 
     let art: string | null = null;
-    if (track.artworkUri) {
+    if (track.artworkUri && !track.network) {
       try {
         const artBase = trackArtworkUrl(base, track.id, track.albumId);
         if (!artBase) throw new Error('no cover');
@@ -388,9 +392,9 @@ async function run(key: string): Promise<void> {
       // Cancelled: the item was already removed by `cancelDownload`.
     } else {
       const attempts = (dlStore.getState().items[key]?.attempts ?? 0) + 1;
-      const raw = errorMessage(e);
+      const raw = track.network ? 'Could not download from network storage' : errorMessage(e);
       const { permanent, auth, message } = classifyDownloadError(raw);
-      if (!permanent && destination) void serverConnectionFailed(destination);
+      if (!track.network && !permanent && destination) void serverConnectionFailed(destination);
       console.warn(`[downloads] ${track.key} failed: ${raw}`);
       // Most failures are a dropped connection or a server restart: retry a few times with backoff.
       const delay = retryDelay(attempts, permanent);

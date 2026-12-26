@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 
 import { fileStorageSupported, libIndex, useSettings, type AppTrack } from '@/core';
 
-import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
+import { ChromeDock, ChromeSurface, useChromeLook, useChromeRow, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked, selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
 import { plural } from '../format';
 import { haptics } from '../haptics';
@@ -70,7 +70,9 @@ function TopBar() {
   const gutter = useGutter();
   const count = useSelectionCount();
   const all = useAllSelected();
-  const box = wide ? { height: WIDE_TOP_HEIGHT, paddingHorizontal: gutter - space.sm } : { paddingTop: insets.top, height: insets.top + HEADER_ROW_HEIGHT + space.xs };
+  const box = wide
+    ? { height: WIDE_TOP_HEIGHT, paddingHorizontal: gutter - space.sm }
+    : { paddingTop: insets.top, height: insets.top + HEADER_ROW_HEIGHT + space.xs, paddingLeft: space.sm + insets.left, paddingRight: space.sm + insets.right };
   return (
     <Animated.View entering={FadeInUp.duration(160)} exiting={FadeOutUp.duration(120)} style={styles.top}>
       {/* The header's surface in Classic and Floating; frosted glass over the page in Expressive. */}
@@ -106,6 +108,7 @@ function ActionBar() {
   const wide = useIsWide();
   const chrome = useChromeStyle();
   const g = usePillGeometry();
+  const row = useChromeRow();
   const none = useSelectionCount() === 0;
   const look: BarLook = wide ? 'card' : isDocked(chrome) ? 'strip' : 'pill';
 
@@ -133,7 +136,10 @@ function ActionBar() {
       <Animated.View
         entering={FadeInDown.duration(160)}
         exiting={FadeOutDown.duration(120)}
-        style={[styles.strip, { height: selectionBarBox(chrome, insets.bottom).height + insets.bottom, paddingBottom: insets.bottom, backgroundColor: colors.bg }]}>
+        style={[
+          styles.strip,
+          { height: selectionBarBox(chrome, insets.bottom, row).height + insets.bottom, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: colors.bg },
+        ]}>
         {buttons}
       </Animated.View>
     );
@@ -141,7 +147,7 @@ function ActionBar() {
   // The floating styles: the navigation pill's spot, size and material (opaque, or glass blurring the page), on the same dock.
   return (
     <ChromeDock>
-      <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(120)}>
+      <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(120)} style={row && styles.rowPill}>
         <ChromeSurface radius={g.navHeight / 2} style={{ height: g.navHeight }}>
           <View style={[styles.pillRow, { gap: g.tabGap, paddingHorizontal: g.navPad }]}>{buttons}</View>
         </ChromeSurface>
@@ -296,6 +302,7 @@ const useStyles = makeStyles((colors: Palette) => ({
     borderTopColor: colors.border,
   },
   pillRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  rowPill: { flex: 1, maxWidth: 420 },
   wideDock: { position: 'absolute', left: 0, right: 0, bottom: space.lg, alignItems: 'center' },
   wideCard: { width: '100%', maxWidth: 520, height: WIDE_SELECTION_BAR_HEIGHT, borderRadius: radius.lg },
   button: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },

@@ -27,7 +27,7 @@ import { haptics } from '../../haptics';
 import { blend, gradientFor, makeStyles, radius, space, useColors, withAlpha } from '../../theme';
 import { ToggleRow } from '../../settings/parts';
 import { showSheet } from '../../overlay';
-import { SheetHeader, SheetScrollView } from '../ActionSheet';
+import { SheetHeader, SheetScrollView, useSheetListHeight } from '../ActionSheet';
 import { Artwork } from '../Artwork';
 import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
@@ -57,10 +57,11 @@ function PlayerStyleSheet() {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const listHeight = useSheetListHeight(height * 0.86 - 96 - insets.bottom);
   return (
     <View>
       <SheetHeader title="Player style" />
-      <SheetScrollView style={{ maxHeight: height * 0.86 - 96 - insets.bottom }} contentContainerStyle={styles.sheet}>
+      <SheetScrollView style={{ maxHeight: listHeight }} contentContainerStyle={styles.sheet}>
         <PlayerStyleOptions />
       </SheetScrollView>
     </View>

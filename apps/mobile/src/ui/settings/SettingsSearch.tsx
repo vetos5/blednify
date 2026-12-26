@@ -22,6 +22,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
     <View style={s.searchField}>
       <Icon name="search-outline" size={20} color={c.textSecondary} />
       <TextInput
+        disableFullscreenUI
         accessibilityLabel="Search settings"
         autoCorrect={false}
         autoCapitalize="none"

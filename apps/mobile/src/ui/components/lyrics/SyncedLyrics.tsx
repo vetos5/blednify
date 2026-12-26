@@ -7,6 +7,7 @@ import { guessWords } from '@/core/lyrics-pure';
 import { useLyricsPrefs, type LyricsSize } from '@/core/lyrics-prefs';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
+import { followOffset } from '@/ui/layout-pure';
 import { makeStyles, space } from '@/ui/theme';
 
 import { useLyricClock } from './useLyricClock';
@@ -42,6 +43,7 @@ export function SyncedLyrics({ lines: given, credit, onPick }: { lines: LyricLin
 
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<number[]>([]);
+  const heights = useRef<number[]>([]);
   const holdUntil = useRef(0);
   /** A finger moved the page: only then does its coasting count as the user's. */
   const touched = useRef(false);
@@ -63,7 +65,7 @@ export function SyncedLyrics({ lines: given, credit, onPick }: { lines: LyricLin
     if (y === undefined) return false;
     // Android and iOS end this glide with onMomentumScrollEnd too.
     touched.current = false;
-    scroll.current?.scrollTo({ y: Math.max(0, y - viewportH * 0.3), animated });
+    scroll.current?.scrollTo({ y: Math.max(0, y - followOffset(viewportH, heights.current[target] ?? 0)), animated });
     return true;
   };
 
@@ -76,10 +78,11 @@ export function SyncedLyrics({ lines: given, credit, onPick }: { lines: LyricLin
 
   useEffect(() => () => clearTimeout(releaseTimer.current), []);
 
-  const measure = (i: number, y: number) => {
+  const measure = (i: number, y: number, h: number) => {
     const before = ys.current[i];
     if (before === undefined && ++laidOut.current === lines.length) setReady(true);
     ys.current[i] = y;
+    heights.current[i] = h;
     // Another text size or alignment moved the current line.
     if (i === target && before !== undefined && before !== y && Date.now() >= holdUntil.current) follow(false);
   };
@@ -170,7 +173,7 @@ const SyncedLine = memo(function SyncedLine({
   clock: SharedValue<number>;
   onPress: (i: number) => void;
   onLongPress: (i: number) => void;
-  onMeasure: (i: number, y: number) => void;
+  onMeasure: (i: number, y: number, height: number) => void;
 }) {
   const styles = useStyles();
   const o = useSharedValue(OPACITY[state]);
@@ -192,7 +195,7 @@ const SyncedLine = memo(function SyncedLine({
       onPress={() => onPress(index)}
       onLongPress={() => onLongPress(index)}
       delayLongPress={350}
-      onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y)}
+      onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
       accessibilityRole="button"
       accessibilityLabel={[line.text, line.back?.text, line.translation].filter(Boolean).join('. ') || 'Instrumental break'}
       accessibilityState={{ selected: active }}
