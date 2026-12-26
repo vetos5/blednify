@@ -43,7 +43,12 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   override fun focusSearch(focused: View?, direction: Int): View? {
-    if (!trap) return super.focusSearch(focused, direction)
+    if (!trap) {
+      val next = super.focusSearch(focused, direction)
+      // Up and down stay in the screen: at the end of a list they don't jump to the rail, which is left of it.
+      val vertical = direction == FOCUS_UP || direction == FOCUS_DOWN
+      return if (vertical && !enterPreferred && next != null && TvFocus.onRail(next)) focused else next
+    }
     return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
   }
 

@@ -112,6 +112,8 @@ object TvFocus {
     }
   }
 
+  fun onRail(view: View) = scopes.any { it.enterPreferred && it.contains(view) }
+
   /** Android drops the focus on the rail when a sheet goes: the screen under it takes it back. */
   fun sheetClosed() {
     for (scope in scopes) if (!scope.trap && scope.active) scope.wants = true
