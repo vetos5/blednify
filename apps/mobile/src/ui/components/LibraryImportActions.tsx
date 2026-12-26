@@ -23,6 +23,11 @@ async function importFolder(pick: boolean, automatic = false) {
     const uri = rememberedFolder();
     if (!pick && !uri) return;
     const directory = pick ? await pickImportFolder() : new Directory(uri!);
+    // A folder deleted since it was chosen lists as empty, which reads as "nothing in it".
+    if (!pick && !directory.exists) {
+      if (!automatic) showToast('That folder is gone. Add it again.', 'error');
+      return;
+    }
     toast = showToast('Checking folder…', 'progress', { label: 'Cancel', onPress: () => controller.abort() });
     const { songs, bytes, skipped } = await scanImportFolder(directory, controller.signal);
     if (controller.signal.aborted) return;
