@@ -29,6 +29,7 @@ type Track = {
   addedAt: string;       // ISO 8601
   codec: string | null;  // as the file reports it: "MPEG 1 Layer 3", "AAC", "FLAC", "PCM", …
   channels: number | null; // audio channel count, when known
+  immersive: "atmos" | null; // signalled by the audio bitstream
   sampleRate: number | null;  // Hz
   bitDepth: number | null;    // lossless files only
   lossless: boolean;

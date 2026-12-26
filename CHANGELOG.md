@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Stereo conversions.** Lower-quality streams downmix multichannel files to stereo.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
@@ -34,6 +35,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.2 (2026-12-24)
 
 ### New
+- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
   a silver full player. On phones every section sits in its own framed window: Home, Search, the Library, album and playlist
@@ -200,6 +202,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.1 (2026-12-14)
 
 ### New
+- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
   it off), so files you copy in show up without a manual rescan.
@@ -248,6 +251,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.0 (2026-12-12)
 
 ### New
+- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
 - **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
   another Subsonic server?"). Plays are scrobbled, likes sync with stars, and the server's own playlists show up

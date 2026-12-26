@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export type Db = { sql: Database; fts: boolean };
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 const SCHEMA = /* sql */ `
 -- Per-install backup of the app's playlists and likes. id is the sha256 of the install's secret key (the raw
@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   bit_depth        INTEGER,                    -- lossless only
   lossless         INTEGER NOT NULL DEFAULT 0,
   channels         INTEGER,
+  immersive        TEXT,
   audio_metadata   INTEGER NOT NULL DEFAULT 1,
   -- ReplayGain tags: gain in dB, peak as a linear ratio; NULL when the file has none
   rg_track_gain    REAL,
@@ -225,6 +226,13 @@ function migrate(sql: Database): void {
   if (version < 3) migrateV3(sql);
   if (version < 4) migrateV4(sql);
   if (version < 5) migrateV5(sql);
+  if (version < 6) {
+    sql.transaction(() => {
+      sql.exec("ALTER TABLE tracks ADD COLUMN immersive TEXT");
+      // Existing v5 installs only need a new scan of containers that can carry Dolby audio.
+      sql.exec("UPDATE tracks SET audio_metadata = 0 WHERE mime IN ('audio/mp4', 'audio/eac3', 'audio/x-matroska', 'audio/ac4')");
+    })();
+  }
 }
 
 function migrateV5(sql: Database): void {

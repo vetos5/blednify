@@ -24,3 +24,28 @@ export async function probeAudio(path: string, ffprobe: string): Promise<AudioPr
     return null;
   }
 }
+
+/** MediaInfo reads the AC-4 presentation substream's Dolby Atmos indicator (ETSI TS 103 190-2). */
+export async function probeAc4(path: string): Promise<(AudioProbe & { immersive: 'atmos' | null }) | null> {
+  try {
+    const result = await run(["mediainfo", "--Full", "--Output=JSON", path], { timeoutMs: 10_000 });
+    if (result.code !== 0) return null;
+    const { media } = JSON.parse(result.stdout) as {
+      media?: { track?: { "@type": string; Format?: string; Channels?: string; SamplingRate?: string; Duration?: string; BitRate?: string; extra?: Record<string, string> }[] };
+    };
+    const audio = media?.track?.find((t) => t["@type"] === "Audio");
+    if (audio?.Format !== "AC-4") return null;
+    const immersive = Object.entries(audio.extra ?? {}).some(([key, value]) =>
+      /^Presentation\d+[_ ]+DolbyAtmos$/i.test(key) && value === "Yes");
+    return {
+      codec_name: "ac4",
+      channels: Number(audio.Channels),
+      sample_rate: audio.SamplingRate,
+      duration: audio.Duration ?? media?.track?.find((t) => t["@type"] === "General")?.Duration,
+      bit_rate: audio.BitRate,
+      immersive: immersive ? 'atmos' : null,
+    };
+  } catch {
+    return null;
+  }
+}

@@ -288,6 +288,26 @@ describe("Transcoder", () => {
 // The arguments are only believable against the real thing.
 const hasFfmpeg = Bun.which("ffmpeg") !== null && Bun.which("ffprobe") !== null;
 describe.skipIf(!hasFfmpeg)("real ffmpeg", () => {
+  test("plain 5.1 E-AC-3 scans without ffprobe and converts to stereo", async () => {
+    const encoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+      "anullsrc=channel_layout=5.1:sample_rate=48000", "-t", "0.3", "-c:a", "eac3", "-f", "eac3", "-"]);
+    expect(encoded.exitCode).toBe(0);
+    const s = testServer({ "Surround.eac3": encoded.stdout }, { FFPROBE_PATH: "/missing/ffprobe" });
+    try {
+      await s.ctx.scanner.scan();
+      const t = s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!;
+      expect(t).toMatchObject({ mimeType: "audio/eac3", channels: 6, immersive: null });
+      const res = await s.app.request(`/api/tracks/${t.id}/stream?kbps=256&stereo=1`);
+      expect(res.headers.get("x-stream-quality")).toBe("aac-lc; kbps=256");
+      const file = join(s.dataDir, "surround.m4a");
+      writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
+      const probe = Bun.spawnSync(["ffprobe", "-v", "error", "-show_entries", "stream=channels", "-of", "csv=p=0", file]);
+      expect(probe.stdout.toString().trim()).toBe("2");
+    } finally {
+      s.close();
+    }
+  });
+
   test("a lossless file becomes a seekable AAC-LC .m4a at the asked bitrate", async () => {
     const s = testServer({ "A/B/01 - Song.wav": wav({ title: "Song", artist: "A", album: "B" }, 4000) });
     try {
