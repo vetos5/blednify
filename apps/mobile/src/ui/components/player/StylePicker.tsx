@@ -3,7 +3,8 @@
  * for Classic, the lyric line. Used by Settings → Theme and colors and by the player's own menu.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -70,9 +71,23 @@ export function PlayerStyleOptions() {
   const pref = useThemePref();
   const chosen = pref.playerStyle ?? 'classic';
   const current = usePlayer((s) => s.current);
+  // The row opens with the chosen style in sight; after that it stays where the user scrolled it.
+  const row = useRef<ScrollViewInstance>(null);
+  const placed = useRef(false);
+  const showChosen = () => {
+    if (placed.current) return;
+    placed.current = true;
+    row.current?.scrollTo({ x: Math.max(0, PLAYER_STYLES.indexOf(chosen) - 2) * (ITEM + space.sm), animated: false });
+  };
   return (
     <View style={styles.options}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="radiogroup">
+      <ScrollView
+        ref={row}
+        onContentSizeChange={showChosen}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+        accessibilityRole="radiogroup">
         {PLAYER_STYLES.map((style) => (
           <PressableScale
             key={style}
@@ -126,6 +141,8 @@ export function PlayerStyleOptions() {
 
 const W = 84;
 const H = 156;
+/** A preview with its selection ring. */
+const ITEM = W + 8;
 
 /** A thumbnail of one style's player, drawn with the song's own cover and colors. */
 function StylePreview({ style, uri, label, colored }: { style: PlayerStyle; uri: string | null; label: string; colored: boolean }) {
