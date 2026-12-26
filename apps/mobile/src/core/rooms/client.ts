@@ -79,7 +79,7 @@ export function leaveRoom(message = '') {
 export function openRoom(type: 'join' | 'create', name: string, code = '') {
   name = name.trim();
   code = code.trim().toUpperCase();
-  if (!name || name.length > 40) return error('Enter your name');
+  if (name.length > 40) return error('That name is too long');
   if (type === 'join' && !/^[A-F0-9]{6}$/.test(code)) return error('Enter the six-character room code');
   const player = playerStore.getState();
   if (type === 'create' && player.current?.origin === 'local') return error('Local-only songs can’t be shared. Play a server song first.');
@@ -98,7 +98,8 @@ export function openRoom(type: 'join' | 'create', name: string, code = '') {
   }
   retry = 0;
   kv.set(NAME, name);
-  intent = { type, name, code };
+  // The name is optional. "Guest" rather than nothing: servers from before that need one.
+  intent = { type, name: name || 'Guest', code };
   void connect();
 }
 

@@ -1,13 +1,16 @@
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
-import { Platform, Share, Switch, TextInput, View } from 'react-native';
+import { Platform, Share, TextInput, View } from 'react-native';
 import { useStore } from 'zustand';
 
 import { leaveRoom, openRoom, restoreRoom, roomCommand, roomName, roomStore, setRoomNudge } from '@/core/rooms/client';
 import { getServerBase, settingsStore } from '@/core/settings';
 import { showSheet, showToast } from '@/ui/overlay';
+import { SwitchRow } from '@/ui/settings/parts';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
-import { SheetAction } from '../ActionSheet';
+import { SheetAction, SheetHeader } from '../ActionSheet';
+import { Icon } from '../Icon';
+import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import QrCodeSvg from '../QrCodeSvg';
 import { Text } from '../Text';
@@ -81,55 +84,93 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
       if (!(e instanceof Error && e.name === 'AbortError')) setCopyLink(link);
     }
   }
+  const members = snapshot?.members.length ?? 0;
   return (
-    <View style={styles.body}>
-      <Text variant="heading">Listen together</Text>
-      {view.error ? <Text accessibilityLiveRegion="polite" color={colors.danger}>{view.error}</Text> : null}
-      {snapshot ? (
-        <>
-          <Text variant="title" selectable>{snapshot.code}</Text>
-          <View style={styles.qr}><QrCodeSvg value={webLink} size={112} /></View>
-          <View style={styles.row}>
-            <PrimaryButton label="Share web link" variant="surface" onPress={() => void share(webLink)} />
-            <PrimaryButton label="Share app link" variant="surface" onPress={() => void share(appLink)} />
-          </View>
-          {copyLink ? <Text selectable>{copyLink}</Text> : null}
-          {snapshot.members.map((member) => (
-            <View key={member.id} style={styles.row}>
-              <Text>{member.name}{member.id === snapshot.host ? ' · Host' : ''}{member.id === view.id ? ' · You' : ''}</Text>
-              {host && member.id !== view.id ? <PrimaryButton label="Remove" variant="surface" onPress={() => roomCommand({ type: 'kick', id: member.id })} /> : null}
-            </View>
-          ))}
-          {host ? (
+    <View>
+      <SheetHeader title="Listen together" subtitle={snapshot ? (members > 1 ? `${members} people in the room` : 'Waiting for others') : 'The same music at the same time'} />
+      <View style={styles.body}>
+        {view.error ? <Text accessibilityLiveRegion="polite" color={colors.danger}>{view.error}</Text> : null}
+        {snapshot ? (
+          <>
             <View style={styles.row}>
-              <Text>Everyone can control</Text>
-              <Switch accessibilityLabel="Everyone can control" value={snapshot.everyone} onValueChange={(everyone) => roomCommand({ type: 'permission', everyone })} />
+              <View style={styles.qr}><QrCodeSvg value={webLink} size={104} /></View>
+              <View style={styles.flex}>
+                <Text variant="caption">Room code</Text>
+                <Text variant="title" selectable style={styles.code}>{snapshot.code}</Text>
+                <Text variant="caption">Scan it, or send a link.</Text>
+              </View>
             </View>
-          ) : null}
-          <Text variant="caption">Timing adjustment on this device · {view.nudge} ms</Text>
-          <View style={styles.row}>
-            <PrimaryButton label="−10 ms" variant="surface" onPress={() => setRoomNudge(view.nudge - 10)} />
-            <PrimaryButton label="Reset" variant="surface" onPress={() => setRoomNudge(0)} />
-            <PrimaryButton label="+10 ms" variant="surface" onPress={() => setRoomNudge(view.nudge + 10)} />
-          </View>
-          <PrimaryButton label="Leave room" variant="surface" onPress={() => leaveRoom()} />
-        </>
-      ) : available ? (
-        <>
-          {!roomName() ? <TextInput accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor={colors.textTertiary} value={name} onChangeText={setName} maxLength={40} style={styles.input} /> : null}
-          {!invite ? <PrimaryButton label="Start room" disabled={view.busy || !name.trim()} onPress={() => openRoom('create', name)} /> : null}
-          <TextInput accessibilityLabel="Room code" placeholder="Room code" placeholderTextColor={colors.textTertiary} value={code} onChangeText={setCode} maxLength={6} autoCapitalize="characters" autoCorrect={false} style={styles.input} />
-          <PrimaryButton label="Join room" disabled={view.busy || !name.trim() || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
-          {view.busy ? <Text>Connecting…</Text> : null}
-        </>
-      ) : <Text>{invite ? `Connect to ${invite.server} in Server settings to join this room.` : 'Connect to a Blednify server first.'}</Text>}
+            <View style={styles.row}>
+              <PrimaryButton label="Web link" icon="share-outline" variant="surface" style={styles.flex} onPress={() => void share(webLink)} />
+              <PrimaryButton label="App link" icon="share-outline" variant="surface" style={styles.flex} onPress={() => void share(appLink)} />
+            </View>
+            {copyLink ? <Text selectable>{copyLink}</Text> : null}
+            <Text variant="micro">IN THE ROOM</Text>
+            <View>
+              {snapshot.members.map((member) => {
+                const role = [member.id === view.id ? 'You' : '', member.id === snapshot.host ? 'Host' : ''].filter(Boolean).join(' · ');
+                return (
+                  <View key={member.id} style={styles.member}>
+                    <View style={styles.avatar}><Icon name="person-outline" size={18} color={colors.textSecondary} /></View>
+                    <View style={styles.flex}>
+                      <Text variant="bodyStrong" numberOfLines={1}>{member.name}</Text>
+                      {role ? <Text variant="caption">{role}</Text> : null}
+                    </View>
+                    {host && member.id !== view.id ? <IconButton icon="close" label={`Remove ${member.name}`} onPress={() => roomCommand({ type: 'kick', id: member.id })} /> : null}
+                  </View>
+                );
+              })}
+            </View>
+            {host ? (
+              <SwitchRow title="Everyone can control" caption="Anyone here can pause, skip and add songs." value={snapshot.everyone}
+                onChange={(everyone) => roomCommand({ type: 'permission', everyone })} />
+            ) : null}
+            <View style={styles.row}>
+              <Text variant="bodyStrong" style={styles.flex}>Timing on this device</Text>
+              <Text variant="mono">{view.nudge} ms</Text>
+            </View>
+            <Text variant="caption" style={styles.under}>Press + if this device sounds behind the others, − if it runs ahead.</Text>
+            <View style={styles.row}>
+              <PrimaryButton label="−10 ms" variant="surface" style={styles.flex} onPress={() => setRoomNudge(view.nudge - 10)} />
+              <PrimaryButton label="Reset" variant="surface" style={styles.flex} onPress={() => setRoomNudge(0)} />
+              <PrimaryButton label="+10 ms" variant="surface" style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
+            </View>
+          </>
+        ) : available ? (
+          <>
+            <Text variant="micro">YOUR NAME</Text>
+            <TextInput accessibilityLabel="Your name" placeholder="Guest" placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} value={name} onChangeText={setName} maxLength={40} style={styles.input} />
+            <Text variant="caption" style={styles.under}>Only people in the room see it. No account.</Text>
+            {!invite ? <PrimaryButton label="Start room" icon="radio-outline" disabled={view.busy} onPress={() => openRoom('create', name)} /> : null}
+            <View style={styles.row}>
+              <TextInput accessibilityLabel="Room code" placeholder="Room code" placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} value={code} onChangeText={setCode} maxLength={6} autoCapitalize="characters" autoCorrect={false} style={[styles.input, styles.flex]} />
+              <PrimaryButton label="Join room" variant={invite ? 'accent' : 'surface'} disabled={view.busy || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
+            </View>
+            {view.busy ? <Text variant="caption">Connecting…</Text> : null}
+          </>
+        ) : <Text>{invite ? `Connect to ${invite.server} in Server settings to join this room.` : 'Connect to a Blednify server first.'}</Text>}
+      </View>
+      {snapshot ? <SheetAction icon="close-circle-outline" label="Leave room" destructive keepOpen onPress={() => leaveRoom()} /> : null}
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  body: { padding: space.lg, gap: space.md },
-  input: { backgroundColor: colors.surface2, color: colors.text, padding: space.md, borderRadius: radius.md, minHeight: 48 },
-  qr: { alignSelf: 'flex-start' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', justifyContent: 'space-between' },
+  body: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
+  input: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+    paddingHorizontal: space.lg,
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flex: { flex: 1, minWidth: 0 },
+  under: { marginTop: -space.sm },
+  qr: { borderRadius: radius.sm, overflow: 'hidden' },
+  code: { letterSpacing: 3 },
+  member: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 },
+  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 },
 }));
