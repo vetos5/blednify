@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.FocusFinder
 import android.view.View
 import android.view.ViewGroup
-import com.facebook.react.uimanager.util.ReactFindViewUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
@@ -51,7 +50,16 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     return false
   }
 
-  fun preferred(): View? = ReactFindViewUtil.findView(this, FIRST_ID)?.takeIf { TvFocus.usable(it) }
+  /** React keeps `nativeID` in this tag; looked up by name, as a library's `R` isn't ours to import. */
+  private val nativeIdTag = resources.getIdentifier("view_tag_native_id", "id", context.packageName)
+
+  fun preferred(): View? = marked(this)?.takeIf { TvFocus.usable(it) }
+
+  private fun marked(view: View): View? {
+    if (nativeIdTag != 0 && view.getTag(nativeIdTag) == FIRST_ID) return view
+    if (view is ViewGroup) for (i in 0 until view.childCount) marked(view.getChildAt(i))?.let { return it }
+    return null
+  }
 
   /** The control to start on: the marked one, else the topmost below the header row, else the topmost. */
   fun first(): View? {

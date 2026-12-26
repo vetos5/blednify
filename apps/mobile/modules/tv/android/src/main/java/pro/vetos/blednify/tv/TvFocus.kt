@@ -109,7 +109,7 @@ object TvFocus {
     val scope = (if (sheets.isNotEmpty()) sheets else live).sortedByDescending { it.depth() }
       .firstOrNull { it.contains(current) || it.first() != null } ?: return
 
-    val fine = current != null && usable(current) && !scrolls(current)
+    val fine = current != null && usable(current) && !holder(current)
     if (fine && scope.contains(current)) {
       // Content that loaded after the first focus: move to the marked control, unless a key was pressed since.
       if (current === autoPlaced?.get()) {
@@ -135,6 +135,25 @@ object TvFocus {
 
   fun scrolls(view: View) = view is ScrollView || view is HorizontalScrollView
 
+  /** A list of controls only passes the focus on; a page of text with none of its own (plain lyrics) takes it itself. */
+  private fun holder(view: View): Boolean {
+    if (!scrolls(view)) return false
+    val inside = ArrayList<View>()
+    view.addFocusables(inside, View.FOCUS_FORWARD)
+    return inside.any { it !== view }
+  }
+
+  /** Faded out (the player's hidden controls): no ring around what can't be seen. */
+  private fun faded(view: View): Boolean {
+    var alpha = 1f
+    var at: View? = view
+    while (at != null) {
+      alpha *= at.alpha
+      at = at.parent as? View
+    }
+    return alpha < 0.05f
+  }
+
   private fun onScreen(view: View) = view.getGlobalVisibleRect(Rect())
 
   // --- Ring and scrolling ----------------------------------------------------------------------
@@ -145,7 +164,7 @@ object TvFocus {
     val decor = window?.get()?.decorView ?: return
     val view = decor.findFocus()
     var radius = 0f
-    val shown = view != null && view !== decor && !scrolls(view) && view.isShown && view.getGlobalVisibleRect(spot)
+    val shown = view != null && view !== decor && !holder(view) && view.isShown && !faded(view) && view.getGlobalVisibleRect(spot)
     if (shown) {
       val outline = Outline()
       view!!.outlineProvider?.getOutline(view, outline)

@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '@/ui/haptics';
 import { makeStyles, useColors } from '@/ui/theme';
+import { useTvAdjust } from '@/ui/tv/tv';
 
 const THUMB = 16;
 const TRACK = 4;
@@ -101,6 +102,8 @@ export function RangeSlider({ value, min, max, step, onCommit, onDrag, label, fo
   const gesture = useCompetingGestures(pan, tap);
 
   const stepBy = (d: number) => commit(Math.round(Math.min(max, Math.max(min, value + d * step)) * 1000) / 1000);
+  // TV: the focused slider takes left and right (a fader too: up and down move between bands' controls).
+  const { focusProps } = useTvAdjust(stepBy);
 
   const at = (v: number) => (Math.min(max, Math.max(min, v)) - min) / (max - min);
   const lo = Math.min(at(from), at(shown));
@@ -138,7 +141,8 @@ export function RangeSlider({ value, min, max, step, onCommit, onDrag, label, fo
         onAccessibilityAction={(e) => stepBy(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={(e) => size.set(vertical ? e.nativeEvent.layout.height : e.nativeEvent.layout.width)}
         style={vertical ? [styles.fader, { height: length }] : styles.slider}
-        {...web}>
+        {...web}
+        {...focusProps}>
         <View pointerEvents="none" style={vertical ? styles.faderRun : styles.sliderRun}>
           <View style={vertical ? styles.faderTrack : styles.sliderTrack} />
           <View

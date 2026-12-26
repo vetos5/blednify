@@ -27,7 +27,7 @@ import { IconButton } from '@/ui/components/IconButton';
 import { LinePicker, PickerBar } from '@/ui/components/lyrics/LinePicker';
 import { LyricsOptions } from '@/ui/components/lyrics/LyricsOptions';
 import { ShareView } from '@/ui/components/lyrics/ShareView';
-import { SIZES, SyncedLyrics } from '@/ui/components/lyrics/SyncedLyrics';
+import { lyricSize, SyncedLyrics } from '@/ui/components/lyrics/SyncedLyrics';
 import { useKeepScreenOn } from '@/ui/components/lyrics/useKeepScreenOn';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
@@ -39,6 +39,8 @@ import { useScreenShape } from '@/ui/layout';
 import { lyricsSideWidth, readableMargin } from '@/ui/layout-pure';
 import { goBack } from '@/ui/nav';
 import { ForceDark, gradientFor, makeStyles, radius, space, useColors } from '@/ui/theme';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
+import { isTv } from '@/ui/tv/tv';
 
 const close = goBack;
 
@@ -141,7 +143,7 @@ function LyricsScreenContent() {
             </>
           )}
         </View>
-        {lines.length ? <ShareButton synced={lyrics?.synced ?? null} onPick={pick} /> : <View style={styles.headerSpacer} />}
+        {lines.length && !isTv ? <ShareButton synced={lyrics?.synced ?? null} onPick={pick} /> : <View style={styles.headerSpacer} />}
         <IconButton
           icon="ellipsis-horizontal"
           label="Lyrics options"
@@ -259,7 +261,7 @@ function PlainLyrics({ lyrics }: { lyrics: Lyrics }) {
   const styles = useStyles();
   const size = useLyricsPrefs((p) => p.size);
   const align = useLyricsPrefs((p) => p.align);
-  const { font, line } = SIZES[size];
+  const { font, line } = lyricSize(size);
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.lines} showsVerticalScrollIndicator={false}>
       <View style={[styles.notice, align === 'center' && styles.noticeCenter]}>
@@ -312,6 +314,7 @@ function MiniTransport() {
     <View style={styles.transport}>
       <IconButton icon="play-skip-back" label="Previous" size={28} diameter={52} haptic onPress={player.previous} />
       <PressableScale
+        nativeID={TV_FIRST}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ busy: mode === 'busy' }}

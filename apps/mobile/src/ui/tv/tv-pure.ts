@@ -65,7 +65,6 @@ export function playerIdle(idleMs: number, playing: boolean): PlayerIdle {
 }
 
 /** The keys the player takes for itself: the first press on hidden controls only wakes them. */
-export function playerCaptures(idle: PlayerIdle, seekFocused: boolean): string[] {
-  if (idle !== 'active') return ['left', 'right', 'up', 'down', 'menu'];
-  return seekFocused ? ['left', 'right', 'menu'] : ['menu'];
+export function playerCaptures(idle: PlayerIdle): string[] {
+  return idle === 'active' ? ['menu'] : ['left', 'right', 'up', 'down', 'menu'];
 }

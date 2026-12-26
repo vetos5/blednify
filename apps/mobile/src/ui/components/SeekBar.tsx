@@ -7,6 +7,7 @@ import { formatDuration } from '@/core';
 
 import { useSeek } from '../seek-gesture';
 import { makeStyles, space, useColors } from '../theme';
+import { useTvAdjust } from '../tv/tv';
 import { Text } from './Text';
 
 const TRACK_H = 4;
@@ -30,10 +31,12 @@ export function SeekBar({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const { gesture, slider, ratio, width, scrubbing, shownMs, durationMs, isScrubbing } = useSeek({ fallbackDurationMs });
+  const { gesture, slider, nudge, ratio, width, scrubbing, shownMs, durationMs, isScrubbing } = useSeek({ fallbackDurationMs });
+  // TV: the focused bar takes left and right.
+  const { focused, focusProps } = useTvAdjust(nudge);
 
   // On its own, not in the thumb's style: there every playback tick started the 140 ms animation again.
-  const grown = useDerivedValue(() => withTiming(scrubbing.get() ? 1 : 0, { duration: 140 }));
+  const grown = useDerivedValue(() => withTiming(scrubbing.get() || focused ? 1 : 0, { duration: 140 }));
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: ratio.get() }] }));
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: ratio.get() * width.get() - THUMB / 2 }, { scale: 1 + grown.get() * 0.45 }],
@@ -49,7 +52,8 @@ export function SeekBar({
       <GestureDetector gesture={gesture}>
         <View
           style={styles.hit}
-          {...slider}>
+          {...slider}
+          {...focusProps}>
           <Animated.View style={[styles.track, thin && styles.thinTrack, trackStyle]}>
             <Animated.View style={[styles.fill, fillStyle]} />
           </Animated.View>

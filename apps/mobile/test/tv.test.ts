@@ -56,10 +56,10 @@ describe('the idle player', () => {
     expect(playerIdle(DIM_AFTER_MS, false)).toBe('dimmed');
   });
 
-  test('a hidden player takes the arrows to wake; the seek bar keeps left and right', () => {
-    expect(playerCaptures('hidden', false)).toContain('down');
-    expect(playerCaptures('active', true)).toEqual(['left', 'right', 'menu']);
-    expect(playerCaptures('active', false)).toEqual(['menu']);
+  test('a hidden player takes the arrows to wake', () => {
+    expect(playerCaptures('hidden')).toContain('down');
+    expect(playerCaptures('dimmed')).toContain('left');
+    expect(playerCaptures('active')).toEqual(['menu']);
   });
 
   test('the drift goes round a small path', () => {
