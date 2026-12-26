@@ -362,7 +362,8 @@ function NowPlaying({
   const gap = isSmallScreen ? space.sm : space.md;
   // Poster art runs from the top of the screen to a little under the title. A square cover takes only so much
   // stretching before its sides are lost; an upright poster of the user's own may run longer.
-  const posterH = box.h ? Math.round(Math.min(width * (look.ownArt ? 1.35 : 1.16), Math.max(width * 0.82, box.y + box.h + 64))) : width;
+  // Never past two thirds of the page: a split screen or an unfolded phone can be short and wide despite the portrait lock.
+  const posterH = Math.round(Math.min(height * 0.66, box.h ? Math.min(width * (look.ownArt ? 1.35 : 1.16), Math.max(width * 0.82, box.y + box.h + 64)) : width));
 
   const goArtist = () => {
     goBack();

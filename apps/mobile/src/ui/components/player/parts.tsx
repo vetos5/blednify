@@ -49,7 +49,7 @@ export function LyricSlot({ lyrics, has, line, onScroll }: { lyrics: Lyrics | nu
       onPress={synced ? () => nav.lyrics() : onScroll}
       disabled={!has}
       hitSlop={8}
-      style={[styles.slot, !has && styles.hidden]}
+      style={[styles.slot, line && styles.slotLine, !has && styles.hidden]}
       pointerEvents={has ? 'auto' : 'none'}
       accessibilityElementsHidden={!has}
       importantForAccessibility={has ? 'auto' : 'no-hide-descendants'}
@@ -121,10 +121,12 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xs,
-    height: 22,
+    // The hint's own height, as Classic has it; a sung line needs a little more.
+    height: 18,
     alignSelf: 'center',
     maxWidth: '100%',
   },
+  slotLine: { height: 22 },
   hidden: { opacity: 0 },
   hint: { letterSpacing: 1, fontWeight: '700' },
   line: { flexShrink: 1 },
