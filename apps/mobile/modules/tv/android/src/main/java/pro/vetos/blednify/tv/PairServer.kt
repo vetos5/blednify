@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * The TV's pairing page: one HTML page and one POST, for devices on the same local network only. It runs while the
  * setup screen is shown and stops itself after ten minutes. It knows nothing about what it carries: the body goes to
- * JavaScript, which decrypts and checks it, and its answer goes back.
+ * JavaScript, which checks it, and its answer goes back.
  */
 object PairServer {
   private const val MAX_HEAD = 8 * 1024

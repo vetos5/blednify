@@ -48,6 +48,9 @@ import type { SheetAnchor } from '@/ui/overlay';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { cardEdge, makeStyles, radius, space, useColors } from '@/ui/theme';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
+import { hasFilePicker, isTv } from '@/ui/tv/tv';
+import { TvPairPanel } from '@/ui/tv/TvPairPanel';
 import { spokenLabel } from '@/ui/a11y';
 import { plural } from '@/ui/format';
 
@@ -167,10 +170,27 @@ export default function HomeScreen() {
           </View>
           {fileStorageSupported ? <IconButton icon="arrow-down-circle-outline" label="Downloads" onPress={nav.downloads} /> : null}
           {/* The wide layout's sidebar has Settings. */}
-          {wide ? null : <IconButton icon="settings-outline" label="Settings" variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
+          {/* The TV's rail has them too. */}
+          {wide || isTv ? null : <IconButton icon="settings-outline" label="Settings" variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
         </View>
 
-        {showWelcome ? (
+        {showWelcome && isTv ? (
+          // Typing an address with a remote is slow: the phone does it, the demo is one press away.
+          <View style={[styles.tvWelcome, { paddingHorizontal: gutter }]}>
+            <Text variant="subheading">Your music, nothing else</Text>
+            <TvPairPanel />
+            <View style={styles.tvWays}>
+              <PrimaryButton nativeID={TV_FIRST} label="Try the demo" icon="play" loading={demo === 'checking'} onPress={tryDemo} />
+              <PrimaryButton label="Type it with the remote" icon="server-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
+              {hasFilePicker ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
+            </View>
+            {demo === 'down' ? (
+              <Text variant="caption" accessibilityLiveRegion="polite">
+                {"The demo server isn't answering right now. Try again later, or connect your own server."}
+              </Text>
+            ) : null}
+          </View>
+        ) : showWelcome ? (
           <EmptyState
             stacked
             icon="musical-notes"
@@ -304,8 +324,8 @@ export default function HomeScreen() {
                   onPress={() => nav.album(item.id, item.origin)}
                 />
               )}
-              actionLabel={fileStorageSupported ? 'Import' : undefined}
-              onAction={fileStorageSupported ? importMusic : undefined}
+              actionLabel={fileStorageSupported && hasFilePicker ? 'Import' : undefined}
+              onAction={fileStorageSupported && hasFilePicker ? importMusic : undefined}
             />
           </>
         )}
@@ -437,6 +457,8 @@ function noticeCaption(n: Notice, login: boolean): string {
 }
 
 const useStyles = makeStyles((colors) => ({
+  tvWelcome: { alignItems: 'flex-start', gap: space.lg, paddingTop: space.lg },
+  tvWays: { flexDirection: 'row', gap: space.md },
   root: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1 },
   demoDown: { textAlign: 'center', color: colors.warning },
