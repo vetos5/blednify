@@ -55,7 +55,8 @@ import { filterAlbums, sortAlbums, sortArtists, type AlbumSort, type ArtistSort 
 import { nav } from '@/ui/nav';
 import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
 import { sectionsFor } from '@/ui/library-sections';
-import { useGutter, useIsWide } from '@/ui/layout';
+import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
+import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 
 export default function LibraryScreen() {
@@ -65,17 +66,26 @@ export default function LibraryScreen() {
   const { section: filter, select } = useLibrarySection();
   const wide = useIsWide();
   const gutter = useGutter();
+  // A turned phone has no height for a rail at the bottom: the chips share the title's row.
+  const { short } = useScreenShape();
   // The list the glass chip track blurs (see `BlurScope`); the rail is outside it.
   const listTarget = useRef<ComponentRef<typeof View>>(null);
 
   return (
     <View style={styles.flex}>
-      <BlurScope target={listTarget} style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
+      <BlurScope target={listTarget} style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : short ? space.xs : space.md) }]}>
         <Backdrop />
-        <View style={[styles.header, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
-          <Text variant="display" style={styles.flex}>
+        <View style={[styles.header, short && styles.headerShort, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
+          <Text variant={short ? 'heading' : 'display'} style={!short && styles.flex}>
             Library
           </Text>
+          {short ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.chipsInline}>
+              {sectionsFor(fileStorageSupported).map((f) => (
+                <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+              ))}
+            </ScrollView>
+          ) : null}
           <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
@@ -106,7 +116,7 @@ export default function LibraryScreen() {
         {filter === 'device' ? <DeviceList /> : null}
         </SilverWindow>
       </BlurScope>
-      {wide ? null : <LibrarySectionRail section={filter} onSelect={select} blurTarget={listTarget} />}
+      {wide || short ? null : <LibrarySectionRail section={filter} onSelect={select} blurTarget={listTarget} />}
     </View>
   );
 }
@@ -199,13 +209,21 @@ function PlaylistsList() {
   );
 }
 
+/** Columns for the album and artist grids, from the measured width of the page. */
+function useColumns(): { columns: number; setPageW: (w: number) => void } {
+  const wide = useIsWide();
+  const shape = useScreenShape();
+  const [pageW, setPageW] = useState(0);
+  // Wide layout: as many ~190px columns as the page column fits.
+  const columns = pageW <= 0 ? 2 : wide ? Math.max(3, Math.floor((pageW - 48) / 190)) : gridColumns(shape, pageW);
+  return { columns, setPageW };
+}
+
 function AlbumsGrid() {
   const styles = useStyles();
   const chromeInset = useLibraryInset();
   const wide = useIsWide();
-  // Wide layout: as many ~190px columns as the page column fits.
-  const [pageW, setPageW] = useState(0);
-  const columns = wide && pageW > 0 ? Math.max(3, Math.floor((pageW - 48) / 190)) : 2;
+  const { columns, setPageW } = useColumns();
   const local = useLocalAlbums();
   const { albums: remote, isLoading, unreachable, refetch } = useRemoteAlbums();
   const albums = useMemo(() => {
@@ -228,7 +246,7 @@ function AlbumsGrid() {
     // Measured outside the list: its own scrollbar must not change the column count (that looped).
     <View style={styles.flex} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
     <FlashList
-      key={columns}
+      key={wide ? columns : 'phone'}
       data={shown}
       numColumns={columns}
       keyboardShouldPersistTaps="handled"
@@ -284,8 +302,7 @@ function ArtistsGrid() {
   const styles = useStyles();
   const chromeInset = useLibraryInset();
   const wide = useIsWide();
-  const [pageW, setPageW] = useState(0);
-  const columns = wide && pageW > 0 ? Math.max(3, Math.floor((pageW - 48) / 190)) : 2;
+  const { columns, setPageW } = useColumns();
   const local = useLocalArtists();
   const { artists: remote, isLoading, unreachable, refetch } = useRemoteArtists();
   const artists = useMemo(() => {
@@ -315,7 +332,7 @@ function ArtistsGrid() {
   return (
     <View style={styles.flex} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
       <FlashList
-        key={columns}
+        key={wide ? columns : 'phone'}
         data={shown}
         numColumns={columns}
         keyboardShouldPersistTaps="handled"
@@ -535,6 +552,8 @@ const useStyles = makeStyles((colors) => ({
   windowBody: { paddingTop: space.sm },
   chipsScroll: { flexGrow: 0 },
   chips: { gap: space.sm, paddingBottom: space.md },
+  headerShort: { gap: space.xs, marginBottom: space.xs },
+  chipsInline: { gap: space.sm, alignItems: 'center', paddingHorizontal: space.sm },
   gridCell: { flex: 1, paddingHorizontal: space.xs + 2, paddingBottom: space.lg },
   gridNote: { paddingHorizontal: space.xs + 2, paddingBottom: space.md },
   gridNoteButton: {

@@ -9,10 +9,10 @@ import { create, useStore } from 'zustand';
 import { fileStorageSupported } from '@/core';
 import { kv } from '@/core/settings';
 
-import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, useChromeLook, useChromeMinimized, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
+import { BlursScope, CHROME_GAP, ChromeSurface, easedFade, useChromeLook, useChromeMinimized, useChromeRow, useChromeStyle, usePillGeometry, useSelectionInset, useShowsMini } from '../chrome';
 import { isDocked, libraryListInset, libraryRailBottom, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT, LIBRARY_TRACK_PAD } from '../chrome-geometry';
 import { isSection, LIBRARY_SECTION_KEY, resolveSection, sectionsFor, type LibrarySection } from '../library-sections';
-import { useGutter, useIsWide } from '../layout';
+import { useGutter, useIsWide, useScreenShape } from '../layout';
 import { useLiquidIndicator } from '../liquid';
 import { makeStyles, metalOf, metalShade, space, useColors, withAlpha } from '../theme';
 import { Chip } from './Chip';
@@ -70,8 +70,10 @@ export function useLibraryInset(): number {
   const chrome = useChromeLook();
   const insets = useSafeAreaInsets();
   const hasTrack = useShowsMini();
-  const rail = !useIsWide();
-  return libraryListInset(chrome, insets.bottom, hasTrack, rail) + useSelectionInset('tabs');
+  // A turned phone has the chips beside the title instead (see the Library screen).
+  const { short, row } = useScreenShape();
+  const rail = !useIsWide() && !short;
+  return libraryListInset(chrome, insets.bottom, hasTrack, rail, row) + useSelectionInset('tabs');
 }
 
 const MOVE_MS = 240;
@@ -114,7 +116,7 @@ export function LibrarySectionRail({
   const { droplet } = useLiquidIndicator();
   const minimized = useChromeMinimized();
   const g = usePillGeometry();
-  const bottomTarget = libraryRailBottom(look, insets.bottom, hasTrack, minimized);
+  const bottomTarget = libraryRailBottom(look, insets.bottom, hasTrack, minimized, useChromeRow());
   // The mini player coming or going slides the rail instead of jumping it.
   const bottom = useSharedValue(bottomTarget);
   useEffect(() => {

@@ -43,7 +43,7 @@ import { haptics } from '@/ui/haptics';
 import { nav, type LibraryFilter } from '@/ui/nav';
 import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
-import { useGutter, useIsWide } from '@/ui/layout';
+import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
 
 type Item =
@@ -63,6 +63,7 @@ export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const wide = useIsWide();
+  const { short } = useScreenShape();
   const windows = useSilverWindows();
   const gutter = useGutter();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -137,7 +138,7 @@ export default function SearchScreen() {
   };
 
   const field = (
-      <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide]}>
+      <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
           ref={input}
@@ -172,12 +173,15 @@ export default function SearchScreen() {
   );
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : space.md) }]}>
+    <View style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : short ? space.sm : space.md) }]}>
       <Backdrop />
-      <Text variant="display" style={[styles.title, { paddingHorizontal: gutter }]}>
-        Search
-      </Text>
-      {windows ? <MetalCard style={styles.fieldFrame}>{field}</MetalCard> : field}
+      {/* One row on a turned phone; the same views upright, so turning keeps the field's focus and text. */}
+      <View style={short && styles.headRow}>
+        <Text variant="display" style={[styles.title, { paddingHorizontal: gutter }]}>
+          Search
+        </Text>
+        <View style={short && styles.flex}>{windows ? <MetalCard style={styles.fieldFrame}>{field}</MetalCard> : field}</View>
+      </View>
 
       {!deferred ? (
         <ScrollView
@@ -357,6 +361,7 @@ function BrowseGrid() {
   const wide = useIsWide();
   const gutter = useGutter();
   const windows = useSilverWindows();
+  const { row } = useScreenShape();
   return (
     <SilverWindow title="Browse your library" body="plate" style={styles.window}>
     <View style={[styles.browse, windows ? styles.browseInWindow : { paddingHorizontal: gutter }]}>
@@ -371,7 +376,7 @@ function BrowseGrid() {
             key={b.label}
             accessibilityRole="button"
             accessibilityLabel={b.label}
-            style={[styles.tile, wide && styles.tileWide]}
+            style={[styles.tile, wide && styles.tileWide, row && !wide && styles.tileRow]}
             onPress={() => (b.action ? b.action() : nav.library(b.filter))}>
             <LinearGradient
               colors={[withAlpha(b.hue, from), withAlpha(b.hue, to)]}
@@ -402,6 +407,9 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   title: { marginBottom: space.md },
+  headRow: { flexDirection: 'row', alignItems: 'center' },
+  fieldBeside: { marginLeft: 0 },
+  tileRow: { width: '30%' },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
