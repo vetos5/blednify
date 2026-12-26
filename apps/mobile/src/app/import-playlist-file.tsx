@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createPlaylist, useAllRemoteTracks, useLocalTracks, useServerBase, useSettings, type AppTrack } from '@/core';
 import { matchPlaylist, parsePlaylist, type PlaylistEntry } from '@/core/import/playlist-pure';
+import { combineBrowseTracks } from '@/core/library-browse-pure';
 import { fetchLocalSourcePaths, fetchServerFolders } from '@/core/library-folders';
 import { extOf } from '@/core/util';
 import { errorMessage } from '@/ui/actions';
@@ -59,10 +60,9 @@ export default function ImportPlaylistFileScreen() {
       ]);
       const localIndex = new Map(devicePaths.map(({ id, source_path }) => [id, source_path]));
       const serverIndex = new Map(serverPaths.flatMap((entry) => entry.kind === 'track' ? [[entry.track.id, entry.path]] : []));
-      const catalog = [
-        ...local.filter((track) => track.origin === 'local').map((track) => ({ track, path: localIndex.get(track.id) })),
-        ...remote.map((track) => ({ track, path: serverIndex.get(track.id) })),
-      ];
+      const catalog = combineBrowseTracks(local, remote).map((track) => ({
+        track, path: track.origin === 'local' ? localIndex.get(track.id) : serverIndex.get(track.id),
+      }));
       setReview({ name: name.slice(0, -(ext.length + 1)), ...matchPlaylist(entries, catalog) });
     } catch (error) {
       showToast(errorMessage(error), 'error');

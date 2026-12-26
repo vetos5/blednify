@@ -54,7 +54,7 @@ const TRACK_SORTS: Record<string, SortOption[]> = {
 
 export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode; bottomInset: number }) {
   const styles = useStyles();
-  
+
   const wide = useIsWide();
   const gutter = useGutter();
   const options = TRACK_SORTS[list]!;

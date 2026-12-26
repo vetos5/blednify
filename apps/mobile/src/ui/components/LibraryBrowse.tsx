@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAllRemoteTracks, useLocalTracks } from '@/core';
+import { combineBrowseTracks } from '@/core/library-browse-pure';
 import { plural } from '@/ui/format';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { Backdrop } from './Backdrop';
@@ -16,7 +17,7 @@ import { ScreenHeader } from './ScreenHeader';
 export function useBrowseCatalog() {
   const { tracks: remote, isLoading } = useAllRemoteTracks();
   const local = useLocalTracks();
-  const tracks = useMemo(() => [...local.filter((t) => t.origin === 'local'), ...remote], [local, remote]);
+  const tracks = useMemo(() => combineBrowseTracks(local, remote), [local, remote]);
   return { tracks, isLoading };
 }
 

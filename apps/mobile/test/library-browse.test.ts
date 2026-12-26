@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { browseGenres, browseYears, newestRelease } from '../src/core/library-browse-pure';
+import { browseGenres, browseYears, combineBrowseTracks, newestRelease } from '../src/core/library-browse-pure';
 import type { AppTrack } from '../src/core/types';
 
 const track = (genre: string | null, year: number | null) => ({ genre, year }) as AppTrack;
@@ -19,4 +19,13 @@ test('newest release requires a known year and preserves album order for ties', 
   const recent = { id: 'new', year: 2026 };
   expect(newestRelease([{ id: 'unknown', year: null }, { id: 'old', year: 1999 }, recent, { id: 'tie', year: 2026 }])).toBe(recent);
   expect(newestRelease([{ year: null }, { year: 0 }])).toBeUndefined();
+});
+
+
+test('catalog browsing keeps downloaded songs offline and uses server metadata when available', () => {
+  const download = { key: 'r:one', title: 'Saved title' };
+  const live = { key: 'r:one', title: 'Updated title' };
+  const imported = { key: 'l:two', title: 'On this device' };
+  expect(combineBrowseTracks([download, imported], [])).toEqual([download, imported]);
+  expect(combineBrowseTracks([download, imported], [live])).toEqual([imported, live]);
 });

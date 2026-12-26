@@ -1,5 +1,11 @@
 import type { AppTrack } from './types';
 
+/** The live catalog supplies current metadata, with downloaded tracks still available offline. */
+export function combineBrowseTracks<T extends { key: string }>(device: readonly T[], server: readonly T[]): T[] {
+  const serverKeys = new Set(server.map((track) => track.key));
+  return [...device.filter((track) => !serverKeys.has(track.key)), ...server];
+}
+
 /** Group once per catalog change, never while rendering a track row. */
 export function browseGenres(tracks: AppTrack[]): { name: string; tracks: AppTrack[] }[] {
   const groups = new Map<string, { name: string; tracks: AppTrack[] }>();
