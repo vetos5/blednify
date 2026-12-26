@@ -37,8 +37,10 @@ import {
   editPlaylist,
   requestNotificationPermissionsAsync,
   setAudioModeAsync,
+  setCrossfadePlan,
   setItemGains,
   setSeekRelay,
+  setSoundConfig,
   type AudioMetadata,
   type AudioPlaylist,
   type AudioPlaylistStatus,
@@ -63,6 +65,8 @@ import { createGainLookup, preampDb } from './normalise';
 import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
 import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
+import { soundStore } from '../sound';
+import { DEFAULT_SOUND, planCrossfade } from '../sound-pure';
 import { identityOfSettings } from '../server-identity';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
@@ -71,6 +75,7 @@ import { autoplayWanted, planAutoplay, promoteAuto, restoredAutoFrom, shuffleCho
 import { lockArtwork, prefetchLockArtwork } from './lock-art';
 import { fromRow, toRow, type QueueRow } from './queue-rows';
 import { armSleep, chainsNext, extendSleep, sleepStep, songEndAction, type SleepTimer } from './sleep';
+import { soundConfig, soundKey } from './sound-config';
 import { playerStore, progressStore, sleepStore } from './store';
 import { setFadeGain } from './volume';
 import { errorPlan, loadWindowMs, parksUntilServerAnswers, publishedPlayState, retrySeekMs, stallAction, statusSetsPosition } from './stall';
@@ -625,6 +630,10 @@ function createNative(): AudioPlaylist {
   awaitingClear = false;
   sentItemGains = ''; // a new native player knows no gains yet
   sentSeekRelay = '';
+  // ... and has no effects and no mix planned, which is what the default settings ask for.
+  sentSound = soundKey(DEFAULT_SOUND);
+  sentCrossfade = '[]';
+  pushSound();
   applyLoop();
   // A player recreated mid-fade (a stall retry) starts at full volume; carry the fade and the song's gain over.
   appliedGain = 1;
@@ -685,6 +694,7 @@ function editNative(edits: PlaylistEdit[]) {
   const cur = entries[index];
   pushItemGains(true); // before the edit: the new slots' gains must be known when native moves onto one
   pushSeekRelay();
+  pushCrossfade();
   editPlaylist(nat, edits, lockActive && cur ? metadataOf(cur.track) : null);
 }
 
@@ -1055,8 +1065,11 @@ function handleStatus(s: NativeStatus) {
     // Stats: what was heard since the last event, never more than the wall clock allows (a seek, or a jump after
     // a load, moves currentTime without anything being heard; background events may come seconds apart).
     if (!seekGuard && d > 0 && cur && lastStatusAt) {
-      const heard = Math.min(d * 1000, statusAt - lastStatusAt + 500);
-      heardMs += heard;
+      // `d` is song time: at 2× two seconds of song are heard in one. Listening time is the clock's, whether the song
+      // counts as played is how much of the song went by.
+      const { speed } = soundStore.getState();
+      const heard = Math.min((d * 1000) / speed, statusAt - lastStatusAt + 500);
+      heardMs += heard * speed;
       noteListening(cur, heard);
       if (!announced) {
         announced = true;
@@ -2051,6 +2064,62 @@ function pushSeekRelay() {
     // Released natively, or an older native build without it: ExoPlayer's own seek is the fallback.
   }
 }
+
+// --- Sound -----------------------------------------------------------------------------------
+// Settings → Sound (core/sound.ts). Speed, pitch, silence skipping and the effects are properties of the player, so a
+// new one is told at once; the crossfade is planned per pair of window slots, like the gains, so native can start a mix
+// by itself while JS is throttled. Which pairs mix, and for how long, is `planCrossfade` (sound-pure.ts).
+
+/** What native was last told (the settings key and the plan as JSON); a new player starts with the defaults. */
+let sentSound = '';
+let sentCrossfade = '';
+
+function pushSound() {
+  if (!nat) return;
+  const s = soundStore.getState();
+  const key = soundKey(s);
+  if (key === sentSound) return;
+  sentSound = key;
+  try {
+    setSoundConfig(nat, soundConfig(s, Platform.OS));
+  } catch (e) {
+    // Released natively, or an older native build without it: the song plays unprocessed.
+    console.warn('[player] sound settings failed', errorMessage(e));
+  }
+}
+
+function pushCrossfade() {
+  if (!nat || Platform.OS !== 'android') return;
+  const { crossfadeSec, albumGapless } = soundStore.getState();
+  const plan: { from: string; to: string; ms: number }[] = [];
+  const server = settingsStore.getState().serverKind ?? 'blednify';
+  const byUid = crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  for (let k = 0; byUid && k + 1 < natUids.length; k++) {
+    const cur = byUid.get(natUids[k]!);
+    if (!cur) continue;
+    const from = natUris[k]!.split('\n')[0]!;
+    const ms = planCrossfade(cur, byUid.get(natUids[k + 1]!), {
+      seconds: crossfadeSec,
+      albumGapless,
+      repeatOne: S().repeat === 'one',
+      outSeekable: !seekBlockedOnConverted(from, cur, server),
+    });
+    if (ms) plan.push({ from, to: natUris[k + 1]!.split('\n')[0]!, ms });
+  }
+  const key = JSON.stringify(plan);
+  if (key === sentCrossfade) return;
+  sentCrossfade = key;
+  try {
+    setCrossfadePlan(nat, plan);
+  } catch (e) {
+    console.warn('[player] crossfade plan failed', errorMessage(e));
+  }
+}
+
+soundStore.subscribe(() => {
+  pushSound();
+  pushCrossfade();
+});
 
 // The server's type is learnt a moment after a login is saved: until then no song had a length or a seek bar.
 flavorStore.subscribe((s, prev) => {

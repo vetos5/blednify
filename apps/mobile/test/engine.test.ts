@@ -197,7 +197,12 @@ const nat = () => playlists[playlists.length - 1];
 const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
 /** What the engine told native about the songs whose seeks it must hand back to JS (setSeekRelay), in order. */
 const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] = [];
+/** What the engine told native about Settings → Sound (setSoundConfig) and the mixes (setCrossfadePlan), per player. */
+const soundCalls: { p: FakePlaylist; speed: number; pitch: number; skipSilence: boolean; dsp: unknown }[] = [];
+const mixCalls: { p: FakePlaylist; plan: { from: string; to: string; ms: number }[] }[] = [];
 register('../src/core/player/audio', () => ({
+  setSoundConfig: (p: FakePlaylist, c: { speed: number; pitch: number; skipSilence: boolean; dsp: unknown }) => void soundCalls.push({ p, ...c }),
+  setCrossfadePlan: (p: FakePlaylist, plan: { from: string; to: string; ms: number }[]) => void mixCalls.push({ p, plan: plan.map((x) => ({ ...x })) }),
   setSeekRelay: (_p: FakePlaylist, items: { uri: string; durationMs: number; offsetMs: number }[]) =>
     void seekRelayCalls.push(items.map((i) => ({ ...i }))),
   addRemoteSeekListener: (p: FakePlaylist, fn: (ms: number) => void) => {
@@ -246,6 +251,8 @@ const installMocks = () => registrations.forEach((r) => r());
 
 const { playerStore, progressStore, sleepStore } = await import('../src/core/player/store');
 const { WINDOW_AHEAD } = await import('../src/core/player/window');
+const { soundStore, setSound } = await import('../src/core/sound');
+const { DEFAULT_SOUND } = await import('../src/core/sound-pure');
 
 const idOf = (uri: string) => /t\d+/.exec(uri)![0];
 const base = { origin: 'remote', artist: 'Artist', album: 'Album', albumId: 'al1', artistId: 'ar1', durationMs: 200_000, trackNumber: null, discNumber: null, year: null, genre: null, mimeType: 'audio/mpeg', sizeBytes: 1, artworkUri: null, localUri: null, addedAt: '2026-01-01' } as const;
@@ -281,6 +288,9 @@ beforeEach(() => {
   batches.length = 0;
   itemGainCalls.length = 0;
   seekRelayCalls.length = 0;
+  soundStore.setState(DEFAULT_SOUND);
+  soundCalls.length = 0;
+  mixCalls.length = 0;
   subsonicLogin = null;
   appStateListeners.length = 0;
   net.listeners.clear();
@@ -1567,6 +1577,107 @@ describe('seeking a converted Navidrome stream by reloading it at the place', ()
       expect(currentStreamQuality()).toBe('original');
     } finally {
       setNetKind('wifi');
+    }
+  });
+});
+
+// --- Sound settings and crossfade -------------------------------------------------------------------------------
+
+describe('sound settings', () => {
+  const mine = () => soundCalls.filter((c) => c.p === nat());
+
+  test('with everything off native is told nothing about sound or mixing', async () => {
+    const E = await fresh();
+    await startPlaying(E, remotes(4));
+    E.player.playNext([remote(9)]);
+    expect(soundCalls).toEqual([]);
+    expect(mixCalls).toEqual([]);
+  });
+
+  test('a change reaches the player that is playing, and a new player is told at once', async () => {
+    const E = await fresh();
+    await startPlaying(E, remotes(3));
+    setSound({ speed: 1.5, pitch: 12, skipSilence: true });
+    expect(mine().at(-1)).toMatchObject({ speed: 1.5, pitch: 1.4142, skipSilence: true, dsp: null }); // pitch is clamped to +6
+    setSound({ eqOn: true, eqId: 'bass-boost', keepPitch: false, pitch: 0 });
+    expect(mine().at(-1)).toMatchObject({ speed: 1.5, pitch: 1.5 });
+    expect(mine().at(-1)!.dsp).not.toBeNull();
+    const told = mine().length;
+    setSound({ eqName: 'x' } as never); // nothing the player cares about
+    expect(mine()).toHaveLength(told);
+
+    const G = await fresh();
+    await startPlaying(G, remotes(2));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toMatchObject({ speed: 1.5, skipSilence: true });
+    setSound({ ...DEFAULT_SOUND });
+    expect(mine().at(-1)).toMatchObject({ speed: 1, pitch: 1, skipSilence: false, dsp: null });
+  });
+
+  const planned = () => mixCalls.filter((c) => c.p === nat()).at(-1)!.plan.map((x) => `${idOf(x.from)}>${idOf(x.to)}:${x.ms}`);
+  /** Songs of different albums. */
+  const singles = (n: number) => Array.from({ length: n }, (_, i): AppTrack => ({ ...remote(i), album: `Album ${i}`, albumId: `al${i}` }));
+
+  test('every pair of window slots that should mix is planned before native can reach it', async () => {
+    setSound({ crossfadeSec: 6 });
+    const E = await fresh();
+    await startPlaying(E, singles(3));
+    expect(planned()).toEqual(['t0>t1:6000', 't1>t2:6000']);
+    nat().advance();
+    expect(current()).toBe('t1');
+    E.player.playNext([{ ...remote(9), album: 'Other', albumId: 'other' }]);
+    expect(planned()).toContain('t1>t9:6000');
+    setSound({ crossfadeSec: 0 });
+    expect(planned()).toEqual([]);
+  });
+
+  test('an album in order stays gapless unless asked otherwise; repeat one and "end of song" plan nothing', async () => {
+    setSound({ crossfadeSec: 6 });
+    const album = remotes(3).map((t, i) => ({ ...t, trackNumber: i + 1 }));
+    const E = await fresh();
+    await startPlaying(E, album);
+    expect(mixCalls.filter((c) => c.p === nat() && c.plan.length)).toEqual([]);
+    setSound({ albumGapless: false });
+    expect(planned()).toEqual(['t0>t1:6000', 't1>t2:6000']);
+    E.player.sleepAtEndOfSong();
+    expect(planned()).toEqual([]);
+    E.player.cancelSleep();
+    expect(planned()).toEqual(['t0>t1:6000', 't1>t2:6000']);
+  });
+
+  test('a converted stream that cannot be sought is not mixed out of', async () => {
+    settingsState.serverKind = 'subsonic';
+    subsonicLogin = { user: 'u', t: 't', s: 's' };
+    settingsState.streamQualityWifi = 'low';
+    setSound({ crossfadeSec: 6 });
+    const E = await fresh();
+    await startPlaying(E, singles(3).map((t) => ({ ...t, sizeBytes: 8_000_000, streamUri: `${BASE}/rest/stream?id=${t.id}&maxBitRate=96` })));
+    expect(mixCalls.filter((c) => c.p === nat() && c.plan.length)).toEqual([]);
+  });
+
+  test('a mix is native moving to the next song early: JS follows it like any gapless advance', async () => {
+    setSound({ crossfadeSec: 12 });
+    const E = await fresh();
+    await startPlaying(E, singles(4));
+    const sent = batches.length;
+    nat().currentTime = 188;
+    nat().emit();
+    nat().advance(); // native started the mix 12 s before the end
+    expect(current()).toBe('t1');
+    expect(progressStore.getState().positionMs).toBe(0);
+    expect(S().isPlaying).toBe(true);
+    expect(ops(sent).some((e) => e.op === 'clear' || e.op === 'skipTo')).toBe(false);
+  });
+
+  test('the iPhone player has no sound hooks and plans no mix', async () => {
+    reactNativeStub.Platform.OS = 'ios';
+    try {
+      setSound({ crossfadeSec: 6 });
+      const E = await fresh();
+      await startPlaying(E, singles(3));
+      expect(mixCalls).toEqual([]);
+    } finally {
+      reactNativeStub.Platform.OS = 'android';
     }
   });
 });

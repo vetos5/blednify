@@ -18,6 +18,8 @@ import { sessionClockIsSong, sessionPosition, type SeekRelayItem } from '../stre
 import { isCrossOrigin } from '../auth';
 // The engine owns repeat-all and the full queue; read it only when a media button is pressed.
 import { player } from './engine';
+import { applyWebSound } from './effects.web';
+import type { SoundConfig } from './sound-config';
 
 export type { AudioMetadata, AudioPlaylist, AudioPlaylistStatus } from 'expo-audio';
 
@@ -477,7 +479,7 @@ class WebPlaylist {
     if (!pos) return;
     this.lastPositionSync = now;
     try {
-      ms.setPositionState({ duration: pos.duration, position: pos.position, playbackRate: 1 });
+      ms.setPositionState({ duration: pos.duration, position: pos.position, playbackRate: this.el.playbackRate || 1 });
     } catch {
       // Invalid state during transitions.
     }
@@ -516,6 +518,14 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
   }
   if (metadata) w.updateLockScreenMetadata(metadata);
 }
+
+/** Speed, the equalizer and spatial sound (effects.web.ts). Pitch and silence skipping are the Android app's. */
+export function setSoundConfig(_p: AudioPlaylist, config: SoundConfig): void {
+  applyWebSound(audioElement(), config);
+}
+
+/** One <audio> element can't overlap two songs: no crossfade in the browser. */
+export function setCrossfadePlan(_p: AudioPlaylist, _plan: { from: string; to: string; ms: number }[]): void {}
 
 /** Web media-session next/previous already go to the engine (see `setActiveForLockScreen`). */
 /** Browsers have no per-item volume hook: the engine sets the volume itself (see audio.ts `setItemGains`). */

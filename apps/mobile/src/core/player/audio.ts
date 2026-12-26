@@ -3,7 +3,10 @@
  * Web: `audio.web.ts`, a single-<audio>-element playlist (see there for why not expo-audio's web playlist).
  */
 import type { AudioMetadata, AudioPlaylist } from 'expo-audio';
+import { Platform } from 'react-native';
+
 import type { SeekRelayItem } from '../stream-quality-pure';
+import type { SoundConfig } from './sound-config';
 
 export {
   createAudioPlaylist,
@@ -29,6 +32,8 @@ type PatchedPlaylist = {
   editWindow(ops: number[], sources: EditSource[], metadata: AudioMetadata | null): void;
   setItemGains(gains: Record<string, number>, fade: number): void;
   setSeekRelay(uris: string[], durationsMs: number[], offsetsMs: number[]): void;
+  setSound(json: string): void;
+  setCrossfade(from: string[], to: string[], fadeMs: number[]): void;
   addListener(event: 'remoteSkip', fn: (e: { direction: string }) => void): { remove(): void };
   addListener(event: 'remoteSeek', fn: (e: { positionMs: number }) => void): { remove(): void };
 };
@@ -56,6 +61,28 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
  */
 export function setItemGains(p: AudioPlaylist, gains: Record<string, number>, fade: number): void {
   (p as unknown as PatchedPlaylist).setItemGains(gains, fade);
+}
+
+/**
+ * Speed, pitch, silence skipping and the equalizer / spatial coefficients (patched expo-audio, sound/SoundControl.kt).
+ * Android only: the iOS player isn't shipped and has no such hooks.
+ */
+export function setSoundConfig(p: AudioPlaylist, config: SoundConfig): void {
+  if (Platform.OS !== 'android') return;
+  (p as unknown as PatchedPlaylist).setSound(JSON.stringify(config));
+}
+
+/**
+ * The songs of the window that mix into the one after them (by URI) and for how long, so native can start the mix on
+ * its own while JS is throttled (patched expo-audio, sound/Crossfader.kt). Android only.
+ */
+export function setCrossfadePlan(p: AudioPlaylist, plan: { from: string; to: string; ms: number }[]): void {
+  if (Platform.OS !== 'android') return;
+  (p as unknown as PatchedPlaylist).setCrossfade(
+    plan.map((x) => x.from),
+    plan.map((x) => x.to),
+    plan.map((x) => x.ms),
+  );
 }
 
 /**

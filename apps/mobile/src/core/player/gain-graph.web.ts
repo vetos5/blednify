@@ -1,4 +1,7 @@
 /**
+ * The page's one Web Audio graph: element → [effects] → level → speakers. The effects (equalizer and spatial sound,
+ * effects.web.ts) use it in any browser; the level only where the element's own volume can't do it:
+ *
  * Output level through the Web Audio API, for browsers that ignore `HTMLMediaElement.volume`: Safari on iPhone and iPad
  * reads it back as 1 and changes nothing, so normalisation, Loudness and the sleep timer's fade (all of them a volume)
  * had no effect in the iPhone web app. The shared <audio> element is routed once through a GainNode
@@ -29,6 +32,7 @@ export const canSetLevel = (): boolean => !needsGainGraph() || AudioCtor() !== n
 
 let ctx: Ctx | null = null;
 let gain: GainNode | null = null;
+let source: MediaElementAudioSourceNode | null = null;
 
 /**
  * Tells iOS this page plays music, so the ringer switch doesn't mute what goes through Web Audio (it would otherwise
@@ -61,11 +65,15 @@ function context(): Ctx | null {
 }
 
 let armed = false;
-let onRunning: (() => void) | null = null;
-/** Called when the context starts running, so a song already playing unrouted is routed at once. */
+const readyListeners = new Set<() => void>();
+/**
+ * Called when the context starts running (so a song already playing unrouted is routed at once) and when the element is
+ * first routed (so its own volume is moved into the graph).
+ */
 export function onGraphReady(fn: () => void): void {
-  onRunning = fn;
+  readyListeners.add(fn);
 }
+const ready = () => readyListeners.forEach((fn) => fn());
 
 /**
  * Makes the context on the first tap, so it is running before any song needs a gain (see the header). Called at module
@@ -73,7 +81,12 @@ export function onGraphReady(fn: () => void): void {
  * that hasn't touched the volume yet is after the tap that starts the first song.
  */
 export function armGainGraph(): void {
-  if (armed || typeof document === 'undefined' || !needsGainGraph() || !AudioCtor()) return;
+  if (needsGainGraph()) arm();
+}
+
+/** Resumes (or makes) the context on every tap until it runs. */
+function arm(): void {
+  if (armed || typeof document === 'undefined' || !AudioCtor()) return;
   armed = true;
   const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
   const unlock = () => {
@@ -81,7 +94,7 @@ export function armGainGraph(): void {
     void c?.resume().then(() => {
       if (c?.state !== 'running') return;
       for (const e of events) document.removeEventListener(e, unlock, true);
-      onRunning?.();
+      ready();
     }).catch(() => undefined);
   };
   for (const e of events) document.addEventListener(e, unlock, true);
@@ -101,6 +114,26 @@ export function sameOriginSource(uri: string): boolean {
   }
 }
 
+/** Takes the element into the graph, when the rules of the header allow it; true once it is in. */
+function route(el: HTMLMediaElement): boolean {
+  if (gain) return true;
+  const src = el.currentSrc || el.src;
+  if (!src || !sameOriginSource(src)) return false;
+  const c = ctx;
+  if (!c || c.state !== 'running') return false; // no gesture yet (see header)
+  try {
+    source = c.createMediaElementSource(el);
+    gain = c.createGain();
+    source.connect(gain);
+    gain.connect(c.destination);
+  } catch {
+    source = null;
+    gain = null;
+    return false;
+  }
+  return true;
+}
+
 /**
  * Sets the output level (1 = unchanged) through the gain node when this browser needs it and the element can be routed;
  * false when the caller must set the element's volume instead. Once the element is routed this is always true, and the
@@ -109,23 +142,86 @@ export function sameOriginSource(uri: string): boolean {
 export function setGraphLevel(el: HTMLMediaElement, level: number): boolean {
   if (!gain) {
     // Nothing to apply, no need to take the element over yet.
-    if (level >= 1 || !needsGainGraph() || !sameOriginSource(el.currentSrc || el.src)) return false;
-    const c = ctx;
-    if (!c || c.state !== 'running') return false; // no gesture yet (see header)
-    try {
-      const source = c.createMediaElementSource(el);
-      gain = c.createGain();
-      source.connect(gain);
-      gain.connect(c.destination);
-    } catch {
-      gain = null;
-      return false;
-    }
+    if (level >= 1 || !needsGainGraph() || !route(el)) return false;
   }
   const c = ctx!;
   // A short ramp: the sleep fade changes the level every few hundred ms, and a step per tick would crackle.
-  gain.gain.setTargetAtTime(Math.min(1, Math.max(0, level)), c.currentTime, 0.015);
+  gain!.gain.setTargetAtTime(Math.min(1, Math.max(0, level)), c.currentTime, 0.015);
   return true;
+}
+
+/** Nodes that process the sound: fed at `input`, heard from `output` (whose gain the graph owns, for the swap). */
+export type EffectChain = { input: AudioNode; output: GainNode };
+
+const SWAP_S = 0.03;
+/** What the source plays through now; null = it goes straight to the level. */
+let path: EffectChain | null = null;
+let wanted: { key: string; build: (c: AudioContext) => EffectChain } | null = null;
+let inPath = '';
+
+const dryPath = (c: AudioContext): EffectChain => {
+  const node = c.createGain();
+  return { input: node, output: node };
+};
+
+/** Puts the wanted chain (or none) between the source and the level, fading from the old path so there is no click. */
+function connectEffects(): void {
+  if (!source || !gain || !ctx) return;
+  const key = wanted?.key ?? '';
+  if (key === inPath) return;
+  inPath = key;
+  const c = ctx;
+  const now = c.currentTime;
+  let old = path;
+  if (!old) {
+    // The first change: the direct connection becomes a path that can be faded.
+    source.disconnect();
+    old = dryPath(c);
+    source.connect(old.input);
+    old.output.connect(gain);
+  }
+  const next = wanted?.build(c) ?? dryPath(c);
+  source.connect(next.input);
+  next.output.gain.setValueAtTime(0, now);
+  next.output.gain.linearRampToValueAtTime(1, now + SWAP_S);
+  next.output.connect(gain);
+  const gone = old;
+  gone.output.gain.cancelScheduledValues(now);
+  gone.output.gain.setValueAtTime(gone.output.gain.value, now);
+  gone.output.gain.linearRampToValueAtTime(0, now + SWAP_S);
+  path = next;
+  setTimeout(
+    () => {
+      try {
+        source?.disconnect(gone.input);
+        gone.output.disconnect();
+      } catch {
+        // Already gone.
+      }
+    },
+    SWAP_S * 1000 + 50,
+  );
+}
+
+/**
+ * The effects the element should play through (`key` names them: the same key keeps the nodes). With effects wanted the
+ * element is routed as soon as it may be; `retryEffects` asks again when a new source loads.
+ */
+export function setGraphEffects(el: HTMLMediaElement, next: typeof wanted): void {
+  wanted = next;
+  if (next) {
+    playbackSession();
+    arm();
+    // Called from the tap that changed a setting or started a song: the moment a browser lets the context start.
+    const c = context();
+    if (c && c.state !== 'running') void c.resume().then(() => c.state === 'running' && ready()).catch(() => undefined);
+  }
+  retryEffects(el);
+}
+
+export function retryEffects(el: HTMLMediaElement): void {
+  if (wanted && !gain && route(el)) ready();
+  connectEffects();
 }
 
 /** Test hook: where the level is now (the node's target), null when the element isn't routed. */
