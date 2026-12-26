@@ -181,7 +181,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc594c2e3400 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..5d1070655ec4144a1a814ebe9a9ad3dd7b73de2c 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -2,6 +2,7 @@ package expo.modules.audio
@@ -323,7 +323,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
          )
        )
      )
-@@ -190,6 +260,129 @@ class AudioPlaylist(
+@@ -190,6 +260,132 @@ class AudioPlaylist(
      )
    }
  
@@ -415,6 +415,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
 +    val config = SoundConfig.parse(json)
 +    val usb = config.bitPerfectUsb
 +    if (usb && sound.usbStatus() == null) crossfader?.cancelMix()
++    sound.cancelCrossfade = if (usb) ({ crossfader?.cancelMix() }) else null
 +    sound.onUsbDevicesChanged = if (usb) {
 +      {
 +        crossfader?.setPlan(emptyList(), emptyList(), emptyList())
@@ -427,6 +428,8 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
 +  }
 +
 +  fun suspendUsb() = sound.suspendUsb(ref)
++
++  fun usbBlocksCrossfade() = sound.blocksCrossfade()
 +
 +  // Blednify patch: which songs of the window mix into the next one (sound/Crossfader.kt). Nothing exists until a mix
 +  // is planned.
@@ -453,7 +456,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,12 +390,12 @@ class AudioPlaylist(
+@@ -197,12 +393,12 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -468,14 +471,14 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
      val isLoaded = ref.playbackState == Player.STATE_READY
      val isBuffering = ref.playbackState == Player.STATE_BUFFERING
      val playingStatus = if (isBuffering) {
-@@ -233,5 +426,5 @@ class AudioPlaylist(
+@@ -233,5 +429,5 @@ class AudioPlaylist(
        "volume" to ref.volume,
        "loop" to loopMode.value,
        "didJustFinish" to false
 -    )
 +    ).let { status -> sound.usbStatus()?.let { status + ("usb" to it) } ?: status }
    }
-@@ -248,8 +441,12 @@ class AudioPlaylist(
+@@ -248,8 +444,12 @@ class AudioPlaylist(
    }
  
    override fun releasePlayer() {
@@ -489,7 +492,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..e709c6e42617e349fb4dc558757efc59
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +454,9 @@ class AudioPlaylist(
+@@ -257,3 +457,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -2549,10 +2552,10 @@ index 0000000000000000000000000000000000000000..1a1a54ae295407f468aa1c824f3eebf1
 +}
 diff --git a/android/src/main/java/expo/modules/audio/sound/Crossfader.kt b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..6b52aee05a0968bdf144202d44f42909c57d45a6
+index 0000000000000000000000000000000000000000..156821edc7f02ae9ef3663228605e8ec944316f5
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,263 @@
 +package expo.modules.audio.sound
 +
 +import android.os.Handler
@@ -2662,6 +2665,7 @@ index 0000000000000000000000000000000000000000..6b52aee05a0968bdf144202d44f42909
 +  /** Waits for the end of the song to come near, then prepares the second player there. */
 +  private fun arm() {
 +    if (!player.playWhenReady || player.repeatMode == Player.REPEAT_MODE_ONE) return
++    if (playlist.usbBlocksCrossfade()) return schedule(250)
 +    val uri = uriOf(player.currentMediaItem) ?: return
 +    val mix = plan[uri] ?: return
 +    if (uri == givenUp || nextUri() != mix.to) return
@@ -2904,10 +2908,10 @@ index 0000000000000000000000000000000000000000..33255bf8f6d33f4e7dc4a8bf786579cc
 +)
 diff --git a/android/src/main/java/expo/modules/audio/sound/SoundControl.kt b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..0a08bb9cfa7ecb531839fd92ba56009e69006f3c
+index 0000000000000000000000000000000000000000..3a53cef42d7bf43a38532fe2de96e2bfe2b11eb6
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/SoundControl.kt
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,259 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -2953,6 +2957,9 @@ index 0000000000000000000000000000000000000000..0a08bb9cfa7ecb531839fd92ba56009e
 +  private var integerFlacFailed = false
 +  private var failedUri: String? = null
 +  var onUsbDevicesChanged: (() -> Unit)? = null
++  var cancelCrossfade: (() -> Unit)? = null
++
++  fun blocksCrossfade() = Build.VERSION.SDK_INT >= 34 && usb?.blocksCrossfade == true
 +
 +  private var disengage: Runnable? = null
 +
@@ -3067,6 +3074,7 @@ index 0000000000000000000000000000000000000000..0a08bb9cfa7ecb531839fd92ba56009e
 +    routeCallback?.let { manager.unregisterAudioDeviceCallback(it) }
 +    routeCallback = null
 +    sink.enabled = enabled
++    sink.cancelCrossfade = if (enabled) cancelCrossfade else null
 +    sink.onRouteLost = if (enabled) ({ reason ->
 +      routeFailure = reason
 +      failedUri = currentUri()
@@ -3150,9 +3158,11 @@ index 0000000000000000000000000000000000000000..0a08bb9cfa7ecb531839fd92ba56009e
 +      routeCallback?.let { context.getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(it) }
 +      routeCallback = null
 +      usb?.onRouteLost = null
++      usb?.cancelCrossfade = null
 +      usbWanted = false
 +    }
 +    onUsbDevicesChanged = null
++    cancelCrossfade = null
 +    player = null
 +    cancelDisengage()
 +  }
@@ -3674,10 +3684,10 @@ index 0000000000000000000000000000000000000000..d2bd6d80c28e818e04af72586470dd9e
 +internal class IntegerFlacException(cause: Throwable) : RuntimeException("Could not decode integer FLAC", cause)
 diff --git a/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5da7ccd8d
+index 0000000000000000000000000000000000000000..76f40ceb71a9fe8c5458bfb3e0e766fe41021b22
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,349 @@
 +package expo.modules.audio.sound
 +
 +import android.content.Context
@@ -3699,6 +3709,7 @@ index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5
 +import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 +import androidx.media3.exoplayer.audio.ForwardingAudioSink
 +import java.nio.ByteBuffer
++import java.util.concurrent.atomic.AtomicBoolean
 +
 +/** Keeps Media3's ordinary sink intact and uses its AudioTrack output directly for exact integer PCM. */
 +@RequiresApi(34)
@@ -3711,6 +3722,10 @@ index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5
 +  @Volatile var enabled = false
 +  var source: Format? = null
 +  @Volatile var onRouteLost: ((String) -> Unit)? = null
++  @Volatile var cancelCrossfade: (() -> Unit)? = null
++  @Volatile var blocksCrossfade = false
++    private set
++  private var crossfadeCancelled: AtomicBoolean? = null
 +
 +  private val mixer = UsbMixer(context.getSystemService(AudioManager::class.java))
 +  private val provider = lazy { AudioTrackAudioOutputProvider.Builder(context).build() }
@@ -3805,10 +3820,17 @@ index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5
 +
 +    val configured = input ?: return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
 +    if (!attempted) {
++      if (enabled) {
++        val candidate = pendingChoice ?: choice ?: choose(configured)
++        pendingChoice = candidate
++        if (candidate.match != null && !crossfadeIsCancelled()) return false
++        open(configured, candidate)
++      }
 +      pendingChoice = null
 +      attempted = true
-+      if (enabled) open(configured, choice ?: choose(configured))
 +      if (output == null) {
++        crossfadeCancelled = null
++        blocksCrossfade = false
 +        normal.configure(configured.format, configured.bufferSize, configured.channelMap)
 +        normal.setVolume(volume)
 +        if (playing) normal.play()
@@ -3897,6 +3919,20 @@ index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5
 +    }
 +  }
 +
++  /** Crossfade runs on the app thread. Wait for that thread to stop any tail before opening a direct track. */
++  private fun crossfadeIsCancelled(): Boolean {
++    val cancel = cancelCrossfade ?: return true
++    crossfadeCancelled?.let { return it.get() }
++    blocksCrossfade = true
++    val cancelled = AtomicBoolean()
++    crossfadeCancelled = cancelled
++    handler.post {
++      if (cancelCrossfade === cancel) cancel()
++      cancelled.set(true)
++    }
++    return false
++  }
++
 +  private fun routeLost(reason: String) {
 +    val ownedLease = lease ?: return
 +    report = mapOf("reason" to reason)
@@ -3963,6 +3999,8 @@ index 0000000000000000000000000000000000000000..c39d91ba883fef1ad77a47ae226930c5
 +  private fun releaseOutput() {
 +    output?.release()
 +    output = null
++    crossfadeCancelled = null
++    blocksCrossfade = false
 +    match = null
 +    lease?.clear()
 +    lease = null
