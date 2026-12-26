@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { newestRelease } from '@/core/library-browse-pure';
+import { ListRow } from '@/ui/components/ListRow';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -46,6 +49,7 @@ export default function ArtistScreen() {
   const chromeInset = useChromeInset('detail');
   const cardW = useRailCardWidth();
   const { artist, albums, tracks, isLoading, unreachable, retry } = useArtist(params.id, origin);
+  const newest = useMemo(() => newestRelease(albums), [albums]);
   const { adminMode, adminToken } = useSettings();
   const admin = adminMode && !!adminToken;
 
@@ -123,6 +127,18 @@ export default function ArtistScreen() {
                 </>
               }
             />
+            {newest ? (
+              <>
+                <SectionHeader title="Newest release" />
+                <ListRow
+                  leading={<Artwork uri={newest.artworkUri} label={newest.title} size={56} />}
+                  title={newest.title}
+                  subtitle={String(newest.year)}
+                  chevron
+                  onPress={() => nav.album(newest.id, newest.origin)}
+                />
+              </>
+            ) : null}
             <Rail
               title="Albums"
               data={albums}

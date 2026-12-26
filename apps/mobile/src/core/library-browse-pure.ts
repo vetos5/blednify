@@ -36,3 +36,15 @@ export function browseYears(tracks: AppTrack[]): { decade: number; years: { year
   }
   return [...decades].sort(([a], [b]) => b - a).map(([decade, group]) => ({ decade, years: group.sort((a, b) => b.year - a.year) }));
 }
+
+export function newestRelease<T extends { year: number | null }>(albums: readonly T[]): T | undefined {
+  let newest: T | undefined;
+  let year = 0;
+  for (const album of albums) {
+    if (album.year !== null && Number.isInteger(album.year) && album.year > year) {
+      newest = album;
+      year = album.year;
+    }
+  }
+  return newest;
+}

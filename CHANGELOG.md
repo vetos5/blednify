@@ -6,6 +6,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 
+- See an artist’s newest known release above their albums.
+
 - Import M3U, M3U8, PLS, and XSPF playlists and review any unmatched songs.
 
 - Browse the original folder structure of imported songs and Blednify server music.
