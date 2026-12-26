@@ -102,6 +102,7 @@
         "expo-font",
         "expo-haptics",
         "expo-image",
+        "expo-keep-awake",
         "expo-linear-gradient",
         "expo-linking",
         "expo-network",
