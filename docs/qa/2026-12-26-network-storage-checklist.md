@@ -10,6 +10,23 @@
 6. Download a share track with no Blednify server configured. Enable airplane mode and replay and seek offline. Remove the download and confirm the share still contains the original. Remove the source from Settings and verify its library entries disappear. Check that removing or editing a source never changes NAS files.
 7. Export a library backup. Verify no source password or transient loopback URL appears in the export or logs. Reopen the app, then verify stream playback uses the current process’s loopback URL.
 
+## Disposable ProDesk shares
+
+Set `NETFILES_HOST` to a ProDesk address reachable from the Legion emulator. Enter that address in the SMB host field with port `24445` and share `Music`. For WebDAV, use `http://<NETFILES_HOST>:24880/`. Use the `nettest` login with the generated test password in both forms.
+
+```bash
+NETFILES_PASSWORD=$(openssl rand -hex 12)
+docker run -d --memory=256m --name netfiles-samba \
+  -p "${NETFILES_HOST}:24445:445" -v "$HOME/.cache/bqa/music:/music:ro" \
+  dperson/samba -u "nettest;${NETFILES_PASSWORD}" -s 'Music;/music;yes;yes;no;nettest' \
+  -g 'server min protocol = SMB2_02'
+docker run -d --memory=256m --name netfiles-dav \
+  -p "${NETFILES_HOST}:24880:8080" -v "$HOME/.cache/bqa/music:/music:ro" \
+  rclone/rclone serve webdav /music --addr :8080 --user nettest --pass "$NETFILES_PASSWORD"
+```
+
+Restart both with `docker restart netfiles-samba netfiles-dav` during the playback check. When finished, stop the two containers with `docker stop netfiles-samba netfiles-dav` and remove them with `docker rm netfiles-samba netfiles-dav`.
+
 ## JVM protocol check
 
 The standalone Gradle project at `apps/mobile/modules/net-files/jvm` compiles the same network and loopback Kotlin classes as Android. Run `./gradlew -p ../modules/net-files/jvm test` from the generated `apps/mobile/android` directory in the Legion build container. Pure byte-range and interruption tests run without fixtures. For real-server tests, put a two-line file at `/tmp/netfiles-fixture` inside the container with the fixture host on the first line and its disposable password on the second. The test uses `nettest`, Samba share `Music` on port 24445, rclone WebDAV at port 24880, and Apache Digest WebDAV at port 24881 under `/dav/`. Mount the QA music read-only on ProDesk. When `jvm/build/netfiles-restart` contains `ready`, restart the fixture containers and overwrite the marker with `restarted`. Remove the containers when the test finishes.
