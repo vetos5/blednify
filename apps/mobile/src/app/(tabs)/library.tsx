@@ -238,7 +238,7 @@ function AlbumsGrid() {
       contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
       ListHeaderComponent={
         <>
-          {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what="albums" /> : null}
+          {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what={msg('albums')} /> : null}
           {albums.length > 0 ? (
             <GridTools
               count={filtering.trim() ? tn('{shown} of {total} album', '{shown} of {total} albums', albums.length, { shown: shown.length, total: albums.length }) : plural(albums.length, 'album')}
@@ -325,7 +325,7 @@ function ArtistsGrid() {
         contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
         ListHeaderComponent={
           <>
-            {offlineWithLocal ? <OfflineNote why={unreachable} what="artists" /> : null}
+            {offlineWithLocal ? <OfflineNote why={unreachable} what={msg('artists')} /> : null}
             {artists.length > 0 ? (
               <GridTools
                 count={filtering.trim() ? tn('{shown} of {total} artist', '{shown} of {total} artists', artists.length, { shown: shown.length, total: artists.length }) : plural(artists.length, 'artist')}
@@ -413,17 +413,17 @@ function OfflineNote({ why, what }: { why: Unreachable; what: string }) {
   if (why !== 'refused')
     return (
       <Text variant="caption" style={styles.gridNote}>
-        {unreachablePrefix(why, phoneOffline)} · {t('{what} on this phone', { what })}
+        {unreachablePrefix(why, phoneOffline)} · {t('{what} on this phone', { what: t(what) })}
       </Text>
     );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('Access token refused. Showing {what} on this phone. Open Settings to fix the token.', { what })}
+      accessibilityLabel={t('Access token refused. Showing {what} on this phone. Open Settings to fix the token.', { what: t(what) })}
       onPress={() => nav.settingsPage('server')}
       style={styles.gridNoteButton}>
       <Text variant="caption" style={styles.flex}>
-        {t('Access token refused · {what} on this phone', { what })}
+        {t('Access token refused · {what} on this phone', { what: t(what) })}
       </Text>
       <Text variant="caption" color={colors.accentText}>
         {t('Fix in Settings')}

@@ -8,7 +8,6 @@ import { fileStorageSupported, libIndex, useSettings, type AppTrack } from '@/co
 
 import { ChromeDock, ChromeSurface, useChromeLook, useChromeStyle, usePillGeometry, useQuietOnChrome } from '../chrome';
 import { isDocked, selectionBarBox, WIDE_SELECTION_BAR_HEIGHT } from '../chrome-geometry';
-import { plural } from '../format';
 import { haptics } from '../haptics';
 import { HEADER_ROW_HEIGHT, useGutter, useIsWide } from '../layout';
 import { showSheet } from '../overlay';

@@ -5,7 +5,6 @@ import { playerStore } from '@/core/player/store';
 import { haptics } from './haptics';
 import { confirm } from './components/ConfirmSheet';
 import { dismissToast, showToast } from './overlay';
-import { plural } from '@/ui/format';
 import { t, tn } from '@/i18n';
 
 export function errorMessage(e: unknown): string {

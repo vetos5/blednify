@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Українська.** The whole app speaks Ukrainian as well as English. It follows the language of your device, or pick one in Settings → Theme and colors → Language. Adding another language takes one file.
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.
 - **Translated lyrics** show under each line when your files have them (two lines with one time, or `song.uk.lrc` /

@@ -3,7 +3,6 @@
  * tested (test/held.test.ts). Held songs with an identical copy elsewhere follow that copy when the admin
  * confirms (likes and playlists keep them); only the rest are really removed.
  */
-import { plural } from './format';
 import { t, tn } from '@/i18n';
 
 export type HeldScan = { held: number; heldFolders?: string[]; heldWithCopy?: number };

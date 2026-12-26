@@ -10,7 +10,6 @@ import { Icon } from '@/ui/components/Icon';
 import { ListRow } from '@/ui/components/ListRow';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Text } from '@/ui/components/Text';
-import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';

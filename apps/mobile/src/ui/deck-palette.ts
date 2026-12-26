@@ -1,5 +1,4 @@
 import { blend, contrastRatio, shadeTo, type Palette } from './theme';
-import { msg } from '@/i18n';
 
 /** Colors of the Deck (components/Deck.tsx) and of the Silver theme's hardware parts. */
 export type DeckPalette = {

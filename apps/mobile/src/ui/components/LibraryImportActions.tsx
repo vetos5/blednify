@@ -7,7 +7,6 @@ import {
   rememberFolder, rememberedFolder, scanImportFolder, setAutoCheckFolder,
 } from '@/core/import/folder';
 import { errorMessage, importMusic } from '@/ui/actions';
-import { plural } from '@/ui/format';
 import { dismissToast, showSheet, showToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';

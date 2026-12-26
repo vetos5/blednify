@@ -17,7 +17,7 @@ function deviceLocale(): string | undefined {
 
 export const resolveLanguage = (pref: LanguagePref): string => (pref === 'system' ? languageFor(deviceLocale()) : languageFor(pref));
 
-function use(pref: LanguagePref): string {
+function applyPref(pref: LanguagePref): string {
   const code = resolveLanguage(pref);
   applyLanguage(code);
   if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = code;
@@ -28,12 +28,12 @@ const saved = kv.getString(K_LANGUAGE);
 const initial: LanguagePref = saved && LANGUAGES.some((l) => l.code === saved) ? saved : 'system';
 
 /** `code` is the language on screen. The root layout is keyed by it, so a change redraws every screen. */
-export const languageStore = create<{ pref: LanguagePref; code: string }>(() => ({ pref: initial, code: use(initial) }));
+export const languageStore = create<{ pref: LanguagePref; code: string }>(() => ({ pref: initial, code: applyPref(initial) }));
 
 export function setLanguagePref(pref: LanguagePref): void {
   if (pref === 'system') kv.remove(K_LANGUAGE);
   else kv.set(K_LANGUAGE, pref);
-  languageStore.setState({ pref, code: use(pref) });
+  languageStore.setState({ pref, code: applyPref(pref) });
 }
 
 export const useLanguagePref = (): LanguagePref => useStore(languageStore, (s) => s.pref);

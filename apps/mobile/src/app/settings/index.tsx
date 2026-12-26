@@ -25,7 +25,6 @@ import {
 } from '@/core';
 import { navStyleShown } from '@/ui/chrome-geometry';
 import { ListRow } from '@/ui/components/ListRow';
-import { plural } from '@/ui/format';
 import { useIsWide } from '@/ui/layout';
 import { nav } from '@/ui/nav';
 import { SUPPORT_URL } from '@/ui/settings/AboutSection';

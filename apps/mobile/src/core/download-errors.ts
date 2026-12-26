@@ -1,5 +1,7 @@
 
-import { t, msg } from '@/i18n';/** HTTP errors no retry can fix: the song is gone from the server (or moved), or the token is refused. */
+import { msg } from '@/i18n';
+
+/** HTTP errors no retry can fix: the song is gone from the server (or moved), or the token is refused. */
 const PERMANENT_STATUS = new Set([401, 403, 404, 410]);
 
 /** The HTTP status in a native download error ("Unable to download a file: HTTP 404" / "response has status: 404"). */

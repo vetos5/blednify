@@ -13,7 +13,6 @@ import {
 
 import { attempt, errorMessage } from './actions';
 import { confirm } from './components/ConfirmSheet';
-import { plural } from './format';
 import { haptics } from './haptics';
 import { showToast } from './overlay';
 import { currentSelection, exitSelection } from './selection';
