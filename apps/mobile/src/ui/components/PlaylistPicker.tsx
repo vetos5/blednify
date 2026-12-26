@@ -13,14 +13,14 @@ import { PlaylistArtwork } from './PlaylistArtwork';
 import { PromptSheet } from './PromptSheet';
 import { Text } from './Text';
 import { plural } from '@/ui/format';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** Sheet content: choose (or create) a playlist to add `tracks` to. `onAdded` runs once they are in (a selection closes itself then). */
 export function PlaylistPicker({ tracks, onAdded }: { tracks: AppTrack[]; onAdded?: () => void }) {
   const styles = useStyles();
   const colors = useColors();
   const playlists = usePlaylists();
-  const what = tracks.length === 1 ? tracks[0].title : `${tracks.length} songs`;
+  const what = tracks.length === 1 ? tracks[0].title : plural(tracks.length, 'song');
   return (
     <View>
       <SheetHeader title={t('Add to playlist')} subtitle={what} />
@@ -75,7 +75,7 @@ async function addAndSay(playlistId: string, name: string, tracks: AppTrack[], o
     return false;
   }
   onAdded?.();
-  showToast(tracks.length === 1 ? `Added to ${name}` : `Added ${plural(tracks.length, 'song')} to ${name}`, 'success');
+  showToast(tracks.length === 1 ? t('Added to {name}', { name }) : tn('Added {count} song to {name}', 'Added {count} songs to {name}', tracks.length, { name }), 'success');
   return true;
 }
 

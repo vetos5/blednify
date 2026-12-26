@@ -76,7 +76,7 @@ function ShareSheet({ target, title, subtitle, artworkUri }: ShareSheetProps) {
           </Text>
         )}
         <Text variant="caption" color={colors.textSecondary} style={styles.center}>
-          {qrFits ? t('Scan with a phone camera. ') : ''}Works for anyone who uses this server.
+          {qrFits ? t('Scan with a phone camera. ') : ''}{t('Works for anyone who uses this server.')}
         </Text>
         <Text variant="mono" numberOfLines={2} selectable style={styles.url}>
           {url}

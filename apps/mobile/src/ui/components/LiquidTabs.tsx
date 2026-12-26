@@ -8,6 +8,7 @@ import { useLiquidIndicator } from '../liquid';
 import { makeStyles, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 /**
  * The navigation of Liquid Glass (iPhone/iPad web), in the proportions of iOS 26's Apple Music: a floating capsule of tabs with
@@ -112,7 +113,7 @@ export function MinimizedTab({ tab, onPress }: { tab: LiquidTab; onPress: () => 
   const g = usePillGeometry();
   return (
     <ChromeSurface radius={g.miniHeight / 2} style={{ width: g.miniHeight, height: g.miniHeight }}>
-      <LiquidPress label={`${tab.label}, show all tabs`} selected onPress={onPress} style={[styles.searchButton, { borderRadius: g.miniHeight / 2 }]}>
+      <LiquidPress label={t('{tab}, show all tabs', { tab: tab.label })} selected onPress={onPress} style={[styles.searchButton, { borderRadius: g.miniHeight / 2 }]}>
         <Icon name={tab.iconActive} size={24} color={colors.accentText} strokeWidth={2.4} />
       </LiquidPress>
     </ChromeSurface>

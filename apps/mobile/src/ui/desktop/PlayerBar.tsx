@@ -206,7 +206,7 @@ function Progress({ track }: { track: AppTrack | null }) {
         <Slider
           label={t('Seek')}
           value={value}
-          valueText={`${formatDuration(shownMs)} of ${formatDuration(durationMs)}`}
+          valueText={t('{position} of {duration}', { position: formatDuration(shownMs), duration: formatDuration(durationMs) })}
           step={durationMs > 0 ? 5000 / durationMs : 0.05}
           disabled={!track || durationMs <= 0}
           onScrub={setScrub}
@@ -278,7 +278,7 @@ function SleepButton() {
     <View style={styles.sleep}>
       <BarButton
         icon={timer ? 'moon' : 'moon-outline'}
-        label={timer ? (timer.kind === 'endOfSong' ? t('Sleep timer: stops when this song ends') : `Sleep timer: ${short} left`) : t('Sleep timer')}
+        label={timer ? (timer.kind === 'endOfSong' ? t('Sleep timer: stops when this song ends') : t('Sleep timer: {time} left', { time: short ?? '' })) : t('Sleep timer')}
         active={!!timer}
         size={17}
         onPress={(e) => {

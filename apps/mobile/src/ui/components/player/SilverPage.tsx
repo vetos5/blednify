@@ -66,7 +66,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
             disabled={!track.album}
             onPress={goAlbum}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
+            accessibilityLabel={spokenLabel(t('Album {album}', { album: track.album }))}>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || t('Single')}
             </Text>
@@ -82,7 +82,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
           </MetalFrame>
         </View>
 
-        <Pressable onPress={goArtist} accessibilityRole="link" accessibilityLabel={spokenLabel(`${track.title}, artist ${track.artist}`)}>
+        <Pressable onPress={goArtist} accessibilityRole="link" accessibilityLabel={spokenLabel(t('{title}, artist {artist}', { title: track.title, artist: track.artist }))}>
           <LcdPanel style={styles.lcd}>
             <LcdReadout track={track} playing={mode !== 'play'} height={30} bars={20} />
             <View style={styles.lcdTitle}>
@@ -141,7 +141,7 @@ export function SilverPage({ track, height, withLyrics, onScrollToLyrics }: { tr
           accessibilityElementsHidden={!withLyrics}
           importantForAccessibility={withLyrics ? 'auto' : 'no-hide-descendants'}
           aria-hidden={!withLyrics}>
-          <PillButton icon="chevron-down" label={t('Lyrics')} spoken="Scroll to lyrics" height={28} onPress={onScrollToLyrics} />
+          <PillButton icon="chevron-down" label={t('Lyrics')} spoken={t('Scroll to lyrics')} height={28} onPress={onScrollToLyrics} />
         </View>
       </View>
     </View>

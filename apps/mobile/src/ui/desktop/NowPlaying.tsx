@@ -140,20 +140,20 @@ function UpNext() {
           {t('Nothing queued after this song.')}
         </Text>
       ) : (
-        next.map((t, i) => (
+        next.map((item, i) => (
           <Pressable
-            key={`${index + 1 + i}:${t.key}`}
+            key={`${index + 1 + i}:${item.key}`}
             accessibilityRole="button"
-            accessibilityLabel={spokenLabel(`Play ${t.title} by ${t.artist}`)}
+            accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: item.title, artist: item.artist }))}
             onPress={() => player.jumpTo(index + 1 + i)}
             style={({ hovered }) => [styles.nextRow, hovered && styles.closeHover]}>
-            <Artwork uri={t.artworkUri} label={t.album || t.title} size={48} recyclingKey={t.key} />
+            <Artwork uri={item.artworkUri} label={item.album || item.title} size={48} recyclingKey={item.key} />
             <View style={styles.nextMeta}>
               <Text variant="bodyStrong" numberOfLines={1}>
-                {t.title}
+                {item.title}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {t.artist}
+                {item.artist}
               </Text>
             </View>
           </Pressable>

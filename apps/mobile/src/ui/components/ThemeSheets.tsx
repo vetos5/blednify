@@ -20,13 +20,13 @@ const canCopy = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!n
 /** The palette of a theme that is not (yet) the saved or active one. */
 const paletteOfDraft = (t: ThemeDraft) => paletteFor({ preset: 'draft', accent: t.accent, background: t.bg, backdrop: t.backdrop });
 
-const validName = (name: string) => (name.length > MAX_THEME_NAME ? `Keep the name to ${MAX_THEME_NAME} characters or fewer.` : null);
+const validName = (name: string) => (name.length > MAX_THEME_NAME ? t('Keep the name to {n} characters or fewer.', { n: MAX_THEME_NAME }) : null);
 
 /** Asks for a name, then saves `draft` as a new theme and switches to it. */
 export function promptSaveTheme(draft: Omit<ThemeDraft, 'name'>) {
   const taken = themeStore.getState().custom ?? [];
   if (taken.length >= MAX_USER_THEMES) {
-    showToast(`You can keep up to ${MAX_USER_THEMES} themes. Delete one first.`, 'error');
+    showToast(t('You can keep up to {n} themes. Delete one first.', { n: MAX_USER_THEMES }), 'error');
     return;
   }
   showSheet(
@@ -39,7 +39,7 @@ export function promptSaveTheme(draft: Omit<ThemeDraft, 'name'>) {
         const saved = addUserTheme({ ...draft, name });
         if (saved) {
           haptics.success();
-          showToast(`Saved “${saved.name}”`, 'success');
+          showToast(t('Saved “{name}”', { name: saved.name }), 'success');
         }
       }}
     />,
@@ -77,7 +77,7 @@ function ThemeActions({ theme }: { theme: UserTheme }) {
         destructive
         onPress={() =>
           confirm({
-            title: `Delete “${theme.name}”?`,
+            title: t('Delete “{name}”?', { name: theme.name }),
             message:
               themeStore.getState().preset === theme.id
                 ? t('This is the theme you are using; the app goes back to the default look. You can import it again from its code.')
@@ -86,7 +86,7 @@ function ThemeActions({ theme }: { theme: UserTheme }) {
             destructive: true,
             onConfirm: () => {
               deleteUserTheme(theme.id);
-              showToast(`Deleted “${theme.name}”`);
+              showToast(t('Deleted “{name}”', { name: theme.name }));
             },
           })
         }
@@ -161,17 +161,17 @@ function ThemeImportSheet() {
       // Importing the same code twice just switches to the theme that is already there.
       setThemePref({ preset: existing.id, accent: null, background: null, backdrop: null });
       closeSheet();
-      showToast(`“${existing.name}” is already in My themes`);
+      showToast(t('“{name}” is already in My themes', { name: existing.name }));
       return;
     }
     const saved = addUserTheme(theme);
     if (!saved) {
-      showToast(`You can keep up to ${MAX_USER_THEMES} themes. Delete one first.`, 'error');
+      showToast(t('You can keep up to {n} themes. Delete one first.', { n: MAX_USER_THEMES }), 'error');
       return;
     }
     haptics.success();
     closeSheet();
-    showToast(`Imported “${saved.name}”`, 'success');
+    showToast(t('Imported “{name}”', { name: saved.name }), 'success');
   };
 
   return (

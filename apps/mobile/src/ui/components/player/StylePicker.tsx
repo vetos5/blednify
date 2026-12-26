@@ -36,11 +36,11 @@ import { Text } from '../Text';
 import { msg, t } from '@/i18n';
 
 const CAPTIONS: Record<PlayerStyle, string> = {
-  classic: 'The cover on a soft blur of itself.',
-  poster: 'The cover fills the top and melts into its own color. Albums too: open one and use its menu to give it your own poster.',
-  flat: 'A color fading to black, a square cover and a white play button.',
-  vinyl: 'A spinning record with the cover as its label.',
-  cassette: 'A tape that winds across as the song plays.',
+  classic: msg('The cover on a soft blur of itself.'),
+  poster: msg('The cover fills the top and melts into its own color. Albums too: open one and use its menu to give it your own poster.'),
+  flat: msg('A color fading to black, a square cover and a white play button.'),
+  vinyl: msg('A spinning record with the cover as its label.'),
+  cassette: msg('A tape that winds across as the song plays.'),
 };
 
 const COLOR_MODES: readonly { value: CoverColorsMode; label: string }[] = [

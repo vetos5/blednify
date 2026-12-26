@@ -71,7 +71,7 @@ export function PosterAlbumHeader({
             {title}
           </Text>
         )}
-        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6} style={styles.full}>
+        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={t('Artist {artist}', { artist })} hitSlop={6} style={styles.full}>
           <Text variant="subheading" numberOfLines={1} style={styles.center}>
             {artist}
           </Text>
@@ -121,7 +121,7 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
         <Text variant="title" numberOfLines={2}>
           {title}
         </Text>
-        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={`Artist ${artist}`} hitSlop={6} style={styles.artist}>
+        <PressableScale onPress={onArtist} accessibilityRole="link" accessibilityLabel={t('Artist {artist}', { artist })} hitSlop={6} style={styles.artist}>
           <Text variant="bodyStrong" numberOfLines={1}>
             {artist}
           </Text>

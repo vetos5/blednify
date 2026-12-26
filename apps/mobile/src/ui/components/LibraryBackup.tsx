@@ -22,9 +22,9 @@ export const libraryKeyUrl = (base: string, key: string) => `${base}/library-key
 
 function ago(ms: number): string {
   const s = Math.round((Date.now() - ms) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 60) return t('just now');
+  if (s < 3600) return t('{n} min ago', { n: Math.round(s / 60) });
+  if (s < 86400) return t('{n} h ago', { n: Math.round(s / 3600) });
   return new Date(ms).toLocaleDateString();
 }
 
@@ -33,14 +33,14 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
   const sync = useLibrarySync();
   const base = useServerBase();
   const status = !base
-    ? 'Connect to a server to back up your playlists and likes.'
+    ? t('Connect to a server to back up your playlists and likes.')
     : sync.status === 'syncing'
-      ? 'Backing up…'
+      ? t('Backing up…')
       : sync.status === 'error'
-        ? `Couldn’t back up: ${sync.error}`
+        ? t('Couldn’t back up: {error}', { error: t(sync.error ?? '') })
         : sync.lastSyncedAt
-          ? `Playlists and likes backed up · ${ago(sync.lastSyncedAt)}`
-          : 'Playlists and likes back up to your server.';
+          ? t('Playlists and likes backed up · {when}', { when: ago(sync.lastSyncedAt) })
+          : t('Playlists and likes back up to your server.');
   return (
     <>
       <SearchTarget id="backup-now">
@@ -84,7 +84,7 @@ function promptRestore() {
       placeholder={t('XXXXX-XXXXX-XXXXX-XXXXX-XXXXX')}
       submitLabel="Restore"
       // A typo keeps the sheet open with the text, so 25 characters aren't retyped.
-      validate={(value) => (normalizeLibraryKey(value) ? null : 'That isn’t a library key. It has 25 letters and digits.')}
+      validate={(value) => (normalizeLibraryKey(value) ? null : t('That isn’t a library key. It has 25 letters and digits.'))}
       onSubmit={(value) => {
         const key = normalizeLibraryKey(value);
         if (key) confirmSwitch(key);
@@ -119,7 +119,7 @@ async function runSwitch(key: string, allowEmpty: boolean, onDone?: () => void) 
   }
   if (r.status === 'failed') {
     haptics.warn();
-    showToast(r.switched ? `Switched, but syncing failed: ${r.error}. It will retry.` : `Couldn’t restore: ${r.error}`, 'error');
+    showToast(r.switched ? t('Switched, but syncing failed: {error}. It will retry.', { error: t(r.error ?? '') }) : t('Couldn’t restore: {error}', { error: t(r.error ?? '') }), 'error');
     if (r.switched) onDone?.();
     return;
   }
@@ -160,7 +160,7 @@ function LibraryKeySheet({ keyValue, base }: { keyValue: string; base: string })
         showToast(t('Key copied'), 'success');
         closeSheet();
       } else {
-        await Share.share({ message: `My Blednify library key: ${shown}\n${url}` });
+        await Share.share({ message: `${t('My Blednify library key: {key}', { key: shown })}\n${url}` });
       }
     } catch {
       // Dismissed.

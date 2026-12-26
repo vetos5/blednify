@@ -6,6 +6,7 @@ import { makeStyles, space, useColors } from '../theme';
 import { noWidow } from '../text';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
+import { t } from '@/i18n';
 
 type ConfirmOptions = {
   title: string;
@@ -22,7 +23,7 @@ export function confirm(opts: ConfirmOptions) {
   showSheet(<ConfirmSheet {...opts} />);
 }
 
-function ConfirmSheet({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', destructive, onConfirm }: ConfirmOptions) {
+function ConfirmSheet({ title, message, confirmLabel = t('Confirm'), cancelLabel = t('Cancel'), destructive, onConfirm }: ConfirmOptions) {
   const styles = useStyles();
   const colors = useColors();
   return (

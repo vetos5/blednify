@@ -13,14 +13,14 @@ import { Text } from '@/ui/components/Text';
 import { usePlayingQuality } from '@/ui/playing-quality';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { useSurfaceFinish } from '../../chrome';
-import { t } from '@/i18n';
+import { t, msg } from '@/i18n';
 
 const LEVEL_LABEL: Record<QualityLevel, string> = {
-  lossless: 'Lossless',
-  high: 'Good quality',
-  reduced: 'Reduced by your setting',
-  low: 'Low quality',
-  unknown: 'Unknown quality',
+  lossless: msg('Lossless'),
+  high: msg('Good quality'),
+  reduced: msg('Reduced by your setting'),
+  low: msg('Low quality'),
+  unknown: msg('Unknown quality'),
 };
 const LEVEL_ICON: Record<QualityLevel, IconName> = {
   lossless: 'checkmark-circle',
@@ -55,11 +55,11 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const rows: [string, string][] = [];
   // A converted copy (AAC) has no bit depth, and the server may have resampled it: show what is on the phone, not the original's.
   const rate = served ? (file.sampleRate ? servedSampleRate(file.sampleRate, kind) : null) : file.sampleRate;
-  if (rate) rows.push(['Sample rate', formatSampleRate(rate)]);
-  if (file.bitDepth && !served) rows.push(['Bit depth', `${file.bitDepth}-bit`]);
-  if (file.genre) rows.push(['Genre', file.genre]);
-  if (file.year) rows.push(['Year', String(file.year)]);
-  if (file.trackNumber) rows.push(['Track', file.discNumber ? `${file.trackNumber} · disc ${file.discNumber}` : String(file.trackNumber)]);
+  if (rate) rows.push([t('Sample rate'), formatSampleRate(rate)]);
+  if (file.bitDepth && !served) rows.push([t('Bit depth'), `${file.bitDepth}-bit`]);
+  if (file.genre) rows.push([t('Genre'), file.genre]);
+  if (file.year) rows.push([t('Year'), String(file.year)]);
+  if (file.trackNumber) rows.push([t('Track'), file.discNumber ? t('{track} · disc {disc}', { track: file.trackNumber, disc: file.discNumber }) : String(file.trackNumber)]);
 
   return (
     <View style={inWindow ? styles.inWindow : [styles.card, finish]}>
@@ -71,7 +71,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
         <View style={[styles.pill, { backgroundColor: `${tone}29`, borderColor: `${tone}66` }]}>
           <Icon name={LEVEL_ICON[q.level]} size={14} color={tone} />
           <Text variant="caption" color={tone} style={styles.pillText}>
-            {compatibility ? t('Compatible audio') : LEVEL_LABEL[q.level]}
+            {compatibility ? t('Compatible audio') : t(LEVEL_LABEL[q.level])}
           </Text>
         </View>
       </View>
@@ -79,17 +79,17 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
       {playback ? <Text variant="caption" color={colors.textSecondary}>{playback}</Text> : null}
       {Platform.OS === 'android' && spatializer ? (
         <Text variant="caption" color={colors.textSecondary}>
-          {spatializer.available ? `Android spatial audio is ${spatializer.enabled ? 'on' : 'off'}` : t('Android spatial audio is unavailable')}
+          {spatializer.available ? spatializer.enabled ? t('Android spatial audio is on') : t('Android spatial audio is off') : t('Android spatial audio is unavailable')}
         </Text>
       ) : null}
       {served && !compatibility ? (
         <Text variant="caption" color={colors.textSecondary}>
-          {`${download ? 'Downloaded' : 'Streaming'} below the original: ${[original.format, original.kbps ? `${original.estimated ? '≈ ' : ''}${original.kbps} kbps` : null].filter(Boolean).join(' · ')} on the server.`}
+          {t(download ? msg('Downloaded below the original: {quality} on the server.') : msg('Streaming below the original: {quality} on the server.'), { quality: [original.format, original.kbps ? `${original.estimated ? '≈ ' : ''}${original.kbps} kbps` : null].filter(Boolean).join(' · ') })}
         </Text>
       ) : null}
       {low && q.goodFrom ? (
         <Text variant="caption" color={colors.textSecondary}>
-          {q.format} sounds best from {q.goodFrom} kbps.
+          {t('{format} sounds best from {kbps} kbps.', { format: q.format, kbps: q.goodFrom })}
         </Text>
       ) : null}
       {rows.length ? (

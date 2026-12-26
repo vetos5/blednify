@@ -25,7 +25,7 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Downloading ${Math.round(progress * 100)} percent. Cancel`}
+        accessibilityLabel={t('Downloading {percent} percent. Cancel', { percent: Math.round(progress * 100) })}
         onPress={() => {
           haptics.tap();
           cancelDownload(track.key);
@@ -48,10 +48,10 @@ export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: n
         onPress={() =>
           confirm({
             title: t('Remove download?'),
-            message: `“${track.title}” will still be available to stream.`,
+            message: t('“{title}” will still be available to stream.', { title: track.title }),
             confirmLabel: t('Remove'),
             destructive: true,
-            onConfirm: () => void attempt(removeDownload(track.key), 'Download removed'),
+            onConfirm: () => void attempt(removeDownload(track.key), t('Download removed')),
           })
         }
       />

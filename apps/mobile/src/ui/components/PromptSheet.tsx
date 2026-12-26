@@ -11,7 +11,7 @@ export function PromptSheet({
   title,
   initialValue = '',
   placeholder,
-  submitLabel = 'Save',
+  submitLabel = t('Save'),
   validate,
   onSubmit,
 }: {

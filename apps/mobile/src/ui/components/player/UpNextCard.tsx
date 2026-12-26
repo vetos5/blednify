@@ -54,7 +54,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
           {upNext.length > 0 ? (
             <Text variant="caption" color={colors.textSecondary}>
               {inWindow ? '' : '· '}
-              {repeatAll ? `${queue.length - 1} on repeat` : `${queue.length - 1 - index} in queue`}
+              {repeatAll ? t('{n} on repeat', { n: queue.length - 1 }) : t('{n} in queue', { n: queue.length - 1 - index })}
             </Text>
           ) : null}
         </View>
@@ -79,7 +79,7 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
                 key={`${queueIndex}:${track.key}`}
                 onPress={() => handleJump(queueIndex)}
                 accessibilityRole="button"
-                accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
+                accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: track.title, artist: track.artist }))}
                 android_ripple={{ color: colors.ripple }}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                 <Artwork

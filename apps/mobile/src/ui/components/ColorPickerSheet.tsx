@@ -246,7 +246,7 @@ export function ColorPickerSheet({ title, initial, swatches = [], paletteFor, wa
                   setFrom(c);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Pick ${c}`}
+                accessibilityLabel={t('Pick {color}', { color: c })}
                 style={[styles.swatch, { backgroundColor: c }, c === hex && { borderColor: colors.text, borderWidth: 2 }]}
               />
             ))}

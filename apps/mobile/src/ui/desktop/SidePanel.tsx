@@ -155,7 +155,7 @@ function QueuePanel() {
       </View>
 
       <Text variant="micro" color={colors.textTertiary} style={styles.section}>
-        {upNext.length ? `NEXT UP · ${autoFrom - index - 1}` : t('NEXT UP')}
+        {upNext.length ? t('NEXT UP · {n}', { n: autoFrom - index - 1 }) : t('NEXT UP')}
       </Text>
       {upNext.length === 0 && autoplay.length === 0 ? (
         <Text variant="caption" style={styles.emptyNote}>
@@ -180,7 +180,7 @@ function QueuePanel() {
       {autoplay.length ? (
         <>
           <Text variant="micro" color={colors.textTertiary} style={styles.section}>
-            {`AUTOPLAY · ${queue.length - autoFrom}`}
+            {t('AUTOPLAY · {n}', { n: queue.length - autoFrom })}
           </Text>
           <Text variant="caption" style={styles.emptyNote}>
             {t('Similar songs play after your queue')}
@@ -215,7 +215,7 @@ function QueueRow({ track, abs, dragging, offset, handle }: { track: AppTrack; a
         } as object)}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={spokenLabel(`Play ${track.title} by ${track.artist}`)}
+          accessibilityLabel={spokenLabel(t('Play {title} by {artist}', { title: track.title, artist: track.artist }))}
           onPress={() => player.jumpTo(abs)}
           style={styles.rowMain}>
           <View style={styles.handle} {...(handle ?? {})} accessibilityLabel={handle ? t('Drag to reorder') : undefined}>

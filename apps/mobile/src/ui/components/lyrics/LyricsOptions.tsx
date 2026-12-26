@@ -24,7 +24,7 @@ const ALIGNS: readonly { value: LyricsAlign; label: string }[] = [
   { value: 'center', label: msg('Center') },
 ];
 
-const offsetLabel = (ms: number) => (ms ? `${Math.abs(ms) / 1000} s ${ms > 0 ? 'later' : 'earlier'}` : 'As in the file');
+const offsetLabel = (ms: number) => (ms ? `${Math.abs(ms) / 1000} s ${ms > 0 ? 'later' : 'earlier'}` : t('As in the file'));
 
 /** The lyrics page's own menu: how the text looks, the song's timing, and what to do with the words. */
 export function LyricsOptions({
@@ -49,7 +49,7 @@ export function LyricsOptions({
   // The song moved on while the sheet was open: its words and nudge are not for the new one.
   const same = usePlayer((s) => s.current?.key === trackKey);
 
-  const translate = () => void Share.share({ message: text }, { dialogTitle: 'Translate with' }).catch((e) => showToast(errorMessage(e), 'error'));
+  const translate = () => void Share.share({ message: text }, { dialogTitle: t('Translate with') }).catch((e) => showToast(errorMessage(e), 'error'));
 
   return (
     <SheetScrollView>

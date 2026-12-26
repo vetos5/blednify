@@ -52,7 +52,7 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
     <View style={styles.root}>
       <SheetHeader
         title={t('Pick dates')}
-        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : `${longDay(from)} · tap the last day`) : t('Tap the first day')}
+        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : t('{day} · tap the last day', { day: longDay(from) })) : t('Tap the first day')}
       />
       <View style={styles.monthRow}>
         <IconButton icon="chevron-back" label={t('Previous month')} onPress={() => shift(-1)} />

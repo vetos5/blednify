@@ -56,7 +56,7 @@ export function LyricSlot({ lyrics, has, line, onScroll }: { lyrics: Lyrics | nu
       importantForAccessibility={has ? 'auto' : 'no-hide-descendants'}
       aria-hidden={!has}
       accessibilityRole="button"
-      accessibilityLabel={synced ? spokenLabel('Current line, open lyrics') : t('Scroll to lyrics')}>
+      accessibilityLabel={synced ? spokenLabel(t('Current line, open lyrics')) : t('Scroll to lyrics')}>
       {synced ? (
         <>
           <CurrentLine lines={synced} />

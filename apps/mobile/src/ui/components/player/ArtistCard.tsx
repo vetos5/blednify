@@ -40,7 +40,7 @@ export function ArtistCard({ track }: { track: AppTrack }) {
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel(`About ${track.artist}, tap to view artist`)}
+      accessibilityLabel={spokenLabel(t('About {artist}, tap to view artist', { artist: track.artist }))}
       style={({ pressed }) => [styles.card, windows ? styles.inWindow : finish, pressed && styles.pressed]}>
       {imageUri ? (
         <Image

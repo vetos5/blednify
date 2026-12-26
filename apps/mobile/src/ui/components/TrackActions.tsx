@@ -113,7 +113,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
         icon={liked ? 'heart' : 'heart-outline'}
         iconColor={liked ? colors.accentText : undefined}
         label={liked ? t('Remove from Liked') : t('Like')}
-        onPress={() => void attempt(toggleLike(track), liked ? 'Removed from Liked' : 'Added to Liked')}
+        onPress={() => void attempt(toggleLike(track), liked ? t('Removed from Liked') : t('Added to Liked'))}
       />
       {fileStorageSupported && track.origin === 'remote' ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
       {playlist ? (
@@ -157,17 +157,17 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
 function confirmDeleteFromServer(track: AppTrack) {
   confirm({
     title: t('Delete from server?'),
-    message: `“${track.title}” will be deleted from the server’s music folder for everyone.`,
+    message: t('“{title}” will be deleted from the server’s music folder for everyone.', { title: track.title }),
     confirmLabel: t('Delete'),
     destructive: true,
-    onConfirm: () => void attempt(deleteFromServer(track), 'Deleted from server'),
+    onConfirm: () => void attempt(deleteFromServer(track), t('Deleted from server')),
   });
 }
 
 function DownloadAction({ track, status, progress }: { track: AppTrack; status: DownloadStatus; progress: number }) {
   const colors = useColors();
   if (status === 'done') {
-    return <SheetAction icon="trash-outline" label={t('Remove download')} onPress={() => void attempt(removeDownload(track.key), 'Download removed')} />;
+    return <SheetAction icon="trash-outline" label={t('Remove download')} onPress={() => void attempt(removeDownload(track.key), t('Download removed'))} />;
   }
   if (status === 'queued' || status === 'downloading') {
     return (

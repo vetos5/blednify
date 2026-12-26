@@ -75,7 +75,7 @@ function Customize({ album }: { album: AlbumRef }) {
                 key={c}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: look?.accent === c }}
-                accessibilityLabel={`Cover color ${i + 1}`}
+                accessibilityLabel={t('Cover color {n}', { n: i + 1 })}
                 onPress={() => accent(c)}
                 style={[styles.ring, look?.accent === c && { borderColor: colors.text }]}>
                 <View style={[styles.swatch, { backgroundColor: c }]}>

@@ -52,7 +52,7 @@ export function SharedNotFound({ kind, hasServer }: { kind: string; hasServer: b
   return (
     <EmptyState
       icon="link-outline"
-      title={hasServer ? `Couldn’t open this ${kind}` : t('Not connected to a server')}
+      title={hasServer ? kind === 'album' ? t('Couldn’t open this album') : kind === 'artist' ? t('Couldn’t open this artist') : kind === 'playlist' ? t('Couldn’t open this playlist') : t('Couldn’t open this song') : t('Not connected to a server')}
       message={
         hasServer
           ? t('It may have been removed, or this device isn’t signed in to the server it was shared from.')

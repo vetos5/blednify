@@ -64,7 +64,7 @@ function ManagePins() {
     <>
       <SheetHeader title={t('Library pins')} subtitle={pins.length ? t('Choose a pin to remove it') : t('No pins yet')} />
       {pins.map((pin) => (
-        <SheetAction key={libraryPinKey(pin)} icon={icons[pin.kind]} label={`Unpin ${pin.title}`} keepOpen onPress={() => removePin(pin)} />
+        <SheetAction key={libraryPinKey(pin)} icon={icons[pin.kind]} label={t('Unpin {name}', { name: pin.title })} keepOpen onPress={() => removePin(pin)} />
       ))}
     </>
   );

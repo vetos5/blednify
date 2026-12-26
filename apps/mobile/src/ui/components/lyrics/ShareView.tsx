@@ -50,7 +50,7 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
     setSharing(true);
     try {
       const name = `blednify-lyrics-${track.title.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}`;
-      await shareViewImage(capture, name, 'Share lyrics');
+      await shareViewImage(capture, name, t('Share lyrics'));
     } catch (e) {
       showToast(errorMessage(e), 'error');
     } finally {
@@ -69,7 +69,7 @@ export function ShareView({ track, lines, onClose }: { track: AppTrack; lines: r
       <View style={styles.header}>
         <IconButton icon="arrow-back" label={t('Back to the lines')} onPress={onClose} />
         <Text variant="bodyStrong" style={styles.title}>
-          {t('Share lyrics')}
+          {t(t('Share lyrics'))}
         </Text>
         <View style={styles.headerSpacer} />
       </View>

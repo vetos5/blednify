@@ -6,11 +6,12 @@ import { haptics } from './haptics';
 import { confirm } from './components/ConfirmSheet';
 import { dismissToast, showToast } from './overlay';
 import { plural } from '@/ui/format';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 export function errorMessage(e: unknown): string {
-  if (e instanceof Error && e.message) return e.message;
-  return typeof e === 'string' && e ? e : 'Something went wrong';
+  // Messages the core keeps in English (it can't know the language they are read in) are translated here.
+  if (e instanceof Error && e.message) return t(e.message);
+  return typeof e === 'string' && e ? t(e) : t('Something went wrong');
 }
 
 /** Await a core mutation, surfacing failures as an error toast and success as an optional toast. */
@@ -77,8 +78,8 @@ export async function importMusic() {
     dismissToast(toastId);
     if (imported === 0 && skipped === 0) return; // picker cancelled
     haptics.success();
-    const parts = [`Imported ${plural(imported, 'song')}`];
-    if (skipped > 0) parts.push(`${skipped} skipped`);
+    const parts = [tn('Imported {count} song', 'Imported {count} songs', imported)];
+    if (skipped > 0) parts.push(t('{n} skipped', { n: skipped }));
     showToast(parts.join(' · '), imported > 0 ? 'success' : 'info');
   } catch (e) {
     dismissToast(toastId);
@@ -92,9 +93,9 @@ export async function importMusic() {
 export function confirmDeleteLocal(track: AppTrack) {
   confirm({
     title: t('Delete from device?'),
-    message: `“${track.title}” will be removed from this phone.`,
+    message: t('“{title}” will be removed from this phone.', { title: track.title }),
     confirmLabel: t('Delete'),
     destructive: true,
-    onConfirm: () => void attempt(deleteLocalTrack(track.key), 'Deleted from device'),
+    onConfirm: () => void attempt(deleteLocalTrack(track.key), t('Deleted from device')),
   });
 }

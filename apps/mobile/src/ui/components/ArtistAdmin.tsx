@@ -44,7 +44,7 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
     <View>
       <SheetHeader
         title={artist.name}
-        subtitle={aliases.length ? `Also shown for: ${aliases.join(', ')}` : tracksLabel(artist.trackCount)}
+        subtitle={aliases.length ? t('Also shown for: {names}', { names: aliases.join(', ') }) : tracksLabel(artist.trackCount)}
         artworkUri={artist.artworkUri}
         artworkLabel={artist.name}
       />
@@ -65,7 +65,7 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
               initialValue={artist.name}
               placeholder={t('Artist name')}
               onSubmit={(name) => {
-                if (name !== artist.name) void attempt(renameArtist(artist.id, name), `Renamed to ${name}`);
+                if (name !== artist.name) void attempt(renameArtist(artist.id, name), t('Renamed to {name}', { name }));
               }}
             />,
           )
@@ -79,10 +79,10 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
           onPress={() =>
             confirm({
               title: t('Undo merges?'),
-              message: `${aliases.length ? aliases.join(', ') : 'The merged artists'} will be separate artists again.`,
+              message: aliases.length ? t('{names} will be separate artists again.', { names: aliases.join(', ') }) : t('The merged artists will be separate artists again.'),
               confirmLabel: t('Undo'),
               destructive: true,
-              onConfirm: () => void attempt(unmergeArtist(artist.id), 'Merges undone'),
+              onConfirm: () => void attempt(unmergeArtist(artist.id), t('Merges undone')),
             })
           }
         />
@@ -149,7 +149,7 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
   const merge = () => {
     closeSheet();
     haptics.success();
-    void attempt(mergeArtists([keep.id, other.id], name), `Merged as ${name}`);
+    void attempt(mergeArtists([keep.id, other.id], name), t('Merged as {name}', { name }));
   };
   return (
     <View style={[styles.pad, styles.gap]}>
@@ -162,7 +162,7 @@ function MergeNameSheet({ a, b }: { a: ArtistView; b: ArtistView }) {
       </View>
       <View>
         {names.map((n) => (
-          <PressableScale key={n} onPress={() => setName(n)} accessibilityLabel={`Show as ${n}`} style={styles.option}>
+          <PressableScale key={n} onPress={() => setName(n)} accessibilityLabel={t('Show as {name}', { name: n })} style={styles.option}>
             <Icon name={n === name ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={n === name ? colors.accentText : colors.textTertiary} />
             <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>
               {n}
@@ -197,7 +197,7 @@ function EditTrackSheet({ track }: { track: AppTrack }) {
   const save = () => {
     if (!dirty || !valid) return;
     closeSheet();
-    void attempt(editTrackInfo(track, edit), 'Saved');
+    void attempt(editTrackInfo(track, edit), t('Saved'));
   };
   return (
     <View style={[styles.pad, styles.gap]}>
@@ -219,7 +219,7 @@ function EditTrackSheet({ track }: { track: AppTrack }) {
           variant="surface"
           onPress={() => {
             closeSheet();
-            void attempt(editTrackInfo(track, { title: null, artist: null, album: null }), 'Restored');
+            void attempt(editTrackInfo(track, { title: null, artist: null, album: null }), t('Restored'));
           }}
         />
       ) : null}

@@ -298,7 +298,7 @@ function Footer({ rail, active }: { rail: boolean; active: boolean }) {
   const row = (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={rail ? `Settings. Server: ${status}` : undefined}
+      accessibilityLabel={rail ? t('Settings. Server: {status}', { status }) : undefined}
       onPress={nav.settings}
       style={({ hovered }) => [styles.nav, rail && styles.navRail, hovered && styles.hover, active && styles.active]}>
       {({ hovered }) => (
@@ -321,7 +321,7 @@ function Footer({ rail, active }: { rail: boolean; active: boolean }) {
       )}
     </Pressable>
   );
-  return <View style={styles.footer}>{rail ? <Tip label={`Settings · ${status}`} side="right">{row}</Tip> : row}</View>;
+  return <View style={styles.footer}>{rail ? <Tip label={t('Settings · {status}', { status })} side="right">{row}</Tip> : row}</View>;
 }
 
 const useStyles = makeStyles((colors) => ({

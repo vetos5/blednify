@@ -11,7 +11,7 @@ import { seekPlayer } from '../seek';
 import { exitSelection, isSelecting, toggleSelectAll } from '../selection';
 import { closeNowPlaying, toggleNowPlaying } from './now-playing';
 import { deskStore, requestSearchFocus, setPanel, setShortcutsOpen, togglePanel } from './store';
-import { msg } from '@/i18n';
+import { msg, t } from '@/i18n';
 
 export type Shortcut = { keys: string; label: string };
 
@@ -145,7 +145,7 @@ function handle(e: KeyboardEvent): boolean {
       const track = playerStore.getState().current;
       if (track) {
         const was = libIndex.getState().liked.has(track.key);
-        void attempt(toggleLike(track), was ? `Removed “${track.title}” from Liked` : `Liked “${track.title}”`);
+        void attempt(toggleLike(track), was ? t('Removed “{title}” from Liked', { title: track.title }) : t('Liked “{title}”', { title: track.title }));
       }
       return true;
     }

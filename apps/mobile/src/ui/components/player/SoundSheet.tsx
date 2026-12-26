@@ -63,7 +63,7 @@ export function SoundSheet() {
           <View style={styles.block}>
             <View style={styles.valueHead}>
               <Text variant="bodyStrong">{t('Pitch')}</Text>
-              <Text variant="mono">{`${formatPitch(dragPitch ?? pitch)} semitones`}</Text>
+              <Text variant="mono">{t('{pitch} semitones', { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
             </View>
             <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>

@@ -11,7 +11,7 @@ import { plural } from '@/ui/format';
 import { dismissToast, showSheet, showToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 let working = false;
 
@@ -33,8 +33,8 @@ async function importFolder(pick: boolean, automatic = false) {
       return;
     }
     confirm({
-      title: `Copy ${plural(songs.length, 'song')}?`,
-      message: `Songs and their sidecar files will be copied into the app. The copy uses about ${formatBytes(bytes)} of space.`,
+      title: tn('Copy {count} song?', 'Copy {count} songs?', songs.length),
+      message: t('Songs and their sidecar files will be copied into the app. The copy uses about {size} of space.', { size: formatBytes(bytes) }),
       confirmLabel: t('Copy songs'),
       onConfirm: () => void copy(songs),
     });
@@ -53,14 +53,14 @@ async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
   working = true;
   const controller = new AbortController();
   const action = { label: t('Cancel'), onPress: () => controller.abort() };
-  let toast = showToast(`Copying 0 of ${songs.length}…`, 'progress', action);
+  let toast = showToast(t('Copying {done} of {total}…', { done: 0, total: songs.length }), 'progress', action);
   try {
     const { imported, skipped } = await importFolderSongs(songs, controller.signal, (done) => {
       dismissToast(toast);
-      toast = showToast(`Copying ${done} of ${songs.length}…`, 'progress', action);
+      toast = showToast(t('Copying {done} of {total}…', { done, total: songs.length }), 'progress', action);
     });
-    const result = `Copied ${plural(imported, 'song')}` + (skipped ? ` · ${skipped} skipped` : '');
-    showToast(controller.signal.aborted ? `Stopped · ${result}` : result, imported ? 'success' : 'info');
+    const result = tn('Copied {count} song', 'Copied {count} songs', imported) + (skipped ? ` · ${t('{n} skipped', { n: skipped })}` : '');
+    showToast(controller.signal.aborted ? t('Stopped · {result}', { result }) : result, imported ? 'success' : 'info');
   } finally {
     dismissToast(toast);
     working = false;

@@ -7,6 +7,7 @@ import { makeStyles, space } from '../theme';
 import { IconButton } from './IconButton';
 import { SectionHeader } from './SectionHeader';
 import { SilverWindow, useSilverWindows } from './SilverWindow';
+import { t } from '@/i18n';
 
 export const RAIL_CARD_WIDTH = 148;
 const WIDE_RAIL_CARD_WIDTH = 176;
@@ -53,10 +54,10 @@ export function Rail<T>({
   const arrows =
     wide && scroll.max > 4 ? (
       <View style={styles.arrows}>
-        <IconButton icon="chevron-back" label={`Scroll ${title} back`} size={18} diameter={30} variant="filled" disabled={scroll.x <= 4} onPress={() => page(-1)} />
+        <IconButton icon="chevron-back" label={t('Scroll {title} back', { title })} size={18} diameter={30} variant="filled" disabled={scroll.x <= 4} onPress={() => page(-1)} />
         <IconButton
           icon="chevron-forward"
-          label={`Scroll ${title} forward`}
+          label={t('Scroll {title} forward', { title })}
           size={18}
           diameter={30}
           variant="filled"

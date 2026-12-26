@@ -45,7 +45,7 @@ function AlbumCardImpl({ title, subtitle, artworkUri, width, round, song, recycl
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel(song ? `Play ${label}` : label)}
+      accessibilityLabel={spokenLabel(song ? t('Play {name}', { name: label }) : label)}
       accessibilityHint={song && onLongPress ? t('Long press for more options') : undefined}
       onPress={onPress}
       onLongPress={onLongPress ? () => onLongPress() : undefined}

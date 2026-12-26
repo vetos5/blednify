@@ -61,7 +61,7 @@ export function SummaryCard({ summary: s, title, art, box, insets, onReplay }: C
   const share = async () => {
     setSharing(true);
     try {
-      await shareViewImage(shareRef, `blednify-encore-${title.replace(/\W+/g, '-').toLowerCase()}`, `My ${title} on Blednify`);
+      await shareViewImage(shareRef, `blednify-encore-${title.replace(/\W+/g, '-').toLowerCase()}`, t('My {title} on Blednify', { title }));
     } catch (e) {
       showToast(errorMessage(e), 'error');
     } finally {

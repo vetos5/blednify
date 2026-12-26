@@ -1,15 +1,17 @@
+import { msg, t } from '@/i18n';
+
 /**
  * The mini player's spoken name. Native says what it is first ("Now playing: …"). On web the name has to start with
  * the visible text, title then artist, so voice control ("click Lurk") still matches what is on screen (WCAG 2.5.3);
  * the rest of it says what the bar is and what a tap does, which the visible text alone didn't.
  */
 export function nowPlayingLabel(title: string, artist: string, web: boolean): string {
-  return web ? `${title}, ${artist}. Now playing, open player` : `Now playing: ${title} by ${artist}. Open player`;
+  return web ? t('{title}, {artist}. Now playing, open player', { title, artist }) : t('Now playing: {title} by {artist}. Open player', { title, artist });
 }
 
 /** What a song row adds after its title and artist: nothing, or whether it is the current song. */
 export type RowPlayState = 0 | 1 | 2;
-const ROW_STATE = ['', ', paused', ', now playing'] as const;
+const ROW_STATE = ['', msg(', paused'), msg(', now playing')] as const;
 
 /**
  * A song row's spoken name. Native: "Lurk by Ghost, now playing". On web the name starts with the visible title and
@@ -17,5 +19,5 @@ const ROW_STATE = ['', ', paused', ', now playing'] as const;
  * the duration as a bare number) and dropped the playing state, since the playing bars are decorative.
  */
 export function trackRowLabel(title: string, artist: string, state: RowPlayState, web: boolean): string {
-  return web ? `${title}, ${artist}${ROW_STATE[state]}` : `${title} by ${artist}${ROW_STATE[state]}`;
+  return web ? `${title}, ${artist}${ROW_STATE[state]}` : `${t('{title} by {artist}', { title, artist })}${ROW_STATE[state] ? t(ROW_STATE[state]) : ''}`;
 }

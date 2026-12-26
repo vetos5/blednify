@@ -15,7 +15,7 @@ import { Text } from './Text';
 import { onTrackMore } from './TrackActions';
 import { TrackRow, TrackTableHeader } from './TrackRow';
 import { FilterField, FILTER_FROM } from './LibraryFilterField';
-import { msg, t } from '@/i18n';
+import { msg, t, tn } from '@/i18n';
 
 type SortOption = { key: TrackSort; label: string };
 const TRACK_SORTS: Record<string, SortOption[]> = {
@@ -75,16 +75,16 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
       contentContainerStyle={{ paddingBottom: space.xl + bottomInset }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title={t('No matches')} message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
+      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title={t('No matches')} message={t('Nothing here matches “{query}”.', { query: filtering.trim() })} /> : empty}
       ListHeaderComponent={
         tracks.length > 0 ? (
           <>
             {tracks.length >= FILTER_FROM ? (
-              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} songs`} />
+              <FilterField value={query} onChange={setQuery} placeholder={tn('Find in {count} song', 'Find in {count} songs', tracks.length)} />
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
-                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? t('song') : t('songs')}
+                {filtering.trim() ? t('{shown} of {total}', { shown: shown.length, total: tracks.length }) : tracks.length} {tracks.length === 1 ? t('song') : t('songs')}
               </Text>
               {extra}
               <ListSortButton options={options} value={sort} onChange={setSort} />

@@ -8,7 +8,7 @@ import { plural } from '@/ui/format';
 import { minutesOf } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
-import { t } from '@/i18n';
+import { locale, t } from '@/i18n';
 
 export function ArtistsCard({ summary: s, art, box, insets }: CardProps) {
   const c = ACCENT.artists;
@@ -40,7 +40,7 @@ export function ArtistsCard({ summary: s, art, box, insets }: CardProps) {
                   {a.name}
                 </Text>
                 <Text style={styles.sub} color={soft(c, 0.72)} numberOfLines={1}>
-                  {`${plural(a.plays, 'play')} · ${minutesOf(a.ms).toLocaleString()} min`}
+                  {`${plural(a.plays, 'play')} · ${t('{n} min', { n: minutesOf(a.ms).toLocaleString(locale()) })}`}
                 </Text>
               </View>
             </View>

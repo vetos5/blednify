@@ -13,6 +13,7 @@ import { Icon } from '../Icon';
 import { PressableScale } from '../PressableScale';
 import { MetalCard } from '../SilverWindow';
 import { Text } from '../Text';
+import { t } from '@/i18n';
 
 /** Wrapped season: December shows this year's, the first half of January last year's. */
 function seasonYear(now = new Date()): number | null {
@@ -52,7 +53,7 @@ function Banner({ year }: { year: number }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`Play your ${year} Encore`}
+      accessibilityLabel={t('Play your {title} Encore', { title: year })}
       onPress={() => {
         haptics.press();
         nav.wrapped(range.from, range.to);

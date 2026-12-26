@@ -206,7 +206,7 @@ function WideTrackRow({ track, index, onPress, onMore, leading = 'artwork', subt
                 <SelectCheck checked={sel === 2} />
               </View>
             ) : (
-            <WebPressable accessibilityRole="button" accessibilityLabel={leading !== 'artwork' && !hovered && !isCurrent ? `Play ${track.title}, track ${track.trackNumber ?? index + 1}` : `Play ${track.title}`} onPress={play} style={styles.wideLead}>
+            <WebPressable accessibilityRole="button" accessibilityLabel={leading !== 'artwork' && !hovered && !isCurrent ? t('Play {title}, track {n}', { title: track.title, n: track.trackNumber ?? index + 1 }) : t('Play {name}', { name: track.title })} onPress={play} style={styles.wideLead}>
               {leading === 'artwork' ? (
                 <View>
                   <Artwork uri={track.artworkUri} label={track.album || track.title} size={40} recyclingKey={track.key} />

@@ -10,7 +10,7 @@ import { listenTime } from '@/ui/stats-range';
 
 import { ACCENT, Body, kit, soft, type CardProps } from '../kit';
 import { Phases } from '../Phases';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** When the mosaic takes over from the opening line. */
 const MOSAIC_AT = 2300;
@@ -43,7 +43,7 @@ export function TopSongCard({ summary: s, art, box, insets }: CardProps) {
         at={MOSAIC_AT}
         first={
           <Body insets={insets}>
-            <WordsIn text={`${plural(s.tracks.length, 'song')} kept you company`} delay={200} stagger={110} color={c} style={kit.headline} />
+            <WordsIn text={tn('{count} song kept you company', '{count} songs kept you company', s.tracks.length)} delay={200} stagger={110} color={c} style={kit.headline} />
             <BlurIn delay={1100} style={{ marginTop: 14 }}>
               <Text style={kit.lead} color={soft(c, 0.8)}>
                 {t('But one rose above them all.')}

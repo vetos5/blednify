@@ -18,11 +18,11 @@ export function highlightsOf(s: Summary): Fact[] {
     facts.push({
       n: s.longestStreak.days,
       unit: t('days in a row'),
-      line: `of music, ${shortDay(s.longestStreak.from)} – ${shortDay(s.longestStreak.to)}`,
+      line: t('of music, {from} – {to}', { from: shortDay(s.longestStreak.from), to: shortDay(s.longestStreak.to) }),
     });
   if (s.busiestDay && minutesOf(s.busiestDay.ms) > 0) {
     const m = minutesOf(s.busiestDay.ms);
-    facts.push({ n: m, unit: m === 1 ? 'minute' : 'minutes', line: `on ${longDay(s.busiestDay.day)}, your busiest day` });
+    facts.push({ n: m, unit: m === 1 ? 'minute' : 'minutes', line: t('on {day}, your busiest day', { day: longDay(s.busiestDay.day) }) });
   }
   if (s.discoveries > 0)
     facts.push({ n: s.discoveries, unit: s.discoveries === 1 ? t('new song') : t('new songs'), line: t('played for the very first time') });

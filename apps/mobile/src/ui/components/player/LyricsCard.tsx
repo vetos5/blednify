@@ -33,7 +33,7 @@ export function LyricsCard({ track, lyrics }: { track: AppTrack; lyrics: Lyrics 
     <Pressable
       onPress={openLyrics}
       accessibilityRole="button"
-      accessibilityLabel={spokenLabel('Lyrics, tap to expand')}
+      accessibilityLabel={spokenLabel(t('Lyrics, tap to expand'))}
       accessibilityHint={t('Opens full lyrics view')}
       style={({ pressed }) => [
         styles.card,

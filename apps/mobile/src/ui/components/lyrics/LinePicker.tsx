@@ -52,7 +52,7 @@ export function PickerBar({ range, onCancel, onShare }: { range: LineRange | nul
   return (
     <View style={styles.bar}>
       <Text variant="caption" color="rgba(255,255,255,0.75)" style={styles.count} accessibilityLiveRegion="polite">
-        {count ? `${count} of ${MAX_SHARED_LINES} lines` : `Tap up to ${MAX_SHARED_LINES} lines to share`}
+        {count ? t('{count} of {max} lines', { count, max: MAX_SHARED_LINES }) : t('Tap up to {max} lines to share', { max: MAX_SHARED_LINES })}
       </Text>
       <View style={styles.buttons}>
         <View style={styles.button}>

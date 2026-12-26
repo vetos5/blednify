@@ -31,7 +31,7 @@ import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { PlaylistPicker } from './PlaylistPicker';
 import { Text } from './Text';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /**
  * The chrome of selecting several songs (see selection.ts): a bar over the screen's header with the count, and an action
@@ -225,7 +225,7 @@ function SelectionMore({ tracks, inPlaylist }: { tracks: readonly AppTrack[]; in
     );
   return (
     <View>
-      <SheetHeader title={`${plural(tracks.length, 'song')} selected`} />
+      <SheetHeader title={tn('{count} song selected', '{count} songs selected', tracks.length)} />
       {plan.like ? (
         <SheetAction
           icon={plan.like === 'unlike' ? 'heart' : 'heart-outline'}

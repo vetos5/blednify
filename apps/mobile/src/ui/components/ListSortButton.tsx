@@ -37,7 +37,7 @@ export function ListSortButton<T extends string>({
   return (
     <IconButton
       icon="arrow-down-up"
-      label={`Sort by: ${current}`}
+      label={t('Sort by: {option}', { option: current })}
       variant="filled"
       onPress={() => showSheet(<SortSheet options={options} value={value} onChange={onChange} />)}
     />
