@@ -47,13 +47,16 @@ export function Section({ setting, icon, children, anchor = true }: { setting?: 
   const colors = useColors();
   return (
     <SettingsCard>
+      {/* The search mark hugs the title: around the whole head the card would clip all but its bottom edge. */}
       {setting ? (
-        <SearchTarget id={anchor ? setting : undefined}>
-          <View style={styles.sectionHead}>
-            {icon ? <Icon name={icon} size={18} color={colors.accentText} /> : null}
-            <Text variant="micro">{settingText(setting).title.toUpperCase()}</Text>
-          </View>
-        </SearchTarget>
+        <View style={styles.sectionHead}>
+          <SearchTarget id={anchor ? setting : undefined}>
+            <View style={styles.sectionTitle}>
+              {icon ? <Icon name={icon} size={18} color={colors.accentText} /> : null}
+              <Text variant="micro">{settingText(setting).title.toUpperCase()}</Text>
+            </View>
+          </SearchTarget>
+        </View>
       ) : null}
       <View style={styles.sectionBody}>{children}</View>
     </SettingsCard>

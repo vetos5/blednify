@@ -13,7 +13,8 @@ export const useSettingsStyles = makeStyles((colors) => ({
     ...cardEdge(colors),
     overflow: 'hidden',
   },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg },
+  sectionHead: { flexDirection: 'row', paddingHorizontal: space.lg, paddingTop: space.lg },
+  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   sectionBody: { padding: space.lg, gap: space.md },
   input: {
     // Grows with the system font size (a fixed 48 clipped the masked token at the largest sizes).
