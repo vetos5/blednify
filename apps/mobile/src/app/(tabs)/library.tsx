@@ -1,11 +1,12 @@
+import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
+import { FilterField, FILTER_FROM } from '@/ui/components/LibraryFilterField';
 import { FlashList } from '@shopify/flash-list';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  player,
   refreshServerLikes,
   useAllRemoteTracks,
   useLikedTracks,
@@ -20,7 +21,6 @@ import {
   useServerBase,
   useSettings,
   type AlbumView,
-  type AppTrack,
   type ArtistView,
   type Unreachable,
   fileStorageSupported,
@@ -46,12 +46,9 @@ import { SectionHeader } from '@/ui/components/SectionHeader';
 import { ServerUnreachable } from '@/ui/components/ServerUnreachable';
 import { SilverWindow } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
-import { SelectionScope } from '@/ui/components/SelectionScope';
-import { onTrackMore } from '@/ui/components/TrackActions';
-import { TrackRow, TrackTableHeader } from '@/ui/components/TrackRow';
 import { artistCountLabel, artistUnit, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
-import { filterAlbums, filterTracks, sortAlbums, sortArtists, sortTracks, type AlbumSort, type ArtistSort, type TrackSort } from '@/ui/list-sort';
+import { filterAlbums, sortAlbums, sortArtists, type AlbumSort, type ArtistSort } from '@/ui/list-sort';
 import { nav } from '@/ui/nav';
 import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
 import { sectionsFor } from '@/ui/library-sections';
@@ -76,6 +73,7 @@ export default function LibraryScreen() {
           <Text variant="display" style={styles.flex}>
             Library
           </Text>
+          <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
           {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
@@ -510,129 +508,8 @@ function DeviceList() {
   );
 }
 
-type SortOption = { key: TrackSort; label: string };
-const TRACK_SORTS: Record<string, SortOption[]> = {
-  songs: [
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
-    { key: 'added', label: 'Recently added' },
-  ],
-  liked: [
-    { key: 'default', label: 'Recently liked' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
-  ],
-  recents: [
-    { key: 'default', label: 'Recently played' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-  ],
-  downloaded: [
-    { key: 'default', label: 'Recently downloaded' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
-  ],
-  device: [
-    { key: 'default', label: 'Recently imported' },
-    { key: 'title', label: 'Title' },
-    { key: 'artist', label: 'Artist' },
-    { key: 'album', label: 'Album' },
-  ],
-};
-
-/** Lists long enough to want a filter box. */
-const FILTER_FROM = 12;
-
-function TrackList({ list, tracks, empty, extra }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode }) {
-  const styles = useStyles();
-  const chromeInset = useLibraryInset();
-  const wide = useIsWide();
-  const gutter = useGutter();
-  const options = TRACK_SORTS[list]!;
-  const [sort, setSort] = useListSort(`tracks.${list}`, options, options[0]!.key);
-  const [query, setQuery] = useState('');
-  const filtering = tracks.length >= FILTER_FROM ? query : '';
-  const shown = useMemo(() => [...filterTracks(sortTracks(tracks, sort), filtering)], [tracks, sort, filtering]);
-  const play = (index: number) => {
-    haptics.tap();
-    player.playTracks(shown, index);
-  };
-  return (
-    <SelectionScope tracks={shown}>
-    <FlashList
-      data={shown}
-      keyExtractor={(t) => t.key}
-      contentContainerStyle={{ paddingBottom: space.xl + chromeInset }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
-      ListHeaderComponent={
-        tracks.length > 0 ? (
-          <>
-            {tracks.length >= FILTER_FROM ? (
-              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} songs`} />
-            ) : null}
-            <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
-              <Text variant="caption" style={styles.flex}>
-                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
-              </Text>
-              {extra}
-              <ListSortButton options={options} value={sort} onChange={setSort} />
-              <IconButton
-                icon="shuffle"
-                label="Shuffle"
-                variant="filled"
-                haptic
-                disabled={!shown.length}
-                onPress={() => player.playTracks(shown, undefined, { shuffle: true })}
-              />
-              <IconButton
-                icon="play"
-                label="Play all"
-                variant="accent"
-                haptic
-                size={22}
-                diameter={48}
-                disabled={!shown.length}
-                onPress={() => player.playTracks(shown, 0)}
-              />
-            </View>
-            <TrackTableHeader album />
-          </>
-        ) : null
-      }
-      renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onTrackMore} subtitle="artist-album" />}
-    />
-    </SelectionScope>
-  );
-}
-
-/** "Find in …" box above a long list; filters as you type. */
-function FilterField({ value, onChange, placeholder, flush }: { value: string; onChange: (v: string) => void; placeholder: string; flush?: boolean }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const wide = useIsWide();
-  const gutter = useGutter();
-  return (
-    <View style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
-      <Icon name="search" size={18} color={colors.textTertiary} />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textTertiary}
-        style={styles.filterInput}
-        autoCorrect={false}
-        autoCapitalize="none"
-        returnKeyType="search"
-        accessibilityLabel={placeholder}
-      />
-      {value ? <IconButton icon="close" label="Clear" size={18} diameter={32} onPress={() => onChange('')} /> : null}
-    </View>
-  );
+function TrackList(props: Omit<Parameters<typeof LibraryTrackList>[0], 'bottomInset'>) {
+  return <LibraryTrackList {...props} bottomInset={useLibraryInset()} />;
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -652,23 +529,9 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.xs + 2,
     marginBottom: space.xs,
   },
-  filter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: 44,
-    paddingLeft: space.md,
-    paddingRight: space.xs,
-    marginBottom: space.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface2,
-    ...silverEdge(colors),
-  },
   gridTools: { paddingBottom: space.sm },
   gridToolsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs + 2, paddingBottom: space.sm },
-  filterInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: space.sm },
   groupHeading: { paddingTop: space.lg },
-  playRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.md, paddingVertical: space.sm },
   newTile: {
     width: 56,
     height: 56,

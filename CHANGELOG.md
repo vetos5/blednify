@@ -5,6 +5,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+
+- Browse device and server songs by genre, decade, or year.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.
