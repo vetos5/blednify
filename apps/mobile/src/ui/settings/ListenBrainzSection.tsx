@@ -1,3 +1,5 @@
+import { SearchTarget } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import { useState } from 'react';
 import { Linking, TextInput, View } from 'react-native';
 
@@ -58,7 +60,7 @@ export function ListenBrainzSection() {
 
   if (!lb.user) {
     return (
-      <Section title="ListenBrainz" icon="cloud-upload-outline">
+      <Section setting="listenbrainz" icon="cloud-upload-outline">
         <Text variant="caption">
           Off unless you connect it. Sends the artist, title, album and length of each song you play, and when you played
           it, to your ListenBrainz account (listenbrainz.org). Nothing else, and nothing to your server.
@@ -69,24 +71,26 @@ export function ListenBrainzSection() {
           variant="surface"
           onPress={() => void Linking.openURL(LB_TOKEN_URL)}
         />
-        <TextInput
-          value={token}
-          onChangeText={(v) => {
-            setToken(v);
-            setError(null);
-          }}
-          placeholder="ListenBrainz user token"
-          accessibilityLabel="ListenBrainz user token"
-          placeholderTextColor={colors.textTertiary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          secureTextEntry
-          returnKeyType="done"
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          onSubmitEditing={() => void connect()}
-          style={styles.input}
-        />
+        <SearchTarget id="listenbrainz-token">
+          <TextInput
+            value={token}
+            onChangeText={(v) => {
+              setToken(v);
+              setError(null);
+            }}
+            placeholder="ListenBrainz user token"
+            accessibilityLabel="ListenBrainz user token"
+            placeholderTextColor={colors.textTertiary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+            returnKeyType="done"
+            selectionColor={colors.accent}
+            cursorColor={colors.accent}
+            onSubmitEditing={() => void connect()}
+            style={styles.input}
+          />
+        </SearchTarget>
         {error ? (
           <View style={styles.result}>
             <Icon name="alert-circle" size={16} color={colors.danger} />
@@ -101,9 +105,9 @@ export function ListenBrainzSection() {
   }
 
   return (
-    <Section title="ListenBrainz" icon="cloud-upload-outline">
+    <Section setting="listenbrainz" icon="cloud-upload-outline">
       <ToggleRow
-        title="Send listens to ListenBrainz"
+        setting="send-listens-to-listenbrainz"
         caption={`As ${lb.user}. Sends the artist, title, album and length of each song you play, and when, nothing else.`}
         value={lb.enabled}
         onChange={setListenBrainzEnabled}
@@ -124,7 +128,7 @@ export function ListenBrainzSection() {
         </View>
       ) : null}
       <View style={styles.adminLinks}>
-        <ListRow leading={<RowIcon name="close-circle-outline" />} title="Disconnect" subtitle="Remove the token from this device" onPress={disconnect} />
+        <SearchTarget id="disconnect"><ListRow leading={<RowIcon name="close-circle-outline" />} title={setting('disconnect').title} subtitle="Remove the token from this device" onPress={disconnect} /></SearchTarget>
       </View>
     </Section>
   );

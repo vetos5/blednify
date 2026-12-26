@@ -1,3 +1,5 @@
+import { SearchTarget } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 /**
  * Picking the player style: small live previews drawn from the current song (or a sample), the cover-color choice and,
  * for Classic, the lyric line. Used by Settings → Theme and colors and by the player's own menu.
@@ -118,17 +120,20 @@ export function PlayerStyleOptions() {
       <Text variant="caption">{colors.silver ? 'The metal themes keep their own player. Your pick applies when you switch back.' : CAPTIONS[chosen]}</Text>
       {colors.silver ? null : (
         <>
-          <Text variant="bodyStrong">Colors from cover</Text>
-          <Segmented
-            label="Colors from cover"
-            options={COLOR_MODES}
-            value={coverColorsFor(pref)}
-            onChange={(coverColors) => setThemePref({ coverColors })}
-          />
+          <SearchTarget id="cover-colors">
+            <View style={styles.coverColors}>
+              <Text variant="bodyStrong">{setting('cover-colors').title}</Text>
+              <Segmented
+                label={setting('cover-colors').title}
+                options={COLOR_MODES}
+                value={coverColorsFor(pref)}
+                onChange={(coverColors) => setThemePref({ coverColors })}
+              />
+            </View>
+          </SearchTarget>
           {chosen === 'classic' ? (
             <ToggleRow
-              title="Lyric line and quality on the player"
-              caption="The line being sung and the file's format."
+              setting="lyric-line"
               value={!!pref.lyricLine}
               onChange={(lyricLine) => setThemePref({ lyricLine })}
             />
@@ -227,6 +232,7 @@ function StylePreview({ style, uri, label, colored }: { style: PlayerStyle; uri:
 const useStyles = makeStyles((colors) => ({
   sheet: { paddingHorizontal: space.lg, paddingBottom: space.md },
   options: { gap: space.md },
+  coverColors: { gap: space.md },
   row: { gap: space.sm },
   item: { alignItems: 'center', gap: space.xs },
   ring: { borderRadius: radius.md + 4, borderWidth: 2, borderColor: 'transparent', padding: 2 },

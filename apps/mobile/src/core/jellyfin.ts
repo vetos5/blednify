@@ -1,3 +1,4 @@
+import { serverFetch } from './server-route';
 /**
  * Jellyfin servers (music libraries only).
  *
@@ -133,7 +134,7 @@ export async function fetchFavourites(call: JellyfinCall, key: string, userId: s
  * app already treats as "this server doesn't have that".
  */
 export async function jellyfinGet<T>(base: string, auth: JellyfinAuth, path: string, signal?: AbortSignal): Promise<T> {
-  const call = jellyfinClient(base, auth, signal);
+  const call = jellyfinClient(base, auth, signal, serverFetch);
   const [p, qp] = splitPath(path);
   const positive = (k: string, d: number) => {
     const v = Number(qp.get(k));

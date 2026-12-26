@@ -12,6 +12,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Lyrics page options.** Text size, alignment, blur for the other lines, and a ±0.5 s timing nudge remembered per song.
   The screen stays on while music plays (you can turn that off).
 - **Share lyrics as a picture.** Pick up to six lines and put them on a card with the cover: three looks, story or square.
+- Search Settings and jump straight to a highlighted control.
+- Add an “Address at home” for your server: the app uses it on your home network once the server there proves itself (or, for Navidrome and Jellyfin over http, after you accept that it can’t), and your library, queue and downloads stay the same.
 - Pin up to six albums, artists, or playlists at the top of Library.
 - See an artist’s newest known release above their albums.
 - Import M3U, M3U8, PLS, and XSPF playlists and review any unmatched songs.

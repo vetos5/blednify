@@ -1,3 +1,4 @@
+import { serverFetch } from './server-route';
 import { AppState } from 'react-native';
 
 import { coalesce } from './coalesce';
@@ -39,7 +40,7 @@ function conn(): Conn | null {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      return await jellyfinClient(base, auth, ctrl.signal)(method, path, body, opts);
+      return await jellyfinClient(base, auth, ctrl.signal, serverFetch)(method, path, body, opts);
     } finally {
       clearTimeout(t);
     }

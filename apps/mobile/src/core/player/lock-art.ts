@@ -1,3 +1,4 @@
+import { canonicalServerUrl, serverRequestUrl } from '../server-route';
 /**
  * Artwork for the lock screen / media notification.
  *
@@ -51,8 +52,9 @@ function prune() {
  */
 export function lockArtwork(uri: string | null | undefined, onReady: (local: string) => void): string | undefined {
   if (!uri) return undefined;
+  uri = canonicalServerUrl(uri);
   const headers = authHeadersFor(uri);
-  if (!headers) return uri;
+  if (!headers && uri === serverRequestUrl(uri)) return uri;
   const cached = ready.get(uri);
   if (cached) return cached;
   void fetchArt(uri, headers).then((local) => {
@@ -63,12 +65,14 @@ export function lockArtwork(uri: string | null | undefined, onReady: (local: str
 
 /** Warm the cache for an upcoming track so its cover is ready when native auto-advances. */
 export function prefetchLockArtwork(uri: string | null | undefined): void {
-  if (!uri || ready.has(uri)) return;
+  if (!uri) return;
+  uri = canonicalServerUrl(uri);
+  if (ready.has(uri)) return;
   const headers = authHeadersFor(uri);
-  if (headers) void fetchArt(uri, headers);
+  if (headers || uri !== serverRequestUrl(uri)) void fetchArt(uri, headers);
 }
 
-function fetchArt(uri: string, headers: Record<string, string>): Promise<string | null> {
+function fetchArt(uri: string, headers: Record<string, string> | undefined): Promise<string | null> {
   let p = inflight.get(uri);
   if (p) return p;
   p = (async () => {
@@ -76,7 +80,7 @@ function fetchArt(uri: string, headers: Record<string, string>): Promise<string 
       const file = new File(cacheDir(), nameFor(uri));
       if (!file.exists) {
         const sep = uri.includes('?') ? '&' : '?';
-        await File.downloadFileAsync(`${uri}${sep}size=${SIZE}`, file, { headers, idempotent: true });
+        await File.downloadFileAsync(serverRequestUrl(`${uri}${sep}size=${SIZE}`), file, { headers, idempotent: true });
       }
       ready.set(uri, file.uri);
       prune();

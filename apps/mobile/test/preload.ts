@@ -30,6 +30,8 @@ await import('react-native');
 
 // Same for expo-crypto: the library-sync test needs getRandomBytes, migrations.test only mocks randomUUID.
 mock.module('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digest: (_: string, data: Uint8Array<ArrayBuffer>) => crypto.subtle.digest('SHA-256', data),
   randomUUID: () => '00000000-0000-4000-8000-000000000000',
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
 }));

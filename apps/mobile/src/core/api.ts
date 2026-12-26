@@ -1,6 +1,7 @@
 /** Server contract types — mirror of docs/API.md (v1). */
 import { Platform } from 'react-native';
 
+import { serverConnectionFailed, serverFetch, serverRequestUrl } from './server-route';
 import { getAudioCaps } from './audio-caps';
 import { ApiError } from './api-error';
 import { coverIdFits } from './cover-ids';
@@ -145,6 +146,7 @@ export async function apiGet<T>(
   const timer = setTimeout(() => {
     timedOut = true;
     ctrl.abort();
+    void serverConnectionFailed(serverRequestUrl(base + path));
   }, timeoutMs);
   const onAbort = () => ctrl.abort();
   if (signal?.aborted) ctrl.abort();
@@ -154,7 +156,7 @@ export async function apiGet<T>(
     if (jellyfin) return await jellyfinGet<T>(base, jellyfin, path, ctrl.signal);
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(base + path, { signal: ctrl.signal, headers });
+    const res = await serverFetch(base + path, { signal: ctrl.signal, headers });
     if (!res.ok) {
       let message = `HTTP ${res.status}`;
       try {

@@ -24,6 +24,8 @@ import { queryClient } from './query-client';
 import { parseLoudness, parseNormMode, type Loudness, type NormMode } from './normalize-pure';
 import { parseQuality, type StreamQuality } from './stream-quality-pure';
 import { SECRET_KEYS, secrets } from './secrets';
+import { parseRoute, type HomeRoute } from './server-route-pure';
+import type { VerifiedHome } from './server-route';
 import { isIosWeb } from '../ui/platform';
 
 export { isCleartextPublic, isLocalHost, normalizeServerUrl };
@@ -31,6 +33,7 @@ export { isCleartextPublic, isLocalHost, normalizeServerUrl };
 /** Single synchronous key-value store for settings and small persisted state. */
 export const kv = createMMKV({ id: 'blednify' });
 
+const K_HOME = 'settings.homeRoute';
 const K_SERVER = 'settings.serverUrl';
 const K_WIFI = 'settings.downloadOnWifiOnly';
 const K_DL_LIKED = 'settings.downloadLiked';
@@ -89,6 +92,9 @@ function readKind(): ServerKind {
 
 type SettingsValues = {
   serverUrl: string;
+  homeRoute: HomeRoute | null;
+  /** Signs the home challenge of `homeRoute` (Blednify over http), else ''. */
+  homeKey: string;
   accessToken: string;
   downloadOnWifiOnly: boolean;
   /** Keep every liked server song downloaded (core/auto-downloads.ts). */
@@ -129,6 +135,8 @@ function defaultWebServer(): string {
 
 export const settingsStore = create<SettingsValues>(() => ({
   serverUrl: kv.getString(K_SERVER) ?? process.env.EXPO_PUBLIC_API_URL ?? defaultWebServer(),
+  homeRoute: Platform.OS === 'web' ? null : parseRoute(kv.getString(K_HOME)),
+  homeKey: secrets.get(SECRET_KEYS.homeKey) ?? '',
   accessToken: secrets.get(K_TOKEN) ?? '',
   downloadOnWifiOnly: kv.getBoolean(K_WIFI) ?? true,
   downloadLiked: kv.getBoolean(K_DL_LIKED) ?? false,
@@ -184,12 +192,6 @@ export function useServerBase(): string {
   return normalizeServerUrl(useStore(settingsStore, (s) => s.serverUrl));
 }
 
-function setServerUrl(url: string) {
-  const v = url.trim();
-  kv.set(K_SERVER, v);
-  settingsStore.setState({ serverUrl: v });
-}
-
 /** The address and username of the Navidrome / Jellyfin login that was saved before the server type changed (see last-login.ts). */
 export const readLastLogins = (): LastLogins => parseLastLogins(kv.getString(K_LAST_LOGINS));
 
@@ -197,7 +199,7 @@ export const readLastLogins = (): LastLogins => parseLastLogins(kv.getString(K_L
 export const DEMO_SERVER_URL = 'https://blednify-demo.vetos.site';
 
 /** Saves the server address and access token together, then refetches everything against them. */
-export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null, jellyfin: JellyfinAuth | null = null): void {
+export function saveConnection(url: string, token: string, subsonic: SubsonicAuth | null = null, jellyfin: JellyfinAuth | null = null, verified?: VerifiedHome | null): void {
   const login = !!subsonic || !!jellyfin;
   const kind: ServerKind = subsonic ? 'subsonic' : jellyfin ? 'jellyfin' : 'blednify';
   // The sign-in being replaced or dropped is ended on its server (best effort, never waited for).
@@ -206,13 +208,22 @@ export function saveConnection(url: string, token: string, subsonic: SubsonicAut
   // The login being left keeps its address and username (never its secrets) for the form's tab of that type.
   const before = settingsStore.getState();
   kv.set(K_LAST_LOGINS, JSON.stringify(nextLastLogins(readLastLogins(), { kind: before.serverKind, url: before.serverUrl, user: remoteUserOf(before) }, { kind, url })));
-  setServerUrl(url);
+  const serverUrl = url.trim();
+  // Left out: the address at home stays with the same server.
+  const same = before.serverUrl === serverUrl && before.serverKind === kind;
+  const home = Platform.OS === 'web' ? null : verified === undefined ? (same ? before.homeRoute : null) : (verified?.route ?? null);
+  kv.set(K_SERVER, serverUrl);
+  if (home) kv.set(K_HOME, JSON.stringify(home));
+  else kv.remove(K_HOME);
+  const homeKey = home ? (verified?.key ?? before.homeKey) : '';
+  secrets.set(SECRET_KEYS.homeKey, homeKey || null);
   secrets.set(K_TOKEN, login ? '' : token.trim());
   kv.set(K_KIND, kind);
   secrets.set(K_SUBSONIC, subsonic ? JSON.stringify(subsonic) : null);
   secrets.set(K_JELLYFIN, jellyfin ? JSON.stringify(jellyfin) : null);
-  settingsStore.setState({ accessToken: login ? '' : token.trim(), serverKind: kind, subsonic, jellyfin });
-  void queryClient.invalidateQueries();
+  settingsStore.setState({ serverUrl, homeRoute: home, homeKey, accessToken: login ? '' : token.trim(), serverKind: kind, subsonic, jellyfin });
+  if (before.serverUrl !== serverUrl || before.serverKind !== kind || before.subsonic !== subsonic ||
+      before.jellyfin !== jellyfin || before.accessToken !== (login ? '' : token.trim())) void queryClient.invalidateQueries();
 }
 
 function setDownloadLiked(v: boolean) {
@@ -278,7 +289,6 @@ function setLoudness(v: Loudness) {
 }
 
 export function useSettings(): SettingsValues & {
-  setServerUrl(url: string): void;
   setDownloadOnWifiOnly(v: boolean): void;
   setDownloadLiked(v: boolean): void;
   setAdminMode(v: boolean): void;
@@ -293,7 +303,7 @@ export function useSettings(): SettingsValues & {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setServerUrl, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality, setNormalization, setLoudness };
+  return { ...values, adminMode, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality, setNormalization, setLoudness };
 }
 
 // ---------------------------------------------------------------------------------------------

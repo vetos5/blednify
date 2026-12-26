@@ -1,3 +1,4 @@
+import { canonicalServerUrl, serverFetch } from './server-route';
 /**
  * A tiny RGBA thumbnail of a cover, for its colors. Native: the bytes are decoded and scaled by Skia (expo-image's
  * blurhash / thumbhash would blur small accents away, and can't send our auth header from a URL).
@@ -19,8 +20,8 @@ async function bytesOf(uri: string): Promise<Uint8Array> {
     if (file.size > MAX_BYTES) throw new Error('cover too large');
     return file.bytes();
   }
-  const url = sizedArtworkUrl(uri, 64);
-  const res = await fetch(url, { headers: authHeadersFor(url) });
+  const url = canonicalServerUrl(sizedArtworkUrl(uri, 64));
+  const res = await serverFetch(url, { headers: authHeadersFor(url) });
   if (!res.ok) throw new Error(`cover ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length > MAX_BYTES) throw new Error('cover too large');

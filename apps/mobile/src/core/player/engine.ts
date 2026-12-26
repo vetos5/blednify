@@ -52,6 +52,7 @@ import { AppState, Platform } from 'react-native';
 import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type ApiTrack } from '../api';
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
+import { currentRequestUrl, onServerRouteChange, onServerRouteSettled, serverConnectionFailed, serverRequestUrl, waitForServerRoute } from '../server-route';
 import { fetchLocalLibrary, recordRecent } from '../library';
 import { localPlayCounts, localLikedKeys, noteListening, notePlay, playThresholdMs } from '../stats';
 import { lbNowPlaying, lbPlayed } from '../listenbrainz-sync';
@@ -269,7 +270,7 @@ type Source = { uri: string; name: string; headers?: Record<string, string> };
 function sourceOf(t: AppTrack): Source | null {
   const r = resolveTrack(t);
   if (!r.streamUri) return null;
-  return { uri: r.streamUri, name: r.title, headers: authHeadersFor(r.streamUri) };
+  return { uri: currentRequestUrl(r.streamUri), name: r.title, headers: authHeadersFor(r.streamUri) };
 }
 
 /** Identity of a loaded native source: its URI plus the credential it was loaded with. */
@@ -494,6 +495,23 @@ settingsStore.subscribe((s, prev) => {
 });
 watchNetKind();
 onNetKindChange(syncWindow);
+onServerRouteChange(() => {
+  const main = getServerBase();
+  if (offlineOnly && serverRequestUrl(main) !== main) setOfflineOnly(false);
+  else syncWindow();
+});
+// The home address is gone and the current song was loaded from it: go on from the main one.
+onServerRouteSettled(() => {
+  const cur = entries[index];
+  if (!cur || netRetry || !natReady || !staleRoute(natUris[natCur])) return;
+  if (!playsOffline(cur.track)) load(index, wantPlay, livePositionMs());
+});
+
+/** A window slot still pointing at an address that is no longer in use. */
+function staleRoute(key: string | undefined): boolean {
+  const uri = key?.split('\n')[0];
+  return !!uri && currentRequestUrl(uri) !== uri && serverRequestUrl(getServerBase()) === getServerBase();
+}
 
 function setProgress(positionMs: number, durationMs: number) {
   const p = progressStore.getState();
@@ -785,7 +803,8 @@ function syncWindow() {
     want: desiredTail(),
     prev: prevEntry && prevSrc ? { uid: prevEntry.uid, src: prevSrc, key: srcKey(prevSrc) } : null,
     advancing: !!advancingTo,
-    background: lockActive && AppState.currentState !== 'active',
+    // Songs ahead that point at an address no longer in use are replaced even in the background.
+    background: lockActive && AppState.currentState !== 'active' && !natUris.some((k, i) => i !== curSlot && staleRoute(k)),
   });
   if (plan.kind === 'none') {
     windowDirty = false;
@@ -1262,6 +1281,8 @@ function retryInPlace(play = true): boolean {
   if (Platform.OS === 'web' || !nat || natBroken || awaitingClear || !cur || natUids[natCur] !== cur.uid) return false;
   try {
     if (nat.trackCount !== natUids.length || nat.currentIndex !== natCur) return false;
+    // Loaded from an address that is no longer in use: the caller reloads from the current one.
+    if (staleRoute(natUris[natCur])) return false;
   } catch {
     return false; // released natively
   }
@@ -1337,7 +1358,10 @@ function nextOfflineIndex(): number | null {
 function skipToOfflineSongIfOffline(uid: number) {
   void getNetworkStateAsync()
     .then(async (net) => {
-      const verdict = offlineVerdict(net, isLocalHost(getServerBase()));
+      await waitForServerRoute();
+      const main = getServerBase();
+      const local = isLocalHost(main) || serverRequestUrl(main) !== main;
+      const verdict = offlineVerdict(net, local);
       if (verdict === 'online' || (verdict === 'probe' && (await serverAnswers()))) return;
       if (!netRetry || netRetry.uid !== uid || entries[index]?.uid !== uid || !wantPlay) return;
       const ni = nextOfflineIndex();
@@ -1352,7 +1376,7 @@ function skipToOfflineSongIfOffline(uid: number) {
 
 /** The server answers a quick unauthenticated health check (GET /api/health, or the Subsonic ping / Jellyfin public info) within PROBE_TIMEOUT_MS. */
 async function serverAnswers(): Promise<boolean> {
-  const base = getServerBase();
+  const base = serverRequestUrl(getServerBase());
   if (!base) return false;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
@@ -1445,6 +1469,10 @@ async function probeDuringRetry(r: NonNullable<typeof netRetry>) {
 function onPlaybackError(message: string, network = false, recreate = false, stop = false) {
   // Auto-skip only while the user wants playback; a paused/stopped player just reports the error.
   const resume = wantPlay;
+  if (network) {
+    const uri = natUris[natCur]?.split('\n')[0];
+    if (uri) void serverConnectionFailed(uri);
+  }
   clearWatchdog();
   // Android: the next `load()` rebuilds the window in the same player (the patched native side re-prepares it), so
   // the lock-screen session stays attached and keeps its next/previous buttons and seek bar. A new player is made

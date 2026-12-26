@@ -1,5 +1,7 @@
+import { SearchTarget, SettingsTargetScroll } from '@/ui/settings/SearchTarget';
+import { setting } from '@/ui/settings/registry-pure';
 import { Image } from 'expo-image';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP_ICONS, appIconById, setAppIcon, useAppIcon, type AppIconId } from '@/core';
@@ -34,21 +36,21 @@ export default function AppIconScreen() {
   return (
     <View style={styles.root}>
       <Backdrop />
-      <ScreenHeader title="App icon" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
-        <View style={styles.hero}>
+      <ScreenHeader title={setting('app-icon').title} />
+      <SettingsTargetScroll contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
+        <SearchTarget id="app-icon"><View style={styles.hero}>
           <Image source={appIconById(current).image} style={styles.heroIcon} contentFit="cover" transition={150} />
           <Text variant="subheading">{appIconById(current).name}</Text>
           <Text variant="caption" style={styles.center}>
             Pick how Blednify looks on your home screen. Some launchers drop a pinned shortcut when the icon changes.
           </Text>
         </View>
-        <View style={styles.grid}>
+        </SearchTarget><View style={styles.grid}>
           {APP_ICONS.map((icon) => (
             <IconCell key={icon.id} id={icon.id} selected={icon.id === current} onPress={() => choose(icon.id)} />
           ))}
         </View>
-      </ScrollView>
+      </SettingsTargetScroll>
     </View>
   );
 }

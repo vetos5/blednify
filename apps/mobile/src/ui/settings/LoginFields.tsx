@@ -1,3 +1,5 @@
+import { SearchTarget } from './SearchTarget';
+import { setting } from './registry-pure';
 import { TextInput } from 'react-native';
 
 import { Text } from '@/ui/components/Text';
@@ -33,36 +35,40 @@ export function LoginFields({
           ? 'Your login on this Jellyfin server. The password isn’t stored: the phone keeps the access token Jellyfin gives it, and only music libraries are used.'
           : 'Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token the Subsonic API asks for.'}
       </Text>
-      <TextInput
-        value={user}
-        onChangeText={onUserChange}
-        placeholder="Username"
-        accessibilityLabel="Username"
-        placeholderTextColor={colors.textTertiary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="username"
-        returnKeyType="next"
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        style={styles.input}
-      />
-      <TextInput
-        value={password}
-        onChangeText={onPasswordChange}
-        placeholder={passwordSaved ? 'Password (saved, type to change)' : 'Password'}
-        accessibilityLabel="Password"
-        placeholderTextColor={colors.textTertiary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="current-password"
-        secureTextEntry
-        returnKeyType="done"
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        onSubmitEditing={onSubmit}
-        style={styles.input}
-      />
+      <SearchTarget id="username">
+        <TextInput
+          value={user}
+          onChangeText={onUserChange}
+          placeholder="Username"
+          accessibilityLabel={setting('username').title}
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          returnKeyType="next"
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          style={styles.input}
+        />
+      </SearchTarget>
+      <SearchTarget id="password">
+        <TextInput
+          value={password}
+          onChangeText={onPasswordChange}
+          placeholder={passwordSaved ? 'Password (saved, type to change)' : 'Password'}
+          accessibilityLabel={setting('password').title}
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          secureTextEntry
+          returnKeyType="done"
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          onSubmitEditing={onSubmit}
+          style={styles.input}
+        />
+      </SearchTarget>
     </>
   );
 }

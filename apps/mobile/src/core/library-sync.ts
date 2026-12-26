@@ -1,3 +1,4 @@
+import { serverFetch } from './server-route';
 import { getRandomBytes } from 'expo-crypto';
 import { AppState } from 'react-native';
 import { create, useStore } from 'zustand';
@@ -194,7 +195,7 @@ export async function libraryRequest<T>(method: 'GET' | 'PUT', key: string, body
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20_000);
   try {
-    const res = await fetch(`${base}/api/library`, {
+    const res = await serverFetch(`${base}/api/library`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
