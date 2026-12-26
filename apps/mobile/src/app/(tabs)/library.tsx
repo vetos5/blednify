@@ -28,7 +28,7 @@ import {
   useConnection,
 } from '@/core';
 import { playlistRows } from '@/core/server-playlists-pure';
-import { importMusic } from '@/ui/actions';
+import { openLibraryImport } from '@/ui/components/LibraryImportActions';
 import { BlurScope } from '@/ui/chrome';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
@@ -76,7 +76,7 @@ export default function LibraryScreen() {
           <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={importMusic} /> : null}
+          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
         {wide ? (
           // The wide layout has no thumb to reach for: the chips stay under the title.
@@ -250,7 +250,7 @@ function AlbumsGrid() {
           icon="disc-outline"
           title="No albums yet"
           message={fileStorageSupported ? 'Import music or connect your server to see albums here.' : 'Connect your server to see albums here.'}>
-          {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
+          {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
         </EmptyState>
         )
       }
@@ -495,13 +495,13 @@ function DeviceList() {
     <TrackList
       list="device"
       tracks={tracks}
-      extra={<IconButton icon="add" label="Import music" variant="filled" onPress={importMusic} />}
+      extra={<IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} />}
       empty={
         <EmptyState
           icon="phone-portrait-outline"
           title="No music on this device"
           message="Import audio files from your phone. They stay on this phone.">
-          <PrimaryButton label="Import music" icon="add" onPress={importMusic} />
+          <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} />
         </EmptyState>
       }
     />

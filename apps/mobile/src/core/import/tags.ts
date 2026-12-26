@@ -24,6 +24,7 @@ export type Tags = {
 /** Random-access byte source. Reads past EOF are truncated. */
 export interface ByteReader {
   readonly size: number;
+  sidecarLyrics?(): Promise<string | undefined>;
   read(offset: number, length: number): Promise<Uint8Array>;
 }
 
@@ -159,6 +160,12 @@ function genreName(raw: string | undefined): string | undefined {
 // --- Entry point -----------------------------------------------------------------------------
 
 export async function readTags(r: ByteReader): Promise<Tags> {
+  const tags = await readEmbeddedTags(r);
+  const lyrics = await r.sidecarLyrics?.();
+  return lyrics?.trim() ? { ...tags, lyrics } : tags;
+}
+
+async function readEmbeddedTags(r: ByteReader): Promise<Tags> {
   if (r.size < 16) return {};
   const head = await r.read(0, Math.min(r.size, 64 * 1024));
   if (is(head, 0, 'ID3') || isMpegSync(head, 0)) return readMpeg(r, head);

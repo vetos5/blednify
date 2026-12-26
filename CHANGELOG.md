@@ -6,6 +6,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 
 ### New
 
+- Import Android folders with cover images and synced lyrics, and check saved folders for new songs.
+
 - Start song or artist radio from your library and choose Familiar, Balanced, or Discovery autoplay.
 
 - Browse device and server songs by genre, decade, or year.

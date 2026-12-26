@@ -23,6 +23,14 @@ export function openReader(file: File): ByteReader & { close(): void } {
   let head: Uint8Array | null = null;
   return {
     size,
+    async sidecarLyrics() {
+      try {
+        const sidecar = new File(file.uri + '.lrc');
+        return sidecar.size > 0 && sidecar.size <= 256 * 1024 ? await sidecar.text() : undefined;
+      } catch {
+        return undefined;
+      }
+    },
     async read(offset, length) {
       const off = Math.max(0, offset);
       const len = Math.max(0, Math.min(length, size - off));
@@ -76,7 +84,19 @@ function parseFileName(name: string): { artist?: string; title: string } {
   return { title: base.replace(/^\d{1,3}[.\s-]+(?=\S)/, '') || base || 'Untitled' };
 }
 
-async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
+export async function fingerprintFile(file: File): Promise<string> {
+  const handle = file.open(FileMode.ReadOnly);
+  try {
+    const size = handle.size ?? file.size;
+    return `${hashHex(await handle.readBytes(Math.min(size, FINGERPRINT_BYTES)))}:${size}`;
+  } finally {
+    handle.close();
+  }
+}
+
+export type ImportSidecars = { cover?: File; lyrics?: File };
+
+export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' | 'mimeType' | 'size'>, folder?: ImportSidecars & { path: string }): Promise<boolean> {
   const src = new File(asset.uri);
   if (!src.exists) return false;
   const ext = extOf(asset.name) || extOf(src.uri) || extForMime(asset.mimeType);
@@ -102,7 +122,7 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
   const db = await getDb();
   const dup = await db.getFirstAsync<{ id: string }>('SELECT id FROM local_tracks WHERE fingerprint = ?', fingerprint);
   if (dup) {
-    discard(src);
+    if (!folder) discard(src);
     return false;
   }
 
@@ -110,23 +130,43 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
   ensureDir(DIRS.local);
   const fileRel = `${DIRS.local}/${id}.${ext}`;
   const dest = fileAt(fileRel);
-  await src.move(dest, { overwrite: true });
+  try {
+    if (folder) await src.copy(dest);
+    else await src.move(dest, { overwrite: true });
+  } catch (e) {
+    deleteQuietly(fileRel);
+    throw e;
+  }
+
+  const lyricsRel = folder?.lyrics ? fileRel + '.lrc' : null;
+  if (folder?.lyrics && lyricsRel) {
+    try {
+      await folder.lyrics.copy(fileAt(lyricsRel));
+    } catch {
+      deleteQuietly(lyricsRel);
+    }
+  }
 
   let artRel: string | null = null;
-  if (tags.picture) {
+  if (tags.picture || folder?.cover) {
     ensureDir(DIRS.art);
-    artRel = `${DIRS.art}/${id}.${tags.picture.mime === 'image/png' ? 'png' : 'jpg'}`;
+    artRel = `${DIRS.art}/${id}.${tags.picture?.mime === 'image/png' ? 'png' : 'jpg'}`;
     try {
       const art = fileAt(artRel);
-      art.create({ intermediates: true, overwrite: true });
-      await art.write(tags.picture.data);
+      if (tags.picture) {
+        art.create({ intermediates: true, overwrite: true });
+        await art.write(tags.picture.data);
+      } else if (folder?.cover) {
+        await folder.cover.copy(art);
+      }
     } catch (e) {
       console.warn('[import] could not save artwork', e);
+      deleteQuietly(artRel);
       artRel = null;
     }
   }
 
-  const durationMs = tags.durationMs && tags.durationMs > 0 ? tags.durationMs : await probeDurationMs(dest.uri);
+  const durationMs = tags.durationMs && tags.durationMs > 0 ? tags.durationMs : await probeDurationMs(dest.uri).catch(() => 0);
   const fromName = parseFileName(asset.name);
   const artist = tags.artist ?? tags.albumArtist ?? fromName.artist ?? UNKNOWN_ARTIST;
   const album = tags.album ?? UNKNOWN_ALBUM;
@@ -176,6 +216,7 @@ async function importOne(asset: DocumentPickerAsset): Promise<boolean> {
     );
   } catch (e) {
     deleteQuietly(fileRel);
+    deleteQuietly(lyricsRel);
     deleteQuietly(artRel);
     throw e;
   }
@@ -219,6 +260,7 @@ export async function deleteLocalTrack(key: string): Promise<void> {
   removeKeysFromQueue(new Set([key]));
   if (row) {
     deleteQuietly(row.file);
+    deleteQuietly(row.file + ".lrc");
     deleteQuietly(row.art);
   }
   invalidate(libKeys.all);
