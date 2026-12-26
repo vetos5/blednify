@@ -14,10 +14,12 @@ export const SECRET_KEYS = {
   subsonic: 'settings.subsonic',
   jellyfin: 'settings.jellyfin',
   listenbrainz: 'settings.listenbrainz',
+  /** Signs the home challenge (server-route.ts). */
+  homeKey: 'settings.homeKey',
 } as const;
 
 /**
- * Credentials (server token, admin token, Subsonic login token, Jellyfin access token, ListenBrainz token): in the Android Keystore through
+ * Credentials (server token, admin token, Subsonic login token, Jellyfin access token, ListenBrainz token, the server's home key): in the Android Keystore through
  * expo-secure-store, with a plain MMKV fallback (and for the web app, which has no Keystore). Older plain copies are
  * moved on first read, and once all of them are moved the MMKV file is compacted so the old bytes are gone from the
  * disk too. Reads are remembered for the life of the process (start-up reads each credential several times and every

@@ -79,7 +79,7 @@ test('search ranks matching titles and accepts accents, case, captions and alias
 });
 
 test('search can exclude unavailable settings even on an exact match', () => {
-  const hidden: SettingId[] = ['admin-mode', 'on-wi-fi', 'report-plays-to-the-server'];
+  const hidden: SettingId[] = ['admin-mode', 'home-address', 'on-wi-fi', 'report-plays-to-the-server'];
   for (const id of hidden) {
     expect(searchSettings(setting(id).title, (entry) => hidden.every((key) => setting(key) !== entry), String)).not.toContain(id);
   }

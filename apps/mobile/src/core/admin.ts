@@ -1,3 +1,4 @@
+import { serverFetch, serverRequestUrl } from './server-route';
 import { getDocumentAsync } from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { create, useStore } from 'zustand';
@@ -35,7 +36,7 @@ export async function adminRequest<T>(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 15_000);
   try {
-    const res = await fetch(url, { ...init, signal: ctrl.signal });
+    const res = await serverFetch(url, { ...init, signal: ctrl.signal });
     if (!res.ok) throw new ApiError(await errorFrom(res), res.status);
     return (res.status === 204 ? undefined : await res.json()) as T;
   } catch (e) {
@@ -232,7 +233,7 @@ function send(id: string, job: Job): Promise<ApiTrack[]> {
     }
     const xhr = new XMLHttpRequest();
     current = { id, xhr };
-    xhr.open('POST', req.url);
+    xhr.open('POST', serverRequestUrl(req.url));
     for (const [k, v] of Object.entries(req.init.headers)) xhr.setRequestHeader(k, v);
     let last = 0;
     xhr.upload.onprogress = (e) => {

@@ -28,6 +28,7 @@ export const useSettingsStyles = makeStyles((colors) => ({
     ...silverEdge(colors),
   },
   addressFields: { gap: space.sm },
+  fieldHead: { gap: space.xs },
   searchField: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.surface2, ...cardEdge(colors) },
   searchInput: { flex: 1, minHeight: 46, color: colors.text, fontSize: 16 },
   result: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

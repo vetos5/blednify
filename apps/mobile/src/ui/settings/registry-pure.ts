@@ -53,6 +53,7 @@ export const SETTINGS = {
   "rescan-library": { page: "admin", title: "Rescan server library", caption: "Pick up files added to the music folder, or review missing songs.", when: "admin", aliases: "refresh scan missing" },
   "server-type": { page: "server", title: "Server type", caption: "Blednify, Navidrome, Subsonic or Jellyfin" },
   "server-address": { page: "server", title: "Server address", caption: "Where your music server is", aliases: "url host connection" },
+  "home-address": { page: "server", title: "Address at home", caption: "A second address of the same server, used while you’re on your home network. Save it while you’re there.", when: "native", aliases: "lan wifi local away public ip http" },
   "access-token": { page: "server", title: "Access token", caption: "Authorizes this phone on your Blednify server.", when: "blednify" },
   "username": { page: "server", title: "Username", caption: "Sign in to your music server.", when: "external", aliases: "login account" },
   "password": { page: "server", title: "Password", caption: "Sign in to your music server.", when: "external", aliases: "login account" },

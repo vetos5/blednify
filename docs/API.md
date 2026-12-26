@@ -66,6 +66,7 @@ type Lyrics = {
 | Method | Path | Result |
 |---|---|---|
 | GET | `/api/health` | `{ ok: true, name: "blednify", version: string, authRequired: boolean, trackCount?: number }` (count only with a valid token when required) |
+| GET | `/api/home-key` | `{ key: string }`: 64 hex characters, the random key behind the home challenge (below). Needs the listen token like every read; open on an open server. |
 | POST | `/api/session` | `204` + `Set-Cookie: blednify_listen=…; Path=/api; HttpOnly; SameSite=Strict` (`Secure` behind https). Needs `Authorization: Bearer <LISTEN_TOKEN>`; `401` otherwise. The web app uses it because `<audio>`/`<img>` cannot send headers: every read also accepts this cookie. No-op `204` without `LISTEN_TOKEN`. |
 | DELETE | `/api/session` | `204`, clears the cookie |
 | GET | `/api/folders?folder=&flat=0&limit=100&offset=0` | Page of child folders and tracks with relative paths. See Browse music folders below. |
@@ -159,3 +160,43 @@ Errors: `{ error }` with 4xx/5xx. CORS: every origin, every method above (`Autho
 Each `items` entry is either `{ "kind": "folder", "name": "Disc 1" }` or `{ "kind": "track", "path": "Artist/Album/song.flac", "track": { … } }`. Tracks use the same representation as `GET /api/tracks`. Folders sort before tracks, then both sort by name. The response includes `total`, `limit` (default 100, maximum 500), and `offset`.
 
 Clients importing a playlist can pass `flat=1` to page through tracks recursively with their relative paths.
+
+## Address at home
+
+The mobile app can use a second address for the same server while it is at home. The main address stays the server's
+identity; only where requests go changes. A home address may use `https://`, or `http://` for a private, `.local` or
+`.lan` host.
+
+### Blednify over http
+
+Plain HTTP can't say who is answering: another network may have a device at the same address. So the app sends its
+login there only after a challenge the impostor can't answer.
+
+1. When the address is saved, the app reads `GET /api/home-key` from the main address and keeps the key in the phone's
+   secure storage. The key is random, lives in the server's database and is never derived from a token. Every listener
+   of a server gets the same key.
+2. Before using the home address it calls, without credentials, `GET /.well-known/blednify-home?nonce=<32 to 64
+   lowercase hex characters>`.
+3. The server answers `{ "proof": "<hex>" }`: HMAC-SHA256, with the key's 32 bytes, over
+   `blednify-home-v1|<nonce>|<Host header of the request>`. The app checks it against the host it dialled, so a reverse
+   proxy at home must pass `Host` through unchanged.
+
+The challenge answers only callers on a private network: the socket peer and every address in `CF-Connecting-IP` or
+`X-Forwarded-For` must be private (403 otherwise), so an answer can't be fetched through the server's public address and
+replayed. It allows 120 challenges a minute per client (429 with `Retry-After`).
+
+### Blednify over https
+
+`GET /.well-known/blednify-instance` (no credentials) returns `{ "instanceId": "<32 hex>" }`, random and kept in the
+database. The home address must serve the same ID as the main one over a certificate the phone trusts.
+
+### Jellyfin and Subsonic / Navidrome
+
+Jellyfin's ID comes from `/System/Info/Public` and must be the same on both addresses. Subsonic has no public ID; the
+app checks that `/rest/ping.view` without credentials answers like a Subsonic server. Neither can prove anything over
+`http://`, so the app asks you to confirm such an address and uses it only on Wi-Fi or wired, never on mobile data.
+
+Optionally, to make a Subsonic home address stricter, let your reverse proxy serve
+`/.well-known/blednify-instance` on both addresses (`Content-Type: application/json`, no authentication, no redirect)
+with the same `{"instanceId":"<32 hex characters>"}`, a different random ID for each library. The app then requires
+that ID at home. Forward the same path prefix on both addresses.

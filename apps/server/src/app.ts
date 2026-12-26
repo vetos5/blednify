@@ -18,6 +18,7 @@ import { Importer, LinkError } from "./imports/importer";
 import { Library, LibraryError, toTrack } from "./library";
 import { AuthLimiter, clientKey } from "./auth-limit";
 import { userLibraryRoutes } from "./user-library";
+import { CHALLENGES_PER_MINUTE, homeKey, homeProof, instanceId, isLanCaller, NONCE_RE } from "./home";
 import { LyricsService } from "./lyrics";
 import { InvalidAudioError, Scanner } from "./scanner";
 import { serveFile } from "./serve-file";
@@ -246,7 +247,35 @@ export function createApp(ctx: AppContext): Hono {
   });
   app.notFound((c) => c.json({ error: "not found" }, 404));
 
-  // Health is the only endpoint that answers without the listen token: it tells the app whether a token is
+  // ---------- address at home (home.ts) ----------
+
+  // Both answers carry no credential and need none.
+  const id = instanceId(ctx.db);
+  const key = homeKey(ctx.db);
+  const challengeLimiter = new AuthLimiter(CHALLENGES_PER_MINUTE, 60_000);
+  app.get("/.well-known/blednify-instance", (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json({ instanceId: id });
+  });
+  app.get("/.well-known/blednify-home", (c) => {
+    c.header("Cache-Control", "no-store");
+    const nonce = c.req.query("nonce") ?? "";
+    const host = c.req.header("host") ?? "";
+    if (!NONCE_RE.test(nonce) || !host || host.length > 255) return c.json({ error: "invalid challenge" }, 400);
+    const server = c.env as { requestIP?: (req: Request) => { address: string } | null } | undefined;
+    const socket = server?.requestIP?.(c.req.raw)?.address;
+    const client = clientKey(c.req.raw.headers, socket, config.trustedProxies);
+    const wait = challengeLimiter.retryAfterMs(client);
+    if (wait > 0) {
+      c.header("Retry-After", String(Math.ceil(wait / 1000)));
+      return c.json({ error: "too many challenges; try again later" }, 429);
+    }
+    challengeLimiter.fail(client, nonce);
+    if (!isLanCaller(c.req.raw.headers, socket)) return c.json({ error: "only answered on a private network" }, 403);
+    return c.json({ proof: homeProof(key, nonce, host) });
+  });
+
+  // Health is the only library API endpoint that answers without the listen token: it tells the app whether a token is
   // needed, and only reveals the track count to a caller that presents a valid token.
   // Every token that grants reads: LISTEN_TOKEN and each of LISTEN_TOKENS (the names are labels, see config.ts).
   const listenTokens = [config.listenToken, ...config.listenTokens.map((l) => l.token)].filter((t): t is string => !!t);
@@ -277,6 +306,12 @@ export function createApp(ctx: AppContext): Hono {
       await next();
     });
   }
+
+  // A read like the others: the listen token, or open on an open server.
+  app.get("/api/home-key", (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json({ key });
+  });
 
   // ---------- user library backup ----------
   // User data, not catalog writes: ADMIN_TOKEN / ALLOW_OPEN_WRITES do not apply; the listen token does.

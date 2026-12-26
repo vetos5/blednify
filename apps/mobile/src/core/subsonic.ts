@@ -1,3 +1,4 @@
+import { serverFetch } from './server-route';
 /**
  * Subsonic / OpenSubsonic servers (Navidrome, Gonic, Airsonic-Advanced, Ampache, LMS, ...).
  *
@@ -397,7 +398,7 @@ export function splitPath(path: string): [string, Map<string, string>] {
  * the app already treats as "this server doesn't have that".
  */
 export async function subsonicGet<T>(base: string, auth: SubsonicAuth, path: string, signal?: AbortSignal): Promise<T> {
-  const call = subsonicClient(base, auth, signal);
+  const call = subsonicClient(base, auth, signal, serverFetch);
   const [p, qp] = splitPath(path);
   const num = (k: string, d: number) => {
     const v = Number(qp.get(k));
@@ -547,7 +548,7 @@ export async function probeSubsonic(base: string, auth: SubsonicAuth | null, sig
  */
 export async function subsonicExtensions(base: string, auth: SubsonicAuth, signal?: AbortSignal): Promise<string[] | null> {
   try {
-    const r = await subsonicClient(base, auth, signal)('getOpenSubsonicExtensions');
+    const r = await subsonicClient(base, auth, signal, serverFetch)('getOpenSubsonicExtensions');
     return list(r.openSubsonicExtensions).flatMap((e) => (typeof e?.name === 'string' ? [e.name] : []));
   } catch (e) {
     const answered = e instanceof SubsonicError && (e.status === 404 || (e.code !== null && e.code !== 40 && e.code !== 41));

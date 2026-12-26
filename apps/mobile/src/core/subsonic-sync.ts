@@ -1,3 +1,4 @@
+import { serverFetchOnce } from './server-route';
 import { AppState } from 'react-native';
 
 import { coalesce } from './coalesce';
@@ -33,7 +34,7 @@ function conn(): Conn | null {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      return await subsonicClient(base, auth, ctrl.signal)(method, params);
+      return await subsonicClient(base, auth, ctrl.signal, serverFetchOnce)(method, params);
     } finally {
       clearTimeout(t);
     }

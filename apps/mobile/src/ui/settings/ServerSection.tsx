@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 
 import {
   isCleartextPublic,
@@ -14,7 +14,10 @@ import {
   type ServerKind,
   type ServerTest,
 } from '@/core';
+import { useActiveHome, verifyHomeRoute, type VerifiedHome } from '@/core/server-route';
+import { homeBase, needsConfirmation } from '@/core/server-route-pure';
 import { errorMessage } from '@/ui/actions';
+import { confirm } from '@/ui/components/ConfirmSheet';
 import { Icon } from '@/ui/components/Icon';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Segmented } from '@/ui/components/Segmented';
@@ -24,9 +27,9 @@ import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
 import { ResultLine, Section, type TestResult } from './parts';
-import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
 import { setting } from './registry-pure';
 import { SearchTarget } from './SearchTarget';
+import { fieldsOnKindChange, loginIncomplete, planSave } from './save-plan';
 import { useSettingsStyles } from './styles';
 import { useField } from './useField';
 import { LoginFields } from './LoginFields';
@@ -44,6 +47,15 @@ const ADDRESS_EXAMPLE: Record<ServerKind, string> = {
   jellyfin: 'http://192.168.1.10:8096',
 };
 
+/** The form of an address at home as it would be saved (what's typed, while it can't be). */
+const homeText = (v: string) => homeBase(v) ?? normalizeServerUrl(v);
+
+const HOME_EXAMPLE: Record<ServerKind, string> = {
+  blednify: 'http://nas.local:8787',
+  subsonic: 'http://nas.local:4533',
+  jellyfin: 'http://nas.local:8096',
+};
+
 const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic' || v === 'jellyfin' ? v : null);
 
 /**
@@ -59,6 +71,8 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const styles = useSettingsStyles();
   const colors = useColors();
   const settings = useSettings();
+  const activeHome = useActiveHome();
+  const homeSupported = Platform.OS !== 'web';
   const status = useServerStatus();
   // Only the saved server is kept: its address and username show on its own type's tab. A Navidrome / Jellyfin login that was
   // left for another server type brings its address and username back on its tab (never the password); other tabs start empty.
@@ -74,6 +88,8 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const first = fieldsOnKindChange({ from: savedServer.kind, to: firstKind, url: savedServer.url, user: savedServer.user, saved: savedServer });
   // Fields keep their latest text in a ref too: Save pressed right after typing must not use the text from before.
   const [url, setUrl, urlRef] = useField(first.url);
+  const [home, setHome, homeRef] = useField(firstKind === settings.serverKind ? settings.homeRoute?.home ?? '' : '');
+  const [saving, setSaving] = useState(false);
   const [token, setToken, tokenRef] = useField(settings.accessToken);
   const [user, setUser, userRef] = useField(first.user);
   const [kind, setKind] = useState<ServerKind>(firstKind);
@@ -88,6 +104,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
     setUrl(next.url === normalizeServerUrl(typed) ? typed : next.url);
     setUser(next.user);
     setKind(to);
+    setHome(to === settings.serverKind ? settings.homeRoute?.home ?? '' : '');
     setResult(null);
   };
 
@@ -96,6 +113,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
   const loginSaved = settings.serverKind === kind ? (kind === 'subsonic' ? settings.subsonic : kind === 'jellyfin' ? settings.jellyfin : null) : null;
   const dirty =
     normalized !== settings.serverUrl ||
+    (homeSupported && homeText(home) !== (settings.homeRoute?.home ?? '')) ||
     kind !== settings.serverKind ||
     (kind === 'blednify' ? token.trim() !== settings.accessToken : user.trim() !== (loginSaved?.user ?? '') || !!password);
 
@@ -133,7 +151,8 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
     }
   };
 
-  const save = async () => {
+  /** `confirmed`: the person accepted an http:// address at home that can't prove who it is. */
+  const save = async (confirmed = false) => {
     // Read the fields now, not what this render saw (see useField).
     const target = normalizeServerUrl(urlRef.current);
     const plan = planSave({
@@ -150,28 +169,65 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       haptics.warn();
       return;
     }
-    if (plan.type === 'blednify') {
-      saveConnection(plan.url, plan.token);
-      setUrl(plan.url);
-      setToken(plan.token.trim());
-      showToast(plan.url ? 'Server saved' : 'Server removed — offline mode', 'success');
+    const homeTarget = homeSupported && homeRef.current.trim() ? homeText(homeRef.current) : '';
+    if (homeTarget && !target) {
+      setResult({ ok: false, message: 'Enter the main server address first.' });
       return;
     }
-    // Keep the saved login when only the address changed; a new password is checked before it is saved.
-    let subsonic = kind === 'subsonic' ? settings.subsonic : null;
-    let jellyfin = kind === 'jellyfin' ? settings.jellyfin : null;
-    if (plan.type === 'login-test') {
-      const r = await runTest();
-      if (!r?.ok) return;
-      // The test may have found the other kind of server than the form was on: save what it found.
-      subsonic = r.subsonic ?? null;
-      jellyfin = r.jellyfin ?? null;
-      if (!subsonic && !jellyfin) return;
+    const existing = settings.homeRoute;
+    /** The saved address at home, unchanged: nothing to check again. */
+    const unchanged = (savedKind: ServerKind) =>
+      !!existing && target === settings.serverUrl && homeTarget === existing.home && existing.kind === savedKind;
+    if (!confirmed && homeTarget && needsConfirmation(kind, homeTarget) && !unchanged(kind)) {
+      confirm({
+        title: 'Use this http:// address at home?',
+        message:
+          'Over http:// the server can’t prove who it is. On another network, a device that has the same address could receive your login. The app uses it only on Wi-Fi or wired, never on mobile data.',
+        confirmLabel: 'Use it',
+        onConfirm: () => void save(true),
+      });
+      return;
     }
-    saveConnection(target, '', subsonic, jellyfin);
-    setUrl(target);
-    setPassword('');
-    showToast('Server saved', 'success');
+    const checkHome = async (savedKind: ServerKind, accessToken = ''): Promise<VerifiedHome | null | undefined> => {
+      if (!homeTarget) return null;
+      return unchanged(savedKind) ? undefined : verifyHomeRoute(target, homeTarget, savedKind, accessToken);
+    };
+    /** What the form shows after a save. */
+    const showHome = (route: VerifiedHome | null | undefined) => setHome(route === undefined ? homeTarget : (route?.route.home ?? ''));
+    setSaving(true);
+    try {
+      if (plan.type === 'blednify') {
+        const route = await checkHome('blednify', plan.token.trim());
+        saveConnection(plan.url, plan.token, null, null, route);
+        showHome(route);
+        setUrl(plan.url);
+        setToken(plan.token.trim());
+        showToast(plan.url ? 'Server saved' : 'Server removed — offline mode', 'success');
+        return;
+      }
+      // Keep the saved login when only the address changed; a new password is checked before it is saved.
+      let subsonic = kind === 'subsonic' ? settings.subsonic : null;
+      let jellyfin = kind === 'jellyfin' ? settings.jellyfin : null;
+      if (plan.type === 'login-test') {
+        const r = await runTest();
+        if (!r?.ok) return;
+        // The test may have found the other kind of server than the form was on: save what it found.
+        subsonic = r.subsonic ?? null;
+        jellyfin = r.jellyfin ?? null;
+        if (!subsonic && !jellyfin) return;
+      }
+      const route = await checkHome(jellyfin ? 'jellyfin' : subsonic ? 'subsonic' : 'blednify');
+      saveConnection(target, '', subsonic, jellyfin, route);
+      showHome(route);
+      setUrl(target);
+      setPassword('');
+      showToast('Server saved', 'success');
+    } catch (e) {
+      setResult({ ok: false, message: errorMessage(e) });
+      haptics.warn();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -181,18 +237,22 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           label={setting('server-type').title}
           options={SERVER_KINDS}
           value={kind}
-          onChange={changeKind}
+          onChange={(next) => { if (!saving && !testing) changeKind(next); }}
         />
       </SearchTarget>
-      <Text variant="caption">
-        {kind === 'blednify'
-          ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
-          : kind === 'jellyfin'
-            ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
-            : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
-      </Text>
+      <View style={styles.fieldHead}>
+        {homeSupported ? <Text variant="bodyStrong">{setting('server-address').title}</Text> : null}
+        <Text variant="caption">
+          {kind === 'blednify'
+            ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
+            : kind === 'jellyfin'
+              ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
+              : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
+        </Text>
+      </View>
       <SearchTarget id="server-address">
         <TextInput
+          editable={!saving}
           value={url}
           onChangeText={(v) => {
             setUrl(v);
@@ -212,6 +272,43 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           style={styles.input}
         />
       </SearchTarget>
+      {homeSupported ? (
+        <SearchTarget id="home-address">
+          <View style={styles.addressFields}>
+            <View style={styles.fieldHead}>
+              <Text variant="bodyStrong">{setting('home-address').title}</Text>
+              <Text variant="caption">{setting('home-address').caption}</Text>
+            </View>
+            <TextInput
+              value={home}
+              editable={!saving}
+              onChangeText={(v) => {
+                setHome(v);
+                setResult(null);
+              }}
+              placeholder={`Optional · ${HOME_EXAMPLE[kind]}`}
+              accessibilityLabel={setting('home-address').title}
+              placeholderTextColor={colors.textTertiary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              inputMode="url"
+              keyboardType="url"
+              returnKeyType="done"
+              selectionColor={colors.accent}
+              cursorColor={colors.accent}
+              style={styles.input}
+            />
+            {settings.homeRoute && kind === settings.serverKind ? (
+              <View style={styles.result} accessibilityLiveRegion="polite">
+                <Icon name={activeHome ? 'home' : 'server-outline'} size={16} color={activeHome ? colors.success : colors.textSecondary} />
+                <Text variant="caption" style={styles.flex}>
+                  {activeHome ? `Using the home address · ${activeHome}` : `Using the main address · ${settings.serverUrl}`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </SearchTarget>
+      ) : null}
       {kind === 'blednify' ? (
         <>
           <Text variant="caption">
@@ -219,6 +316,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           </Text>
           <SearchTarget id="access-token">
             <TextInput
+              editable={!saving}
               value={token}
               onChangeText={(v) => {
                 setToken(v);
@@ -233,7 +331,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
               returnKeyType="done"
               selectionColor={colors.accent}
               cursorColor={colors.accent}
-              onSubmitEditing={runTest}
+              onSubmitEditing={() => { if (!saving) void runTest(); }}
               style={styles.input}
             />
           </SearchTarget>
@@ -286,10 +384,10 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
           variant="surface"
           onPress={() => void runTest()}
           loading={testing}
-          disabled={!normalized}
+          disabled={!normalized || saving}
           style={styles.flex}
         />
-        <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} disabled={!dirty || testing || needsLogin} style={styles.flex} />
+        <PrimaryButton label="Save" icon="checkmark" onPress={() => void save()} loading={saving} disabled={!dirty || testing || saving || needsLogin} style={styles.flex} />
       </View>
     </Section>
   );

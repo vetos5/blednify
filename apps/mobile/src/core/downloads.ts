@@ -1,3 +1,4 @@
+import { serverConnectionFailed, serverFetch, serverRequestUrl } from './server-route';
 import { File } from 'expo-file-system';
 import { addNetworkStateListener, getNetworkStateAsync, NetworkStateType, type NetworkState } from 'expo-network';
 import { useMemo } from 'react';
@@ -256,7 +257,7 @@ async function probeAnswer(url: string, signal: AbortSignal): Promise<{ quality:
   // A converting server may queue this behind other conversions; past two minutes the download reports it instead.
   const timer = setTimeout(stop, 120_000);
   try {
-    const res = await fetch(url, { headers: { ...authHeadersFor(url), Range: 'bytes=0-0' }, signal: probe.signal });
+    const res = await serverFetch(url, { headers: { ...authHeadersFor(url), Range: 'bytes=0-0' }, signal: probe.signal });
     const answer = { quality: res.headers.get('x-stream-quality'), contentType: res.headers.get('content-type') };
     probe.abort();
     return res.ok ? answer : null;
@@ -284,6 +285,7 @@ async function run(key: string): Promise<void> {
   const artRel = `${DIRS.music}/${downloadStem(track.id)}.jpg`;
   const part = new File(dir, `${downloadStem(track.id)}.part`);
   let lastTick = 0;
+  let destination = '';
   // A network-policy abort (`requeue`) after the audio landed is ignored: finishing is cheaper than refetching.
   const cancelled = () => ctrl.signal.aborted && !handle.requeue;
   const bail = () => {
@@ -303,7 +305,8 @@ async function run(key: string): Promise<void> {
       const type = answer?.contentType;
       if (served && type) fileRel = `${DIRS.music}/${downloadStem(track.id)}.${extForMime(type)}`;
     }
-    await File.downloadFileAsync(streamUrl, part, {
+    destination = serverRequestUrl(streamUrl);
+    await File.downloadFileAsync(destination, part, {
       headers: authHeadersFor(streamUrl),
       idempotent: true,
       signal: ctrl.signal,
@@ -335,7 +338,7 @@ async function run(key: string): Promise<void> {
         const artBase = trackArtworkUrl(base, track.id, track.albumId);
         if (!artBase) throw new Error('no cover');
         const artUrl = sizedArtworkUrl(artBase, 512);
-        await File.downloadFileAsync(artUrl, fileAt(artRel), {
+        await File.downloadFileAsync(serverRequestUrl(artUrl), fileAt(artRel), {
           headers: authHeadersFor(artUrl),
           idempotent: true,
           signal: ctrl.signal,
@@ -387,6 +390,7 @@ async function run(key: string): Promise<void> {
       const attempts = (dlStore.getState().items[key]?.attempts ?? 0) + 1;
       const raw = errorMessage(e);
       const { permanent, auth, message } = classifyDownloadError(raw);
+      if (!permanent && destination) void serverConnectionFailed(destination);
       console.warn(`[downloads] ${track.key} failed: ${raw}`);
       // Most failures are a dropped connection or a server restart: retry a few times with backoff.
       const delay = retryDelay(attempts, permanent);

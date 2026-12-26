@@ -1,3 +1,4 @@
+import { canonicalServerUrl, serverRequestUrl, useActiveHome } from './server-route';
 import { useMemo } from 'react';
 import { PixelRatio, Platform } from 'react-native';
 import { useStore } from 'zustand';
@@ -5,7 +6,7 @@ import { useStore } from 'zustand';
 import { coverUriForWidth } from './cover-size';
 import { normalizeServerUrl, settingsStore } from './settings';
 
-export type ImageSource = { uri: string; headers?: Record<string, string> };
+export type ImageSource = { uri: string; headers?: Record<string, string>; cacheKey?: string };
 
 /**
  * Headers that authorise a request for `url`, or undefined. The access token is only ever sent to the
@@ -36,8 +37,11 @@ export function isCrossOrigin(uri: string): boolean {
 export function imageSourceFor(uri: string): ImageSource {
   // Web: the session cookie authorises plain <img> loads (cached by the browser); headers would make
   // expo-image fetch every cover through JS instead.
-  const headers = Platform.OS === 'web' ? (isCrossOrigin(uri) ? CORS_FETCH : undefined) : authHeadersFor(uri);
-  return headers ? { uri, headers } : { uri };
+  const canonical = canonicalServerUrl(uri);
+  const headers = Platform.OS === 'web' ? (isCrossOrigin(uri) ? CORS_FETCH : undefined) : authHeadersFor(canonical);
+  const destination = serverRequestUrl(canonical);
+  const source = destination === canonical ? { uri: canonical } : { uri: destination, cacheKey: canonical };
+  return headers ? { ...source, headers } : source;
 }
 
 /**
@@ -55,7 +59,8 @@ export function imageUriForWidth(uri: string, width: number | undefined): string
 export function useImageSource(uri: string | null | undefined, width?: number): ImageSource | null {
   const serverUrl = useStore(settingsStore, (s) => s.serverUrl);
   const accessToken = useStore(settingsStore, (s) => s.accessToken);
+  const home = useActiveHome();
   const sizedUri = uri ? imageUriForWidth(uri, width) : uri;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- credentials are read from the store; deps mark when to rebuild
-  return useMemo(() => (sizedUri ? imageSourceFor(sizedUri) : null), [sizedUri, serverUrl, accessToken]);
+  return useMemo(() => (sizedUri ? imageSourceFor(sizedUri) : null), [sizedUri, serverUrl, accessToken, home]);
 }
