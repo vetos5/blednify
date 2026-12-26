@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLite } from '@/core';
+
 import { haptics } from '../haptics';
 import { blend, makeStyles, radius, space, useColors } from '../theme';
 import { titleFont } from '../title-font';
@@ -107,10 +109,11 @@ export function FlatAlbumHeader({ title, artist, onArtist, meta, artworkUri, onP
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const cover = Math.round(Math.min(232, width * 0.58));
+  const lite = useLite();
   return (
     <View style={[styles.flatRoot, { paddingTop: insets.top + space.xxxl }]}>
       <LinearGradient colors={[top, blend(top, colors.bg, 0.55), colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-      <View style={styles.cover}>
+      <View style={[styles.cover, lite && styles.noShadow]}>
         <Artwork uri={artworkUri} label={title} size={cover} radius={radius.sm / 2} priority="high" />
       </View>
       <View style={styles.flatText}>
@@ -169,6 +172,7 @@ const useStyles = makeStyles((colors) => ({
   },
   flatRoot: { paddingBottom: space.sm, gap: space.lg },
   cover: { alignSelf: 'center', shadowColor: colors.black, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
+  noShadow: { elevation: 0, shadowOpacity: 0 },
   flatText: { paddingHorizontal: space.lg, gap: space.xs },
   artist: { alignSelf: 'flex-start', maxWidth: '100%' },
   flatButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },

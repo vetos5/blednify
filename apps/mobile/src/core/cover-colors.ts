@@ -9,6 +9,8 @@ import { kv } from './settings';
 export type { CoverColors };
 
 const KEY = 'cover.colors.v1';
+/** A cover that failed (offline, say) is tried again when it is next shown after this long. */
+const RETRY_MS = 60_000;
 /** Sampling waits this long, so it never lands on the first frames of a transition or a skip. */
 const DELAY_MS = 120;
 
@@ -16,9 +18,11 @@ let saved = parseColorCache(kv.getString(KEY));
 /** A null entry: the cover could not be read. Kept in memory only, so the next launch tries again. */
 const store = create<Record<string, CoverColors | null>>(() => Object.fromEntries(saved));
 const pending = new Set<string>();
+const failedAt = new Map<string, number>();
 
 function request(uri: string, key: string): void {
-  if (pending.has(key) || store.getState()[key] !== undefined) return;
+  const known = store.getState()[key];
+  if (pending.has(key) || known || (known === null && Date.now() - (failedAt.get(key) ?? 0) < RETRY_MS)) return;
   pending.add(key);
   setTimeout(() => {
     sampleCover(uri)
@@ -27,7 +31,10 @@ function request(uri: string, key: string): void {
       .then((colors) => {
         pending.delete(key);
         store.setState({ [key]: colors });
-        if (!colors) return;
+        if (!colors) {
+          failedAt.set(key, Date.now());
+          return;
+        }
         saved = rememberColors(saved, key, colors);
         kv.set(KEY, JSON.stringify(saved));
       });

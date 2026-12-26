@@ -2,7 +2,7 @@
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
-import type { AppTrack } from '@/core';
+import { useLite, type AppTrack } from '@/core';
 
 import { blend, makeStyles, useColors, withAlpha } from '../../theme';
 import { Artwork } from '../Artwork';
@@ -17,6 +17,7 @@ export function CassetteArt({ track, width, height, playing }: { track: AppTrack
   const w = Math.floor(Math.max(0, Math.min(width, (height - 4) * ASPECT)));
   const h = Math.floor(w / ASPECT);
   const ratio = useProgressRatio();
+  const lite = useLite();
   if (w < 160) return null;
 
   const labelW = w - 24;
@@ -29,7 +30,7 @@ export function CassetteArt({ track, width, height, playing }: { track: AppTrack
 
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }} pointerEvents="none">
-      <View style={[styles.shell, { width: w, height: h }]}>
+      <View style={[styles.shell, lite && styles.flat, { width: w, height: h }]}>
         <View style={[styles.label, { width: labelW, height: labelH }]}>
           <View style={{ height: labelH - strip, overflow: 'hidden', justifyContent: 'center' }}>
             <Artwork uri={track.artworkUri} label={track.album || track.title} size={labelW} radius={0} recyclingKey={track.key} priority="high" />
@@ -116,6 +117,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 14 },
     elevation: 16,
   },
+  flat: { elevation: 0, shadowOpacity: 0 },
   label: { borderRadius: 8, overflow: 'hidden', backgroundColor: colors.white },
   strip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, backgroundColor: blend(colors.white, colors.warning, 0.08) },
   side: { fontSize: 15, lineHeight: 18, fontWeight: '900', color: colors.black },

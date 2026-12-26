@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import type { AppTrack } from '@/core';
+import { useLite, type AppTrack } from '@/core';
 
 import { blend, makeStyles, useColors, withAlpha } from '../../theme';
 import { Artwork } from '../Artwork';
@@ -27,6 +27,7 @@ export function VinylArt({ track, width, height, playing }: { track: AppTrack; w
   const cy = height / 2;
   const label = Math.round(size * 0.46);
   const spin = useSpin(playing, 5400);
+  const lite = useLite();
   const ratio = useProgressRatio();
   const length = r * ARM;
   const armStyle = useAnimatedStyle(() => {
@@ -41,7 +42,7 @@ export function VinylArt({ track, width, height, playing }: { track: AppTrack; w
 
   return (
     <View style={{ width, height }} pointerEvents="none">
-      <View style={[styles.disc, { left: cx - r, top: cy - r, width: size, height: size, borderRadius: r }]}>
+      <View style={[styles.disc, lite && styles.flat, { left: cx - r, top: cy - r, width: size, height: size, borderRadius: r }]}>
         {GROOVES.map((g) => (
           <View key={g} style={[styles.groove, { left: r * (1 - g) - 1, top: r * (1 - g) - 1, width: size * g, height: size * g, borderRadius: r * g }]} />
         ))}
@@ -84,6 +85,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 14 },
     elevation: 16,
   },
+  flat: { elevation: 0, shadowOpacity: 0 },
   groove: { position: 'absolute', borderWidth: 1, borderColor: withAlpha(colors.white, 0.07) },
   spindle: {
     position: 'absolute',

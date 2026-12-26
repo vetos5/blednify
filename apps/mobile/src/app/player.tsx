@@ -347,6 +347,7 @@ function NowPlaying({
   const isPlaying = usePlayer((s) => s.isPlaying);
   // The cards are below the first page: building them while the player slides up only slowed the slide.
   const settled = useTransitionSettled();
+  const lite = useLite();
   const { lyrics } = useLyrics(track);
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
   const withLyrics = hasLyrics(lyrics);
@@ -417,7 +418,7 @@ function NowPlaying({
           onLayout={(e) => setBox({ y: Math.floor(e.nativeEvent.layout.y), h: Math.floor(e.nativeEvent.layout.height) })}>
           {style === 'classic' ? <PulsingArtwork track={track} size={art} playing={isPlaying} /> : null}
           {flat && artBox > 0 ? (
-            <View style={styles.flatShadow}>
+            <View style={[styles.flatShadow, lite && styles.flat]}>
               <Artwork
                 uri={track.artworkUri}
                 label={track.album || track.title}
@@ -681,7 +682,7 @@ const useStyles = makeStyles((colors) => ({
   titleText: { flex: 1, minWidth: 0, gap: 2 },
   artist: { fontSize: 17, lineHeight: 22 },
   transport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  flat: { elevation: 0 },
+  flat: { elevation: 0, shadowOpacity: 0 },
   flatShadow: {
     shadowColor: colors.black,
     shadowOpacity: 0.45,
