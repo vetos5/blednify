@@ -70,6 +70,8 @@ object TvFocus {
     decor.viewTreeObserver.addOnPreDrawListener(onDraw)
     // A screen drawn behind the splash gets no further frame: look again once the window can take the focus.
     decor.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (focused) main.postDelayed(check, CHECK_MS) }
+    // This may come after the first screen has settled and draws no more.
+    main.postDelayed(check, CHECK_MS)
   }
 
   private val onFocus = ViewTreeObserver.OnGlobalFocusChangeListener { old, new ->
