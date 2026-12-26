@@ -46,7 +46,7 @@ export function BrowseGroups({ rows, loading, open }: {
       contentContainerStyle={{ paddingBottom: bottom + space.xl }}
       ListEmptyComponent={loading ? <Loading /> : <EmptyState icon="musical-notes-outline" title={t('Nothing to show')} />}
       renderItem={({ item }) => (
-        <ListRow title={item.name} subtitle={plural(item.count, item.unit ?? 'song')} chevron onPress={() => open(item.name)} />
+        <ListRow title={item.unit ? t('{decade}s', { decade: item.name.slice(0, -1) }) : item.name} subtitle={item.unit ? plural(item.count, 'year') : plural(item.count, 'song')} chevron onPress={() => open(item.name)} />
       )}
     />
   );

@@ -25,7 +25,7 @@ import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
-import { locale, t } from '@/i18n';
+import { locale, t, tn } from '@/i18n';
 
 function statusLabel(item: ActiveDownload, progress: number) {
   if (item.status === 'queued') return t('Waiting…');
@@ -73,7 +73,7 @@ export default function DownloadsScreen() {
               <View style={styles.divider} />
               <View style={styles.stat}>
                 <Text variant="title">{completedCount.toLocaleString(locale())}</Text>
-                <Text variant="caption">{completedCount === 1 ? t('Song offline') : t('Songs offline')}</Text>
+                <Text variant="caption">{tn('Song offline', 'Songs offline', completedCount)}</Text>
               </View>
             </View>
             <View style={styles.note}>
