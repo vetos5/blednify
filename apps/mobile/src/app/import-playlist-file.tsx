@@ -3,7 +3,6 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createPlaylist, useAllRemoteTracks, useLocalTracks, useServerBase, useSettings, type AppTrack } from '@/core';
 import { matchPlaylist, parsePlaylist, type PlaylistEntry } from '@/core/import/playlist-pure';
@@ -12,7 +11,7 @@ import { fetchLocalSourcePaths, fetchServerFolders } from '@/core/library-folder
 import { extOf } from '@/core/util';
 import { errorMessage } from '@/ui/actions';
 import { EmptyState } from '@/ui/components/EmptyState';
-import { BrowseScreen } from '@/ui/components/LibraryBrowse';
+import { BrowseScreen, useBrowseInset } from '@/ui/components/LibraryBrowse';
 import { ListRow } from '@/ui/components/ListRow';
 import { Loading } from '@/ui/components/Loading';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
@@ -26,7 +25,7 @@ type Review = { name: string; tracks: AppTrack[]; missing: PlaylistEntry[] };
 
 export default function ImportPlaylistFileScreen() {
   const styles = useStyles();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBrowseInset();
   const { tracks: remote, isLoading } = useAllRemoteTracks();
   const local = useLocalTracks();
   const base = useServerBase();

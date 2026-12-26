@@ -1,10 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFolders } from '@/core/library-folders';
 import { EmptyState } from '@/ui/components/EmptyState';
-import { BrowseIcon, BrowseScreen } from '@/ui/components/LibraryBrowse';
+import { BrowseIcon, BrowseScreen, useBrowseInset } from '@/ui/components/LibraryBrowse';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { ListRow } from '@/ui/components/ListRow';
 import { Loading } from '@/ui/components/Loading';
@@ -15,7 +14,7 @@ import { space } from '@/ui/theme';
 export default function BrowseFolders() {
   const { source, path = '', songs } = useLocalSearchParams<{ source?: string; path?: string; songs?: 'yes' }>();
   const server = source === 'server';
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBrowseInset();
   const { folders, tracks, isLoading, isError, retry } = useFolders(server, path);
   const title = path.split('/').at(-1) || (server ? 'Server folders' : 'Device folders');
   const empty = isLoading ? <Loading /> : isError ? (

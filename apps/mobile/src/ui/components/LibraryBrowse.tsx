@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAllRemoteTracks, useLocalTracks } from '@/core';
 import { combineBrowseTracks } from '@/core/library-browse-pure';
+import { ChromeHost, useChromeInset } from '@/ui/chrome';
 import { plural } from '@/ui/format';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { Backdrop } from './Backdrop';
@@ -12,6 +13,7 @@ import { Icon, type IconName } from './Icon';
 import { EmptyState } from './EmptyState';
 import { ListRow } from './ListRow';
 import { Loading } from './Loading';
+import { DockedMiniPlayer } from './MiniPlayer';
 import { ScreenHeader } from './ScreenHeader';
 
 export function useBrowseCatalog() {
@@ -24,12 +26,19 @@ export function useBrowseCatalog() {
 export function BrowseScreen({ title, children }: { title: string; children: ReactNode }) {
   const styles = useStyles();
   return (
-    <View style={styles.root}>
-      <Backdrop />
-      <ScreenHeader title={title} />
-      {children}
-    </View>
+    <ChromeHost overlay={<DockedMiniPlayer />}>
+      <View style={styles.root}>
+        <Backdrop />
+        <ScreenHeader title={title} />
+        {children}
+      </View>
+    </ChromeHost>
   );
+}
+
+/** What a list on these screens pads at the bottom: the safe area and whatever the mini player covers. */
+export function useBrowseInset(): number {
+  return useSafeAreaInsets().bottom + useChromeInset('detail');
 }
 
 export function BrowseGroups({ rows, loading, open }: {
@@ -37,7 +46,7 @@ export function BrowseGroups({ rows, loading, open }: {
   loading: boolean;
   open: (name: string) => void;
 }) {
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBrowseInset();
   return (
     <FlashList
       data={rows}

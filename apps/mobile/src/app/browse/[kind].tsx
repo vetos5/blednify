@@ -1,17 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { browseGenres, browseYears } from '@/core/library-browse-pure';
 import { EmptyState } from '@/ui/components/EmptyState';
-import { BrowseGroups, BrowseScreen, useBrowseCatalog } from '@/ui/components/LibraryBrowse';
+import { BrowseGroups, BrowseScreen, useBrowseCatalog, useBrowseInset } from '@/ui/components/LibraryBrowse';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { Loading } from '@/ui/components/Loading';
 
 export default function BrowseCategory() {
   const { kind, decade, group } = useLocalSearchParams<{ kind: string; decade?: string; group?: string }>();
   const { tracks, isLoading } = useBrowseCatalog();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBrowseInset();
   const genres = kind === 'genres';
   const byGenre = useMemo(() => genres ? browseGenres(tracks) : [], [tracks, genres]);
   const byDecade = useMemo(() => genres ? [] : browseYears(tracks), [tracks, genres]);
