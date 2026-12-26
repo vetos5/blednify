@@ -1,6 +1,6 @@
 import { SearchTarget } from '@/ui/settings/SearchTarget';
 import { setting } from '@/ui/settings/registry-pure';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import Constants from 'expo-constants';
 
 import { fileStorageSupported, formatBytes, useDownloads } from '@/core';
@@ -13,6 +13,7 @@ import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
 import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
+import { openLink } from '@/ui/tv/open-link';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
@@ -55,7 +56,7 @@ export function AboutSection() {
             title={setting('source-code').title}
             subtitle="github.com/vetos5/blednify"
             chevron
-            onPress={() => void Linking.openURL(SOURCE_URL)}
+            onPress={() => openLink(SOURCE_URL)}
           />
         </SearchTarget>
         <SearchTarget id="licence">
@@ -64,7 +65,7 @@ export function AboutSection() {
             title={setting('licence').title}
             subtitle="Free software. Read the full licence"
             chevron
-            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
+            onPress={() => openLink(`${SOURCE_URL}/blob/main/LICENSE`)}
           />
         </SearchTarget>
         <SearchTarget id="demo-credits">
@@ -73,7 +74,7 @@ export function AboutSection() {
             title={setting('demo-credits').title}
             subtitle="Who made the songs on the demo server"
             chevron
-            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
+            onPress={() => openLink(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
           />
         </SearchTarget>
       </SettingsCard>
@@ -86,7 +87,7 @@ export function AboutSection() {
             title={title}
             subtitle={handle}
             chevron
-            onPress={() => void Linking.openURL(url)}
+            onPress={() => openLink(url)}
           />
         ))}
       </SettingsCard>

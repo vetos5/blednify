@@ -12,6 +12,7 @@ import { Grain, useFxReady } from '@/ui/components/stats/fx';
 import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { storyStage } from '@/ui/layout-pure';
+import { isTv, useTvCapture, useTvKeys } from '@/ui/tv/tv';
 
 import { buildCards, type CardSpec } from './cards';
 import { CHROME, INK, type CardProps } from './kit';
@@ -26,6 +27,8 @@ const RECEDE_DIM = 0.62;
 const WIPE = 0.55;
 /** Without Skia's web runtime after this long, start anyway on the gradient fallbacks. */
 const FX_WAIT_MS = 2_500;
+/** A remote's left and right turn the cards, in place of the tap zones. */
+const TV_KEYS = isTv ? ['left', 'right'] : [];
 
 type Visit = { index: number; id: number };
 type Nav = { cur: Visit; prev: Visit | null; dir: 1 | -1 };
@@ -116,6 +119,12 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
     return () => cancelAnimation(progress);
   }, [ready, index, last, paused, cardMs, id, progress]);
 
+  useTvCapture(TV_KEYS);
+  useTvKeys((key) => {
+    if (key === 'left') go(index - 1);
+    else if (key === 'right') go(index + 1);
+  });
+
   const art = useMemo(() => ({ tracks, artists }), [tracks, artists]);
   // Scaled cards still start under the progress bars and the close button, which keep their size.
   const edges = useMemo(
@@ -152,6 +161,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
           {/* Tap zones: the left third goes back, the rest forward; holding either pauses. */}
           <View style={[StyleSheet.absoluteFill, styles.zones]}>
             <Pressable
+              focusable={!isTv}
               style={styles.backZone}
               accessibilityRole="button"
               accessibilityLabel="Previous card"
@@ -161,6 +171,7 @@ export function WrappedStory({ summary, title, tracks, artists, onClose }: Wrapp
               onPress={() => go(index - 1)}
             />
             <Pressable
+              focusable={!isTv}
               style={styles.nextZone}
               accessibilityRole="button"
               accessibilityLabel="Next card"

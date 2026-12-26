@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { SearchField, SearchResults } from '@/ui/settings/SettingsSearch';
 import { setting } from '@/ui/settings/registry-pure';
 import { Image } from 'expo-image';
-import { Linking } from 'react-native';
 import Constants from 'expo-constants';
 
 import {
@@ -37,6 +36,7 @@ import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
 import { resolvePreset } from '@/ui/theme';
 import { isTv } from '@/ui/tv/tv';
+import { openLink } from '@/ui/tv/open-link';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
 export default function SettingsScreen() {
@@ -101,7 +101,7 @@ export default function SettingsScreen() {
           title="Support Blednify"
           subtitle="Free, no ads. Donations keep it going"
           chevron
-          onPress={() => void Linking.openURL(SUPPORT_URL)}
+          onPress={() => openLink(SUPPORT_URL)}
         />
         <PageRow page="about" icon="information-circle-outline" subtitle={`Version ${Constants.expoConfig?.version ?? '—'} · source code, licence`} />
       </SettingsCard>
