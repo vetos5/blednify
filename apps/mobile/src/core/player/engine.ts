@@ -326,6 +326,7 @@ function publishQueue(extra?: Partial<PlayerState>) {
 }
 
 function publishIndex(extra?: Partial<PlayerState>) {
+  if (radio && S().index !== index) autoEmptyUntil = 0;
   refreshNorm();
   const was = autoFrom;
   autoFrom = promoteAuto(index, autoFrom, entries.length);
@@ -423,19 +424,28 @@ async function fillAutoplay(): Promise<void> {
   ]);
   const want = autoplayCount();
   if (gen !== queueGen || want === 0) return;
-  let picks = planAutoplay({
-    seed,
+  const plan = (exclude: ReadonlySet<string>, reference = seed) => planAutoplay({
+    seed: reference,
     ...pool,
     mode,
     plays,
     liked,
-    exclude: new Set(entries.map((e) => e.track.key)),
+    exclude,
     limit: want,
     shuffle: shuffled,
     keyOf: artistKey,
   });
-  // Playing only downloads: a streamed song would just be stepped over.
-  if (offlineOnly) picks = picks.filter((t) => playsOffline(t));
+  const playable = (tracks: AppTrack[]) => offlineOnly ? tracks.filter((t) => playsOffline(t)) : tracks;
+  let picks = playable(plan(new Set(entries.map((entry) => entry.track.key))));
+  // Radio can cycle after exhausting the library. Keep the current song and every upcoming song out of the refill.
+  if (!picks.length && radio) {
+    const recent = new Set(entries.slice(Math.max(0, index - 24)).map((entry) => entry.track.key));
+    picks = playable(plan(recent));
+    if (!picks.length) {
+      const upcoming = new Set(entries.slice(index).map((entry) => entry.track.key));
+      picks = playable(plan(upcoming, entries[index]?.track ?? seed));
+    }
+  }
   if (!picks.length) {
     autoEmptyUntil = Date.now() + AUTOPLAY_EMPTY_WAIT_MS;
     return;
@@ -901,6 +911,7 @@ function stopAll() {
   original = [];
   index = -1;
   autoFrom = 0;
+  radio = false;
   autoSeed = null;
   queueGen++;
   resetTrackCounters();
@@ -1462,7 +1473,7 @@ function onPlaybackError(message: string, network = false, recreate = false, sto
 /** `auto`: how many songs at the end are autoplay ones (absent before autoplay, read as none). */
 type PersistedQueue = { rows: QueueRow[]; original: number[]; auto?: number };
 type LegacyQueue = { queue: AppTrack[]; original: number[] };
-type PersistedState = { index: number; repeat: RepeatMode; shuffle: boolean; cur?: QueueRow };
+type PersistedState = { index: number; repeat: RepeatMode; shuffle: boolean; cur?: QueueRow; radio?: true };
 
 /** The saved queue has been read into `entries`; until then nothing may write it (it would save an empty queue). */
 let restored = false;
@@ -1474,7 +1485,7 @@ function persistState() {
   if (!restored) return;
   const { repeat, shuffle } = S();
   const cur = entries[index]?.track;
-  kv.set(STATE_KEY, JSON.stringify({ index, repeat, shuffle, cur: cur ? toRow(cur) : undefined } satisfies PersistedState));
+  kv.set(STATE_KEY, JSON.stringify({ index, repeat, shuffle, radio: radio ? true : undefined, cur: cur ? toRow(cur) : undefined } satisfies PersistedState));
 }
 
 function scheduleQueuePersist() {
@@ -1541,6 +1552,7 @@ export function restoreQueue() {
   if (restored) return;
   restored = true;
   const st = readState();
+  radio = st.radio === true;
   let migrated = false;
   try {
     let tracks: (AppTrack | null)[] = [];

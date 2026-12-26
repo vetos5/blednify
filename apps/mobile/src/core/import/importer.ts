@@ -4,7 +4,7 @@ import { File, FileMode } from 'expo-file-system';
 
 import { getDb, writeTx } from '../db';
 import { removeTrackReferences, type LocalRow } from '../library';
-import { DIRS, deleteQuietly, ensureDir, fileAt } from '../paths';
+import { absUri, DIRS, deleteQuietly, ensureDir, fileAt } from '../paths';
 import { removeKeysFromQueue } from '../player/engine';
 import { invalidate, libKeys } from '../query-client';
 import { extForMime, extOf, hashHex, localArtistId, mimeForExt, randomId } from '../util';
@@ -24,6 +24,7 @@ export function openReader(file: File): ByteReader & { close(): void } {
   return {
     size,
     async sidecarLyrics() {
+      if (!file.uri.startsWith(absUri(DIRS.local + "/"))) return undefined;
       try {
         const sidecar = new File(file.uri + '.lrc');
         return sidecar.size > 0 && sidecar.size <= 256 * 1024 ? await sidecar.text() : undefined;
