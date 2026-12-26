@@ -28,7 +28,7 @@ import { SheetAction, SheetHeader, SheetScrollView } from '../ActionSheet';
 import { Chip } from '../Chip';
 import { Segmented } from '../Segmented';
 import { Text } from '../Text';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 
 /** The player's quick sound controls: speed, pitch, equalizer preset, spatial, and the way to the whole page. */
 export function openSoundSheet(opts: { anchor?: SheetAnchor } = {}) {
@@ -64,7 +64,7 @@ export function SoundSheet() {
           <View style={styles.block}>
             <View style={styles.valueHead}>
               <Text variant="bodyStrong">{t('Pitch')}</Text>
-              <Text variant="mono">{t('{pitch} semitones', { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
+              <Text variant="mono">{tn('{pitch} semitone', '{pitch} semitones', Math.abs(dragPitch ?? pitch), { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
             </View>
             <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>

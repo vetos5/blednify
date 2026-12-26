@@ -340,7 +340,7 @@ function SpeedCard() {
           <View style={styles.block}>
             <View style={styles.valueHead}>
               <Text variant="bodyStrong">{setting('pitch').title}</Text>
-              <Text variant="mono">{t('{pitch} semitones', { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
+              <Text variant="mono">{tn('{pitch} semitone', '{pitch} semitones', Math.abs(dragPitch ?? pitch), { pitch: formatPitch(dragPitch ?? pitch) })}</Text>
             </View>
             <RangeSlider label={t('Pitch in semitones')} value={pitch} min={-MAX_PITCH_ST} max={MAX_PITCH_ST} step={1} from={0} format={formatPitch} onDrag={setDragPitch} onCommit={setPitch} />
           </View>

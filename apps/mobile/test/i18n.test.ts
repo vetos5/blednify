@@ -59,6 +59,8 @@ test('the system language picks a language, English otherwise', () => {
 test('switching the language changes every kind of text', () => {
   try {
     applyLanguage('uk');
+    expect(tn('{pitch} semitone', '{pitch} semitones', 1, { pitch: '−1' })).toBe('−1 півтон');
+    expect(tn('{pitch} semitone', '{pitch} semitones', 3, { pitch: '+3' })).toBe('+3 півтони');
     expect(t('Save')).toBe('Зберегти');
     expect(tx('tab', 'Queue')).toBe('У чергу');
     expect(tn('{count} song', '{count} songs', 3)).toBe('3 пісні');
