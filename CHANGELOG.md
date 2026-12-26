@@ -37,9 +37,6 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.2 (2026-12-24)
 
 ### New
-- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
-- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
-- **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Silver 2000s.** A theme that looks like the desktop players of the early 2000s: brushed metal, a blue LCD library and
   a silver full player. On phones every section sits in its own framed window: Home, Search, the Library, album and playlist
   pages, the queue, stats and the cards under the player. Settings → Appearance → Theme.
@@ -205,9 +202,6 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.1 (2026-12-14)
 
 ### New
-- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
-- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
-- **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **New music appears on its own.** The server rescans the music folder every 10 minutes (`SCAN_INTERVAL_MIN`, `0` turns
   it off), so files you copy in show up without a manual rescan.
 - **New songs appear without a pull to refresh.** When the server's song count changes (a rescan, an upload) the app
@@ -255,9 +249,6 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## v0.2.0 (2026-12-12)
 
 ### New
-- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
-- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
-- **More audio formats.** The server indexes Dolby audio and Matroska audio files.
 - **Navidrome and other Subsonic servers.** Sign in with your username and password (Settings → "Using Navidrome or
   another Subsonic server?"). Plays are scrobbled, likes sync with stars, and the server's own playlists show up
   next to yours (read-only).
