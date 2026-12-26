@@ -133,6 +133,11 @@ function PlaylistsList() {
             title="New playlist"
             onPress={promptNewPlaylist}
           />
+          <ListRow
+            leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
+            title="Import playlist file"
+            onPress={() => router.push('/import-playlist-file')}
+          />
           {admin ? (
             <ListRow
               leading={

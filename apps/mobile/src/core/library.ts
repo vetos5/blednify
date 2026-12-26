@@ -508,18 +508,29 @@ const nudge = (db: SQLiteDatabase, id: string) =>
 
 const invalidatePlaylist = (id: string) => invalidate(libKeys.playlists, libKeys.playlist(id));
 
-export async function createPlaylist(name: string): Promise<string> {
+async function insertPlaylistTracks(db: SQLiteDatabase, id: string, tracks: readonly AppTrack[]) {
+  const stmt = await db.prepareAsync('INSERT INTO playlist_tracks (playlist_id, position, key, track) VALUES (?, ?, ?, ?)');
+  try {
+    let pos = 0;
+    for (const track of tracks) await stmt.executeAsync(id, pos++, track.key, serializeTrack(track));
+  } finally {
+    await stmt.finalizeAsync();
+  }
+}
+
+export async function createPlaylist(name: string, tracks: readonly AppTrack[] = []): Promise<string> {
   const id = randomId();
   const now = nowIso();
-  await writeTx((db) =>
-    db.runAsync(
+  await writeTx(async (db) => {
+    await db.runAsync(
       'INSERT INTO playlists (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)',
       id,
       name.trim() || 'New playlist',
       now,
       now,
-    ),
-  );
+    );
+    if (tracks.length) await insertPlaylistTracks(db, id, tracks);
+  });
   invalidate(libKeys.playlists);
   return id;
 }
@@ -559,15 +570,7 @@ export async function setPlaylistTracks(id: string, tracks: AppTrack[]): Promise
     );
     if (current.length === tracks.length && current.every((r, i) => r.key === tracks[i]!.key)) return false;
     await db.runAsync('DELETE FROM playlist_tracks WHERE playlist_id = ?', id);
-    const stmt = await db.prepareAsync(
-      'INSERT INTO playlist_tracks (playlist_id, position, key, track) VALUES (?, ?, ?, ?)',
-    );
-    try {
-      let pos = 0;
-      for (const t of tracks) await stmt.executeAsync(id, pos++, t.key, serializeTrack(t));
-    } finally {
-      await stmt.finalizeAsync();
-    }
+    await insertPlaylistTracks(db, id, tracks);
     await touch(db, id);
     return true;
   });
