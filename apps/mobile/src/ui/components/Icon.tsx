@@ -4,6 +4,7 @@ import ArrowDown from 'lucide-react-native/icons/arrow-down';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import Check from 'lucide-react-native/icons/check';
+import Languages from 'lucide-react-native/icons/languages';
 import CheckCheck from 'lucide-react-native/icons/check-check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
@@ -98,6 +99,7 @@ const ICON_MAP = {
   'close-circle': { icon: CircleX },
   'close-circle-outline': { icon: CircleX },
   checkmark: { icon: Check },
+  'language-outline': { icon: Languages },
   'checkmark-circle': { icon: CircleCheck },
   'ellipse-outline': { icon: Circle },
   'checkmark-done-outline': { icon: CheckCheck },

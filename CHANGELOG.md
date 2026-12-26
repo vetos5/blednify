@@ -5,6 +5,13 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
+  smaller, and duets take sides when the file marks them.
+- **Translated lyrics** show under each line when your files have them (two lines with one time, or `song.uk.lrc` /
+  `song.translation.lrc` next to the song). On Android, lyrics can also be sent to a translator app.
+- **Lyrics page options.** Text size, alignment, blur for the other lines, and a ±0.5 s timing nudge remembered per song.
+  The screen stays on while music plays (you can turn that off).
+- **Share lyrics as a picture.** Pick up to six lines and put them on a card with the cover: three looks, story or square.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.

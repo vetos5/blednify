@@ -1,19 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useRef, useState } from 'react';
-import { useStore } from 'zustand';
-import { progressStore } from '@/core/player/store';
-import { activeLyricIndex } from '@/core/lyrics-pure';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-  type ScrollViewInstance,
-} from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -28,12 +15,20 @@ import {
   type LyricLine,
   type Lyrics,
 } from '@/core';
+import type { LineRange } from '@/core/lyrics-pure';
+import { useLyricsPrefs } from '@/core/lyrics-prefs';
+import { showSheet } from '@/ui/overlay';
 import { ArtworkBackdrop } from '@/ui/components/Artwork';
 import { BusyRing } from '@/ui/components/BusyRing';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { ImmersiveStatusBar } from '@/ui/components/ImmersiveStatusBar';
 import { Icon } from '@/ui/components/Icon';
 import { IconButton } from '@/ui/components/IconButton';
+import { LinePicker, PickerBar } from '@/ui/components/lyrics/LinePicker';
+import { LyricsOptions } from '@/ui/components/lyrics/LyricsOptions';
+import { ShareView } from '@/ui/components/lyrics/ShareView';
+import { SIZES, SyncedLyrics } from '@/ui/components/lyrics/SyncedLyrics';
+import { useKeepScreenOn } from '@/ui/components/lyrics/useKeepScreenOn';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { SeekBar } from '@/ui/components/SeekBar';
@@ -42,9 +37,6 @@ import { useWideRedirect } from '@/ui/desktop/redirect';
 import { haptics } from '@/ui/haptics';
 import { goBack } from '@/ui/nav';
 import { ForceDark, gradientFor, makeStyles, radius, space, useColors } from '@/ui/theme';
-
-/** After the user scrolls by hand, wait this long before following the song again. */
-const USER_SCROLL_HOLD_MS = 3500;
 
 const close = goBack;
 
@@ -59,6 +51,19 @@ export default function LyricsScreen() {
   );
 }
 
+/** The words that can be shared or translated, one entry per sung line. */
+function sungLines(lyrics: Lyrics | null): string[] {
+  // Background words stay in brackets, or they would read as part of the line.
+  const whole = (l: LyricLine) => (l.back ? `${l.text} ${/^[(（]/.test(l.back.text) ? l.back.text : `(${l.back.text})`}` : l.text);
+  if (lyrics?.synced?.length) return lyrics.synced.filter((l) => l.text).map(whole);
+  return (lyrics?.plain ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+type Picking = { track: string; range: LineRange | null; card: boolean };
+
 function LyricsScreenContent() {
   const styles = useStyles();
   const colors = useColors();
@@ -67,6 +72,23 @@ function LyricsScreenContent() {
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
   const insets = useSafeAreaInsets();
   const [tint] = gradientFor(current?.album || current?.title || '');
+  const keepAwake = useLyricsPrefs((p) => p.keepAwake);
+  const isPlaying = usePlayer((s) => s.isPlaying);
+  useKeepScreenOn(keepAwake && isPlaying);
+
+  const [picked, setPicked] = useState<Picking | null>(null);
+  // Another song started: its lines are not the ones that were being picked.
+  const picking = picked && picked.track === current?.key ? picked : null;
+  const lines = sungLines(lyrics);
+
+  useEffect(() => {
+    if (!picking) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPicked(picking.card ? { ...picking, card: false } : null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [picking]);
 
   if (!current) {
     return (
@@ -78,11 +100,24 @@ function LyricsScreenContent() {
     );
   }
 
+  /** `at` is an index into the synced lines: the one that was long-pressed, or -1 for the one being sung. */
+  const pick = (at: number | null) => {
+    haptics.tap();
+    const synced = lyrics?.synced;
+    let range: LineRange | null = null;
+    if (synced && at !== null) {
+      const i = Math.max(0, Math.min(lines.length - 1, synced.slice(0, at + 1).filter((l) => l.text).length - 1));
+      range = { from: i, to: i };
+    }
+    setPicked({ track: current.key, range, card: false });
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: tint }]}>
       <Backdrop track={current} tint={tint} />
       <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
         <IconButton icon="chevron-down" label="Close lyrics" size={28} onPress={close} />
+        <View style={styles.headerSpacer} />
         <View style={styles.headerText}>
           <Text variant="bodyStrong" numberOfLines={1} style={styles.centerText}>
             {current.title}
@@ -91,16 +126,32 @@ function LyricsScreenContent() {
             {current.artist}
           </Text>
         </View>
-        <View style={styles.headerSpacer} />
+        {lines.length ? <ShareButton synced={lyrics?.synced ?? null} onPick={pick} /> : <View style={styles.headerSpacer} />}
+        <IconButton
+          icon="ellipsis-horizontal"
+          label="Lyrics options"
+          onPress={() =>
+            showSheet(
+              <LyricsOptions
+                trackKey={current.key}
+                synced={!!lyrics?.synced?.length}
+                text={lines.join('\n')}
+                onShare={() => pick(lyrics?.synced ? -1 : null)}
+              />,
+            )
+          }
+        />
       </View>
 
       <View style={styles.body}>
-        {isLoading ? (
+        {picking ? (
+          <LinePicker lines={lines} range={picking.range} onChange={(range) => setPicked({ ...picking, range })} />
+        ) : isLoading ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.white} />
           </View>
         ) : lyrics?.synced?.length ? (
-          <SyncedLyrics key={current.key} lines={lyrics.synced} source={lyrics.source} />
+          <SyncedLyrics key={current.key} lines={lyrics.synced} credit={<Credit source={lyrics.source} />} onPick={pick} />
         ) : hasLyrics(lyrics) ? (
           <PlainLyrics key={current.key} lyrics={lyrics!} />
         ) : (
@@ -109,12 +160,30 @@ function LyricsScreenContent() {
       </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-        <SeekBar key={current.key} fallbackDurationMs={current.durationMs} />
-        <MiniTransport />
+        {picking ? (
+          <PickerBar range={picking.range} onCancel={() => setPicked(null)} onShare={() => setPicked({ ...picking, card: true })} />
+        ) : (
+          <>
+            <SeekBar key={current.key} fallbackDurationMs={current.durationMs} />
+            <MiniTransport />
+          </>
+        )}
       </View>
+
+      {picking?.card && picking.range ? (
+        <ShareView track={current} lines={lines.slice(picking.range.from, picking.range.to + 1)} onClose={() => setPicked({ ...picking, card: false })} />
+      ) : null}
     </View>
   );
 }
+
+/** Starts picking at the line being sung. Its own component, so the page doesn't re-render as the lines go by. */
+function ShareButton({ synced, onPick }: { synced: LyricLine[] | null; onPick: (at: number | null) => void }) {
+  const active = useActiveLyric(synced ?? NO_LINES);
+  return <IconButton icon="share-outline" label="Share lyrics" size={20} onPress={() => onPick(synced ? active : null)} />;
+}
+
+const NO_LINES: LyricLine[] = [];
 
 /** Blurred cover tinted with the album's colour, expanding the lyrics card. */
 function Backdrop({ track, tint }: { track: AppTrack; tint: string }) {
@@ -132,130 +201,22 @@ function Backdrop({ track, tint }: { track: AppTrack; tint: string }) {
   );
 }
 
-// --- Synced ----------------------------------------------------------------------------------
-
-function SyncedLyrics({ lines, source }: { lines: LyricLine[]; source: Lyrics['source'] }) {
-  const styles = useStyles();
-  const { height } = useWindowDimensions();
-  const scroll = useRef<ScrollViewInstance>(null);
-  const ys = useRef<number[]>([]);
-  const holdUntil = useRef(0);
-  const laidOut = useRef(0);
-  /** All lines measured: the first follow waits for this so it can jump straight to the line, without a sweep. */
-  const [ready, setReady] = useState(false);
-  const placed = useRef(false);
-  const [viewportH, setViewportH] = useState(height * 0.6);
-  const active = useActiveLyric(lines);
-
-  const follow = (index: number, animated = true) => {
-    const y = ys.current[Math.max(0, index)];
-    if (y === undefined) return false;
-    scroll.current?.scrollTo({ y: Math.max(0, y - viewportH * 0.3), animated });
-    return true;
-  };
-
-  useEffect(() => {
-    if (Date.now() < holdUntil.current) return;
-    // Opening mid-song lands on the current line at once; after that, glide line to line.
-    if (follow(active, placed.current)) placed.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- follow reads refs; re-run only when the line changes
-  }, [active, viewportH, ready]);
-
-  const measure = (i: number, y: number) => {
-    if (ys.current[i] === undefined && ++laidOut.current === lines.length) setReady(true);
-    ys.current[i] = y;
-  };
-
-  const hold = () => {
-    holdUntil.current = Date.now() + USER_SCROLL_HOLD_MS;
-  };
-
-  const seek = (i: number) => {
-    haptics.select();
-    holdUntil.current = 0;
-    player.seekTo(lines[i].timeMs);
-    player.play();
-    follow(i);
-  };
-
-  return (
-    <ScrollView
-      ref={scroll}
-      style={styles.flex}
-      contentContainerStyle={[styles.lines, { paddingBottom: viewportH * 0.6 }]}
-      showsVerticalScrollIndicator={false}
-      onLayout={(e) => setViewportH(e.nativeEvent.layout.height)}
-      onScrollBeginDrag={hold}
-      onMomentumScrollEnd={hold}
-      onScrollEndDrag={hold}>
-      {lines.map((l, i) => (
-        <SyncedLine
-          key={i}
-          index={i}
-          line={l}
-          state={i === active ? 'active' : i < active ? 'past' : 'future'}
-          onPress={seek}
-          onMeasure={measure}
-        />
-      ))}
-      <Credit source={source} />
-    </ScrollView>
-  );
-}
-
-type LineState = 'past' | 'active' | 'future';
-const OPACITY: Record<LineState, number> = { past: 0.62, active: 1, future: 0.38 };
-
-const SyncedLine = memo(function SyncedLine({
-  index,
-  line,
-  state,
-  onPress,
-  onMeasure,
-}: {
-  index: number;
-  line: LyricLine;
-  state: LineState;
-  onPress: (i: number) => void;
-  onMeasure: (i: number, y: number) => void;
-}) {
-  const styles = useStyles();
-  const o = useSharedValue(OPACITY[state]);
-  const s = useSharedValue(state === 'active' ? 1 : 0.97);
-  useEffect(() => {
-    o.set(withTiming(OPACITY[state], { duration: 280 }));
-    s.set(withTiming(state === 'active' ? 1 : 0.97, { duration: 280 }));
-  }, [state, o, s]);
-  const style = useAnimatedStyle(() => ({ opacity: o.get(), transform: [{ scale: s.get() }] }));
-  const text = line.text;
-  const gap = !text;
-  return (
-    <Pressable onPress={() => onPress(index)} onLayout={(e: LayoutChangeEvent) => onMeasure(index, e.nativeEvent.layout.y)} accessibilityRole="button" accessibilityLabel={text || 'Instrumental break'}>
-      <Animated.View style={[styles.lineWrap, style]}>
-        <Text style={gap ? styles.gap : styles.line}>{gap ? '♪' : state === 'active' && line.words?.length ? <HighlightedWords words={line.words} /> : text}</Text>
-      </Animated.View>
-    </Pressable>
-  );
-});
-
-function HighlightedWords({ words }: { words: NonNullable<LyricLine['words']> }) {
-  const active = useStore(progressStore, (s) => activeLyricIndex(words, s.positionMs));
-  return <>{words.map((word, i) => <Text key={i} style={{ color: i <= active ? 'white' : 'rgba(255,255,255,0.45)' }}>{word.text}</Text>)}</>;
-}
-
 // --- Plain / none ----------------------------------------------------------------------------
 
 function PlainLyrics({ lyrics }: { lyrics: Lyrics }) {
   const styles = useStyles();
+  const size = useLyricsPrefs((p) => p.size);
+  const align = useLyricsPrefs((p) => p.align);
+  const { font, line } = SIZES[size];
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.lines} showsVerticalScrollIndicator={false}>
-      <View style={styles.notice}>
+      <View style={[styles.notice, align === 'center' && styles.noticeCenter]}>
         <Icon name="time-outline" size={14} color="rgba(255,255,255,0.75)" />
         <Text variant="caption" color="rgba(255,255,255,0.75)">
           These lyrics aren’t synced to the song yet.
         </Text>
       </View>
-      <Text style={styles.plain}>{lyrics.plain}</Text>
+      <Text style={[styles.plain, { fontSize: font - 4, lineHeight: line - 2, textAlign: align }]}>{lyrics.plain}</Text>
       <Credit source={lyrics.source} />
     </ScrollView>
   );
@@ -325,13 +286,11 @@ const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, paddingBottom: space.sm },
   headerText: { flex: 1, minWidth: 0, gap: 1 },
   headerSpacer: { width: 44 },
+  noticeCenter: { alignSelf: 'center' },
   centerText: { textAlign: 'center' },
   body: { flex: 1 },
   lines: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.lg },
-  lineWrap: { transformOrigin: 'left center' },
-  line: { color: colors.white, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: -0.4 },
-  gap: { color: colors.white, fontSize: 24, lineHeight: 34, fontWeight: '800' },
-  plain: { color: colors.white, fontSize: 22, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
+  plain: { color: colors.white, fontWeight: '700', letterSpacing: -0.3 },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',

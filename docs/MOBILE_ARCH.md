@@ -165,7 +165,7 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
 - `deleteLocalTrack(key: string): Promise<void>`
 
 ### Lyrics
-- `useLyrics(track: AppTrack | null): { lyrics: Lyrics | null; isLoading: boolean; isError: boolean }` — server tracks via `GET /api/tracks/:id/lyrics`; imported tracks from their embedded tag, then LRCLIB when `lyricsOnline`. Answers are cached in MMKV so downloaded tracks keep lyrics offline.
+- `useLyrics(track: AppTrack | null): { lyrics: Lyrics | null; isLoading: boolean; isError: boolean }` — server tracks via `GET /api/tracks/:id/lyrics`; imported tracks from their embedded tag, then LRCLIB when `lyricsOnline`. Answers are cached in MMKV so downloaded tracks keep lyrics offline. Parsing (word times, `v1:`/`v2:`, `[bg: …]`, translations) is all in `core/lyrics-pure.ts`; `useLyrics` applies the song's timing nudge, the page's options live in `core/lyrics-prefs.ts`, its parts in `ui/components/lyrics/`.
 - `activeLyricIndex(lines, positionMs): number`, `hasLyrics(l): boolean`
 
 ### Admin (only shown when `adminMode` is on)
