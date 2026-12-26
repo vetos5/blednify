@@ -67,6 +67,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Fewer built-in themes.** Eight instead of twelve: Aurora, Amethyst, Ember and Starry night are gone, since they were little more
   than another accent color. If you had one on, it moves to My themes and looks the same.
 
+### Fixed
+- **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,
+  could close the app.
+
 ## v0.2.2 (2026-12-24)
 
 ### New
