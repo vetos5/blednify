@@ -34,6 +34,9 @@ function withIconAliases(config) {
           'android:roundIcon': id === DEFAULT ? '@mipmap/ic_launcher_round' : icon,
           'android:label': '@string/app_name',
         },
+        'meta-data': [
+          { $: { 'android:name': 'android.app.shortcuts', 'android:resource': '@xml/widget_shortcuts' } },
+        ],
         'intent-filter': [
           {
             action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }],

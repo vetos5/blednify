@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'pro.vetos.blednify'
+version = '1.0.0'
+
+android {
+  namespace "pro.vetos.blednify.widget"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Already packaged by expo-audio. Keep the controller on the same Media3 version.
+  implementation 'androidx.media3:media3-session:1.9.1'
+}

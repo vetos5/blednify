@@ -5,6 +5,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Android home-screen widgets.** Add Player for transport controls and likes, or Cover for artwork and play/pause.
+- **Blednify Quick Settings tile.** Add it manually to see the current song and play or pause.
+- **Android launcher shortcuts.** Long-press any Blednify icon for Search, Liked songs, Shuffle library and Continue playing.
 - **Dolby metadata for local imports.** Imported E-AC-3 files retain their channel count and Dolby Atmos flag.
 - **Surround playback details.** The file card shows Dolby Atmos or surround formats, stereo fallback, and Android spatial audio status.
 - **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
