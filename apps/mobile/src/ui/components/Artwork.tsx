@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 
 import { gradientFor, makeStyles, radius as radii } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { coverCachePolicy } from './image-policy';
+import { coverCachePolicy, ROW_THUMB_MAX_SIZE } from './image-policy';
 import { Text } from './Text';
 import { NATIVE_SIZED_COVERS, coverUriForWidth, sizedArtworkUrl, useImageSource, useLite } from '@/core';
 
@@ -71,7 +71,9 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           contentFit="cover"
           cachePolicy={coverCachePolicy(size)}
           recyclingKey={recyclingKey ?? uri}
-          transition={lite ? 0 : 120}
+          // A recycled row can change covers several times during one fling. Avoid redrawing
+          // the Android blur target for 120 ms after every thumbnail loads.
+          transition={lite || (Platform.OS === 'android' && size !== undefined && size <= ROW_THUMB_MAX_SIZE) ? 0 : 120}
           priority={priority}
           onError={() => {
             // Native only: the web keeps one request per cover.

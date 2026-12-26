@@ -3126,3 +3126,50 @@ index 0000000000000000000000000000000000000000..d90ee86f059958b1b601070cd84f4a39
 +    val EMPTY = DoubleArray(0)
 +  }
 +}
+diff --git a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+--- a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+@@ -17,6 +17,2 @@
+ import kotlinx.coroutines.launch
+-import kotlinx.coroutines.flow.flow
+-import kotlinx.coroutines.flow.launchIn
+-import kotlinx.coroutines.flow.onEach
+-import kotlinx.coroutines.flow.onStart
+ import java.util.UUID
+@@ -50,3 +46,2 @@
+   protected var intendedPlayingState = false
+-  private var playing = false
+   private var updateJob: Job? = null
+@@ -54,18 +49,15 @@
+   protected fun startUpdating() {
++    playerScope.launch { sendStatusUpdate() }
++  }
++
++  // State, seek and loading callbacks still publish immediately while paused. Only a moving
++  // playback clock needs periodic ticks. The listener and job both run on the main thread.
++  private fun updateClock(playing: Boolean) {
+     updateJob?.cancel()
+-    updateJob = flow {
++    updateJob = if (playing) playerScope.launch {
+       while (true) {
+-        emit(Unit)
+-        delay(updateInterval.toLong())
+-      }
+-    }
+-      .onStart {
++        delay(updateInterval.toLong().coerceAtLeast(1L))
+         sendStatusUpdate()
+       }
+-      .onEach {
+-        if (playing) {
+-          sendStatusUpdate()
+-        }
+-      }
+-      .launchIn(playerScope)
++    } else null
+   }
+@@ -81,3 +73,3 @@
+       override fun onIsPlayingChanged(isPlaying: Boolean) {
+-        playing = isPlaying
++        updateClock(isPlaying)
+         onPlaybackStateChange?.invoke(isPlaying)

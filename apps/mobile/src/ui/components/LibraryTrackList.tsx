@@ -62,7 +62,8 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
   const [sort, setSort] = useListSort(`tracks.${list}`, options, options[0]!.key);
   const [query, setQuery] = useState('');
   const filtering = tracks.length >= FILTER_FROM ? query : '';
-  const shown = useMemo(() => [...filterTracks(sortTracks(tracks, sort), filtering)], [tracks, sort, filtering]);
+  const ordered = useMemo(() => sortTracks(tracks, sort), [tracks, sort]);
+  const shown = useMemo(() => [...filterTracks(ordered, filtering)], [ordered, filtering]);
   const play = (index: number) => {
     haptics.tap();
     player.playTracks(shown, index);

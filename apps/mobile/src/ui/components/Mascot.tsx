@@ -387,11 +387,17 @@ function Peek({ shown, away, at, height }: { shown: boolean; away: SharedValue<n
   const blink = useSharedValue(0);
   useEffect(() => {
     if (!shown) return;
-    blink.set(
-      withRepeat(withSequence(withDelay(3200, withTiming(1, { duration: 0 })), withDelay(150, withTiming(0, { duration: 0 }))), -1),
-    );
+    // Reanimated's withDelay requests a frame for every tick of the wait. Sleep between blinks.
+    let timer: ReturnType<typeof setTimeout>;
+    function schedule(closed: boolean) {
+      timer = setTimeout(() => {
+        blink.set(closed ? 0 : 1);
+        schedule(!closed);
+      }, closed ? 150 : 3200);
+    }
+    schedule(false);
     return () => {
-      cancelAnimation(blink);
+      clearTimeout(timer);
       blink.set(0);
     };
   }, [blink, shown]);

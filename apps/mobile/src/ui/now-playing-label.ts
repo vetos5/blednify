@@ -1,4 +1,4 @@
-import { msg, t } from '@/i18n';
+import { language, msg, t } from '@/i18n';
 
 /**
  * The mini player's spoken name. Native says what it is first ("Now playing: …"). On web the name has to start with
@@ -19,5 +19,9 @@ const ROW_STATE = ['', msg(', paused'), msg(', now playing')] as const;
  * the duration as a bare number) and dropped the playing state, since the playing bars are decorative.
  */
 export function trackRowLabel(title: string, artist: string, state: RowPlayState, web: boolean): string {
-  return web ? `${title}, ${artist}${ROW_STATE[state]}` : `${t('{title} by {artist}', { title, artist })}${ROW_STATE[state] ? t(ROW_STATE[state]) : ''}`;
+  const suffix = state === 0 ? '' : t(ROW_STATE[state]);
+  if (web) return `${title}, ${artist}${suffix}`;
+  // Avoid a regex substitution per recycled row for the untranslated template.
+  const name = language() === 'en' ? `${title} by ${artist}` : t('{title} by {artist}', { title, artist });
+  return name + suffix;
 }
