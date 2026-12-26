@@ -88,7 +88,8 @@ function ImportActions() {
 }
 
 export function openLibraryImport() {
-  showSheet(<ImportActions />);
+  if (folderImportSupported) showSheet(<ImportActions />);
+  else void importMusic();
 }
 
 export function StartupFolderCheck() {

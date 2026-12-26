@@ -5,6 +5,7 @@ import { getDb } from '../db';
 import { invalidate, libKeys } from '../query-client';
 import { kv } from '../settings';
 import { extOf, mimeForExt } from '../util';
+import { folderRootName, getFolderSidecars } from './folder-pure';
 import { fingerprintFile, importOne, type ImportSidecars } from './importer';
 
 const FOLDER_KEY = 'library.importFolder';
@@ -35,7 +36,7 @@ export async function scanImportFolder(directory: Directory, signal: AbortSignal
   const db = await getDb();
   const existing = await db.getAllAsync<{ fingerprint: string }>('SELECT fingerprint FROM local_tracks');
   const known = new Set(existing.map((row) => row.fingerprint));
-  const stack = [{ directory, path: directory.name || 'Imported folder' }];
+  const stack = [{ directory, path: folderRootName(directory.name) }];
   const visited = new Set<string>();
   const songs: FolderSong[] = [];
   let bytes = 0;
@@ -45,9 +46,15 @@ export async function scanImportFolder(directory: Directory, signal: AbortSignal
     if (visited.has(current.directory.uri)) continue;
     visited.add(current.directory.uri);
     await yieldToUI();
-    const entries = current.directory.list();
+    let entries: (Directory | File)[];
+    try {
+      entries = current.directory.list();
+    } catch (error) {
+      if (current.directory === directory) throw error;
+      skipped++;
+      continue;
+    }
     const files = new Map(entries.flatMap((entry) => entry instanceof File ? [[entry.name.toLowerCase(), entry] as const] : []));
-    const cover = files.get('cover.jpg') ?? files.get('folder.jpg');
     for (const entry of entries) {
       if (signal.aborted) break;
       if (entry instanceof Directory) {
@@ -56,7 +63,7 @@ export async function scanImportFolder(directory: Directory, signal: AbortSignal
       }
       const name = entry.name;
       const mime = mimeForExt(extOf(name));
-      if (!mime.startsWith('audio/') && !entry.type.startsWith('audio/')) continue;
+      if (!mime.startsWith('audio/') && !entry.type?.startsWith('audio/')) continue;
       try {
         const fingerprint = await fingerprintFile(entry);
         if (known.has(fingerprint)) {
@@ -64,7 +71,7 @@ export async function scanImportFolder(directory: Directory, signal: AbortSignal
           continue;
         }
         known.add(fingerprint);
-        const lyrics = files.get(name.replace(/\.[^.]+$/, '').toLowerCase() + '.lrc');
+        const { cover, lyrics } = getFolderSidecars(files, name);
         const size = entry.size;
         bytes += size + (cover?.size ?? 0) + (lyrics?.size ?? 0);
         songs.push({ file: entry, name, path: `${current.path}/${name}`, cover, lyrics, size });
