@@ -1,7 +1,10 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { link, readdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
-import { parseFile } from "music-metadata";
+import { eac3InMp4, rawAc4, rawEac3 } from "./dolby-bitstream";
+import { trueHdInMatroska } from "./matroska-dolby";
+import { probeAc4, probeAudio } from "./audio-probe";
+import { parseFile, type ICommonTagsResult } from "music-metadata";
 import { replayGainOf } from "./replaygain";
 import type { ArtworkCache } from "./artwork";
 import { albumId, artistId, audioMime, trackId, UNKNOWN_ALBUM, UNKNOWN_ARTIST } from "./ids";
@@ -139,11 +142,38 @@ const clean = (s: string | undefined | null) => s?.replace(/\u0000/g, "").trim()
 const posInt = (n: number | null | undefined) => (n != null && Number.isInteger(n) && n > 0 ? n : null);
 
 /** Reads tags + stream info and produces a DB row. Throws if the file is not parseable audio. */
-async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise<TrackRow> {
-  const meta = await parseFile(f.abs, { duration: true });
-  const { common, format, quality } = meta;
-  const rg = replayGainOf(meta);
-  if (!format.container || !format.duration || format.duration <= 0) throw new Error("not an audio file");
+async function readTrack(f: FoundFile, addedAt: string, strict = false, ffprobe = "ffprobe"): Promise<TrackRow> {
+  const mime = audioMime(f.rel)!;
+  const meta = await parseFile(f.abs, { duration: true }).catch(() => null);
+  const common: Partial<ICommonTagsResult> = meta?.common ?? {};
+  const file = Bun.file(f.abs);
+  const read = async (offset: number, length: number) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+  const raw = mime === "audio/eac3" ? rawEac3(await read(0, 128 * 1024), f.size) : null;
+  const mp4 = mime === "audio/mp4" ? await eac3InMp4({ size: f.size, read }) : null;
+  const ac4Head = mime === "audio/ac4" ? await read(0, 128 * 1024) : null;
+  const ac4Timing = ac4Head && rawAc4(ac4Head, f.size);
+  const ac4 = ac4Head?.[0] === 0xac && (ac4Head[1] === 0x40 || ac4Head[1] === 0x41)
+    ? await probeAc4(f.abs) : null;
+  const probe = ac4 ?? (mime === "audio/eac3" || mime === "audio/x-matroska" || mp4 ||
+    (!meta?.format.duration && (mime === "audio/ac3" || mime === "audio/ac4" || mime === "audio/mp4"))
+    ? await probeAudio(f.abs, ffprobe) : null);
+  const codec = mp4 || raw ? "eac3" : ac4Timing ? "ac4" : probe?.codec_name ?? meta?.format.codec;
+  const trueHd = mime === "audio/x-matroska" && /truehd/i.test(codec ?? "");
+  const immersive = mp4?.immersive ?? raw?.immersive ?? ac4?.immersive ??
+    (trueHd && await trueHdInMatroska({ size: f.size, read }) ? "atmos" :
+      /^(Dolby Digital Plus|Dolby TrueHD) \+ Dolby Atmos$/.test(probe?.profile ?? "") ? "atmos" : null);
+  const format = {
+    ...meta?.format,
+    container: meta?.format.container ?? (raw || ac4Timing || probe?.codec_name ? mime : undefined),
+    duration: meta?.format.duration || Number(probe?.duration) || raw?.duration || ac4Timing?.duration || 0,
+    codec,
+    numberOfChannels: mp4?.channels ?? probe?.channels ?? raw?.channels ?? meta?.format.numberOfChannels,
+    sampleRate: meta?.format.sampleRate ?? (Number(probe?.sample_rate) || raw?.sampleRate || ac4Timing?.sampleRate),
+    bitrate: meta?.format.bitrate ?? (Number(probe?.bit_rate) || raw?.bitrate || ac4Timing?.bitrate),
+    lossless: meta?.format.lossless ?? probe?.codec_name === "truehd",
+  };
+  const rg = meta ? replayGainOf(meta) : null;
+  if (!format.container || !Number.isFinite(format.duration) || format.duration <= 0) throw new Error("not an audio file");
   // Cheap sanity checks for every file: random bytes can parse as a few frames of a sub-second "track" with an
   // impossible bitrate.
   const lossyOverMax = /^(MPEG|ADTS)/.test(format.container) && (format.bitrate ?? 0) > 640_000;
@@ -153,7 +183,7 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise
     // a sane share of the file (excluding embedded pictures), and no flood of parser warnings.
     const pictureBytes = common.picture?.reduce((n, p) => n + p.data.byteLength, 0) ?? 0;
     const audioBytes = format.bitrate ? (format.duration * format.bitrate) / 8 : Number.POSITIVE_INFINITY;
-    if (audioBytes < 0.25 * Math.max(1, f.size - pictureBytes) || quality.warnings.length >= 25)
+    if (audioBytes < 0.25 * Math.max(1, f.size - pictureBytes) || (meta?.quality.warnings.length ?? 0) >= 25)
       throw new Error("corrupt audio file");
   }
   const fromName = parseFileName(f.rel);
@@ -174,24 +204,26 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise
     album_artist: albumArtist,
     album_artist_id: artistId(albumArtist),
     duration_ms: Math.max(0, Math.round((format.duration ?? 0) * 1000)),
-    track_no: posInt(common.track.no) ?? (common.title ? null : fromName.trackNo),
-    disc_no: posInt(common.disk.no),
+    track_no: posInt(common.track?.no) ?? (common.title ? null : fromName.trackNo),
+    disc_no: posInt(common.disk?.no),
     year: year && year < 10000 ? year : null,
     genre: clean(common.genre?.[0]),
-    mime: audioMime(f.abs)!,
+    mime,
     size: f.size,
     mtime_ms: f.mtimeMs,
     bitrate: format.bitrate ? Math.round(format.bitrate / 1000) : null,
     has_art: (common.picture?.length ?? 0) > 0 ? 1 : 0,
     added_at: addedAt,
     codec: format.codec?.trim() || null,
+    channels: posInt(format.numberOfChannels),
+    immersive,
     sample_rate: format.sampleRate ? Math.round(format.sampleRate) : null,
     bit_depth: format.lossless && format.bitsPerSample ? format.bitsPerSample : null,
     lossless: format.lossless ? 1 : 0,
-    rg_track_gain: rg.trackGain,
-    rg_track_peak: rg.trackPeak,
-    rg_album_gain: rg.albumGain,
-    rg_album_peak: rg.albumPeak,
+    rg_track_gain: rg?.trackGain ?? null,
+    rg_track_peak: rg?.trackPeak ?? null,
+    rg_album_gain: rg?.albumGain ?? null,
+    rg_album_peak: rg?.albumPeak ?? null,
   };
 }
 
@@ -227,6 +259,7 @@ export class Scanner {
     private readonly musicDir: string,
     private readonly lib: Library,
     private readonly art: ArtworkCache,
+    private readonly ffprobe = "ffprobe",
   ) {
     mkdirSync(musicDir, { recursive: true });
     // The last scan's held songs survive a restart, so the admin is warned before the startup scan finishes.
@@ -299,7 +332,7 @@ export class Scanner {
       const st = await stat(tmp);
       const f = { abs: tmp, rel: toRel(this.musicDir, final), size: st.size, mtimeMs: Math.floor(st.mtimeMs), birthMs: 0 };
       try {
-        rows.push(await readTrack(f, addedAt, true));
+        rows.push(await readTrack(f, addedAt, true, this.ffprobe));
       } catch (err) {
         throw new InvalidAudioError(`${basename(final)}: ${(err as Error).message}`);
       }
@@ -386,7 +419,7 @@ export class Scanner {
 
     const changed = files.filter((f) => {
       const k = known.get(f.rel);
-      if (k) return k.size !== f.size || k.mtimeMs !== f.mtimeMs;
+      if (k) return !k.audioMetadata || k.size !== f.size || k.mtimeMs !== f.mtimeMs;
       return this.unreadable.get(f.rel) !== `${f.size}:${f.mtimeMs}`;
     });
 
@@ -409,9 +442,10 @@ export class Scanner {
       // Best "date added" for a file we've never seen: its creation time (fallback mtime), never in the future.
       const created = f.birthMs > 0 ? f.birthMs : f.mtimeMs;
       try {
-        const row = await readTrack(f, new Date(Math.min(created, now)).toISOString());
+        const row = await readTrack(f, new Date(Math.min(created, now)).toISOString(), false, this.ffprobe);
         this.unreadable.delete(f.rel);
-        if (known.has(f.rel)) await this.art.invalidate(row.id);
+        const previous = known.get(f.rel);
+        if (previous && (previous.size !== f.size || previous.mtimeMs !== f.mtimeMs)) await this.art.invalidate(row.id);
         batch.push(row);
         if (batch.length >= BATCH) flush();
       } catch (err) {

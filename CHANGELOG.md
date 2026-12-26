@@ -5,6 +5,12 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Dolby metadata for local imports.** Imported E-AC-3 files retain their channel count and Dolby Atmos flag.
+- **Surround playback details.** The file card shows Dolby Atmos or surround formats, stereo fallback, and Android spatial audio status.
+- **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.
+- **Immersive audio metadata.** The server reports channel count and bitstream-signalled Dolby Atmos.
+- **More audio formats.** The server indexes Dolby audio and Matroska audio files.
+- **Stereo conversions.** Lower-quality streams downmix multichannel files to stereo.
 - **Fewer effects (Android).** For slower phones: no blur, shadows, backdrops or tiny Bled. Settings → Navigation and effects.
   Expressive navigation is made of blur, so it is Floating while this is on and comes back when you turn it off.
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.

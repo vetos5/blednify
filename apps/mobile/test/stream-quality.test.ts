@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
-import { audioQuality } from '../src/core/quality';
+import { audioBadge, audioQuality, playbackFormat } from '../src/core/quality';
 import { jellyfinStreamUrl } from '../src/core/jellyfin-pure';
 import { subsonicStreamUrl } from '../src/core/subsonic';
 import {
   askedKbpsOf,
   canSeekByOffset,
   canSeekServed,
+  compatibilityQuality,
   decodeServed,
   downloadKbps,
   defaultMobileQuality,
@@ -340,4 +341,44 @@ describe('the browser media session after a reload at an offset (web)', () => {
     const item = seekRelayItem(nd, flac, 'subsonic', true)!;
     expect(sessionPosition({ currentTime: 5, duration: Infinity }, item)).toEqual({ duration: 240, position: 130 });
   });
+});
+
+describe('Dolby compatibility', () => {
+  const caps = { ac3: false, eac3: false, eac3Joc: false, ac4: false, truehd: false, spatializer: { available: false, enabled: false } };
+  const source = { ...mp3(128), mimeType: 'audio/mp4', codec: 'E-AC-3', immersive: 'atmos' as const };
+
+  test('uses High even from Original or Low, preserving the original when the core decoder is available', () => {
+    expect(compatibilityQuality(null, source, caps)).toEqual({ kbps: 256, convert: true });
+    expect(compatibilityQuality(96, source, caps)).toEqual({ kbps: 256, convert: true });
+    expect(compatibilityQuality(null, source, { ...caps, eac3: true })).toEqual({ kbps: null, convert: false });
+    expect(compatibilityQuality(null, source, { ...caps, eac3Joc: true })).toEqual({ kbps: null, convert: false });
+    expect(compatibilityQuality(null, mp3(128), caps)).toEqual({ kbps: null, convert: false });
+    expect(compatibilityQuality(null, source, null)).toEqual({ kbps: null, convert: false });
+    expect(compatibilityQuality(160, { ...source, codec: null, mimeType: 'audio/ac4' }, caps).convert).toBe(true);
+  });
+
+  test('models conversion below the bitrate threshold and sends a compatible format to other servers', () => {
+    expect(predictServed(source, 256, 'blednify', true)).toEqual({ format: 'AAC', kbps: 256 });
+    expect(predictServed({ ...source, channels: 6 }, 256, 'blednify')).toEqual({ format: 'AAC', kbps: 256 });
+    const jf = { base: 'https://j', token: 't', userId: 'u', deviceId: 'd' };
+    const jellyfin = jellyfinStreamUrl('https://j', jf, 'x', 256, false, true);
+    expect(jellyfin).toContain('&container=aac&');
+    expect(jellyfin).toContain('&transcodingMaxAudioChannels=2');
+    expect(seekBlockedOnConverted(jellyfin, source, 'jellyfin')).toBe(true);
+    const navidrome = 'https://n/rest/stream.view?id=x&maxBitRate=256&format=mp3';
+    expect(seekBlockedOnConverted(navidrome, source, 'subsonic')).toBe(true);
+  });
+});
+
+test('the immersive badge describes the source and disappears after conversion', () => {
+  const track = { ...mp3(384), codec: 'eac3', channels: 6, immersive: 'atmos' as const };
+  const caps = { ac3: false, eac3: true, eac3Joc: false, ac4: false, truehd: false, spatializer: { available: true, enabled: true } };
+  expect(audioBadge(track)).toBe('Dolby Atmos');
+  expect(audioBadge({ channels: 6 })).toBe('5.1');
+  expect(audioBadge({ channels: 8 })).toBe('7.1');
+  expect(playbackFormat(track, null, caps, false)).toBe('Playing the 5.1 core');
+  expect(playbackFormat(track, null, { ...caps, eac3Joc: true }, false)).toBe('Dolby Atmos decoding available');
+  const served = predictServed(track, 256, 'blednify', true);
+  expect(audioBadge(track, served)).toBeNull();
+  expect(playbackFormat(track, served, caps, true)).toBe("Converted to stereo: this phone can't decode it");
 });

@@ -44,6 +44,9 @@ export type LocalRow = {
   year: number | null;
   genre: string | null;
   mime_type: string;
+  codec?: string | null;
+  channels?: number | null;
+  immersive?: 'atmos' | null;
   size_bytes: number;
   file: string;
   art: string | null;
@@ -51,7 +54,7 @@ export type LocalRow = {
 };
 
 const LOCAL_COLS =
-  'id, title, artist, album, album_id, artist_id, duration_ms, track_number, disc_number, year, genre, mime_type, size_bytes, file, art, added_at';
+  'id, title, artist, album, album_id, artist_id, duration_ms, track_number, disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes, file, art, added_at';
 
 export function localRowToTrack(r: LocalRow): AppTrack {
   const uri = absUri(r.file);
@@ -70,6 +73,9 @@ export function localRowToTrack(r: LocalRow): AppTrack {
     year: r.year,
     genre: r.genre,
     mimeType: r.mime_type,
+    codec: r.codec ?? null,
+    channels: r.channels ?? null,
+    immersive: r.immersive ?? null,
     sizeBytes: r.size_bytes,
     artworkUri: r.art ? absUri(r.art) : null,
     streamUri: uri,

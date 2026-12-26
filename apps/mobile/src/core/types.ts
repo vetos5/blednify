@@ -30,6 +30,8 @@ export type AppTrack = {
   /** Stream details from the server (absent on older snapshots and on-device files). kbps / Hz. */
   bitrate?: number | null;
   codec?: string | null;
+  channels?: number | null;
+  immersive?: 'atmos' | null;
   sampleRate?: number | null;
   bitDepth?: number | null;
   lossless?: boolean;

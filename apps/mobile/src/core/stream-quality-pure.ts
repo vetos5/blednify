@@ -8,6 +8,15 @@
  * (`maxStreamingBitrate`) converts lossless files and anything above the cap to AAC at that rate.
  */
 
+export type AudioCaps = {
+  ac3: boolean;
+  eac3: boolean;
+  eac3Joc: boolean;
+  ac4: boolean;
+  truehd: boolean;
+  spatializer: { available: boolean; enabled: boolean };
+};
+
 export type StreamQuality = 'original' | 'high' | 'normal' | 'low';
 
 export const QUALITY_OPTIONS: readonly { value: StreamQuality; label: string }[] = [
@@ -87,11 +96,32 @@ export type Served = {
 };
 
 export type SourceInfo = {
+  codec?: string | null;
+  mimeType?: string;
+  channels?: number | null;
+  immersive?: 'atmos' | null;
   bitrate?: number | null;
   lossless?: boolean;
   sizeBytes: number;
   durationMs: number;
 };
+
+export function dolbyCodec(source: SourceInfo): 'ac3' | 'eac3' | 'ac4' | 'truehd' | null {
+  for (const name of [source.codec, source.mimeType?.replace(/^audio\//i, '')]) {
+    const codec = (name ?? '').toLowerCase().replace(/[^a-z0-9+]/g, '');
+    if (/^(?:a)?(?:eac3|ec3|dolbydigitalplus|dolbydigital\+)/.test(codec)) return 'eac3';
+    if (/^(?:a)?(?:ac3|dolbydigital)/.test(codec)) return 'ac3';
+    if (/^(?:a)?ac4/.test(codec)) return 'ac4';
+    if (codec.includes('truehd') || codec === 'mlp') return 'truehd';
+  }
+  return null;
+}
+
+export function compatibilityQuality(kbps: number | null, source: SourceInfo | undefined, caps: AudioCaps | null) {
+  const codec = source && dolbyCodec(source);
+  const convert = !!(codec && caps && !caps[codec] && !(codec === 'eac3' && source.immersive === 'atmos' && caps.eac3Joc));
+  return { kbps: convert ? QUALITY_KBPS.high : kbps, convert };
+}
 
 /**
  * Whether a song that came back as `served` can be sought in. A converted Navidrome or Jellyfin stream is progressive
@@ -215,7 +245,7 @@ export function seekBlockedOnConverted(uri: string | null | undefined, t: Source
   // A Jellyfin HLS stream (jellyfin-pure.ts `jellyfinHlsUrl`) is converted too, but lists every segment and seeks.
   if (HLS_URL.test(uri)) return false;
   const kbps = askedKbpsOf(uri);
-  return kbps !== null && !canSeekServed(server, predictServed(t, kbps, server));
+  return kbps !== null && !canSeekServed(server, predictServed(t, kbps, server, /[?&](?:format=mp3|container=aac)&/.test(uri + "&")));
 }
 
 /** Same margin as the Blednify server (apps/server/src/transcode.ts). */
@@ -227,11 +257,15 @@ function sourceKbps(t: SourceInfo): number | null {
 }
 
 /** What asking `kbps` is expected to give for this song; null = the original file. */
-export function predictServed(t: SourceInfo, kbps: number | null, server: ServerType): Served | null {
+export function predictServed(t: SourceInfo, kbps: number | null, server: ServerType, compatibility = false): Served | null {
   if (kbps === null) return null;
+  if (compatibility) {
+    return server === 'blednify' ? { format: 'AAC', kbps }
+      : { format: server === 'jellyfin' ? 'AAC' : 'MP3', kbps, estimated: true };
+  }
   const have = sourceKbps(t);
   if (server === 'blednify') {
-    return t.lossless || (have !== null && have > kbps * SKIP_MARGIN) ? { format: 'AAC', kbps } : null;
+    return (t.channels ?? 0) > 2 || t.lossless || (have !== null && have > kbps * SKIP_MARGIN) ? { format: 'AAC', kbps } : null;
   }
   // Jellyfin always converts to AAC (audioCodec=aac) when it converts; the rate is the cap, so it is an estimate.
   if (server === 'jellyfin') return t.lossless || (have !== null && have > kbps) ? { format: 'AAC', kbps, estimated: true } : null;

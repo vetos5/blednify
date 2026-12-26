@@ -1,13 +1,14 @@
 /** Server contract types — mirror of docs/API.md (v1). */
 import { Platform } from 'react-native';
 
+import { getAudioCaps } from './audio-caps';
 import { ApiError } from './api-error';
 import { coverIdFits } from './cover-ids';
 import { JellyfinError, coverId, jellyfinCoverUrl, jellyfinGet, jellyfinHlsUrl, jellyfinStreamUrl } from './jellyfin';
 import { getJellyfin, getSubsonic, settingsStore } from './settings';
 import { redactSecrets } from './redact';
 import { currentStreamKbps } from './stream-quality';
-import { predictServed, type SourceInfo } from './stream-quality-pure';
+import { compatibilityQuality, dolbyCodec, predictServed, type SourceInfo } from './stream-quality-pure';
 import { SubsonicError, subsonicCoverUrl, subsonicGet, subsonicStreamUrl } from './subsonic';
 
 export type ApiTrack = {
@@ -31,6 +32,8 @@ export type ApiTrack = {
   edited?: boolean;
   /** Stream details (older servers omit them). */
   codec?: string | null;
+  channels?: number | null;
+  immersive?: 'atmos' | null;
   sampleRate?: number | null;
   bitDepth?: number | null;
   lossless?: boolean;
@@ -183,14 +186,16 @@ const seg = encodeURIComponent;
  * `forDownload`: a converted copy that is saved as a file is asked for as MP3 (see `downloadKbps`).
  */
 export function trackStreamUrl(base: string, id: string, kbps: number | null = currentStreamKbps(), source?: SourceInfo, forDownload = false): string {
+  const choice = compatibilityQuality(kbps, source, source && !forDownload && dolbyCodec(source) ? getAudioCaps(source) : null);
+  kbps = choice.kbps;
   const subsonic = getSubsonic();
-  if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps, forDownload);
+  if (subsonic) return subsonicStreamUrl(base, subsonic, id, kbps, forDownload || choice.convert);
   const jellyfin = getJellyfin();
   if (jellyfin) {
-    if (kbps && source && Platform.OS === 'android' && predictServed(source, kbps, 'jellyfin')) return jellyfinHlsUrl(base, jellyfin, id, kbps);
-    return jellyfinStreamUrl(base, jellyfin, id, kbps, forDownload);
+    if (kbps && source && Platform.OS === 'android' && predictServed(source, kbps, 'jellyfin', choice.convert)) return jellyfinHlsUrl(base, jellyfin, id, kbps);
+    return jellyfinStreamUrl(base, jellyfin, id, kbps, forDownload, choice.convert);
   }
-  return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}` : ''}`;
+  return `${base}/api/tracks/${seg(id)}/stream${kbps ? `?kbps=${kbps}${choice.convert ? '&stereo=1' : ''}` : ''}`;
 }
 /**
  * A track's cover; on a Subsonic or Jellyfin server `id` may also be a cover id (albums and artists carry one). `albumId`

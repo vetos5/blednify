@@ -28,6 +28,7 @@ describe("quality rule", () => {
     expect(decide(lossy(294), 256).transcode).toBe(false);
     expect(decide(lossy(295), 256).transcode).toBe(true);
     expect(decide(lossy(128), 160).transcode).toBe(false);
+    expect(decide({ ...lossy(128), channels: 6 }, 256).transcode).toBe(true);
     expect(decide(lossy(192), 160).transcode).toBe(true); // 192 > 184
     expect(decide(lossy(128), 96).transcode).toBe(true);
   });
@@ -170,6 +171,9 @@ describe("GET /api/tracks/:id/stream?kbps", () => {
       const tid = s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!.id;
       const res = await s.app.request(`/api/tracks/${tid}/stream?kbps=96`);
       expect(res.status).toBe(200);
+      const forced = await s.app.request(`/api/tracks/${tid}/stream?kbps=256&stereo=1`);
+      expect(forced.status).toBe(503);
+      expect(forced.headers.get("cache-control")).toBe("no-store");
       expect(res.headers.get("x-stream-quality")).toMatch(/^original/);
     } finally {
       s.close();
@@ -287,6 +291,33 @@ describe("Transcoder", () => {
 // The arguments are only believable against the real thing.
 const hasFfmpeg = Bun.which("ffmpeg") !== null && Bun.which("ffprobe") !== null;
 describe.skipIf(!hasFfmpeg)("real ffmpeg", () => {
+  test("plain 5.1 E-AC-3 scans without ffprobe and converts to stereo", async () => {
+    const fullScale = Array.from({ length: 6 }, () => "0.999*sin(2*PI*997*t)").join("|");
+    const encoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+      `aevalsrc=${fullScale}:s=48000:c=5.1`, "-t", "0.3", "-c:a", "eac3", "-f", "eac3", "-"]);
+    expect(encoded.exitCode).toBe(0);
+    const s = testServer({ "Surround.eac3": encoded.stdout }, { FFPROBE_PATH: "/missing/ffprobe" });
+    try {
+      await s.ctx.scanner.scan();
+      const t = s.ctx.lib.listTracks({ limit: 1, offset: 0 }).items[0]!;
+      expect(t).toMatchObject({ mimeType: "audio/eac3", channels: 6, immersive: null });
+      const res = await s.app.request(`/api/tracks/${t.id}/stream?kbps=256&stereo=1`);
+      expect(res.headers.get("x-stream-quality")).toBe("aac-lc; kbps=256");
+      const file = join(s.dataDir, "surround.m4a");
+      writeFileSync(file, new Uint8Array(await res.arrayBuffer()));
+      const probe = Bun.spawnSync(["ffprobe", "-v", "error", "-show_entries", "stream=channels", "-of", "csv=p=0", file]);
+      expect(probe.stdout.toString().trim()).toBe("2");
+      const decoded = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", file, "-f", "f32le", "-"]);
+      expect(decoded.exitCode).toBe(0);
+      let peak = 0;
+      for (let i = 0; i < decoded.stdout.length; i += 4) peak = Math.max(peak, Math.abs(decoded.stdout.readFloatLE(i)));
+      expect(peak).toBeGreaterThan(0.5);
+      expect(peak).toBeLessThan(1);
+    } finally {
+      s.close();
+    }
+  });
+
   test("a lossless file becomes a seekable AAC-LC .m4a at the asked bitrate", async () => {
     const s = testServer({ "A/B/01 - Song.wav": wav({ title: "Song", artist: "A", album: "B" }, 4000) });
     try {

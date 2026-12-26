@@ -57,11 +57,12 @@ const DIRECT_CONTAINERS = 'mp3,aac,m4a,m4b,mp4,flac,alac,ogg,oga,opus,webma,webm
  * files, and lossy ones with a higher bitrate) to AAC at most `kbps`; a song already at or below it is still direct streamed.
  * A converted stream is progressive: Jellyfin ignores Range requests for it, so it can't be seeked.
  */
-export function jellyfinStreamUrl(base: string, auth: JellyfinAuth, id: string, kbps?: number | null, forDownload = false): string {
-  let url = `${base}/Audio/${encodeURIComponent(id)}/universal?${keyQuery(auth)}&userId=${encodeURIComponent(auth.userId)}&deviceId=${encodeURIComponent(auth.deviceId)}&container=${DIRECT_CONTAINERS}`;
+export function jellyfinStreamUrl(base: string, auth: JellyfinAuth, id: string, kbps?: number | null, forDownload = false, stereo = false): string {
+  let url = `${base}/Audio/${encodeURIComponent(id)}/universal?${keyQuery(auth)}&userId=${encodeURIComponent(auth.userId)}&deviceId=${encodeURIComponent(auth.deviceId)}&container=${stereo ? 'aac' : DIRECT_CONTAINERS}`;
   // A converted download is MP3 (constant bitrate, a length the file shows, seekable); the progressive ADTS AAC of a stream isn't.
   const codec = forDownload ? 'mp3' : 'aac';
   if (kbps) url += `&maxStreamingBitrate=${Math.round(kbps * 1000)}&audioCodec=${codec}&transcodingContainer=${codec}&transcodingProtocol=http`;
+  if (stereo && kbps) url += '&transcodingMaxAudioChannels=2';
   return url;
 }
 
@@ -221,6 +222,7 @@ export function mapSong(it: JfItem): ApiTrack {
     addedAt: it.DateCreated ?? '',
     edited: false,
     codec,
+    channels: num(audio?.Channels),
     sampleRate: audio?.SampleRate ?? null,
     bitDepth: audio?.BitDepth || null,
     lossless: !!codec && LOSSLESS_CODEC.test(codec),
