@@ -8,6 +8,7 @@ import { Backdrop } from '@/ui/components/Backdrop';
 import { Chip } from '@/ui/components/Chip';
 import { ColorPickerSheet } from '@/ui/components/ColorPickerSheet';
 import { Icon } from '@/ui/components/Icon';
+import { PlayerStyleOptions } from '@/ui/components/player/StylePicker';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
@@ -108,15 +109,10 @@ export default function AppearanceScreen() {
           <Preview />
         )}
 
-        <Text variant="micro" style={styles.label}>ALBUM AND PLAYER</Text>
-        <View style={styles.swatches}>
-          <Chip label="Classic" selected={!pref.poster} onPress={() => setThemePref({ poster: false })} />
-          <Chip label="Poster" selected={!!pref.poster} onPress={() => setThemePref({ poster: true })} />
-        </View>
-        <Text variant="caption">
-          {metal ? 'Metal themes use their own player. Your layout applies when you switch back.' :
-            'Poster fills the phone width with cover art and shows audio quality and synced lyrics on the player.'}
+        <Text variant="micro" style={styles.label}>
+          PLAYER STYLE
         </Text>
+        <PlayerStyleOptions />
         <Text variant="micro" style={styles.label}>
           THEME
         </Text>

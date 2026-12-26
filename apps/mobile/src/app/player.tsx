@@ -22,20 +22,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {
-  useActiveLyric,
-  useThemePref,
-  type LyricLine,
+  albumLookKey,
   hasLyrics,
-  useLite,
   player,
+  useAlbumLook,
+  useCoverColors,
+  useLite,
+  useLookImage,
   useLyrics,
   usePlayButton,
   usePlayer,
   usePrefetchLyrics,
+  useThemePref,
   type AppTrack,
   type RepeatMode,
 } from '@/core';
-import { usePlayingQuality } from '@/ui/playing-quality';
 import { Artwork, ArtworkBackdrop } from '@/ui/components/Artwork';
 import { Backdrop as ThemeBackdrop } from '@/ui/components/Backdrop';
 import { DownloadButton } from '@/ui/components/DownloadButton';
@@ -47,24 +48,30 @@ import { LikeButton } from '@/ui/components/LikeButton';
 import { PlaylistPicker } from '@/ui/components/PlaylistPicker';
 import { BusyRing } from '@/ui/components/BusyRing';
 import { ArtistCard } from '@/ui/components/player/ArtistCard';
+import { CassetteArt } from '@/ui/components/player/CassetteArt';
 import { FileInfoCard } from '@/ui/components/player/FileInfoCard';
 import { LyricsCard } from '@/ui/components/player/LyricsCard';
+import { LyricSlot, QualityLabel } from '@/ui/components/player/parts';
+import { openPlayerMenu } from '@/ui/components/player/player-menu';
+import { PosterArt } from '@/ui/components/player/PosterArt';
 import { SilverPage } from '@/ui/components/player/SilverPage';
 import { useSilverWindows } from '@/ui/components/SilverWindow';
 import { SleepTimerButton } from '@/ui/components/player/SleepTimer';
 import { UpNextCard } from '@/ui/components/player/UpNextCard';
+import { VinylArt } from '@/ui/components/player/VinylArt';
 import { PressableScale } from '@/ui/components/PressableScale';
 import { SeekBar } from '@/ui/components/SeekBar';
 import { StatusBarScrim } from '@/ui/components/StatusBarScrim';
 import { Text } from '@/ui/components/Text';
-import { openTrackActions } from '@/ui/components/TrackActions';
 import { DesktopNowPlaying } from '@/ui/desktop/NowPlaying';
 import { haptics } from '@/ui/haptics';
 import { useIsWide } from '@/ui/layout';
+import { useLook, usePlayerStyle, type Look } from '@/ui/look';
 import { goBack, nav } from '@/ui/nav';
 import { dropScreenToast, showSheet, veilScreenToast } from '@/ui/overlay';
 import { useTransitionSettled } from '@/ui/transition';
-import { ForceDark, makeStyles, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
+import { titleFont, useTitleFonts } from '@/ui/title-font';
+import { blend, ForceDark, makeStyles, PaletteScope, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
 
 const DISMISS_DISTANCE = 140;
@@ -156,14 +163,55 @@ export default function PlayerScreen() {
   return (
     <ForceDark>
       <ImmersiveStatusBar released={sheetDown} />
-      {wide ? <DesktopNowPlaying /> : <PlayerScreenContent onSheetDownChange={setSheetDown} />}
+      {wide ? <WideNowPlaying /> : <PlayerScreenContent onSheetDownChange={setSheetDown} />}
     </ForceDark>
   );
 }
 
+/** The style and colors of the player for the song playing (a custom album look counts in the Poster style). */
+function usePlayerLook(current: AppTrack | null): Look & { art: string | null; ownArt: boolean; font?: string } {
+  const poster = usePlayerStyle() === 'poster';
+  useTitleFonts();
+  const custom = useAlbumLook(current && poster ? albumLookKey(current.origin, current.albumId) : null);
+  const own = useLookImage(custom?.poster);
+  const art = own ?? current?.artworkUri ?? null;
+  const look = useLook({ uri: art, label: current?.album || current?.title || '', place: 'player', accent: custom?.accent });
+  // The next cover's colors are read ahead, so a skip changes art and colors together.
+  const next = usePlayer((s) => s.queue[s.index + 1]);
+  useCoverColors(next?.artworkUri, look.palette !== null);
+  return { ...look, art, ownArt: !!own, font: custom?.font };
+}
+
+/** Wide layout: the desktop view as it is, in the cover's colors where the settings ask for them. */
+function WideNowPlaying() {
+  const look = usePlayerLook(usePlayer((s) => s.current));
+  return (
+    <PaletteScope value={look.palette}>
+      <DesktopNowPlaying />
+    </PaletteScope>
+  );
+}
+
 function PlayerScreenContent({ onSheetDownChange }: { onSheetDownChange: (down: boolean) => void }) {
-  const styles = useStyles();
   const current = usePlayer((s) => s.current);
+  const look = usePlayerLook(current);
+  return (
+    <PaletteScope value={look.palette}>
+      <PlayerSheet current={current} look={look} onSheetDownChange={onSheetDownChange} />
+    </PaletteScope>
+  );
+}
+
+function PlayerSheet({
+  current,
+  look,
+  onSheetDownChange,
+}: {
+  current: AppTrack | null;
+  look: ReturnType<typeof usePlayerLook>;
+  onSheetDownChange: (down: boolean) => void;
+}) {
+  const styles = useStyles();
   const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const y = useSharedValue(0);
@@ -233,6 +281,7 @@ function PlayerScreenContent({ onSheetDownChange }: { onSheetDownChange: (down: 
       contentContainerStyle={styles.scrollContent}>
       <NowPlaying
         track={current}
+        look={look}
         pageHeight={pageH}
         onScrollToLyrics={() => {
           scrollRef.current?.scrollTo({ y: pageH, animated: true });
@@ -243,7 +292,7 @@ function PlayerScreenContent({ onSheetDownChange }: { onSheetDownChange: (down: 
 
   return (
     <Animated.View ref={sheetRef} style={[styles.sheet, sheetStyle]}>
-      <Backdrop uri={current?.artworkUri ?? null} />
+      <Backdrop uri={current?.artworkUri ?? null} look={look} />
       {page && IS_WEB ? (
         // Web scrolls natively and closes via useWebPullToDismiss: the detector would block touch scrolling.
         page
@@ -267,7 +316,7 @@ function PlayerScreenContent({ onSheetDownChange }: { onSheetDownChange: (down: 
         <StatusBarScrim
           scrollY={scrollY}
           lazy
-          surface={<Backdrop uri={current?.artworkUri ?? null} />}
+          surface={<Backdrop uri={current?.artworkUri ?? null} look={look} />}
         />
       ) : null}
     </Animated.View>
@@ -276,10 +325,12 @@ function PlayerScreenContent({ onSheetDownChange }: { onSheetDownChange: (down: 
 
 function NowPlaying({
   track,
+  look,
   pageHeight: height,
   onScrollToLyrics,
 }: {
   track: AppTrack;
+  look: ReturnType<typeof usePlayerLook>;
   pageHeight: number;
   onScrollToLyrics: () => void;
 }) {
@@ -288,11 +339,15 @@ function NowPlaying({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const silver = colors.silver;
-  const { poster } = useThemePref();
+  const { style } = look;
+  const flat = style === 'flat';
+  // The line being sung and the file's format: always in the new styles, an option in Classic.
+  const extras = useThemePref().lyricLine || style !== 'classic';
   const windows = useSilverWindows();
   const isPlaying = usePlayer((s) => s.isPlaying);
   // The cards are below the first page: building them while the player slides up only slowed the slide.
   const settled = useTransitionSettled();
+  const lite = useLite();
   const { lyrics } = useLyrics(track);
   usePrefetchLyrics(usePlayer((s) => s.queue[s.index + 1]));
   const withLyrics = hasLyrics(lyrics);
@@ -302,8 +357,14 @@ function NowPlaying({
   // jump while the next song's lyrics loaded).
   const isSmallScreen = height <= 740;
   // The cover fills the space left for it (the same for every song); until that is measured, a safe guess.
-  const [artBox, setArtBox] = useState(0);
+  const [box, setBox] = useState({ y: 0, h: 0 });
+  const artBox = box.h;
   const art = Math.min(width - space.xl * 2, artBox > 0 ? artBox - space.sm : height * (isSmallScreen ? 0.3 : 0.33));
+  const gap = isSmallScreen ? space.sm : space.md;
+  // Poster art runs from the top of the screen to a little under the title. A square cover takes only so much
+  // stretching before its sides are lost; an upright poster of the user's own may run longer.
+  // Never past two thirds of the page: a split screen or an unfolded phone can be short and wide despite the portrait lock.
+  const posterH = Math.round(Math.min(height * 0.66, box.h ? Math.min(width * (look.ownArt ? 1.35 : 1.16), Math.max(width * 0.82, box.y + box.h + 64)) : width));
 
   const goArtist = () => {
     goBack();
@@ -329,6 +390,10 @@ function NowPlaying({
             gap: isSmallScreen ? space.sm : space.md,
           },
         ]}>
+        {style === 'poster' ? (
+          <PosterArt uri={look.art} label={track.album || track.title} width={width} height={posterH} solidAt={box.y + box.h + gap} recyclingKey={track.key} />
+        ) : null}
+
         <View style={styles.topBar}>
           <IconButton icon="chevron-down" label="Close player" size={28} onPress={dismiss} />
           <Pressable
@@ -337,33 +402,40 @@ function NowPlaying({
             onPress={goAlbum}
             accessibilityRole="button"
             accessibilityLabel={spokenLabel(`Album ${track.album}`)}>
-            {poster ? <PlayerFormat track={track} /> : <Text variant="micro">NOW PLAYING</Text>}
+            {/* Over the Poster's art the quieter grey would be lost. */}
+            <Text variant="micro" color={style === 'poster' ? colors.text : undefined}>
+              {flat ? 'PLAYING FROM ALBUM' : 'NOW PLAYING'}
+            </Text>
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || 'Single'}
             </Text>
           </Pressable>
-          <IconButton
-            icon="ellipsis-horizontal"
-            label="More options"
-            onPress={() => openTrackActions(track, { beforeNavigate: goBack })}
-          />
+          <IconButton icon="ellipsis-horizontal" label="More options" onPress={() => openPlayerMenu(track)} />
         </View>
 
-        <View style={styles.artArea} onLayout={(e) => setArtBox(Math.floor(e.nativeEvent.layout.height))}>
-          {poster && track.artworkUri ? (
-            <View style={{ ...StyleSheet.absoluteFill, left: -space.xl, right: -space.xl, overflow: 'hidden' }}>
-              <Artwork uri={track.artworkUri} label={track.title} radius={0} priority="high" style={{ height: '100%', aspectRatio: undefined }} />
-              <LinearGradient
-                colors={[withAlpha(colors.bg, 0), colors.bg]}
-                style={{ position: 'absolute', bottom: 0, width: '100%', height: '28%' }}
+        <View
+          style={styles.artArea}
+          onLayout={(e) => setBox({ y: Math.floor(e.nativeEvent.layout.y), h: Math.floor(e.nativeEvent.layout.height) })}>
+          {style === 'classic' ? <PulsingArtwork track={track} size={art} playing={isPlaying} /> : null}
+          {flat && artBox > 0 ? (
+            <View style={[styles.flatShadow, lite && styles.flat]}>
+              <Artwork
+                uri={track.artworkUri}
+                label={track.album || track.title}
+                size={Math.min(width - space.xl * 2, artBox - space.sm)}
+                radius={radius.sm}
+                recyclingKey={track.key}
+                priority="high"
               />
             </View>
-          ) : <PulsingArtwork track={track} size={art} playing={isPlaying} />}
+          ) : null}
+          {style === 'vinyl' ? <VinylArt track={track} width={width - space.xl * 2} height={artBox} playing={isPlaying} /> : null}
+          {style === 'cassette' ? <CassetteArt track={track} width={width - space.xl * 2} height={artBox} playing={isPlaying} /> : null}
         </View>
 
         <View style={styles.titleRow}>
           <View style={styles.titleText}>
-            <Text variant="title" numberOfLines={1}>
+            <Text variant="title" numberOfLines={1} style={titleFont(look.font)}>
               {track.title}
             </Text>
             <Pressable
@@ -383,40 +455,23 @@ function NowPlaying({
           <LikeButton track={track} size={28} />
         </View>
 
-        <SeekBar key={track.key} fallbackDurationMs={track.durationMs} />
+        <SeekBar key={track.key} fallbackDurationMs={track.durationMs} thin={flat} center={extras ? <QualityLabel track={track} /> : undefined} />
 
-        <Transport />
+        <Transport flat={flat} />
 
         {/* Always laid out (hidden without lyrics) so the screen doesn't shift when it comes and goes. */}
-        <Pressable
-          onPress={onScrollToLyrics}
-          disabled={!withLyrics}
-          hitSlop={8}
-          style={[styles.lyricsHint, !withLyrics && styles.hidden]}
-          pointerEvents={withLyrics ? 'auto' : 'none'}
-          accessibilityElementsHidden={!withLyrics}
-          importantForAccessibility={withLyrics ? 'auto' : 'no-hide-descendants'}
-          aria-hidden={!withLyrics}
-          accessibilityRole="button"
-          accessibilityLabel="Scroll to lyrics">
-          {poster && lyrics?.synced?.length ? <CurrentLine lines={lyrics.synced} /> : (
-            <Text variant="micro" color={colors.textSecondary} style={styles.lyricsHintText}>
-              LYRICS
-            </Text>
-          )}
-          <Icon name="chevron-down" size={14} color={colors.textSecondary} />
-        </Pressable>
+        <LyricSlot lyrics={lyrics} has={withLyrics} line={extras} onScroll={onScrollToLyrics} />
 
         <View style={styles.bottomRow}>
-          <DownloadButton track={track} />
+          <DownloadButton track={track} size={flat ? 22 : 24} />
           <IconButton
             icon="add-circle-outline"
             label="Add to playlist"
-            size={26}
+            size={flat ? 22 : 26}
             onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)}
           />
           <SleepTimerButton />
-          <IconButton icon="list" label="Queue" size={26} onPress={nav.queue} />
+          <IconButton icon="list" label="Queue" size={flat ? 22 : 26} onPress={nav.queue} />
         </View>
       </View>
       )}
@@ -442,23 +497,23 @@ function NowPlaying({
   );
 }
 
-function CurrentLine({ lines }: { lines: LyricLine[] }) {
-  const active = useActiveLyric(lines);
-  return <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{lines[active]?.text || 'Lyrics'}</Text>;
-}
-
-function PlayerFormat({ track }: { track: AppTrack }) {
-  const { q } = usePlayingQuality(track);
-  const detail = q.level === 'lossless' ? 'Lossless' : q.kbps ? `${q.estimated ? '≈' : ''}${q.kbps} kbps` : null;
-  return <Text variant="micro" numberOfLines={1}>{[q.format, detail].filter(Boolean).join(' · ')}</Text>;
-}
-
-function Backdrop({ uri: cover }: { uri: string | null }) {
+function Backdrop({ uri: cover, look }: { uri: string | null; look: Look }) {
   const colors = useColors();
   const lite = useLite();
   const uri = lite ? null : cover;
   // Bare metal, no blurred cover.
   if (colors.silver) return <ThemeBackdrop still />;
+  if (look.style !== 'classic') {
+    // A flat page of the cover's color: no blurred copy to draw.
+    const top = look.top ?? colors.bg;
+    return (
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} pointerEvents="none">
+        {look.top ? (
+          <LinearGradient colors={[top, blend(top, colors.bg, 0.5), colors.bg]} locations={[0, 0.48, 0.86]} style={StyleSheet.absoluteFill} />
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <ArtworkBackdrop uri={uri} blurRadius={70} transition={300} />
@@ -466,7 +521,7 @@ function Backdrop({ uri: cover }: { uri: string | null }) {
         colors={
           uri
             ? [withAlpha(colors.bg, 0.45), withAlpha(colors.bg, 0.78), withAlpha(colors.bg, 0.96)]
-            : [colors.accentDeep, colors.bg, colors.bg]
+            : [look.palette ? blend(colors.bg, colors.accent, 0.22) : colors.accentDeep, colors.bg, colors.bg]
         }
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
@@ -529,7 +584,7 @@ const REPEAT_ICON: Record<RepeatMode, { label: string; badge?: string }> = {
   one: { label: 'Repeat one', badge: '1' },
 };
 
-function Transport() {
+function Transport({ flat }: { flat: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const { mode, label } = usePlayButton();
@@ -567,10 +622,10 @@ function Transport() {
           haptics.press();
           player.togglePlay();
         }}
-        style={[styles.playButton, lite && styles.flat]}>
+        style={[styles.playButton, flat && styles.playWhite, lite && styles.flat]}>
         {/* Busy is the same Pause with a ring around the button's edge: tapping stops the load or a network retry. */}
-        {mode === 'busy' && <BusyRing size={70} color={colors.onAccent} />}
-        <Icon name={mode === 'play' ? 'play' : 'pause'} size={34} color={colors.onAccent} />
+        {mode === 'busy' && <BusyRing size={70} color={flat ? colors.bg : colors.onAccent} />}
+        <Icon name={mode === 'play' ? 'play' : 'pause'} size={34} color={flat ? colors.bg : colors.onAccent} />
       </PressableScale>
       <IconButton
         icon="play-skip-forward"
@@ -627,19 +682,14 @@ const useStyles = makeStyles((colors) => ({
   titleText: { flex: 1, minWidth: 0, gap: 2 },
   artist: { fontSize: 17, lineHeight: 22 },
   transport: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  lyricsHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.xs,
-    paddingVertical: space.xxs,
-    alignSelf: 'center',
-  },
-  flat: { elevation: 0 },
-  hidden: { opacity: 0 },
-  lyricsHintText: {
-    letterSpacing: 1,
-    fontWeight: '700',
+  flat: { elevation: 0, shadowOpacity: 0 },
+  flatShadow: {
+    shadowColor: colors.black,
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 14,
+    borderRadius: radius.sm,
   },
   playButton: {
     width: 76,
@@ -654,6 +704,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
   },
+  playWhite: { backgroundColor: colors.text, shadowColor: colors.black, shadowOpacity: 0.35 },
   repeatBadge: {
     position: 'absolute',
     top: 6,

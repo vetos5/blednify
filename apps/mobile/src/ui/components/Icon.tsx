@@ -30,6 +30,7 @@ import Folder from 'lucide-react-native/icons/folder';
 import FolderOpen from 'lucide-react-native/icons/folder-open';
 import Heart from 'lucide-react-native/icons/heart';
 import House from 'lucide-react-native/icons/house';
+import ImageIcon from 'lucide-react-native/icons/image';
 import Info from 'lucide-react-native/icons/info';
 import Key from 'lucide-react-native/icons/key';
 import Keyboard from 'lucide-react-native/icons/keyboard';
@@ -157,6 +158,7 @@ const ICON_MAP = {
   'musical-notes-outline': { icon: EighthNotes },
   disc: { icon: Disc },
   'disc-outline': { icon: Disc },
+  'image-outline': { icon: ImageIcon },
   list: { icon: ListMusic },
   'pin-outline': { icon: Pin },
   'radio-outline': { icon: Radio },

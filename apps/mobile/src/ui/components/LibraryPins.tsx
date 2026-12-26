@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { player, useAlbum, type AlbumView } from '@/core';
@@ -37,19 +38,21 @@ export function PinAction({ target }: { target: PinTarget }) {
   );
 }
 
-export function openAlbumLibraryActions(album: AlbumView, anchor?: SheetAnchor) {
-  showSheet(<AlbumLibraryActions album={album} />, { anchor });
+/** `extra`: entries of the screen that opened it (the album page's "Customize album"). */
+export function openAlbumLibraryActions(album: AlbumView, anchor?: SheetAnchor, extra?: ReactNode) {
+  showSheet(<AlbumLibraryActions album={album} extra={extra} />, { anchor });
 }
 
-function AlbumLibraryActions({ album }: { album: AlbumView }) {
+function AlbumLibraryActions({ album, extra }: { album: AlbumView; extra?: ReactNode }) {
   const { tracks } = useAlbum(album.id, album.origin);
   return (
     <>
-      <SheetHeader title={album.title} subtitle={album.artist} />
+      <SheetHeader title={album.title} subtitle={album.artist} artworkUri={album.artworkUri} artworkLabel={album.title} />
       <PinAction target={{ kind: 'album', id: album.id, origin: album.origin, title: album.title }} />
       {tracks.length ? (
         <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} />
       ) : null}
+      {extra}
     </>
   );
 }

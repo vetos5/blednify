@@ -97,6 +97,7 @@ export default function ArtistScreen() {
           <>
             <DetailHeader
               renderArtwork={(size) => <Artwork uri={backdrop} label={artist.name} size={size} round priority="high" />}
+              round
               backdropUri={backdrop}
               eyebrow="Artist"
               title={artist.name}

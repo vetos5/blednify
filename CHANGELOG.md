@@ -23,6 +23,14 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Vibration off.** Settings → Navigation and effects → Vibration turns off every vibration in the app: buttons, swipes and tabs.
   On by default.
 - **Blednify's social accounts** (Instagram, X, Mastodon) are in Settings → About.
+- **Player styles.** Settings → Theme and colors (or the player's menu) → Player style: Classic (the default), Poster with the cover
+  edge to edge, Flat, Vinyl with a spinning record, or Cassette. Poster and Flat also change the album page.
+- **Colors from the cover.** The player, and the album page if you like, can take their colors from the cover art. On for the new
+  styles, off for Classic.
+- **The sung line and the file's format on the player.** Always there in the new styles; in Classic, turn on "Lyric line and
+  quality on the player". The format says when the server converts the song.
+- **Customize album** (Poster style): give an album your own poster image, logo, accent color and title font, from the album
+  page's menu. They stay on this device.
 - **Sound settings.** A new page, Settings → Sound. Everything on it is off until you turn it on.
 - **Equalizer.** Ten bands, twelve presets and your own saved curves, with headroom taken care of so nothing clips. Paste an
   AutoEq (Equalizer APO parametric) profile for your headphones.

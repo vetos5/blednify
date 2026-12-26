@@ -16,10 +16,11 @@ import { Text } from './Text';
 
 export type DetailHeaderProps = {
   /** Rendered artwork (Artwork / PlaylistArtwork) sized by the header. */
-  renderArtwork: (size: number, fullBleed?: boolean) => ReactNode;
+  renderArtwork: (size: number) => ReactNode;
+  /** The artwork is a circle (artists): so is the plate that casts its shadow. */
+  round?: boolean;
   /** Image used for the blurred backdrop. */
   backdropUri: string | null | undefined;
-  poster?: boolean;
   eyebrow: string;
   title: string;
   subtitle?: string;
@@ -36,8 +37,8 @@ export type DetailHeaderProps = {
 /** Full-bleed header with blurred artwork backdrop + gradient, artwork, titles and Play / Shuffle. */
 export function DetailHeader({
   renderArtwork,
+  round,
   backdropUri,
-  poster,
   eyebrow,
   title,
   subtitle,
@@ -66,7 +67,7 @@ export function DetailHeader({
       <View style={[styles.root, { paddingTop: space.xxxl + space.xl, paddingHorizontal: gutter, gap: space.xl }, !!children && styles.rootWithTable]}>
         {backdrop}
         <View style={styles.wideRow}>
-          <View style={[styles.art, styles.wideArt, { width: art, height: art }]}>{renderArtwork(art)}</View>
+          <View style={[styles.art, styles.wideArt, round && styles.round, { width: art, height: art }]}>{renderArtwork(art)}</View>
           <View style={styles.wideText}>
             <Text variant="micro" color={colors.accentText}>
               {eyebrow.toUpperCase()}
@@ -104,25 +105,10 @@ export function DetailHeader({
     );
   }
 
-  const showPoster = poster && !inWindow && !!backdropUri;
   return (
-    <View style={[styles.root, !showPoster && { paddingTop: insets.top + space.xxxl }]}>
-      {showPoster ? (
-        <View style={{ marginHorizontal: -space.lg, marginBottom: -space.lg, backgroundColor: colors.bg }}>
-          {renderArtwork(width, true)}
-          <LinearGradient
-            pointerEvents="none"
-            colors={[withAlpha(colors.black, 0.42), withAlpha(colors.black, 0), withAlpha(colors.bg, 0), colors.bg]}
-            locations={[0, 0.24, 0.66, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-      ) : (
-        <>
-          {backdrop}
-          <View style={[styles.art, { width: art, height: art }]}>{renderArtwork(art)}</View>
-        </>
-      )}
+    <View style={[styles.root, { paddingTop: insets.top + space.xxxl }]}>
+      {backdrop}
+      <View style={[styles.art, round && styles.round, { width: art, height: art }]}>{renderArtwork(art)}</View>
       <View style={styles.text}>
         <Text variant="micro" color={colors.accentText}>
           {eyebrow.toUpperCase()}
@@ -214,6 +200,7 @@ const fadeOut =
 const useStyles = makeStyles((colors) => ({
   root: { paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.lg },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: DETAIL_GLOW_HEIGHT, overflow: 'hidden' },
+  round: { borderRadius: 9999 },
   art: {
     alignSelf: 'center',
     borderRadius: radius.lg,
