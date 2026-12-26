@@ -28,6 +28,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { Equalizer } from '@/ui/components/Equalizer';
 import { Icon } from '@/ui/components/Icon';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
+import { SelectCheck } from '@/ui/components/SelectCheck';
 import { SilverWindow } from '@/ui/components/SilverWindow';
 import { Text } from '@/ui/components/Text';
 import { useWideRedirect } from '@/ui/desktop/redirect';
@@ -270,7 +271,7 @@ function QueueList() {
             ) : undefined
           }
           extraData={selected}
-          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} index={item.abs} /><Text color={colors.accentText}>{selected.has(item.abs) ? '✓' : '○'}</Text></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
+          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} index={item.abs} /><View style={styles.handle}><SelectCheck checked={selected.has(item.abs)} /></View></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>

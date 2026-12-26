@@ -12,3 +12,11 @@ export function toggleLibraryPin(pins: LibraryPin[], pin: LibraryPin): LibraryPi
   if (pins.some((item) => libraryPinKey(item) === key)) return pins.filter((item) => libraryPinKey(item) !== key);
   return pins.length < MAX_LIBRARY_PINS ? [...pins, pin] : null;
 }
+
+/** A renamed playlist keeps its pin under the new name; a deleted one (`name` null) loses it. */
+export function followPinnedPlaylist(pins: LibraryPin[], id: string, name: string | null): LibraryPin[] {
+  const is = (pin: LibraryPin) => pin.kind === 'playlist' && pin.origin === 'local' && pin.id === id;
+  if (!pins.some((pin) => is(pin) && pin.title !== name)) return pins;
+  if (name === null) return pins.filter((pin) => !is(pin));
+  return pins.map((pin) => (is(pin) ? { ...pin, title: name } : pin));
+}

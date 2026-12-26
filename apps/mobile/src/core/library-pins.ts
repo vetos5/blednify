@@ -1,9 +1,7 @@
 import { create, useStore } from 'zustand';
 
-import { serverIdentity } from './catalog-pure';
-import { libraryPinKey, MAX_LIBRARY_PINS, toggleLibraryPin, type LibraryPin, type PinTarget } from './library-pins-pure';
-import { kv, useServerBase, useSettings } from './settings';
-import { hashHex } from './util';
+import { followPinnedPlaylist, libraryPinKey, MAX_LIBRARY_PINS, toggleLibraryPin, type LibraryPin, type PinTarget } from './library-pins-pure';
+import { kv } from './settings';
 
 const KEY = 'library.pins';
 
@@ -26,12 +24,6 @@ export function useLibraryPins() {
   return useStore(pinsStore, (state) => state.pins);
 }
 
-export function useLibraryPinScope(): string {
-  const base = useServerBase();
-  const settings = useSettings();
-  return base ? hashHex(JSON.stringify([base, serverIdentity(settings)])) : '';
-}
-
 export function togglePin(target: PinTarget, scope: string): 'pinned' | 'removed' | 'full' {
   const pin = { ...target, scope: target.origin === 'remote' ? scope : '' };
   const { pins } = pinsStore.getState();
@@ -45,6 +37,15 @@ export function togglePin(target: PinTarget, scope: string): 'pinned' | 'removed
 export function removePin(pin: LibraryPin) {
   const key = libraryPinKey(pin);
   const next = pinsStore.getState().pins.filter((item) => libraryPinKey(item) !== key);
+  kv.set(KEY, JSON.stringify(next));
+  pinsStore.setState({ pins: next });
+}
+
+/** Called wherever a playlist on this phone is renamed or deleted (`name` null), by the user or by library sync. */
+export function followPlaylistPin(id: string, name: string | null) {
+  const { pins } = pinsStore.getState();
+  const next = followPinnedPlaylist(pins, id, name);
+  if (next === pins) return;
   kv.set(KEY, JSON.stringify(next));
   pinsStore.setState({ pins: next });
 }

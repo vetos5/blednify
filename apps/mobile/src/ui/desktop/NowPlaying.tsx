@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { RoomIndicator, RoomMenuEntry } from '../components/player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -60,13 +61,15 @@ function Stage({ track }: { track: AppTrack }) {
   const { width, height } = useWindowDimensions();
   const { lyrics, isLoading } = useLyrics(track);
   const withLyrics = isLoading || hasLyrics(lyrics);
-  const art = Math.round(Math.max(220, Math.min(withLyrics ? 440 : 520, height * 0.5, width * 0.3)));
+  // The open side panel takes from the stage, not from the window: the cover gives way, so the lyrics keep a readable column.
+  const [room, setRoom] = useState(width);
+  const art = Math.round(Math.max(220, Math.min(withLyrics ? 440 : 520, height * 0.5, width * 0.3, room * 0.4)));
   const go = (fn: () => void) => {
     closeNowPlaying();
     fn();
   };
   return (
-    <View style={styles.stage}>
+    <View style={styles.stage} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
       <View style={[styles.left, !withLyrics && styles.leftSolo]}>
         <View
           style={[styles.art, { width: art, height: art }]}

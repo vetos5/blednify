@@ -8,6 +8,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, writeTx } from './db';
 import { loadLibIndexAgain } from './lib-index';
+import { followPlaylistPin } from './library-pins';
 import { invalidate, libKeys, onInvalidate } from './query-client';
 import { getServerBase, isBlednifyServer, kv, settingsStore } from './settings';
 import { errorMessage } from './util';
@@ -111,6 +112,10 @@ async function mergeIntoLocal(remoteDoc: LibraryDoc | null): Promise<LibraryDoc>
     }
     return merged;
   });
+  for (const id of changedPlaylists) {
+    const m = merged.playlists[id]!;
+    followPlaylistPin(id, 'deleted' in m ? null : m.name);
+  }
   if (likesChanged) await loadLibIndexAgain();
   if (changedPlaylists.length || likesChanged) {
     applying = true;
