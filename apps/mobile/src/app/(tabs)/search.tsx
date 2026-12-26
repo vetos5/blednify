@@ -141,6 +141,7 @@ export default function SearchScreen() {
       <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
+          disableFullscreenUI
           ref={input}
           value={query}
           onChangeText={setQuery}

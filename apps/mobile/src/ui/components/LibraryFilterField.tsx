@@ -16,6 +16,7 @@ export function FilterField({ value, onChange, placeholder, flush }: { value: st
     <View style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
       <Icon name="search" size={18} color={colors.textTertiary} />
       <TextInput
+        disableFullscreenUI
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}

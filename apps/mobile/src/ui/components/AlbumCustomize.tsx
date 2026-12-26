@@ -15,7 +15,7 @@ import { haptics } from '../haptics';
 import { showSheet, showToast } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
 import { TITLE_FONT_NAMES } from '../title-font';
-import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -33,6 +33,7 @@ function Customize({ album }: { album: AlbumRef }) {
   const colors = useColors();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const listHeight = useSheetListHeight(height * 0.86 - 112 - insets.bottom);
   const look = useAlbumLook(album.key);
   const poster = useLookImage(look?.poster);
   const cover = useCoverColors(poster ?? album.artworkUri);
@@ -54,7 +55,7 @@ function Customize({ album }: { album: AlbumRef }) {
   return (
     <View>
       <SheetHeader title="Customize album" subtitle={album.title} artworkUri={poster ?? album.artworkUri} artworkLabel={album.title} />
-      <SheetScrollView style={{ maxHeight: height * 0.86 - 112 - insets.bottom }}>
+      <SheetScrollView style={{ maxHeight: listHeight }}>
         <SheetAction icon="image-outline" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} />
         {look?.poster ? (
           <SheetAction icon="close-circle-outline" label="Remove poster image" keepOpen onPress={() => setAlbumLook(album.key, { poster: undefined })} />

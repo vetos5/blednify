@@ -8,7 +8,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { DesktopSheetHost } from '../desktop/DesktopSheetHost';
 import { Pressable as WebPressable } from '../desktop/web';
 import { haptics } from '../haptics';
-import { useIsWide } from '../layout';
+import { useIsWide, useScreenShape } from '../layout';
+import { sheetBox } from '../layout-pure';
 import { closeSheet, useOverlay } from '../overlay';
 import { makeStyles, radius, space, useColors, webLayer } from '../theme';
 import { Artwork } from './Artwork';
@@ -35,8 +36,12 @@ function BottomSheetHost() {
   const styles = useStyles();
   const sheet = useOverlay((s) => s.sheet);
   const [rendered, setRendered] = useState(sheet);
-  const { height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const shape = useScreenShape();
+  const box = sheetBox(shape, screenW, screenH, insets);
+  /** The most the sheet may take with the keyboard up, so its top never leaves the screen. */
+  const aboveKeyboard = screenH - insets.top - 8;
   const offset = useSharedValue(screenH);
   const keyboard = useSharedValue(0);
   /** Scroll offset of the sheet's inner `SheetScrollView` (0 when there is none). */
@@ -109,6 +114,7 @@ function BottomSheetHost() {
   // un-transformed layout, so a translated sheet left its buttons unreachable behind the keyboard.
   const sheetStyle = useAnimatedStyle(() => ({
     bottom: keyboard.get(),
+    maxHeight: Math.min(box.maxHeight, aboveKeyboard - keyboard.get()),
     transform: [{ translateY: offset.get() }],
   }));
   const scrimStyle = useAnimatedStyle(() => ({
@@ -129,10 +135,18 @@ function BottomSheetHost() {
               accessibilityViewIsModal
               role="dialog"
               aria-modal
-              style={[styles.sheet, { paddingBottom: insets.bottom + space.sm, maxHeight: screenH * 0.86 }, sheetStyle]}>
+              style={[
+                styles.sheet,
+                shape.row && styles.sheetColumn,
+                { left: box.left, right: box.right, paddingBottom: insets.bottom + space.sm },
+                sheetStyle,
+              ]}>
               <View style={styles.grabber} />
               <SheetGesture value={{ pan, scrollY }}>
-                <View key={rendered.id}>{rendered.content}</View>
+                {/* Content taller than the sheet scrolls, on any screen and without remounting on rotation. */}
+                <SheetScrollView key={rendered.id} style={styles.body} keyboardShouldPersistTaps="always">
+                  {rendered.content}
+                </SheetScrollView>
               </SheetGesture>
             </Animated.View>
           </GestureDetector>
@@ -166,6 +180,14 @@ export function SheetScrollView(props: ComponentProps<typeof ScrollView>) {
       }}
     />
   );
+}
+
+/**
+ * The height cap for a list inside a sheet. On a turned phone there is none: the whole sheet scrolls instead of a
+ * list a few rows high inside it.
+ */
+export function useSheetListHeight(max: number): number | undefined {
+  return useScreenShape().short ? undefined : max;
 }
 
 export function SheetHeader({
@@ -252,6 +274,8 @@ const useStyles = makeStyles((colors) => ({
     paddingTop: space.sm,
     overflow: 'hidden',
   },
+  sheetColumn: { borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  body: { flexGrow: 0 },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.surface3, marginBottom: space.sm },
   header: {
     flexDirection: 'row',

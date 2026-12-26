@@ -73,6 +73,27 @@ export function tabletPlayerWidth(width: number): number {
   return Math.round(Math.min(560, Math.max(360, width * 0.45)));
 }
 
+/** Widest a bottom sheet gets when the window is wider than a portrait phone. */
+export const SHEET_MAX_WIDTH = 560;
+
+/**
+ * Where a bottom sheet sits. A portrait phone: edge to edge, up to 86% of the height. Turned or tablet sized: a
+ * centred column clear of the side insets. A turned phone has no height to spare, so it may use all of it.
+ */
+export function sheetBox(
+  shape: ScreenShape,
+  width: number,
+  height: number,
+  insets: { top: number; left: number; right: number },
+): { left: number; right: number; maxHeight: number } {
+  const margin = shape.row ? readableMargin(width, SHEET_MAX_WIDTH) : 0;
+  return {
+    left: shape.row ? Math.max(margin, insets.left) : 0,
+    right: shape.row ? Math.max(margin, insets.right) : 0,
+    maxHeight: shape.short ? height - insets.top - 8 : height * 0.86,
+  };
+}
+
 /**
  * How far below the top of the lyrics viewport the current line rests: 30%, unless the line is so tall that it
  * would run off the bottom, which only happens on a short screen.

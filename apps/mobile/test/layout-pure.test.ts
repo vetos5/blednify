@@ -11,6 +11,7 @@ import {
   PORTRAIT_PHONE,
   readableMargin,
   screenShape,
+  sheetBox,
   tabletPlayerWidth,
 } from '../src/ui/layout-pure';
 
@@ -105,6 +106,23 @@ describe('sizes', () => {
     expect(detailPaneWidth(1600)).toBe(400);
     expect(tabletPlayerWidth(1280)).toBe(560);
     expect(tabletPlayerWidth(800)).toBe(360);
+  });
+});
+
+describe('sheetBox', () => {
+  const none = { top: 24, left: 0, right: 0 };
+
+  test('is edge to edge and at most 86% high on a portrait phone', () => {
+    expect(sheetBox(screenShape(390, 844), 390, 844, none)).toEqual({ left: 0, right: 0, maxHeight: 844 * 0.86 });
+  });
+
+  test('is a centred column using the whole height on a turned phone, clear of a side bar', () => {
+    expect(sheetBox(screenShape(844, 390), 844, 390, none)).toEqual({ left: 142, right: 142, maxHeight: 358 });
+    expect(sheetBox(screenShape(640, 360), 640, 360, { top: 0, left: 48, right: 0 })).toEqual({ left: 48, right: 40, maxHeight: 352 });
+  });
+
+  test('is a centred column on a tablet', () => {
+    expect(sheetBox(screenShape(800, 1280), 800, 1280, none)).toEqual({ left: 120, right: 120, maxHeight: 1280 * 0.86 });
   });
 });
 

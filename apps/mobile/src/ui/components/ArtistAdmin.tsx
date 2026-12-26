@@ -20,7 +20,7 @@ import { attempt } from '../actions';
 import { haptics } from '../haptics';
 import { closeSheet, showSheet } from '../overlay';
 import { makeStyles, radius, space, useColors } from '../theme';
-import { SheetAction, SheetHeader, SheetScrollView } from './ActionSheet';
+import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { Artwork } from './Artwork';
 import { confirm } from './ConfirmSheet';
 import { Icon } from './Icon';
@@ -96,12 +96,14 @@ function MergePicker({ artist }: { artist: ArtistView }) {
   const colors = useColors();
   const [query, setQuery] = useState('');
   const { artists, isLoading } = useArtistSearch(query);
+  const maxHeight = useSheetListHeight(560);
   const others = artists.filter((a) => a.id !== artist.id);
   return (
-    <View style={styles.picker}>
+    <View style={{ maxHeight }}>
       <View style={styles.pad}>
         <Text variant="heading">Merge “{artist.name}” with…</Text>
         <TextInput
+          disableFullscreenUI
           value={query}
           onChangeText={setQuery}
           placeholder="Search artists"
@@ -233,6 +235,7 @@ function Field({ label, value, onChange, onSubmit }: { label: string; value: str
     <View style={styles.field}>
       <Text variant="micro">{label.toUpperCase()}</Text>
       <TextInput
+        disableFullscreenUI
         value={value}
         onChangeText={onChange}
         placeholder={label}
@@ -252,7 +255,6 @@ const useStyles = makeStyles((colors) => ({
   pad: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.md, gap: space.md },
   gap: { gap: space.lg },
   copy: { gap: space.xs },
-  picker: { maxHeight: 560 },
   list: { flexGrow: 0 },
   field: { gap: space.xs },
   input: {
