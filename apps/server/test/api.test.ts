@@ -692,3 +692,28 @@ test("random bytes are not accepted as audio", async () => {
     s.close();
   }
 });
+
+test("folders page direct children and expose only relative paths", async () => {
+  const server = testServer({
+    "Artist/Album/one.wav": wav({ title: "One" }),
+    "Artist/Album/two.wav": wav({ title: "Two" }),
+    "Artist/Other/three.wav": wav({ title: "Three" }),
+    "root.wav": wav({ title: "Root" }),
+  });
+  try {
+    await server.ctx.scanner.scan();
+    const root = await server.app.request("/api/folders?limit=1");
+    expect(await root.json()).toEqual({ items: [{ kind: "folder", name: "Artist" }], total: 2, limit: 1, offset: 0 });
+    const page = await server.app.request("/api/folders?folder=Artist%2FAlbum&limit=1&offset=1");
+    expect(await page.json()).toMatchObject({ items: [{ kind: "track", path: "Artist/Album/two.wav", track: { title: "Two" } }], total: 2 });
+    const flat = await server.app.request("/api/folders?flat=1");
+    const body = await flat.text();
+    expect(JSON.parse(body).total).toBe(4);
+    expect(body).not.toContain(server.musicDir);
+    for (const path of ["..", "/Artist", "Artist/../Album", "C:\\Music", "Artist//Album"]) {
+      expect((await server.app.request("/api/folders?folder=" + encodeURIComponent(path))).status).toBe(400);
+    }
+  } finally {
+    server.close();
+  }
+});

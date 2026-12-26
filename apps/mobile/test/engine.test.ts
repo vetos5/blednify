@@ -73,8 +73,9 @@ register('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-0000
 register('../src/core/query-client', () => ({
   queryClient: { getQueryData: () => undefined, invalidateQueries: () => Promise.resolve() },
 }));
-register('../src/core/library', () => ({ fetchLocalLibrary: async () => [], recordRecent: async () => {} }));
-register('../src/core/stats', () => ({ noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
+let localLibrary: AppTrack[] = [];
+register('../src/core/library', () => ({ fetchLocalLibrary: async () => localLibrary, recordRecent: async () => {} }));
+register('../src/core/stats', () => ({ localPlayCounts: async () => new Map(), localLikedKeys: async () => new Set(), noteListening: () => {}, notePlay: () => {}, playThresholdMs: (ms: number) => ms / 2 }));
 register('../src/core/listenbrainz-sync', () => ({ lbNowPlaying: () => {}, lbPlayed: () => {} }));
 register('../src/core/remote-sync', () => ({ reportNowPlaying: () => {}, reportPlayed: () => {}, reportProgress: () => {} }));
 register('../src/core/player/lock-art', () => ({ lockArtwork: (uri: string | null) => uri ?? undefined, prefetchLockArtwork: () => {} }));
@@ -296,6 +297,7 @@ beforeEach(() => {
   net.listeners.clear();
   net.state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
   settingsState.autoplay = false;
+  localLibrary = [];
   settingsState.serverKind = 'blednify';
   settingsState.streamQualityWifi = 'original';
   settingsState.streamQualityMobile = null;
@@ -1680,4 +1682,19 @@ describe('sound settings', () => {
       reactNativeStub.Platform.OS = 'android';
     }
   });
+});
+
+test('radio starts on the seed and refills from a small device library with ordinary autoplay off', async () => {
+  const engine = await boot();
+  localLibrary = [local(1), local(2), local(3)];
+  engine.player.playTracks([local(1)], 0, { radio: true });
+  await flush();
+  expect(current()).toBe('t1');
+  expect(new Set(keys())).toEqual(new Set(['t1', 't2', 't3']));
+  engine.player.jumpTo(1);
+  await flush();
+  engine.player.jumpTo(2);
+  await flush();
+  expect(S().queue[3]).toBeDefined();
+  expect(S().queue[3]?.key).not.toBe(S().current?.key);
 });

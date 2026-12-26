@@ -107,3 +107,18 @@ describe('planAutoplay', () => {
     expect(planAutoplay({ seed, artist, album: [], library, exclude: new Set(), limit: 0, shuffle: keep, keyOf })).toEqual([]);
   });
 });
+
+test('familiar favors liked and played songs while discovery favors fresh related artists', () => {
+  const seed = { key: 'seed', artist: 'A', artistId: 'a', albumId: 'a1', album: 'A1', genre: 'Pop; Rock', year: 2002 };
+  const familiar = { ...seed, key: 'familiar' };
+  const fresh = { ...seed, key: 'fresh', artist: 'B', artistId: 'b', albumId: 'b1', genre: 'Rock', year: 2003 };
+  const distant = { ...fresh, key: 'distant', genre: 'Jazz', year: 1960 };
+  const options = {
+    seed, library: [distant, fresh, familiar], artist: [], album: [], limit: 1,
+    exclude: new Set<string>(), shuffle: <T>(items: readonly T[]) => [...items], keyOf: (name: string) => name,
+    liked: new Set(['familiar']), plays: new Map([['familiar', 15]]),
+  };
+  expect(planAutoplay({ ...options, mode: 'Familiar' })).toEqual([familiar]);
+  expect(planAutoplay({ ...options, mode: 'Discovery' })).toEqual([fresh]);
+  expect(planAutoplay(options)).toEqual([familiar]);
+});

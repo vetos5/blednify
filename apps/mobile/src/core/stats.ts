@@ -184,6 +184,23 @@ export async function flushStats(): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Reading
 
+export async function localLikedKeys(): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ key: string }>('SELECT key FROM likes');
+  return new Set(rows.map((row) => row.key));
+}
+
+export async function localPlayCounts(): Promise<Map<string, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ key: string; plays: number }>('SELECT key, SUM(plays) AS plays FROM listen_days GROUP BY key');
+  const counts = new Map(rows.map(({ key, plays }) => [key, plays]));
+  for (const [entry, [plays]] of pending.days) {
+    const key = entry.slice(entry.indexOf(SEP) + SEP.length);
+    counts.set(key, (counts.get(key) ?? 0) + plays);
+  }
+  return counts;
+}
+
 async function readLocalPartition(): Promise<Partition> {
   const db = await getDb();
   const [days, hours, tracks] = await Promise.all([

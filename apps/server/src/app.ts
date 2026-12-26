@@ -87,6 +87,13 @@ const tracksQuery = z.object({
   offset: offsetParam,
   sort: z.enum(["added", "title", "artist"]).optional(),
 });
+const folderQuery = z.object({
+  folder: z.string().max(4096).refine((path) => path === "" || path.split("/").every((part) =>
+    part && part !== "." && part !== ".." && !/[\\:]/.test(part) && !part.includes(String.fromCharCode(0)))).default(""),
+  flat: z.enum(["0", "1"]).default("0").transform((value) => value === "1"),
+  limit: limitParam(100, 500),
+  offset: offsetParam,
+});
 const pageQuery = z.object({ q: qString, limit: limitParam(50, 500), offset: offsetParam });
 const searchQuery = z.object({ q: z.string().max(200).default(""), limit: limitParam(20, 100) });
 const goneQuery = z.object({
@@ -302,6 +309,7 @@ export function createApp(ctx: AppContext): Hono {
 
   // ---------- tracks ----------
 
+  app.get("/api/folders", (c) => c.json(lib.listFolders(query(c, folderQuery))));
   app.get("/api/tracks", (c) => c.json(lib.listTracks(query(c, tracksQuery))));
 
   // Which of the given ids were deleted from this server, so the app can drop them from likes/playlists/recents.

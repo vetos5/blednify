@@ -53,7 +53,7 @@ import { apiGet, queryString, type ApiAlbum, type ApiArtist, type ApiPage, type 
 import { authHeadersFor } from '../auth';
 import { libIndex } from '../lib-index';
 import { fetchLocalLibrary, recordRecent } from '../library';
-import { noteListening, notePlay, playThresholdMs } from '../stats';
+import { localPlayCounts, localLikedKeys, noteListening, notePlay, playThresholdMs } from '../stats';
 import { lbNowPlaying, lbPlayed } from '../listenbrainz-sync';
 import { reportNowPlaying, reportPlayed, reportProgress } from '../remote-sync';
 import { isLocalHost } from '../hosts';
@@ -331,6 +331,7 @@ function publishQueue(extra?: Partial<PlayerState>) {
 }
 
 function publishIndex(extra?: Partial<PlayerState>) {
+  if (radio && S().index !== index) autoEmptyUntil = 0;
   refreshNorm();
   const was = autoFrom;
   autoFrom = promoteAuto(index, autoFrom, entries.length);
@@ -346,6 +347,7 @@ function publishIndex(extra?: Partial<PlayerState>) {
 // answers, else from this device's library (imported files and downloads), so autoplay works offline too.
 
 /** The song autoplay is related to: the last one the user chose, kept while autoplay runs (reset by `playTracks`). */
+let radio = false;
 let autoSeed: AppTrack | null = null;
 let autoFill: Promise<void> | null = null;
 /** Bumped by `playTracks` and `stopAll`: a fill that started for another queue is dropped. */
@@ -358,7 +360,7 @@ const AUTOPLAY_LIBRARY_PAGE = 400;
 
 function autoplayCount(): number {
   return autoplayWanted({
-    enabled: settingsStore.getState().autoplay,
+    enabled: radio || settingsStore.getState().autoplay,
     repeatOff: S().repeat === 'off',
     index,
     length: entries.length,
@@ -369,9 +371,13 @@ function autoplayCount(): number {
 function scheduleAutoplay() {
   if (!restored || autoFill || Date.now() < autoEmptyUntil || autoplayCount() === 0) return;
   autoFill = fillAutoplay()
-    .catch((e) => console.warn('[player] autoplay failed', errorMessage(e)))
+    .catch((e) => {
+      autoEmptyUntil = Date.now() + AUTOPLAY_EMPTY_WAIT_MS;
+      console.warn('[player] autoplay failed', errorMessage(e));
+    })
     .finally(() => {
       autoFill = null;
+      scheduleAutoplay();
     });
 }
 
@@ -413,19 +419,38 @@ async function fillAutoplay(): Promise<void> {
   const seed = autoSeed ?? entries[Math.max(autoFrom - 1, index)]?.track;
   if (!seed) return;
   autoSeed = seed;
-  const pool = await autoplayPool(seed);
+  const mode = settingsStore.getState().autoplayMode;
+  const [pool, plays, liked] = await Promise.all([
+    autoplayPool(seed),
+    mode === 'Balanced' ? undefined : localPlayCounts().catch(() => undefined),
+    mode === 'Familiar'
+      ? localLikedKeys().catch(() => undefined)
+      : undefined,
+  ]);
   const want = autoplayCount();
   if (gen !== queueGen || want === 0) return;
-  let picks = planAutoplay({
-    seed,
+  const plan = (exclude: ReadonlySet<string>, reference = seed) => planAutoplay({
+    seed: reference,
     ...pool,
-    exclude: new Set(entries.map((e) => e.track.key)),
+    mode,
+    plays,
+    liked,
+    exclude,
     limit: want,
     shuffle: shuffled,
     keyOf: artistKey,
   });
-  // Playing only downloads: a streamed song would just be stepped over.
-  if (offlineOnly) picks = picks.filter((t) => playsOffline(t));
+  const playable = (tracks: AppTrack[]) => offlineOnly ? tracks.filter((t) => playsOffline(t)) : tracks;
+  let picks = playable(plan(new Set(entries.map((entry) => entry.track.key))));
+  // Radio can cycle after exhausting the library. Keep the current song and every upcoming song out of the refill.
+  if (!picks.length && radio) {
+    const recent = new Set(entries.slice(Math.max(0, index - 24)).map((entry) => entry.track.key));
+    picks = playable(plan(recent));
+    if (!picks.length) {
+      const upcoming = new Set(entries.slice(index).map((entry) => entry.track.key));
+      picks = playable(plan(upcoming, entries[index]?.track ?? seed));
+    }
+  }
   if (!picks.length) {
     autoEmptyUntil = Date.now() + AUTOPLAY_EMPTY_WAIT_MS;
     return;
@@ -448,7 +473,13 @@ function dropAutoplay() {
 }
 
 settingsStore.subscribe((s, prev) => {
-  if (s.autoplay === prev.autoplay) return;
+  if (s.autoplayMode !== prev.autoplayMode) {
+    queueGen++;
+    autoEmptyUntil = 0;
+    dropAutoplay();
+    scheduleAutoplay();
+  }
+  if (s.autoplay === prev.autoplay || radio) return;
   if (s.autoplay) scheduleAutoplay();
   else dropAutoplay();
 });
@@ -890,6 +921,7 @@ function stopAll() {
   original = [];
   index = -1;
   autoFrom = 0;
+  radio = false;
   autoSeed = null;
   queueGen++;
   resetTrackCounters();
@@ -1454,7 +1486,7 @@ function onPlaybackError(message: string, network = false, recreate = false, sto
 /** `auto`: how many songs at the end are autoplay ones (absent before autoplay, read as none). */
 type PersistedQueue = { rows: QueueRow[]; original: number[]; auto?: number };
 type LegacyQueue = { queue: AppTrack[]; original: number[] };
-type PersistedState = { index: number; repeat: RepeatMode; shuffle: boolean; cur?: QueueRow };
+type PersistedState = { index: number; repeat: RepeatMode; shuffle: boolean; cur?: QueueRow; radio?: true };
 
 /** The saved queue has been read into `entries`; until then nothing may write it (it would save an empty queue). */
 let restored = false;
@@ -1466,7 +1498,7 @@ function persistState() {
   if (!restored) return;
   const { repeat, shuffle } = S();
   const cur = entries[index]?.track;
-  kv.set(STATE_KEY, JSON.stringify({ index, repeat, shuffle, cur: cur ? toRow(cur) : undefined } satisfies PersistedState));
+  kv.set(STATE_KEY, JSON.stringify({ index, repeat, shuffle, radio: radio ? true : undefined, cur: cur ? toRow(cur) : undefined } satisfies PersistedState));
 }
 
 function scheduleQueuePersist() {
@@ -1533,6 +1565,7 @@ export function restoreQueue() {
   if (restored) return;
   restored = true;
   const st = readState();
+  radio = st.radio === true;
   let migrated = false;
   try {
     let tracks: (AppTrack | null)[] = [];
@@ -1854,12 +1887,14 @@ function previous() {
   load(pi, isActive());
 }
 
-function playTracks(tracks: AppTrack[], startIndex?: number, opts?: { shuffle?: boolean }) {
+function playTracks(tracks: AppTrack[], startIndex?: number, opts?: { shuffle?: boolean; radio?: boolean }) {
   if (!tracks.length) return;
   const list = tracks.map(toEntry);
   const shuffle = opts?.shuffle ?? S().shuffle;
   original = list;
   errorStreak = 0;
+  radio = !!opts?.radio;
+  if (radio) playerStore.setState({ repeat: 'off' });
   // A new context: autoplay (if it runs out) follows this one.
   autoFrom = list.length;
   autoSeed = null;

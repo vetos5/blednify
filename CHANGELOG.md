@@ -5,6 +5,13 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- Pin up to six albums, artists, or playlists at the top of Library.
+- See an artist’s newest known release above their albums.
+- Import M3U, M3U8, PLS, and XSPF playlists and review any unmatched songs.
+- Browse the original folder structure of imported songs and Blednify server music.
+- Import Android folders with cover images and synced lyrics, and check saved folders for new songs.
+- Start song, album, or artist radio from your library and choose Familiar, Balanced, or Discovery autoplay.
+- Browse device and server songs by genre, decade, or year.
 - **Dolby metadata for local imports.** Imported E-AC-3 files retain their channel count and Dolby Atmos flag.
 - **Surround playback details.** The file card shows Dolby Atmos or surround formats, stereo fallback, and Android spatial audio status.
 - **Compatible Dolby playback.** Streaming requests a High-quality stereo conversion when the device lacks a Dolby decoder.

@@ -87,6 +87,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
           showToast('Added to queue');
         }}
       />
+      <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks([track], 0, { radio: true })} />
       <SheetAction icon="add-circle-outline" label="Add to playlist" keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
       {track.origin === 'remote' ? (
         <SheetAction

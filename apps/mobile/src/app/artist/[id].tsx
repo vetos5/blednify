@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { newestRelease } from '@/core/library-browse-pure';
+import { ListRow } from '@/ui/components/ListRow';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -6,6 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { player, useArtist, useSettings, type AlbumView, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
+import { PinAction } from '@/ui/components/LibraryPins';
+import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
+import { showSheet } from '@/ui/overlay';
 import { openArtistAdmin } from '@/ui/components/ArtistAdmin';
 import { Artwork } from '@/ui/components/Artwork';
 import { DETAIL_GLOW_HEIGHT, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
@@ -44,6 +50,7 @@ export default function ArtistScreen() {
   const chromeInset = useChromeInset('detail');
   const cardW = useRailCardWidth();
   const { artist, albums, tracks, isLoading, unreachable, retry } = useArtist(params.id, origin);
+  const newest = useMemo(() => newestRelease(albums), [albums]);
   const { adminMode, adminToken } = useSettings();
   const admin = adminMode && !!adminToken;
 
@@ -97,8 +104,16 @@ export default function ArtistScreen() {
               onPlay={tracks.length ? () => player.playTracks(tracks, 0) : undefined}
               onShuffle={tracks.length ? () => player.playTracks(tracks, undefined, { shuffle: true }) : undefined}
               actions={
-                artist.origin === 'remote' ? (
-                  <>
+                <>
+                  <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => showSheet(
+                    <>
+                      <SheetHeader title={artist.name} />
+                      <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
+                      {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
+                    </>
+                  )} />
+                  {artist.origin === 'remote' ? (
+                    <>
                     <IconButton
                       icon="share-outline"
                       label="Share artist"
@@ -108,12 +123,25 @@ export default function ArtistScreen() {
                       }
                     />
                     {admin ? (
-                      <IconButton icon="ellipsis-horizontal" label="Artist options" variant="filled" onPress={() => openArtistAdmin(artist)} />
+                      <IconButton icon="ellipsis-horizontal" label="Manage artist" variant="filled" onPress={() => openArtistAdmin(artist)} />
                     ) : null}
-                  </>
-                ) : undefined
+                    </>
+                  ) : null}
+                </>
               }
             />
+            {newest ? (
+              <View style={styles.newest}>
+                <SectionHeader title="Newest release" />
+                <ListRow
+                  leading={<Artwork uri={newest.artworkUri} label={newest.title} size={56} />}
+                  title={newest.title}
+                  subtitle={String(newest.year)}
+                  chevron
+                  onPress={() => nav.album(newest.id, newest.origin)}
+                />
+              </View>
+            ) : null}
             <Rail
               title="Albums"
               data={albums}
@@ -146,5 +174,6 @@ export default function ArtistScreen() {
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
+  newest: { paddingBottom: space.sm },
   center: { justifyContent: 'center' },
 }));

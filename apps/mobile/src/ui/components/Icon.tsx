@@ -35,6 +35,8 @@ import Key from 'lucide-react-native/icons/key';
 import Keyboard from 'lucide-react-native/icons/keyboard';
 import Library from 'lucide-react-native/icons/library';
 import Link from 'lucide-react-native/icons/link';
+import Pin from 'lucide-react-native/icons/pin';
+import Radio from 'lucide-react-native/icons/radio';
 import List from 'lucide-react-native/icons/list';
 import ListEnd from 'lucide-react-native/icons/list-end';
 import ListMusic from 'lucide-react-native/icons/list-music';
@@ -156,6 +158,8 @@ const ICON_MAP = {
   disc: { icon: Disc },
   'disc-outline': { icon: Disc },
   list: { icon: ListMusic },
+  'pin-outline': { icon: Pin },
+  'radio-outline': { icon: Radio },
   'list-outline': { icon: List },
   mic: { icon: Mic, fill: true },
   'mic-outline': { icon: Mic },

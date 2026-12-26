@@ -68,6 +68,7 @@ type Lyrics = {
 | GET | `/api/health` | `{ ok: true, name: "blednify", version: string, authRequired: boolean, trackCount?: number }` (count only with a valid token when required) |
 | POST | `/api/session` | `204` + `Set-Cookie: blednify_listen=…; Path=/api; HttpOnly; SameSite=Strict` (`Secure` behind https). Needs `Authorization: Bearer <LISTEN_TOKEN>`; `401` otherwise. The web app uses it because `<audio>`/`<img>` cannot send headers: every read also accepts this cookie. No-op `204` without `LISTEN_TOKEN`. |
 | DELETE | `/api/session` | `204`, clears the cookie |
+| GET | `/api/folders?folder=&flat=0&limit=100&offset=0` | Page of child folders and tracks with relative paths. See Browse music folders below. |
 | GET | `/api/tracks?q=&limit=50&offset=0&sort=added\|title\|artist` | `Page<Track>` (limit max 500) |
 | GET | `/api/tracks/gone?ids=a,b,…` | `{ gone: string[]; moved: Record<string, string> }` — the given ids this server deleted (max 500; unknown ids are not "gone"), and old id → current id for files a scan found again under another path (same size, duration and type): moved or renamed, copied in an earlier scan and the original deleted now, or deleted in one scan and put back in a later one. A file moved and retagged in one go (new size, same audio) is paired by duration, type, title and artist instead. Only unambiguous pairs count (one missing id and one candidate per fingerprint). Apps rewrite moved ids in likes/playlists instead of dropping them; moved ids are never in `gone` |
 | GET | `/api/tracks/lookup?ids=a,b,…` | `{ items: Track[] }` — current info of the given ids (max 500; unknown ids left out), so the app can refresh its stored copies |
@@ -150,3 +151,11 @@ admin typed it, or when one of its parts is an artist on its own elsewhere (so "
 The song shows on every credited artist's page. Merges and renames live in the database; files are never retagged.
 
 Errors: `{ error }` with 4xx/5xx. CORS: every origin, every method above (`Authorization`, `X-Library-Key` and `Range` allowed; `Content-Range`, `ETag` exposed). Outside `/api`, the server serves the web app from `WEB_DIR` (`index.html` and `/sw.js` with `Cache-Control: no-cache`).
+
+### Browse music folders
+
+`GET /api/folders?folder=Artist%2FAlbum&limit=100&offset=0` returns a page of direct children of a music folder. Omit `folder` for the music root. Folder identifiers use slash-separated names relative to the configured music root. Absolute paths and traversal components are rejected.
+
+Each `items` entry is either `{ "kind": "folder", "name": "Disc 1" }` or `{ "kind": "track", "path": "Artist/Album/song.flac", "track": { … } }`. Tracks use the same representation as `GET /api/tracks`. Folders sort before tracks, then both sort by name. The response includes `total`, `limit` (default 100, maximum 500), and `offset`.
+
+Clients importing a playlist can pass `flat=1` to page through tracks recursively with their relative paths.

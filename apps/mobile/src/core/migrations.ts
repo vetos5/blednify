@@ -137,6 +137,7 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE local_tracks ADD COLUMN channels INTEGER;
   ALTER TABLE local_tracks ADD COLUMN immersive TEXT;
   `,
+  'ALTER TABLE local_tracks ADD COLUMN source_path TEXT;',
 ];
 
 /**

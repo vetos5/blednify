@@ -1,0 +1,10 @@
+/** SAF may use a volume-prefixed document ID as the root folder's name. Keep only its folder label. */
+export function folderRootName(name: string): string {
+  return name.replace(/^(?:primary|home|[\da-f]{4}-[\da-f]{4}):/i, '') || 'Imported folder';
+}
+
+/** Names in this index are lowercased once for the whole directory. */
+export function getFolderSidecars<T>(files: ReadonlyMap<string, T>, audioName: string): { cover?: T; lyrics?: T } {
+  const stem = audioName.replace(/\.[^.]+$/, '').toLowerCase();
+  return { cover: files.get('cover.jpg') ?? files.get('folder.jpg'), lyrics: files.get(stem + '.lrc') };
+}

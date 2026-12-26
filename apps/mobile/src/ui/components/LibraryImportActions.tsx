@@ -1,0 +1,102 @@
+import { Directory } from 'expo-file-system';
+import { useEffect, useState } from 'react';
+
+import { formatBytes } from '@/core';
+import {
+  autoCheckFolderEnabled, folderImportSupported, importFolderSongs, pickImportFolder,
+  rememberFolder, rememberedFolder, scanImportFolder, setAutoCheckFolder,
+} from '@/core/import/folder';
+import { errorMessage, importMusic } from '@/ui/actions';
+import { plural } from '@/ui/format';
+import { dismissToast, showSheet, showToast } from '@/ui/overlay';
+import { SheetAction, SheetHeader } from './ActionSheet';
+import { confirm } from './ConfirmSheet';
+
+let working = false;
+
+async function importFolder(pick: boolean, automatic = false) {
+  if (working) return;
+  working = true;
+  const controller = new AbortController();
+  let toast: number | undefined;
+  try {
+    const uri = rememberedFolder();
+    if (!pick && !uri) return;
+    const directory = pick ? await pickImportFolder() : new Directory(uri!);
+    toast = showToast('Checking folder…', 'progress', { label: 'Cancel', onPress: () => controller.abort() });
+    const { songs, bytes, skipped } = await scanImportFolder(directory, controller.signal);
+    if (controller.signal.aborted) return;
+    if (pick) rememberFolder(directory);
+    if (!songs.length) {
+      if (!automatic) showToast(skipped ? 'No new songs in this folder' : 'No audio files in this folder');
+      return;
+    }
+    confirm({
+      title: `Copy ${plural(songs.length, 'song')}?`,
+      message: `Songs and their sidecar files will be copied into the app. The copy uses about ${formatBytes(bytes)} of space.`,
+      confirmLabel: 'Copy songs',
+      onConfirm: () => void copy(songs),
+    });
+  } catch (e) {
+    if (!/picker was cancelled/i.test(errorMessage(e))) {
+      showToast(pick ? 'Could not read this folder' : 'Folder access was lost. Pick the folder again.', 'error');
+    }
+  } finally {
+    if (toast !== undefined) dismissToast(toast);
+    working = false;
+  }
+}
+
+async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
+  if (working) return;
+  working = true;
+  const controller = new AbortController();
+  const action = { label: 'Cancel', onPress: () => controller.abort() };
+  let toast = showToast(`Copying 0 of ${songs.length}…`, 'progress', action);
+  try {
+    const { imported, skipped } = await importFolderSongs(songs, controller.signal, (done) => {
+      dismissToast(toast);
+      toast = showToast(`Copying ${done} of ${songs.length}…`, 'progress', action);
+    });
+    const result = `Copied ${plural(imported, 'song')}` + (skipped ? ` · ${skipped} skipped` : '');
+    showToast(controller.signal.aborted ? `Stopped · ${result}` : result, imported ? 'success' : 'info');
+  } finally {
+    dismissToast(toast);
+    working = false;
+  }
+}
+
+function ImportActions() {
+  const [automatic, setAutomatic] = useState(autoCheckFolderEnabled);
+  const saved = folderImportSupported && !!rememberedFolder();
+  return (
+    <>
+      <SheetHeader title="Import music" />
+      <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} />
+      {folderImportSupported ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
+      {saved ? (
+        <>
+          <SheetAction icon="refresh" label="Check for new songs" onPress={() => void importFolder(false)} />
+          <SheetAction icon={automatic ? 'checkmark' : 'time-outline'} label="Check folder at app start" keepOpen onPress={() => {
+            setAutoCheckFolder(!automatic);
+            setAutomatic(!automatic);
+          }} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export function openLibraryImport() {
+  if (folderImportSupported) showSheet(<ImportActions />);
+  else void importMusic();
+}
+
+export function StartupFolderCheck() {
+  useEffect(() => {
+    if (!folderImportSupported || !autoCheckFolderEnabled()) return;
+    const timer = setTimeout(() => void importFolder(false, true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
+}

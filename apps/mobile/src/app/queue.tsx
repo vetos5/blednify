@@ -15,7 +15,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { player, upcoming, usePlayer, type AppTrack } from '@/core';
+import { AUTOPLAY_MODES } from '@/core/player/autoplay';
+import { setAutoplayMode } from '@/core/settings';
+import { Chip } from '@/ui/components/Chip';
+import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
+import { player, upcoming, useSettings, usePlayer, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
 import { EmptyState } from '@/ui/components/EmptyState';
@@ -254,7 +258,7 @@ function QueueList() {
             wrapped.length > 0 || autoplay.length > 0 ? (
               <>
                 {autoplay.length > 0 ? (
-                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" indices={autoplay} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" modes indices={autoplay} queue={queue} rowH={rowHeight} />
                 ) : null}
                 {wrapped.length > 0 ? (
                   <MoreSection title="THEN FROM THE TOP" hint="Repeat all is on" indices={wrapped} queue={queue} rowH={rowHeight} />
@@ -432,9 +436,11 @@ function MoreSection({
   indices,
   queue,
   rowH,
+  modes,
 }: {
   title: string;
   hint: string;
+  modes?: boolean;
   indices: number[];
   queue: readonly AppTrack[];
   rowH: number;
@@ -445,18 +451,19 @@ function MoreSection({
   const more = indices.length - shown.length;
   return (
     <View>
-      <View style={styles.upNextHeader}>
-        <Text variant="micro">
-          {title} · {indices.length}
-        </Text>
-        <Text variant="caption" style={styles.hint}>
-          {hint}
-        </Text>
+      <View style={[styles.upNextHeader, styles.moreSectionHeader]}>
+        <View style={styles.meta}>
+          <Text variant="micro">
+            {title} · {indices.length}
+          </Text>
+          <Text variant="caption" style={styles.hint}>{hint}</Text>
+        </View>
+        {modes ? <AutoplayModeChooser /> : null}
       </View>
       {shown.map((i) => (
         <Pressable
           key={`${title}:${i}:${queue[i].key}`}
-          style={[styles.rowPress, styles.wrappedRow, { height: rowH }]}
+          style={[styles.rowLayout, styles.wrappedRow, { height: rowH }]}
           accessibilityRole="button"
           accessibilityLabel={spokenLabel(`Play ${queue[i].title} by ${queue[i].artist}`)}
           android_ripple={{ color: colors.ripple }}
@@ -472,6 +479,22 @@ function MoreSection({
           and {more} more
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+function AutoplayModeChooser() {
+  const { autoplayMode } = useSettings();
+  return (
+    <View style={{ alignItems: 'flex-start' }}>
+      <Chip label={autoplayMode} onPress={() => showSheet(
+        <>
+          <SheetHeader title="Autoplay mode" />
+          {AUTOPLAY_MODES.map((mode) => (
+            <SheetAction key={mode} icon={mode === autoplayMode ? 'checkmark' : 'radio-outline'} label={mode} onPress={() => setAutoplayMode(mode)} />
+          ))}
+        </>
+      )} />
     </View>
   );
 }
@@ -529,9 +552,11 @@ const useStyles = makeStyles((colors) => ({
   },
   rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg },
   rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
+  rowLayout: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
   handle: { width: 56, alignItems: 'center', justifyContent: 'center' },
   // Same inset on the right as the draggable rows' handle column, so titles line up.
-  wrappedRow: { flex: 0, paddingRight: 56 },
+  wrappedRow: { paddingRight: space.lg },
+  moreSectionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
   more: { paddingHorizontal: space.lg, paddingTop: space.sm },
   ghost: {
     position: 'absolute',

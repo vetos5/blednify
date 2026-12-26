@@ -1,3 +1,4 @@
+import { StartupFolderCheck } from '@/ui/components/LibraryImportActions';
 import { View , Platform } from 'react-native';
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -67,6 +68,7 @@ export default function RootLayout() {
             )}
             <ActionSheetHost />
             <ToastHost />
+            <StartupFolderCheck />
           </ThemeProvider>
         </CoreProvider>
       </GestureHandlerRootView>
