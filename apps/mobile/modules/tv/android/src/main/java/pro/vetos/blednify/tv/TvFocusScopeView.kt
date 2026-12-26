@@ -18,8 +18,12 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   var autoFocus = true
   /** Coming in from outside lands on the marked control, not on the one left last (the navigation rail). */
   var enterPreferred = false
+  /** Set as the scope appears or is uncovered: it takes the focus once it has something to take it with. */
+  var wants = true
   var active = true
     set(value) {
+      if (value && !field) wants = true
+      if (!value && field && trap) TvFocus.sheetClosed()
       field = value
       descendantFocusability = if (value) FOCUS_AFTER_DESCENDANTS else FOCUS_BLOCK_DESCENDANTS
     }
@@ -28,11 +32,13 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    wants = true
     TvFocus.scopes.add(this)
   }
 
   override fun onDetachedFromWindow() {
     TvFocus.scopes.remove(this)
+    if (trap && active) TvFocus.sheetClosed()
     super.onDetachedFromWindow()
   }
 
@@ -71,7 +77,7 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     val header = own[1] + (HEADER_DP * resources.displayMetrics.density).toInt()
     val spot = IntArray(2)
     val placed = all
-      .filter { it !== this && TvFocus.usable(it) && !TvFocus.scrolls(it) }
+      .filter { it !== this && TvFocus.usable(it) && !TvFocus.scrolls(it) && !TvFocus.holder(it) }
       .map {
         it.getLocationInWindow(spot)
         Triple(it, spot[1], spot[0])

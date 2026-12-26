@@ -46,6 +46,10 @@ object TvFocus {
 
   /** The view focused by a scope on its own, until the person presses a key. */
   private var autoPlaced: WeakReference<View>? = null
+  private val check = Runnable {
+    lastCheck = SystemClock.uptimeMillis()
+    ensure()
+  }
 
   fun setColor(color: Int) {
     ring.color = color
@@ -63,23 +67,32 @@ object TvFocus {
     decor.overlay.add(ring)
     decor.viewTreeObserver.addOnGlobalFocusChangeListener(onFocus)
     decor.viewTreeObserver.addOnPreDrawListener(onDraw)
+    // A screen drawn behind the splash gets no further frame: look again once the window can take the focus.
+    decor.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (focused) main.postDelayed(check, CHECK_MS) }
   }
 
   private val onFocus = ViewTreeObserver.OnGlobalFocusChangeListener { old, new ->
     if (new != null) {
       entered(old, new)
-      for (scope in scopes) if (scope.contains(new) && !scrolls(new)) scope.lastFocused = WeakReference(new)
-      new.post { if (new.isFocused) comfort(new) }
+      for (scope in scopes) {
+        if (scope.contains(new) && !scrolls(new) && !holder(new)) {
+          scope.lastFocused = WeakReference(new)
+          scope.wants = false
+        }
+      }
+      new.post {
+        if (!new.isFocused) return@post
+        // Android may hand the focus to a wrapper around the controls: pass it on without waiting for a redraw.
+        if (holder(new)) ensure() else comfort(new)
+      }
     }
   }
 
   private val onDraw = ViewTreeObserver.OnPreDrawListener {
     place()
-    val now = SystemClock.uptimeMillis()
-    if (now - lastCheck >= CHECK_MS) {
-      lastCheck = now
-      main.post { ensure() }
-    }
+    // At most every CHECK_MS, and once more after the last frame.
+    main.removeCallbacks(check)
+    main.postDelayed(check, maxOf(0L, lastCheck + CHECK_MS - SystemClock.uptimeMillis()))
     true
   }
 
@@ -99,6 +112,12 @@ object TvFocus {
     }
   }
 
+  /** Android drops the focus on the rail when a sheet goes: the screen under it takes it back. */
+  fun sheetClosed() {
+    for (scope in scopes) if (!scope.trap && scope.active) scope.wants = true
+    main.postDelayed(check, CHECK_MS)
+  }
+
   /** Gives the focus to whoever should have it: a sheet always, a screen when nothing usable is focused. */
   private fun ensure() {
     val decor = window?.get()?.decorView ?: return
@@ -106,9 +125,20 @@ object TvFocus {
     val current = decor.findFocus()
     val live = scopes.filter { it.active && it.autoFocus && it.isAttachedToWindow && it.isShown }
     val sheets = live.filter { it.trap }
-    val scope = (if (sheets.isNotEmpty()) sheets else live).sortedByDescending { it.depth() }
-      .firstOrNull { it.contains(current) || it.first() != null } ?: return
+    val front = (if (sheets.isNotEmpty()) sheets else live).sortedByDescending { it.depth() }
 
+    // A screen just opened or come back to: Android may have parked the focus on the rail meanwhile.
+    for (scope in front) {
+      if (!scope.wants) continue
+      val target = scope.lastFocused?.get()?.takeIf { usable(it) && scope.contains(it) } ?: scope.first() ?: continue
+      if (target === current || target.requestFocus()) {
+        scope.wants = false
+        autoPlaced = WeakReference(target)
+      }
+      return
+    }
+
+    val scope = front.firstOrNull { it.contains(current) || it.first() != null } ?: return
     val fine = current != null && usable(current) && !holder(current)
     if (fine && scope.contains(current)) {
       // Content that loaded after the first focus: move to the marked control, unless a key was pressed since.
@@ -135,9 +165,16 @@ object TvFocus {
 
   fun scrolls(view: View) = view is ScrollView || view is HorizontalScrollView
 
-  /** A list of controls only passes the focus on; a page of text with none of its own (plain lyrics) takes it itself. */
-  private fun holder(view: View): Boolean {
-    if (!scrolls(view)) return false
+  /**
+   * A list, or a page-sized wrapper (the tabs' pager), around controls only passes the focus on. A page of text with
+   * no controls of its own (plain lyrics) takes it itself, and so does a row with a button inside.
+   */
+  fun holder(view: View): Boolean {
+    if (view !is ViewGroup) return false
+    if (!scrolls(view)) {
+      val root = view.rootView
+      if (view.width.toLong() * view.height * 2 < root.width.toLong() * root.height) return false
+    }
     val inside = ArrayList<View>()
     view.addFocusables(inside, View.FOCUS_FORWARD)
     return inside.any { it !== view }
@@ -213,6 +250,8 @@ object TvFocus {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val down = event.action == KeyEvent.ACTION_DOWN
       if (down) {
+        // The person is steering now: nothing still loading may take the focus from them.
+        for (scope in scopes) if (scope.active && scope.isShown) scope.wants = false
         autoPlaced = null
         if (event.repeatCount == 0) emit?.invoke("any", 0)
       }
