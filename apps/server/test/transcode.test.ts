@@ -28,6 +28,7 @@ describe("quality rule", () => {
     expect(decide(lossy(294), 256).transcode).toBe(false);
     expect(decide(lossy(295), 256).transcode).toBe(true);
     expect(decide(lossy(128), 160).transcode).toBe(false);
+    expect(decide({ ...lossy(128), channels: 6 }, 256).transcode).toBe(true);
     expect(decide(lossy(192), 160).transcode).toBe(true); // 192 > 184
     expect(decide(lossy(128), 96).transcode).toBe(true);
   });

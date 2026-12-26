@@ -185,6 +185,7 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false): Promise
     has_art: (common.picture?.length ?? 0) > 0 ? 1 : 0,
     added_at: addedAt,
     codec: format.codec?.trim() || null,
+    channels: posInt(format.numberOfChannels),
     sample_rate: format.sampleRate ? Math.round(format.sampleRate) : null,
     bit_depth: format.lossless && format.bitsPerSample ? format.bitsPerSample : null,
     lossless: format.lossless ? 1 : 0,

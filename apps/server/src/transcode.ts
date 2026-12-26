@@ -25,7 +25,7 @@ export const KBPS_TIERS = [96, 160, 256] as const;
 /** A lossy source this much above the target is converted; closer than that, re-encoding only loses quality. */
 export const SKIP_MARGIN = 1.15;
 
-export type Source = { bitrate: number | null; lossless: boolean; size: number; durationMs: number };
+export type Source = { bitrate: number | null; lossless: boolean; size: number; durationMs: number; channels?: number | null };
 export type Decision = { transcode: boolean; kbps: number };
 
 /** Largest tier at or below `kbps` (96 when lower). */
@@ -45,7 +45,7 @@ export function sourceKbps(s: Source): number | null {
 /** Whether a source needs converting to reach `kbps`; false keeps the original (also when its bitrate is unknown). */
 export function decide(s: Source, kbps: number): Decision {
   const target = snapKbps(kbps);
-  if (s.lossless) return { transcode: true, kbps: target };
+  if ((s.channels ?? 0) > 2 || s.lossless) return { transcode: true, kbps: target };
   const have = sourceKbps(s);
   return { transcode: have !== null && have > target * SKIP_MARGIN, kbps: target };
 }
@@ -106,7 +106,7 @@ export class Transcoder {
   }
 
   private name(id: string, kbps: number, src: { size: number; mtimeMs: number }): string {
-    return `${id}-${kbps}-${src.size.toString(36)}-${Math.floor(src.mtimeMs).toString(36)}.m4a`;
+    return `${id}-${kbps}-stereo-${src.size.toString(36)}-${Math.floor(src.mtimeMs).toString(36)}.m4a`;
   }
 
   /** Jobs waiting for a slot right now (tests assert the cap). */
@@ -219,6 +219,7 @@ export class Transcoder {
       // The source is a file on disk: nothing in the file may make ffmpeg open a URL (an HLS/concat playlist, a data: URI).
       "-protocol_whitelist", "file", "-i", src,
       "-map", "0:a:0", "-vn", "-map_metadata", "0",
+      "-ac", "2",
       "-c:a", "aac", "-profile:a", "aac_low", "-b:a", `${kbps}k`,
       // hi-res masters: AAC at 96 kHz is wasted bytes and some phones refuse it
       ...(rate && rate > 48000 ? ["-ar", "48000"] : []),

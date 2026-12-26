@@ -57,6 +57,7 @@ describe("scan", () => {
       mimeType: "audio/wav",
       sizeBytes: FILES["Beyoncé/I Am/01 Halo.wav"].length,
       bitrate: 128,
+      channels: 1,
       hasArtwork: true,
       addedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       codec: "PCM",

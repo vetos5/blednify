@@ -21,6 +21,7 @@ export type Track = {
   addedAt: string;
   /** Codec as the file reports it ("MPEG 1 Layer 3", "AAC", "FLAC", …), null when unknown. */
   codec: string | null;
+  channels: number | null;
   sampleRate: number | null;
   /** Bits per sample (lossless files only). */
   bitDepth: number | null;
@@ -91,6 +92,7 @@ export type TrackRow = {
   has_art: number;
   added_at: string;
   codec: string | null;
+  channels?: number | null;
   sample_rate: number | null;
   bit_depth: number | null;
   lossless: number;
@@ -142,6 +144,7 @@ export const toTrack = (r: TrackRow): Track => ({
   mimeType: r.mime,
   sizeBytes: r.size,
   bitrate: r.bitrate,
+  channels: r.channels ?? null,
   hasArtwork: r.has_art === 1,
   addedAt: r.added_at,
   codec: r.codec ?? null,
@@ -362,11 +365,11 @@ export class Library {
     const upsert = this.sql.query(
       `INSERT INTO tracks (id, path, title, artist, artist_id, album, album_id, album_artist, album_artist_id, duration_ms,
          track_no, disc_no, year, genre, mime, size, mtime_ms, bitrate, has_art, added_at,
-         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless,
+         tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless, channels,
          rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
        VALUES ($id, $path, $title, $artist, $artist_id, $album, $album_id, $album_artist, $album_artist_id, $duration_ms,
          $track_no, $disc_no, $year, $genre, $mime, $size, $mtime_ms, $bitrate, $has_art, $added_at,
-         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless,
+         $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless, $channels,
          $rg_track_gain, $rg_track_peak, $rg_album_gain, $rg_album_peak)
        ON CONFLICT(id) DO UPDATE SET
          path = excluded.path, title = excluded.title, artist = excluded.artist, artist_id = excluded.artist_id,
@@ -376,7 +379,7 @@ export class Library {
          size = excluded.size, mtime_ms = excluded.mtime_ms, bitrate = excluded.bitrate, has_art = excluded.has_art,
          tag_title = excluded.tag_title, tag_artist = excluded.tag_artist, tag_album = excluded.tag_album,
          tag_album_artist = excluded.tag_album_artist, codec = excluded.codec, sample_rate = excluded.sample_rate,
-         bit_depth = excluded.bit_depth, lossless = excluded.lossless,
+         bit_depth = excluded.bit_depth, lossless = excluded.lossless, channels = excluded.channels,
          rg_track_gain = excluded.rg_track_gain, rg_track_peak = excluded.rg_track_peak,
          rg_album_gain = excluded.rg_album_gain, rg_album_peak = excluded.rg_album_peak`,
     );
@@ -390,7 +393,7 @@ export class Library {
           duration_ms: row.duration_ms, track_no: row.track_no, disc_no: row.disc_no, year: row.year, genre: row.genre,
           mime: row.mime, size: row.size, mtime_ms: row.mtime_ms, bitrate: row.bitrate, has_art: row.has_art,
           added_at: row.added_at, codec: row.codec, sample_rate: row.sample_rate, bit_depth: row.bit_depth,
-          lossless: row.lossless, rg_track_gain: row.rg_track_gain ?? null, rg_track_peak: row.rg_track_peak ?? null,
+          lossless: row.lossless, channels: row.channels ?? null, rg_track_gain: row.rg_track_gain ?? null, rg_track_peak: row.rg_track_peak ?? null,
           rg_album_gain: row.rg_album_gain ?? null, rg_album_peak: row.rg_album_peak ?? null,
         });
       }

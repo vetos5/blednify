@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export type Db = { sql: Database; fts: boolean };
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 const SCHEMA = /* sql */ `
 -- Per-install backup of the app's playlists and likes. id is the sha256 of the install's secret key (the raw
@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   sample_rate      INTEGER,                    -- Hz
   bit_depth        INTEGER,                    -- lossless only
   lossless         INTEGER NOT NULL DEFAULT 0,
+  channels         INTEGER,
   -- ReplayGain tags: gain in dB, peak as a linear ratio; NULL when the file has none
   rg_track_gain    REAL,
   rg_track_peak    REAL,
@@ -221,7 +222,15 @@ function migrate(sql: Database): void {
   if (!hasTracks || version >= SCHEMA_VERSION) return;
   if (version < 2) migrateV2(sql);
   if (version < 3) migrateV3(sql);
-  migrateV4(sql);
+  if (version < 4) migrateV4(sql);
+  if (version < 5) migrateV5(sql);
+}
+
+function migrateV5(sql: Database): void {
+  sql.transaction(() => {
+    sql.exec("ALTER TABLE tracks ADD COLUMN channels INTEGER");
+    sql.exec("UPDATE tracks SET mtime_ms = -1");
+  })();
 }
 
 function migrateV3(sql: Database): void {

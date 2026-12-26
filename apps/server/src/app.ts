@@ -332,7 +332,7 @@ export function createApp(ctx: AppContext): Hono {
     const row = lib.trackRow(param(c)) ?? fail(404, "track not found");
     const path = join(config.musicDir, row.path);
     const base = { path, contentType: row.mime, cacheControl: immutableCache, etagKey: row.id };
-    const plan = transcoder && kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms }, kbps) : null;
+    const plan = transcoder && kbps ? decide({ bitrate: row.bitrate, lossless: row.lossless === 1, size: row.size, durationMs: row.duration_ms, channels: row.channels }, kbps) : null;
     // A conversion was asked for and couldn't be had (failed, queue full, client gone): the original goes out, but not as
     // an answer to cache for a year: the same URL gives the converted copy once there is one.
     let cacheControl = immutableCache;
