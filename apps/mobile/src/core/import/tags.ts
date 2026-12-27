@@ -720,7 +720,8 @@ function parseMoov(m: Uint8Array): Tags {
   return tags;
 }
 
-async function readMp4(r: ByteReader): Promise<Tags> {
+/** The `moov` box's content, or null when the file has none or it is too large to read. */
+async function readMoov(r: ByteReader): Promise<Uint8Array | null> {
   let p = 0;
   while (p + 8 <= r.size) {
     const h = await r.read(p, 16);
@@ -732,10 +733,31 @@ async function readMp4(r: ByteReader): Promise<Tags> {
       hdr = 16;
     } else if (size === 0) size = r.size - p;
     if (size < hdr) break;
-    if (type === 'moov') return size > MAX_BOX ? {} : parseMoov(await r.read(p + hdr, size - hdr));
+    if (type === 'moov') return size > MAX_BOX ? null : r.read(p + hdr, size - hdr);
     p += size;
   }
-  return {};
+  return null;
+}
+
+async function readMp4(r: ByteReader): Promise<Tags> {
+  const moov = await readMoov(r);
+  return moov ? parseMoov(moov) : {};
+}
+
+/** What an .m4a holds, for Cast: its mime type alone does not tell AAC from ALAC. */
+export async function mp4Codec(r: ByteReader): Promise<'aac' | 'alac' | null> {
+  const moov = await readMoov(r);
+  if (!moov) return null;
+  for (const trak of boxes(moov, 0, moov.length)) {
+    if (trak.type !== 'trak') continue;
+    let box: Box | undefined = trak;
+    for (const type of ['mdia', 'minf', 'stbl', 'stsd']) box = box && child(moov, box.start, box.end, type);
+    // The sample descriptions follow four bytes of version and flags and four of their count.
+    const entry = box && boxes(moov, box.start + 8, box.end).next().value;
+    if (entry?.type === 'mp4a') return 'aac';
+    if (entry?.type === 'alac') return 'alac';
+  }
+  return null;
 }
 
 // --- WAV -------------------------------------------------------------------------------------

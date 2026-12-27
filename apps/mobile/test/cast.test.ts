@@ -19,5 +19,8 @@ test('return to phone preserves intent and connection loss always pauses', () =>
 test('Cast MIME rejects lossless MP4 despite sharing the AAC container', () => {
   expect(castMime('audio/mp4', 'ALAC')).toBeNull();
   expect(castMime('audio/mp4', 'AAC LC')).toBe('audio/mp4');
+  expect(castMime('audio/mp4', 'MPEG-4/AAC')).toBe('audio/mp4');
+  expect(castMime('audio/x-m4a', 'aac')).toBe('audio/mp4');
+  expect(castMime('audio/mp4', 'MPEG-4/ALAC')).toBeNull();
   expect(castMime('audio/flac', 'FLAC', 6)).toBeNull();
 });
