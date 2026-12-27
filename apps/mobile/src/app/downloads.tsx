@@ -25,6 +25,7 @@ import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 function statusLabel(item: ActiveDownload, progress: number) {
   if (item.status === 'queued') return 'Waiting…';
@@ -75,12 +76,14 @@ export default function DownloadsScreen() {
                 <Text variant="caption">{completedCount === 1 ? 'Song offline' : 'Songs offline'}</Text>
               </View>
             </View>
-            <View style={styles.note}>
-              <Icon name={downloadOnWifiOnly ? 'wifi' : 'cellular'} size={16} color={colors.textSecondary} />
-              <Text variant="caption" style={styles.flex}>
-                {downloadOnWifiOnly ? 'Downloads run on Wi-Fi only.' : 'Downloads may use mobile data.'}
-              </Text>
-            </View>
+            {isTv ? null : (
+              <View style={styles.note}>
+                <Icon name={downloadOnWifiOnly ? 'wifi' : 'cellular'} size={16} color={colors.textSecondary} />
+                <Text variant="caption" style={styles.flex}>
+                  {downloadOnWifiOnly ? 'Downloads run on Wi-Fi only.' : 'Downloads may use mobile data.'}
+                </Text>
+              </View>
+            )}
             <ListRow
               leading={<Artwork uri={null} label="Downloaded" size={44} fallbackIcon="arrow-down" />}
               title="Downloaded music"
