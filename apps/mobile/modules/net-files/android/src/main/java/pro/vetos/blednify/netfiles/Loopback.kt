@@ -4,13 +4,9 @@ import java.io.BufferedInputStream
 import java.io.EOFException
 import java.io.InputStream
 import java.net.InetAddress
-import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.SynchronousQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 
 internal data class MediaFile(
     val remote: RemoteFiles, val path: String, val size: Long, val modified: Long, val mime: String,
@@ -19,34 +15,14 @@ internal data class MediaFile(
 
 internal class Loopback : AutoCloseable {
     private val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-    private val socket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
-    private val workers = ThreadPoolExecutor(0, 12, 15, TimeUnit.SECONDS, SynchronousQueue())
-    private val clients = ConcurrentHashMap.newKeySet<Socket>()
     private val files = ConcurrentHashMap<String, MediaFile>()
 
-    init {
-        Thread({
-            while (!socket.isClosed) {
-                val client = try { socket.accept() } catch (_: Exception) { break }
-                clients.add(client)
-                try {
-                    workers.execute {
-                        try { client.use(::serve) } catch (_: Exception) {
-                            // The player routinely closes a response on seek. No credentials or URLs in logs.
-                        } finally { clients.remove(client) }
-                    }
-                } catch (_: java.util.concurrent.RejectedExecutionException) {
-                    clients.remove(client)
-                    client.close()
-                }
-            }
-        }, "NetFiles loopback").apply { isDaemon = true }.start()
-    }
+    private val listener = LocalListener(InetAddress.getByName("127.0.0.1"), 12, ::serve)
 
     fun url(id: String, file: MediaFile): String {
         require(id.matches(Regex("[a-zA-Z0-9_-]+")))
         files[id] = file
-        return "http://127.0.0.1:${socket.localPort}/$token/$id"
+        return "http://127.0.0.1:${listener.port}/$token/$id"
     }
 
     fun forget(remote: RemoteFiles) {
@@ -130,11 +106,7 @@ internal class Loopback : AutoCloseable {
         }
     }
 
-    override fun close() {
-        socket.close()
-        workers.shutdownNow()
-        for (client in clients) runCatching { client.close() }
-    }
+    override fun close() = listener.close()
 }
 
 private fun line(input: InputStream): String {
