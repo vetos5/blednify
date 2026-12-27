@@ -49,7 +49,7 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!trap) {
       val next = super.focusSearch(focused, direction)
       val sideways = direction == FOCUS_LEFT || direction == FOCUS_RIGHT
-      if (sideways && !enterPreferred && focused != null && next != null && (TvFocus.onRail(next) || intoAnotherRow(focused, next))) {
+      if (sideways && !enterPreferred && focused != null && next != null && (TvFocus.onRail(next) || intoAnotherRow(focused, next) || fieldOffLine(focused, next))) {
         // Left of a row's first card is the rail, not a card scrolled out of another row. The rail is focused here
         // and not returned: React Native's ScrollView below us swaps an answer outside it for a hidden card of its own.
         val rail = if (direction == FOCUS_LEFT) TvFocus.scopes.firstOrNull { it.enterPreferred }?.preferred() else null
@@ -76,6 +76,19 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     val seen = Rect()
     if (!next.getLocalVisibleRect(seen) || seen.width() < next.width) return true
     if (from == null) return false
+    val a = IntArray(2)
+    val b = IntArray(2)
+    focused.getLocationInWindow(a)
+    next.getLocationInWindow(b)
+    return b[1] >= a[1] + focused.height || a[1] >= b[1] + next.height
+  }
+
+  /**
+   * A text field offers its caret, not its box, as the place to move to, so one on the next line (a list's filter)
+   * can pass for the neighbour left of the first chip.
+   */
+  private fun fieldOffLine(focused: View, next: View): Boolean {
+    if (next !is EditText) return false
     val a = IntArray(2)
     val b = IntArray(2)
     focused.getLocationInWindow(a)

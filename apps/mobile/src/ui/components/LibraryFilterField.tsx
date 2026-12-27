@@ -1,6 +1,7 @@
 import { TextInput, View } from 'react-native';
 import { useGutter, useIsWide } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 
@@ -13,7 +14,7 @@ export function FilterField({ value, onChange, placeholder, flush }: { value: st
   const wide = useIsWide();
   const gutter = useGutter();
   return (
-    <View style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
+    <View collapsable={!isTv} style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
       <Icon name="search" size={18} color={colors.textTertiary} />
       <TextInput
         disableFullscreenUI

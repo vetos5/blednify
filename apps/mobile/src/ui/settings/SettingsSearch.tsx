@@ -19,7 +19,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
   const s = useSettingsStyles();
   const c = useColors();
   return (
-    <View style={s.searchField}>
+    <View collapsable={!isTv} style={s.searchField}>
       <Icon name="search-outline" size={20} color={c.textSecondary} />
       <TextInput
         disableFullscreenUI

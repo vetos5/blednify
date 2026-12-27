@@ -45,7 +45,7 @@ import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
-import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
+import { DEVICE, hasFilePicker, isTv } from '@/ui/tv/tv';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -139,7 +139,8 @@ export default function SearchScreen() {
   };
 
   const field = (
-      <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
+      // Kept as a real parent on a TV, so the focus ring goes round the pill and not the input inside it.
+      <View collapsable={!isTv} style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
           disableFullscreenUI
