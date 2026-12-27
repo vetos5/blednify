@@ -102,6 +102,10 @@ describe("GET /api/tracks/:id/lyrics", () => {
     expect(fresh.headers.get("etag")).not.toBe(etag);
     expect(((await fresh.json()) as Lyrics).plain).toBe("Added later");
   });
+  test("file-only requests report server permission and keep embedded lyrics", async () => {
+    const res = await srv.app.request(`/api/tracks/${trackId(EMBEDDED)}/lyrics?local=1`);
+    expect(await res.json()).toMatchObject({ source: "embedded", onlineAllowed: false });
+  });
   test("unknown track → 404", async () => {
     expect((await srv.app.request("/api/tracks/0000000000000000/lyrics")).status).toBe(404);
   });
@@ -122,7 +126,8 @@ describe("LRCLIB lookup", () => {
     const svc = new LyricsService(srv.ctx.db, { online: true, lrclibUrl: "https://lrclib.test", fetch: fetchMock as unknown as typeof fetch });
     const row = srv.ctx.lib.trackRow(trackId(NONE))!;
     const abs = `${srv.musicDir}/${row.path}`;
-    const first = await svc.get(row, abs);
+    const [first, local] = await Promise.all([svc.get(row, abs), svc.get(row, abs, true)]);
+    expect(local.source).toBeNull();
     expect(first.source).toBe("lrclib");
     expect(first.synced).toEqual([
       { timeMs: 50, text: "Line A" },

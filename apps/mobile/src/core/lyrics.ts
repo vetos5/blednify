@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import { useStore } from 'zustand';
 
+import { lookupAmll } from './amll';
 import { apiGet } from './api';
 import { openReader } from './import/importer';
 import { useLyricsOffset } from './lyrics-prefs';
@@ -109,43 +110,72 @@ async function fromLrclib(t: AppTrack): Promise<Lyrics | null> {
   return lyricsFromLrclibHit(hit);
 }
 
-async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promise<Lyrics> {
-  const cacheKey = t.key;
-  const cached = readCache(cacheKey);
-  if (t.origin === 'remote') {
-    if (!base) return cached?.lyrics ?? NONE;
-    try {
-      let l = lyricsFromServer(await apiGet<ServerLyrics>(base, `/api/tracks/${encodeURIComponent(t.id)}/lyrics`, signal, 15_000));
-      // A Blednify server already asked LRCLIB; a Navidrome or Jellyfin server only knows the file's own lyrics.
-      if (!isBlednifyServer() && !hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
-        l = (await fromLrclib(t).catch(() => null)) ?? l;
+async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal, amll: boolean): Promise<Lyrics> {
+  const cached = readCache(t.key);
+  // A separate answer keeps a cached LRCLIB hit from hiding a new opt-in, and vice versa.
+  const key = amll ? 'amll:' + JSON.stringify([t.key, t.artist, t.title, t.album, t.durationMs]) : '';
+  const words = amll ? readCache(key) : null;
+  const fromAmll = async () => {
+    if (words && Date.now() - words.at < (words.lyrics.source ? 30 * 86_400_000 : 3_600_000)) {
+      return hasLyrics(words.lyrics) ? words.lyrics : null;
+    }
+    const result = await lookupAmll(t, signal);
+    if (!signal.aborted) {
+      try {
+        writeCache(key, result ?? NONE);
+      } catch {
+        // A full web storage quota must not block this answer or the LRCLIB fallback.
       }
-      writeCache(cacheKey, l);
+    }
+    return result;
+  };
+  if (t.origin === 'remote') {
+    const offline = words?.lyrics.source && !['file', 'embedded'].includes(cached?.lyrics.source ?? '') ? words.lyrics : cached?.lyrics;
+    if (!base) return offline ?? NONE;
+    try {
+      const path = `/api/tracks/${encodeURIComponent(t.id)}/lyrics`;
+      const blednify = isBlednifyServer();
+      const get = (local: boolean) => apiGet<ServerLyrics & { onlineAllowed?: boolean }>(base, path + (local ? '?local=1' : ''), signal, 15_000);
+      const { onlineAllowed, ...answer } = await get(amll && blednify);
+      let l = lyricsFromServer(answer);
+      // Old servers ignore ?local and already ran their normal lookup. Never infer permission from that.
+      if (!hasLyrics(l) && !l.instrumental && settingsStore.getState().lyricsOnline) {
+        if (amll && (!blednify || onlineAllowed)) {
+          const hit = await fromAmll();
+          if (hit) return hit;
+          if (blednify) l = lyricsFromServer(await get(false));
+        }
+        if (!blednify) l = (await fromLrclib(t).catch(() => null)) ?? l;
+      }
+      writeCache(t.key, l);
       return l;
     } catch (e) {
-      // Offline (e.g. a downloaded track on the go): fall back to the last answer we saw.
-      if (cached) return cached.lyrics;
+      if (offline) return offline;
       throw e;
     }
   }
-  // Imported tracks: the file's own tag never changes, so a hit is final; misses retry later.
   const outdated = cached?.v !== CACHE_VERSION && cached?.lyrics.source === 'embedded' && !!t.localUri;
-  if (!t.network && cached && !outdated && canReuseLocalAnswer(cached, Date.now())) return cached.lyrics;
+  const reusable = !t.network && cached && !outdated && canReuseLocalAnswer(cached, Date.now());
+  if (reusable && (!amll || cached.lyrics.source === 'embedded')) return cached.lyrics;
   const lyricFile = t.network?.lyrics;
   let l = lyricFile ? await new File(absUri(lyricFile)).text().then((text) => lyricsFromText(text, 'embedded')).catch(() => null)
-    : t.localUri ? await fromFile(t.localUri) : null;
-  if (!l && settingsStore.getState().lyricsOnline) l = await fromLrclib(t);
-  // The file is gone (or unreadable): what was read from it before is better than nothing.
+    : !reusable && t.localUri ? await fromFile(t.localUri) : null;
   if (!l && outdated) return cached!.lyrics;
-  writeCache(cacheKey, l ?? NONE);
+  if (!l && amll) {
+    const hit = await fromAmll();
+    if (hit) return hit;
+    if (reusable) return cached.lyrics;
+  }
+  if (!l && settingsStore.getState().lyricsOnline) l = await fromLrclib(t);
+  writeCache(t.key, l ?? NONE);
   return l ?? NONE;
 }
 
-function lyricsQuery(track: AppTrack | null, base: string, online: boolean) {
+function lyricsQuery(track: AppTrack | null, base: string, online: boolean, amll: boolean) {
   return {
     // A rescan of network storage writes the .lrc under a new name: the old path must not answer for the new one.
-    queryKey: ['lyrics', track?.key ?? '', track?.origin === 'remote' ? base : online, track?.network?.lyrics ?? ''] as const,
-    queryFn: ({ signal }: { signal: AbortSignal }) => loadLyrics(track!, base, signal),
+    queryKey: ['lyrics', track?.key ?? '', track?.origin === 'remote' ? base : '', track?.network?.lyrics ?? '', amll, online] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) => loadLyrics(track!, base, signal, amll),
     // Server lyrics are asked again after a minute (a cheap 304 when unchanged), so a .lrc added on the server
     // shows up the next time the song's lyrics are opened. Imported tracks keep their own rules (`loadLyrics`).
     staleTime: track?.origin === 'remote' ? 60_000 : 60 * 60_000,
@@ -162,7 +192,8 @@ export function useLyrics(track: AppTrack | null): {
 } {
   const base = useServerBase();
   const online = useStore(settingsStore, (s) => s.lyricsOnline);
-  const q = useQuery({ ...lyricsQuery(track, base, online), enabled: !!track });
+  const amll = useStore(settingsStore, (s) => s.lyricsOnline && s.lyricsAmll);
+  const q = useQuery({ ...lyricsQuery(track, base, online, amll), enabled: !!track });
   const { refetch, data } = q;
   // The song's timing nudge is applied here, so the player's line, the card and the panels all agree.
   const offset = useLyricsOffset(track?.key);
@@ -178,12 +209,13 @@ export function usePrefetchLyrics(track: AppTrack | null | undefined): void {
   const client = useQueryClient();
   const base = useServerBase();
   const online = useStore(settingsStore, (s) => s.lyricsOnline);
+  const amll = useStore(settingsStore, (s) => s.lyricsOnline && s.lyricsAmll);
   useEffect(() => {
     if (!track) return;
     // Let the current song's own work settle first.
-    const t = setTimeout(() => void client.prefetchQuery(lyricsQuery(track, base, online)), 1_500);
+    const t = setTimeout(() => void client.prefetchQuery(lyricsQuery(track, base, online, amll)), 1_500);
     return () => clearTimeout(t);
-  }, [client, track, base, online]);
+  }, [client, track, base, online, amll]);
 }
 
 /** Highlight slightly early: progress ticks at ~4 Hz, and a line should light up as it starts, not after. */

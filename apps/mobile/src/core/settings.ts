@@ -40,6 +40,7 @@ const K_DL_LIKED = 'settings.downloadLiked';
 const K_TOKEN = SECRET_KEYS.accessToken;
 const K_ADMIN = 'settings.adminMode';
 const K_ADMIN_TOKEN = SECRET_KEYS.adminToken;
+const K_AMLL = 'settings.lyricsAmll';
 const K_LYRICS_ONLINE = 'settings.lyricsOnline';
 const K_AUTOPLAY_MODE = 'settings.autoplayMode';
 const K_AUTOPLAY = 'settings.autoplay';
@@ -105,6 +106,7 @@ type SettingsValues = {
   adminToken: string;
   /** Look up lyrics of imported tracks on lrclib.net (server tracks use the server's lookup). */
   lyricsOnline: boolean;
+  lyricsAmll: boolean;
   /** When what the user played runs out, keep going with related songs (core/player/autoplay.ts). */
   autoplay: boolean;
   autoplayMode: AutoplayMode;
@@ -142,6 +144,7 @@ export const settingsStore = create<SettingsValues>(() => ({
   downloadLiked: kv.getBoolean(K_DL_LIKED) ?? false,
   adminMode: kv.getBoolean(K_ADMIN) ?? false,
   adminToken: secrets.get(K_ADMIN_TOKEN) ?? '',
+  lyricsAmll: kv.getBoolean(K_AMLL) ?? false,
   lyricsOnline: kv.getBoolean(K_LYRICS_ONLINE) ?? true,
   autoplayMode: AUTOPLAY_MODES.find((mode) => mode === kv.getString(K_AUTOPLAY_MODE)) ?? "Balanced",
   autoplay: kv.getBoolean(K_AUTOPLAY) ?? true,
@@ -246,7 +249,13 @@ function setAdminToken(token: string) {
   settingsStore.setState({ adminToken: token.trim() });
 }
 
+function setLyricsAmll(v: boolean) {
+  kv.set(K_AMLL, v);
+  settingsStore.setState({ lyricsAmll: v });
+}
+
 function setLyricsOnline(v: boolean) {
+  if (!v) setLyricsAmll(false);
   kv.set(K_LYRICS_ONLINE, v);
   settingsStore.setState({ lyricsOnline: v });
 }
@@ -294,6 +303,7 @@ export function useSettings(): SettingsValues & {
   setAdminMode(v: boolean): void;
   setAdminToken(token: string): void;
   setLyricsOnline(v: boolean): void;
+  setLyricsAmll(v: boolean): void;
   setAutoplay(v: boolean): void;
   setReportPlays(v: boolean): void;
   setQuality(field: keyof typeof QUALITY_KEYS, v: StreamQuality): void;
@@ -303,7 +313,7 @@ export function useSettings(): SettingsValues & {
   const values = useStore(settingsStore, useShallow((s) => s));
   // Admin tools (uploads, deletes, rescans, imports) are Blednify-server features.
   const adminMode = values.adminMode && values.serverKind === 'blednify';
-  return { ...values, adminMode, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setAutoplay, setReportPlays, setQuality, setNormalization, setLoudness };
+  return { ...values, adminMode, setDownloadOnWifiOnly, setDownloadLiked, setAdminMode, setAdminToken, setLyricsOnline, setLyricsAmll, setAutoplay, setReportPlays, setQuality, setNormalization, setLoudness };
 }
 
 // ---------------------------------------------------------------------------------------------

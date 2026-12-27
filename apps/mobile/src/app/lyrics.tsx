@@ -304,10 +304,10 @@ function NoLyrics({ track, instrumental, failed, onRetry }: { track: AppTrack; i
 
 function Credit({ source }: { source: Lyrics['source'] }) {
   const styles = useStyles();
-  if (source !== 'lrclib') return null;
+  if (source !== 'lrclib' && source !== 'amll') return null;
   return (
     <Text variant="caption" color="rgba(255,255,255,0.6)" style={styles.credit}>
-      Lyrics from LRCLIB
+      Lyrics from {source === 'amll' ? 'AMLL TTML DB' : 'LRCLIB'}
     </Text>
   );
 }

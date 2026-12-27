@@ -175,11 +175,12 @@ export class LyricsService {
     ) WITHOUT ROWID`);
   }
 
-  get(row: TrackRow, abs: string): Promise<Lyrics> {
-    const running = this.inflight.get(row.id);
+  get(row: TrackRow, abs: string, localOnly = false): Promise<Lyrics> {
+    const key = localOnly ? row.id + ":local" : row.id;
+    const running = this.inflight.get(key);
     if (running) return running;
-    const p = this.find(row, abs).finally(() => this.inflight.delete(row.id));
-    this.inflight.set(row.id, p);
+    const p = this.find(row, abs, localOnly).finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
     return p;
   }
 
@@ -187,15 +188,15 @@ export class LyricsService {
     this.db.sql.query("DELETE FROM lyrics_cache WHERE track_id = ?").run(id);
   }
 
-  private async find(row: TrackRow, abs: string): Promise<Lyrics> {
-    const found = await this.main(row, abs);
+  private async find(row: TrackRow, abs: string, localOnly: boolean): Promise<Lyrics> {
+    const found = await this.main(row, abs, localOnly);
     return found.synced ? { ...found, ...(await extras(abs)) } : found;
   }
 
-  private async main(row: TrackRow, abs: string): Promise<Lyrics> {
+  private async main(row: TrackRow, abs: string, localOnly: boolean): Promise<Lyrics> {
     const local = (await sidecar(abs)) ?? (await embedded(abs));
     if (local) return local;
-    if (!this.opts.online) return NO_LYRICS;
+    if (localOnly || !this.opts.online) return NO_LYRICS;
     return this.online(row);
   }
 

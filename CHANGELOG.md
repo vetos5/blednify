@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Word timings from AMLL.** Turn it on in Settings → Playback to look for word-synced lyrics before LRCLIB. Your file’s lyrics still come first.
 - **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
   or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.
   First run shows a QR code to set the server up from your phone. Nothing changes on phones.
