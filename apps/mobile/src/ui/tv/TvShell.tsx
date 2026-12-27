@@ -8,7 +8,8 @@ import { Pressable, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
-import { usePlayer } from '@/core';
+import { player, usePlayer } from '@/core';
+import { progressStore } from '@/core/player/store';
 
 import { Artwork } from '../components/Artwork';
 import { Icon, type IconName } from '../components/Icon';
@@ -17,8 +18,11 @@ import { nav, useRootTop } from '../nav';
 import { tabsStore } from '../tab-position';
 import { makeStyles, radius, space, useColors } from '../theme';
 import { TV_FIRST, TvFocusScope } from './FocusScope';
-import { setupTv } from './tv';
+import { setupTv, useTvKeys } from './tv';
 import { hasRail, OVERSCAN, TV_RAIL_WIDTH, tvInsets } from './tv-pure';
+
+/** How far one press of the remote's wind keys goes (held, they repeat). */
+const WIND_MS = 10_000;
 
 /** Root overlays (sheets, toasts, selection bars) keep the margin on all sides. */
 const OVERLAY_INSETS = tvInsets('player');
@@ -27,6 +31,10 @@ export function TvShell({ children, overlays }: { children: ReactNode; overlays:
   const styles = useStyles();
   const accent = useColors().accent;
   useEffect(() => setupTv(accent), [accent]);
+  useTvKeys((key) => {
+    if (key !== 'forward' && key !== 'rewind') return;
+    player.seekTo(Math.max(0, progressStore.getState().positionMs + (key === 'forward' ? WIND_MS : -WIND_MS)));
+  });
   const top = useRootTop();
   return (
     <SafeAreaInsetsContext.Provider value={OVERLAY_INSETS}>

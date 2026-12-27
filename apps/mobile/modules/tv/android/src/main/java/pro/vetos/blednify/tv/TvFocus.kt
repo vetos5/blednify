@@ -311,6 +311,11 @@ object TvFocus {
         return true
       }
       return when (event.keyCode) {
+        // The media session leaves the wind keys unanswered: the app seeks itself while it is in front.
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+          if (down) emit?.invoke(if (event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) "rewind" else "forward", event.repeatCount)
+          true
+        }
         KeyEvent.KEYCODE_MENU -> {
           if (down && event.repeatCount == 0) menu()
           true
