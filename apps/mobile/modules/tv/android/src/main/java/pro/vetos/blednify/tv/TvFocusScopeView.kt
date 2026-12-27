@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.view.FocusFinder
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
@@ -106,7 +107,7 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     return null
   }
 
-  /** The control to start on: the marked one, else the topmost below the header row, else the topmost. */
+  /** The control to start on: the marked one, else the topmost below the header row (a text field last), else the topmost. */
   fun first(): View? {
     preferred()?.let { return it }
     val all = ArrayList<View>()
@@ -123,7 +124,8 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
       }
       .filter { it.second >= own[1] }
       .sortedWith(compareBy({ it.second }, { it.third }))
-    return (placed.firstOrNull { it.second >= header } ?: placed.firstOrNull())?.first
+    val below = placed.filter { it.second >= header }
+    return (below.firstOrNull { it.first !is EditText } ?: below.firstOrNull() ?: placed.firstOrNull())?.first
   }
 
   fun depth(): Int {
@@ -139,6 +141,6 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   companion object {
     /** React's `nativeID` of the control a screen starts on. */
     const val FIRST_ID = "tv-first"
-    private const val HEADER_DP = 96
+    private const val HEADER_DP = 88
   }
 }
