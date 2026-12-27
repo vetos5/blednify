@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { soundConfig } from '../src/core/player/sound-config';
-import { driftCorrection } from '../src/core/rooms/rooms-pure';
 import { parseSound } from '../src/core/sound-pure';
 import { mayUseUsb, releasePhoneForCast, usbFileCaption, usbOnLocalOutput, usbSupported, usbSuspends, type UsbReport } from '../src/core/usb-sound-pure';
 
@@ -71,10 +70,4 @@ describe('bit-perfect USB', () => {
     expect(mayUseUsb([], track, false)).toBe(false);
   });
 
-  test('room drift is corrected only by seeking when USB mode is selected', () => {
-    expect(driftCorrection(250, true, true)).toEqual({ rate: 1, seek: true });
-    expect(driftCorrection(250, false, true)).toEqual({ rate: 1, seek: false });
-    expect(driftCorrection(10, true, true)).toEqual({ rate: 1, seek: false });
-    expect(driftCorrection(250, true).rate).toBeGreaterThan(1);
-  });
 });

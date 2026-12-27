@@ -25,9 +25,8 @@ export function roomPosition(state: Timeline, serverNow: number, nudge = 0): num
   return Math.max(0, state.positionMs + (state.playing ? Math.max(0, serverNow - state.at + nudge) : 0));
 }
 
-export function driftCorrection(deltaMs: number, seekable: boolean, seekOnly = false): { rate: number; seek: boolean } {
+export function driftCorrection(deltaMs: number, seekable: boolean): { rate: number; seek: boolean } {
   if (Math.abs(deltaMs) < 40) return { rate: 1, seek: false };
-  if (seekOnly) return { rate: 1, seek: seekable };
   if (Math.abs(deltaMs) > 1000 && seekable) return { rate: 1, seek: true };
   return { rate: 1 + Math.max(-0.025, Math.min(0.025, deltaMs / 8500)), seek: false };
 }

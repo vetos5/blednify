@@ -2695,9 +2695,9 @@ let sentCrossfade = '';
 function pushSound() {
   if (!nat) return;
   const sound = soundStore.getState();
-  const usbRequested = hasUsbSound && sound.bitPerfectUsb;
   const s = roomDispatch
-    ? { ...sound, bitPerfectUsb: false, speed: usbRequested ? 1 : roomRate, skipSilence: false, keepPitch: true }
+    // A room keeps in step by speed, so the direct USB output waits until it is left.
+    ? { ...sound, bitPerfectUsb: false, speed: roomRate, skipSilence: false, keepPitch: true }
     : { ...sound, bitPerfectUsb: usbOnLocalOutput(hasUsbSound, sound.bitPerfectUsb, false, !!casting || castOutputChanging) };
   const key = soundKey(s);
   if (key === sentSound) return;
@@ -2746,7 +2746,6 @@ function pushCrossfade() {
 
 soundStore.subscribe((s) => {
   if (!s.bitPerfectUsb) publishUsbReport();
-  if (s.bitPerfectUsb && hasUsbSound && roomDispatch) roomRate = 1;
   pushCrossfade();
   pushSound();
 });
