@@ -25,11 +25,11 @@ import { Text } from '@/ui/components/Text';
 import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { cardEdge, makeStyles, radius, space, TRACK_ROW_HEIGHT, useColors } from '@/ui/theme';
-import { isTv } from '@/ui/tv/tv';
+import { forDevice, isTv } from '@/ui/tv/tv';
 
 function statusLabel(item: ActiveDownload, progress: number) {
   if (item.status === 'queued') return 'Waiting…';
-  if (item.status === 'error') return item.retrying ? 'Retrying soon…' : `Failed · ${item.error ?? 'tap retry'}`;
+  if (item.status === 'error') return item.retrying ? 'Retrying soon…' : `Failed · ${item.error ?? forDevice('tap retry')}`;
   return `Downloading · ${Math.round(progress * 100)}%`;
 }
 

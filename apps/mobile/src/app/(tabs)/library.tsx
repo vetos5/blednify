@@ -503,7 +503,7 @@ function LikedList() {
     <TrackList
       list="liked"
       tracks={tracks}
-      empty={<EmptyState icon="heart-outline" title="Nothing liked yet" message="Tap the heart in the player to save songs here." />}
+      empty={<EmptyState icon="heart-outline" title="Nothing liked yet" message={forDevice('Tap the heart in the player to save songs here.')} />}
     />
   );
 }
