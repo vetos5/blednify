@@ -159,9 +159,11 @@ internal class DavFiles(address: String, user: String, password: String, allowHt
 internal class SmbFiles(
     private val host: String, private val port: Int, private val share: String, private val user: String, private val password: String
 ) : RemoteFiles {
+    // A share open to guests: such a session has no key to sign with, and SMBJ refuses it while signing is required.
+    private val guest = user.isEmpty() && password.isEmpty()
     private val client = SMBClient(SmbConfig.builder()
         .withSecurityProvider(BCSecurityProvider())
-        .withSigningRequired(true)
+        .withSigningRequired(!guest)
         // Bounds every request. No socket read timeout: it would tear down a connection that is only idle,
         // as it is whenever the player has buffered enough.
         .withTimeout(6, TimeUnit.SECONDS)
@@ -180,7 +182,8 @@ internal class SmbFiles(
         try {
             val domain = user.substringBefore('\\', "")
             val login = user.substringAfter('\\')
-            val session = conn.authenticate(AuthenticationContext(login, password.toCharArray(), domain))
+            val session = conn.authenticate(
+                if (guest) AuthenticationContext.guest() else AuthenticationContext(login, password.toCharArray(), domain))
             val shareConnection = session.connectShare(share)
             return (shareConnection as? DiskShare ?: throw StorageFailure("missing")).also { disk = it }
         } catch (error: Exception) {
