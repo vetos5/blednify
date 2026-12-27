@@ -80,7 +80,7 @@ import { hasUsbSound, publishUsbReport, usbReportStore } from '../usb-sound';
 import { mayUseUsb, releasePhoneForCast, usbOnLocalOutput, type UsbReport } from '../usb-sound-pure';
 import { DEFAULT_SOUND, planCrossfade } from '../sound-pure';
 import { identityOfSettings } from '../server-identity';
-import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
+import { currentCtx, fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
 import type { AppTrack, PlayerState, RepeatMode } from '../types';
 import { artistKey, errorMessage, shuffled } from '../util';
 import { autoplayWanted, planAutoplay, promoteAuto, restoredAutoFrom, shuffleChosen } from './autoplay';
@@ -113,7 +113,8 @@ const STALL_MS = 8_000;
 /** A first-time conversion on the Blednify server answers only when ffmpeg is done; the server's own limit is longer. */
 const CONVERT_LOAD_MS = 45_000;
 const MAX_ERROR_STREAK = 3;
-const POSITION_SAVE_MS = 5_000;
+// Song time, so slow playback writes less and fast playback stays accurate. Allow jitter in the 250 ms ticks.
+const POSITION_SAVE_MS = 900;
 /** Retry delays after a connection error; the last one repeats until NETWORK_GIVE_UP_MS has passed. */
 const NETWORK_RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
 const NETWORK_GIVE_UP_MS = 10 * 60_000;
@@ -223,7 +224,7 @@ let counted = false;
 /** The current song was reported to a Subsonic or Jellyfin server as now playing. */
 let announced = false;
 let lastStatusAt = 0;
-let lastPositionSave = 0;
+let lastSavedPositionMs: number | undefined;
 /**
  * A dropped connection being retried on the song `uid` (see "Connection loss" below). `probe` asks the server every
  * RETRY_PROBE_MS whether it is back; `answered` is what the last probe heard.
@@ -1203,11 +1204,6 @@ function publishPlaybackStatus(
         void queryClient.invalidateQueries({ queryKey: ['health'] });
       }
     }
-    const now = Date.now();
-    if (now - lastPositionSave > POSITION_SAVE_MS) {
-      lastPositionSave = now;
-      savePersonalPosition(Math.round(positionMs));
-    }
   }
   lastTimeS = s.currentTime;
   lastStatusAt = statusAt;
@@ -1220,6 +1216,11 @@ function publishPlaybackStatus(
     retrying: netRetry !== null,
   });
   const st = S();
+  // Use only trusted ticks. An external pause (headset, notification) never passes through pause().
+  if (s.isLoaded && !seekGuard && !roomDispatch) {
+    const moved = lastSavedPositionMs === undefined || Math.abs(positionMs - lastSavedPositionMs) >= POSITION_SAVE_MS;
+    if (s.playing ? moved : st.isPlaying && !s.isBuffering) savePersonalPosition(Math.round(positionMs));
+  }
   if (st.isPlaying !== isPlaying || st.isBuffering !== isBuffering || (st.error && isPlaying && s.isLoaded))
     playerStore.setState({ isPlaying, isBuffering, ...(isPlaying && s.isLoaded ? { error: null } : null) });
 }
@@ -1631,7 +1632,9 @@ function persistQueueNow() {
 }
 
 function savePersonalPosition(ms: number) {
-  if (!roomDispatch) kv.set(POSITION_KEY, ms);
+  if (roomDispatch || ms === lastSavedPositionMs) return;
+  kv.set(POSITION_KEY, ms);
+  lastSavedPositionMs = ms;
 }
 
 function savePosition() {
@@ -1652,9 +1655,8 @@ function readState(): Partial<PersistedState> {
 function restoreHead() {
   const st = readState();
   playerStore.setState({ repeat: st.repeat === 'all' || st.repeat === 'one' ? st.repeat : 'off', shuffle: !!st.shuffle });
-  const cur = st.cur ? fromRow(st.cur) : null;
-  if (!cur) return restoreQueue();
-  const t = resolveTrack(cur);
+  const t = st.cur ? fromRow(st.cur) : null;
+  if (!t) return restoreQueue();
   playerStore.setState({ queue: [t], index: 0, current: t });
   progressStore.setState({ positionMs: kv.getNumber(POSITION_KEY) ?? 0, durationMs: t.durationMs });
 }
@@ -1670,11 +1672,12 @@ export function restoreQueue() {
     let tracks: (AppTrack | null)[] = [];
     let order: unknown = [];
     let autoCount: unknown = 0;
+    const ctx = currentCtx();
     const raw = kv.getString(QUEUE_KEY);
     if (raw) {
       lastQueueJson = raw;
       const q = JSON.parse(raw) as Partial<PersistedQueue>;
-      tracks = Array.isArray(q.rows) ? q.rows.map((r) => fromRow(r)) : [];
+      tracks = Array.isArray(q.rows) ? q.rows.map((r) => fromRow(r, ctx)) : [];
       order = q.original;
       autoCount = q.auto;
     } else {
@@ -1683,7 +1686,7 @@ export function restoreQueue() {
         migrated = true;
         const q = JSON.parse(legacy) as Partial<LegacyQueue>;
         tracks = Array.isArray(q.queue)
-          ? q.queue.map((t) => (t && typeof t === 'object' && typeof t.key === 'string' ? fromStorable(t) : null))
+          ? q.queue.map((t) => (t && typeof t === 'object' && typeof t.key === 'string' ? resolveTrack(fromStorable(t, ctx.base), ctx) : null))
           : [];
         order = q.original;
       }
@@ -1693,7 +1696,7 @@ export function restoreQueue() {
     entries = [];
     for (const t of tracks) {
       at.push(t ? entries.length : -1);
-      if (t) entries.push(toEntry(resolveTrack(t)));
+      if (t) entries.push(toEntry(t));
     }
     const orig = Array.isArray(order) ? order.map((i) => (typeof i === 'number' ? (at[i] ?? -1) : -1)) : [];
     original =
@@ -1748,10 +1751,16 @@ AppState.addEventListener('change', (state) => {
 
 /** Re-resolve URIs of queued tracks (server URL changed, download finished/removed). */
 export function refreshQueueTracks() {
-  restoreQueue();
+  // First startup already resolves the entire queue against the freshly loaded library index.
+  if (!restored) {
+    restoreQueue();
+    syncWindow();
+    return;
+  }
+  const ctx = currentCtx();
   let changed = false;
   for (const e of entries) {
-    const r = resolveTrack(e.track);
+    const r = resolveTrack(e.track, ctx);
     if (r !== e.track) {
       e.track = r;
       changed = true;

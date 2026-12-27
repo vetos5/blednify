@@ -69,6 +69,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Skip silence (Android).**
 
 ### Changed
+- While casting, the mini player has a button to pick another output or stop.
 - On Android, Expressive uses a tint while song lists scroll and restores the glass blur when they stop.
 - Library search reuses the sorted song list. Android skips fades on small covers during scrolling, and the player stops polling the playback clock on pause.
 - **Settings are a short menu now.** Server, Theme and colors, Navigation and effects, App icon, Playback, Downloads, Stats, Library
@@ -89,6 +90,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
   than another accent color. If you had one on, it moves to My themes and looks the same.
 
 ### Fixed
+- After the app was closed or killed, a song resumes within about a second of where it stopped, not up to five back.
+- The Cassette player's label is no longer blank while the cover loads.
+- Library no longer shows an empty pin row after switching servers.
+- Loading a large server library and a long saved queue takes less work.
 - Duet marks (`v1:`, `v2:`) no longer show as words when the app is newer than the server.
 - **Missing notification cover (Android).** If the phone died while a cover was being saved, the notification and lock screen stayed without it for that song.
 - **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,

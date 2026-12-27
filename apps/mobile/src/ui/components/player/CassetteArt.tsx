@@ -1,4 +1,5 @@
 /** A compact cassette with the cover as its label: the reels turn, and the tape winds across as the song plays. */
+import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -11,6 +12,20 @@ import { useProgressRatio, useSpin } from './parts';
 
 const ASPECT = 1.56;
 const TEETH = [0, 60, 120];
+
+function CassetteLabel({ track, size }: { track: AppTrack; size: number }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <Artwork
+      uri={track.artworkUri}
+      label={track.album || track.title}
+      size={size}
+      radius={0}
+      priority="high"
+      onCoverReady={ready ? undefined : () => setReady(true)}
+    />
+  );
+}
 
 export function CassetteArt({ track, width, height, playing }: { track: AppTrack; width: number; height: number; playing: boolean }) {
   const styles = useStyles();
@@ -33,7 +48,7 @@ export function CassetteArt({ track, width, height, playing }: { track: AppTrack
       <View style={[styles.shell, lite && styles.flat, { width: w, height: h }]}>
         <View style={[styles.label, { width: labelW, height: labelH }]}>
           <View style={{ height: labelH - strip, overflow: 'hidden', justifyContent: 'center' }}>
-            <Artwork uri={track.artworkUri} label={track.album || track.title} size={labelW} radius={0} recyclingKey={track.key} priority="high" />
+            <CassetteLabel key={track.artworkUri} track={track} size={labelW} />
           </View>
           <View style={[styles.strip, { height: strip }]}>
             <Text style={styles.side}>A</Text>

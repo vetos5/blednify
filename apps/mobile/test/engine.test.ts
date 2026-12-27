@@ -22,11 +22,15 @@ const BASE = 'https://music.example.com';
 // --- Device modules ---------------------------------------------------------------------------------------------
 
 const disk = new Map<string, string>();
+let positionWrites = 0;
 const kvStub = {
   getString: (k: string) => disk.get(k),
   getNumber: (k: string) => (disk.has(k) ? Number(disk.get(k)) : undefined),
   getBoolean: (k: string) => (disk.has(k) ? disk.get(k) === 'true' : undefined),
-  set: (k: string, v: unknown) => void disk.set(k, String(v)),
+  set: (k: string, v: unknown) => {
+    if (k === 'player.position.v1') positionWrites++;
+    disk.set(k, String(v));
+  },
   remove: (k: string) => void disk.delete(k),
 };
 type SettingsListener = (s: Record<string, unknown>, prev: Record<string, unknown>) => void;
@@ -1072,6 +1076,27 @@ describe('repeat', () => {
 // --- Restart ----------------------------------------------------------------------------------------------------
 
 describe('restoring the queue after a restart', () => {
+  test('four ticks per second save once, an external pause saves the remainder and paused events stay idle', async () => {
+    const E = await fresh();
+    await startPlaying(E, remotes(2));
+    positionWrites = 0;
+    for (let tick = 1; tick <= 19; tick++) nat().emit({ currentTime: tick / 4, playing: true });
+    expect(positionWrites).toBe(4);
+    expect(disk.get('player.position.v1')).toBe('4000');
+    nat().emit({ currentTime: 4.8, playing: false });
+    expect(disk.get('player.position.v1')).toBe('4800');
+    for (let i = 0; i < 20; i++) nat().emit({ currentTime: 4.8, playing: false });
+    expect(positionWrites).toBe(5);
+  });
+
+  test('a stale tick after seeking cannot overwrite the saved destination', async () => {
+    const E = await fresh();
+    await startPlaying(E, remotes(2));
+    E.player.seekTo(42_000);
+    nat().emit({ currentTime: 3, playing: true });
+    expect(disk.get('player.position.v1')).toBe('42000');
+  });
+
   test('the queue, the song, the modes and the place come back; Play resumes there', async () => {
     const A = await fresh();
     A.player.setRepeat('all');
@@ -1110,6 +1135,26 @@ describe('restoring the queue after a restart', () => {
     expect(nat().calls).toContain('play');
     expect(S().isPlaying).toBe(true);
     expect(progressStore.getState().positionMs).toBe(42_000);
+  });
+
+  test('the first library refresh picks up downloads when restoring and later refreshes follow removals', async () => {
+    const A = await fresh();
+    await startPlaying(A, remotes(3), 1);
+    background();
+    const B = await fresh();
+    expect(S().queue).toHaveLength(1);
+    libDownloads.set('r:t1', { file: 'music/t1.mp3', art: 'art/t1.jpg' });
+    try {
+      B.refreshQueueTracks();
+      expect(keys()).toEqual(['t0', 't1', 't2']);
+      expect(S().current?.streamUri).toBe('file:///docs/music/t1.mp3');
+      expect(S().current?.artworkUri).toBe('file:///docs/art/t1.jpg');
+    } finally {
+      libDownloads.delete('r:t1');
+    }
+    B.refreshQueueTracks();
+    expect(S().current?.streamUri).toContain('/api/tracks/t1/stream');
+    expect(S().current?.localUri).toBeNull();
   });
 
   test('the first player call restores the queue by itself (before the app has done so)', async () => {
