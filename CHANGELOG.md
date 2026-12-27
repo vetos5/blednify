@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Receive over Wi-Fi.** Send files or folders from a browser on your home network to your Android library, without a cable or a server.
 - **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
   or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.
   First run shows a QR code to set the server up from your phone. Nothing changes on phones.

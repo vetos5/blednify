@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send music · Blednify</title>
+<style>
+:root { color-scheme: light dark; --bg:#f7f7f9; --surface:white; --ink:#141418; --muted:#5e5e69; --line:#dcdce2; --red:#c62830; --button:#ca2931 }
+@media (prefers-color-scheme:dark) {
+  :root { --bg:#0a0a0c; --surface:#141418; --ink:#fafafa; --muted:#adadb8; --line:#34343c; --red:#ff777b; --button:#dc3135 }
+}
+* { box-sizing:border-box }
+body { margin:0 auto; padding:clamp(24px,8vh,90px) 18px; max-width:680px; background:var(--bg); color:var(--ink); font:500 16px/1.45 system-ui,sans-serif }
+header, .actions, .bar, li { display:flex; gap:12px; align-items:center }
+header { font-size:20px; font-weight:800; letter-spacing:-.7px }
+svg { color:var(--button) }
+h1 { margin:36px 0 4px; font-size:clamp(28px,6vw,38px); line-height:1.2; letter-spacing:-1.2px }
+p { margin:6px 0 20px; color:var(--muted) }
+button,input { font:inherit; color:inherit; border-radius:14px; padding:12px 18px; border:1px solid var(--line); background:var(--surface) }
+button { cursor:pointer; font-weight:700 }
+button:hover { border-color:var(--red) }
+button:disabled { opacity:.55; cursor:default }
+.primary { background:var(--button); border-color:transparent; color:white }
+input { min-width:0; width:10em; font-size:21px; letter-spacing:.24em; font-weight:700; text-align:center; font-variant-numeric:tabular-nums }
+form .actions { align-items:stretch }
+#drop { text-align:center; padding:32px 12px; background:var(--surface); border:2px dashed var(--line); border-radius:24px }
+#drop .actions { justify-content:center; flex-wrap:wrap }
+#drop b { display:block; margin:8px 0 20px; font-size:19px }
+#drop.over { border-color:var(--red) }
+.bar, li { justify-content:space-between }
+.bar { margin-top:20px }
+#cancel { border:none; padding:8px 14px; color:var(--red) }
+ul { list-style:none; padding:0; margin:8px 0 }
+li { padding:14px 0; border-bottom:1px solid var(--line); font-size:14px }
+li div { flex:1; min-width:0; overflow-wrap:anywhere }
+li span { color:var(--muted); max-width:45%; text-align:right }
+progress { display:block; width:100%; height:7px; accent-color:var(--button); margin-top:6px }
+#alert, .error { color:var(--red) }
+footer { margin-top:26px; color:var(--muted); font-size:13px }
+[hidden] { display:none }
+</style>
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="10" fill="currentColor"/>
+    <path stroke="white" stroke-width="3" stroke-linecap="round" d="M7 14v4m6-10v16m6-13v10m6-7v4"/>
+  </svg>Blednify
+</header>
+<h1>Send music</h1>
+<form id="pair">
+  <p>Enter the six-digit code shown in Blednify.</p>
+  <div class="actions">
+    <input id="code" aria-label="Six-digit code" inputmode="numeric" autocomplete="off" placeholder="000000" required pattern="[0-9]{6}" maxlength="6" autofocus>
+    <button class="primary">Connect</button>
+  </div>
+</form>
+<p role="alert" id="alert"></p>
+<main hidden>
+  <p>Keep Receive over Wi-Fi open until the transfer ends.</p>
+  <div id="drop">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+    </svg>
+    <b>Drop files or folders here</b>
+    <div class="actions">
+      <button class="primary" id="files">Add files</button>
+      <button id="folder">Add folder</button>
+    </div>
+    <input hidden type="file" multiple id="pickFiles">
+    <input hidden type="file" multiple webkitdirectory id="pickFolder">
+  </div>
+  <div class="bar">
+    <strong role="status" id="status"></strong>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
+  <ul></ul>
+  <footer>Send cover.jpg or folder.jpg and matching .lrc files with the songs. CUE sheets, playlists and text files can be sent but aren’t added to the library.</footer>
+</main>
+<footer>Unencrypted HTTP · Use a trusted network.</footer>
+<script>
+const $ = selector => document.querySelector(selector);
+const pair = $('#pair'), code = $('#code'), notice = $('#alert'), summary = $('#status');
+const files = $('#files'), folder = $('#folder'), cancel = $('#cancel'), list = $('ul');
+let token, active, busy = false, canceled = false;
+const offline = 'Connection lost. Check Wi-Fi and the address on your device, then try again.';
+function post(path, headers) {
+  return fetch(path, {method:'POST', headers, redirect:'error', cache:'no-store'});
+}
+pair.onsubmit = async event => {
+  event.preventDefault();
+  notice.textContent = '';
+  pair.querySelector('button').disabled = true;
+  try {
+    const response = await post('/pair', {'X-Code':code.value});
+    if (!response.ok) {
+      notice.textContent = response.status === 429 ? 'Too many tries. Reopen Receive over Wi-Fi for a new code.'
+        : response.status === 403 ? 'Wrong code. Check the six digits and try again.' : 'Receiver busy. Try again.';
+      code.select();
+      return;
+    }
+    token = await response.text();
+    code.value = '';
+    pair.hidden = true;
+    $('main').hidden = false;
+    files.focus();
+  } catch { notice.textContent = offline; }
+  finally { pair.querySelector('button').disabled = false; }
+};
+if (/^#[0-9]{6}$/.test(location.hash)) {
+  code.value = location.hash.slice(1);
+  history.replaceState(null, '', '/');
+  pair.requestSubmit();
+}
+
+async function walk(entry, prefix, items) {
+  if (canceled) return;
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    items.push({file, path:prefix + file.name});
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    while (!canceled) {
+      const group = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      if (!group.length) break;
+      for (const child of group) await walk(child, prefix + entry.name + '/', items);
+    }
+  }
+}
+function chosen(input) {
+  return Array.from(input, file => ({file, path:file.webkitRelativePath || file.name}));
+}
+for (const [button, input] of [[files, $('#pickFiles')], [folder, $('#pickFolder')]]) {
+  button.onclick = () => input.click();
+  input.onchange = () => {
+    const items = chosen(input.files);
+    input.value = '';
+    send(items);
+  };
+}
+document.ondragover = event => {
+  event.preventDefault();
+  if (token && !busy) $('#drop').classList.add('over');
+};
+document.ondragleave = () => $('#drop').classList.remove('over');
+document.ondrop = event => {
+  event.preventDefault();
+  $('#drop').classList.remove('over');
+  if (!token || busy) return;
+  const entries = Array.from(event.dataTransfer.items, item => item.webkitGetAsEntry?.()).filter(Boolean);
+  if (entries.length) send([], entries);
+  else send(chosen(event.dataTransfer.files));
+};
+cancel.onclick = () => { canceled = true; active?.abort(); };
+
+function row({file, path}) {
+  const li = document.createElement('li'), label = document.createElement('div');
+  const bar = document.createElement('progress'), status = document.createElement('span');
+  bar.max = 100;
+  bar.value = 0;
+  bar.setAttribute('aria-label', path);
+  label.append(path, bar);
+  status.textContent = 'Waiting';
+  li.append(label, status);
+  list.append(li);
+  return {file, path, bar, status};
+}
+function upload({file, path, bar, status}) {
+  return new Promise(resolve => {
+    const xhr = active = new XMLHttpRequest();
+    xhr.open('POST', '/file');
+    xhr.setRequestHeader('X-Session', token);
+    xhr.setRequestHeader('X-Path', encodeURIComponent(path));
+    xhr.upload.onprogress = event => {
+      bar.value = Math.floor(100 * event.loaded / file.size);
+      status.textContent = bar.value + '%';
+    };
+    xhr.onloadend = () => { active = null; resolve(xhr.status); };
+    xhr.send(file);
+  });
+}
+const errors = {400:'Invalid name or empty file', 401:'Session expired', 409:'Already sent or busy',
+  413:'Too large', 415:'Unsupported type', 507:'Not enough space'};
+async function send(items, entries = []) {
+  if (busy) return;
+  busy = files.disabled = folder.disabled = true;
+  canceled = cancel.hidden = false;
+  notice.textContent = '';
+  summary.textContent = 'Reading files…';
+  list.replaceChildren();
+  let sent = 0;
+  try {
+    for (const entry of entries) await walk(entry, '', items);
+    if (!items.length) { summary.textContent = canceled ? 'Canceled' : 'No files found'; return; }
+    const rows = items.map(row);
+    let lost = false;
+    for (const [i, item] of rows.entries()) {
+      if (canceled || lost) { item.status.textContent = canceled ? 'Canceled' : 'Not sent'; continue; }
+      summary.textContent = 'Sending ' + (i + 1) + ' of ' + rows.length;
+      const result = await upload(item);
+      if (result === 201) {
+        sent++;
+        item.bar.value = 100;
+        item.status.textContent = 'Sent';
+      } else {
+        item.status.textContent = canceled ? 'Canceled' : errors[result] || (result ? 'Failed' : 'Connection lost');
+        item.status.className = 'error';
+        item.bar.hidden = true;
+        if (!canceled && (!result || result === 401)) {
+          lost = true;
+          notice.textContent = result ? 'Reload to enter the code again.' : offline;
+        }
+      }
+    }
+    summary.textContent = (canceled ? 'Canceled · ' : '') + sent + ' of ' + rows.length + ' sent';
+    cancel.hidden = true;
+    if (sent) {
+      // A canceled socket may still be unwinding on the receiver.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const response = await post('/finish', {'X-Session':token});
+        if (response.ok) return;
+        if (response.status !== 409) break;
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      notice.textContent = 'Close Receive over Wi-Fi to import completed files.';
+    }
+  } catch {
+    notice.textContent = sent ? offline : 'Could not read files. Try the file or folder button.';
+    summary.textContent = sent + ' sent';
+  } finally {
+    busy = files.disabled = folder.disabled = false;
+    cancel.hidden = true;
+  }
+}
+</script>
+</html>

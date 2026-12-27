@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'pro.vetos.blednify'
+version = '1.0.0'
+
+android {
+  namespace 'pro.vetos.blednify.receive'
+}
+
+dependencies {
+  implementation project(':net-files')
+}

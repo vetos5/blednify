@@ -8,11 +8,13 @@ import {
   autoCheckFolderEnabled, folderImportSupported, importFolderSongs, pickImportFolder,
   rememberFolder, rememberedFolder, scanImportFolder, setAutoCheckFolder,
 } from '@/core/import/folder';
+import { receiver, watchReceivedMusic } from '@/core/import/receive';
 import { errorMessage, importMusic } from '@/ui/actions';
 import { plural } from '@/ui/format';
 import { dismissToast, showSheet, showToast, updateToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
+import { ReceiveSheet } from './ReceiveSheet';
 
 let working = false;
 
@@ -81,6 +83,7 @@ function ImportActions() {
       <SheetHeader title="Import music" />
       <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} />
       {folderImportSupported ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
+      {receiver ? <SheetAction icon="wifi-outline" label="Receive over Wi-Fi" onPress={() => showSheet(<ReceiveSheet />)} /> : null}
       {networkStorageSupported ? <SheetAction icon="server-outline" label="Network storage" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'network-storage' } })} /> : null}
       {saved ? (
         <>
@@ -101,6 +104,10 @@ export function openLibraryImport() {
 }
 
 export function StartupFolderCheck() {
+  useEffect(() => watchReceivedMusic((result) => {
+    if (!result) showToast('Could not import received music', 'error');
+    else showToast(`Received ${plural(result.imported, 'song')}` + (result.skipped ? ` · ${result.skipped} skipped` : ''));
+  }), []);
   useEffect(() => {
     if (!folderImportSupported || !autoCheckFolderEnabled()) return;
     const timer = setTimeout(() => void importFolder(false, true), 1500);
