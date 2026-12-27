@@ -2,6 +2,7 @@ package pro.vetos.blednify.tv
 
 import android.app.Activity
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Outline
 import android.graphics.Paint
@@ -419,7 +420,8 @@ object TvFocus {
       val out = 3.5f * density
       val box = RectF(rect).apply { inset(-out, -out) }
       val corner = radius + out
-      paint.color = 0x80000000.toInt()
+      // A dark accent (a light theme's) is lost on the player's dark page: a light rim carries it there.
+      paint.color = if (Color.luminance(color) < 0.12f) 0xd9ffffff.toInt() else 0x80000000.toInt()
       paint.strokeWidth = 5.5f * density
       canvas.drawRoundRect(box, corner, corner, paint)
       paint.color = color
