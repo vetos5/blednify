@@ -1,3 +1,6 @@
+import { useStore } from 'zustand';
+import { castStore } from '@/core/player/cast';
+import { CastButton } from './player/CastPicker';
 import { RoomIndicator } from './player/RoomsSheet';
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -130,6 +133,7 @@ function DeckPlayer({ track }: { track: AppTrack }) {
   const { mode, label } = usePlayButton();
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
+  const casting = useStore(castStore, (s) => !!s.name);
   const { pan, x, y } = useMiniPan();
   const dragged = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() * 0.6 }, { translateY: Math.max(y.get() * 0.2, -8) }],
@@ -140,7 +144,7 @@ function DeckPlayer({ track }: { track: AppTrack }) {
       <GestureDetector gesture={pan}>
         <View>
           <Pressable accessibilityRole="button" accessibilityLabel={nowPlayingLabel(track.title, track.artist, Platform.OS === 'web')} onPress={nav.player}>
-            <LcdPanel style={styles.lcd}>
+            <LcdPanel style={casting ? styles.castLcd : styles.lcd}>
               <View style={styles.clip}>
                 <Animated.View style={[styles.fill, dragged]}>
                   <LcdReadout track={track} playing={mode !== 'play'} height={19} bars={18} />
@@ -153,6 +157,7 @@ function DeckPlayer({ track }: { track: AppTrack }) {
           </Pressable>
         </View>
       </GestureDetector>
+      {casting ? <View style={styles.cast}><CastButton /></View> : null}
       <RoomIndicator />
       <View style={styles.seek}>
         <SeekGroove key={track.key} fallbackDurationMs={track.durationMs} slop={4} />
@@ -186,6 +191,7 @@ function DeckMini({ track }: { track: AppTrack }) {
   const styles = useStyles();
   const d = deckPalette(useColors());
   const { mode, label } = usePlayButton();
+  const casting = useStore(castStore, (s) => !!s.name);
   const { pan, x, y } = useMiniPan();
   const dragged = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() * 0.6 }, { translateY: Math.max(y.get() * 0.2, -8) }],
@@ -209,6 +215,7 @@ function DeckMini({ track }: { track: AppTrack }) {
           </Pressable>
         </View>
       </GestureDetector>
+      {casting ? <CastButton /> : null}
       <KnobButton icon="play-skip-back" label="Previous song" size={32} iconSize={15} onPress={player.previous} />
       <KnobButton icon={mode === 'play' ? 'play' : 'pause'} label={label} busy={mode === 'busy'} size={36} iconSize={17} lit onPress={player.togglePlay}>
         {mode === 'busy' ? <BusyRing size={34} stroke={2.5} color={d.glyph} /> : null}
@@ -294,6 +301,8 @@ const useStyles = makeStyles((colors) => {
   return {
     player: { paddingTop: 5, backgroundColor: d.m2, ...gradientFill([d.m2, d.m3]) },
     lcd: { height: 51, marginHorizontal: 8 },
+    castLcd: { height: 51, marginLeft: 8, marginRight: 48 },
+    cast: { position: 'absolute', top: 8, right: 2 },
     // Clips the readout while it is dragged, square: the panel's rounded clip would be redrawn with every playback tick.
     fill: { flex: 1 },
     clip: { flex: 1, overflow: 'hidden' },

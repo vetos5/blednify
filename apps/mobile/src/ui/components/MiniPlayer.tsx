@@ -1,3 +1,4 @@
+import { CastButton } from './player/CastPicker';
 import { useStore } from 'zustand';
 import { castStore } from '@/core/player/cast';
 import { RoomIndicator } from './player/RoomsSheet';
@@ -100,6 +101,7 @@ export function MiniPlayer({ style }: { style?: StyleProp<ViewStyle> } = {}) {
               </View>
             </Animated.View>
           </Pressable>
+          {castName ? <CastButton /> : null}
           <RoomIndicator />
           {/* Busy (loading, or retrying for as long as an outage lasts) is the same Pause with a ring around it, so
               the only way to stop it stays visible and the glyph doesn't jump. */}

@@ -27,6 +27,8 @@ export type ArtworkProps = {
   round?: boolean;
   /** Use an icon instead of initials in the fallback tile. */
   fallbackIcon?: IconName;
+  /** Show the fallback behind the image until the caller clears this callback on first display. */
+  onCoverReady?: () => void;
   recyclingKey?: string;
   priority?: 'low' | 'normal' | 'high';
   style?: StyleProp<ViewStyle>;
@@ -43,7 +45,7 @@ function initials(label: string) {
 }
 
 /** Cover art via expo-image (memory+disk cache, see image-policy.ts) with a branded gradient fallback. */
-export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIcon, recyclingKey, priority, style }: ArtworkProps) {
+export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIcon, onCoverReady, recyclingKey, priority, style }: ArtworkProps) {
   const styles = useStyles();
   const lite = useLite();
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
     <View
       style={[styles.base, box, { borderRadius }, style]}
       onLayout={measure ? (e) => setMeasuredWidth(Math.ceil(e.nativeEvent.layout.width)) : undefined}>
+      {!showImage || onCoverReady ? <Fallback label={label} icon={fallbackIcon} size={size} /> : null}
       {showImage ? (
         <Image
           source={source}
@@ -75,6 +78,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           // the Android blur target for 120 ms after every thumbnail loads.
           transition={lite || (Platform.OS === 'android' && size !== undefined && size <= ROW_THUMB_MAX_SIZE) ? 0 : 120}
           priority={priority}
+          onDisplay={onCoverReady}
           onError={() => {
             // Native only: the web keeps one request per cover.
             if (Platform.OS !== 'web' && uri && source && source.uri !== uri && originalUri !== uri) setOriginalUri(uri);
@@ -84,9 +88,7 @@ export function Artwork({ uri, label, size, radius = radii.sm, round, fallbackIc
           accessibilityLabel=""
           accessibilityIgnoresInvertColors
         />
-      ) : (
-        <Fallback label={label} icon={fallbackIcon} size={size} />
-      )}
+      ) : null}
     </View>
   );
 }

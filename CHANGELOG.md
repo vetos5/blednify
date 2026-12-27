@@ -5,6 +5,10 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- Resume closer to where you left off after the app stops, including when you paused from the lock screen.
+- The Cassette player shows a gradient label with initials while the cover loads.
+- Library hides the pin bar when no pins are visible on this server.
+- While casting, open Audio output directly from the mini player in any navigation style.
 - **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
   or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.
   First run shows a QR code to set the server up from your phone. Nothing changes on phones.

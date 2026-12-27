@@ -41,8 +41,11 @@ export function PinAction({ target }: { target: PinTarget }) {
       label={pinned ? 'Unpin from Library' : 'Pin to Library'}
       onPress={() => {
         const result = togglePin(target, scope);
-        if (result === 'full') showToast('Library has six pins. Remove a pin to add another.');
-        else showToast(result === 'pinned' ? 'Pinned to Library' : 'Removed from pins', 'success');
+        if (result === 'full') {
+          // All six may belong to a different server, leaving no shelf to open the manager from.
+          showSheet(<ManagePins />);
+          showToast('Library has six pins. Remove a pin to add another.');
+        } else showToast(result === 'pinned' ? 'Pinned to Library' : 'Removed from pins', 'success');
       }}
     />
   );
@@ -83,8 +86,8 @@ export function LibraryPins() {
   const styles = useStyles();
   const pins = useLibraryPins();
   const scope = useLibraryPinScope();
-  if (!pins.length) return null;
   const visible = pins.filter((pin) => pin.origin === 'local' || pin.scope === scope);
+  if (!visible.length) return null;
   return (
     <View style={styles.shelf}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pins}>

@@ -113,7 +113,8 @@ const STALL_MS = 8_000;
 /** A first-time conversion on the Blednify server answers only when ffmpeg is done; the server's own limit is longer. */
 const CONVERT_LOAD_MS = 45_000;
 const MAX_ERROR_STREAK = 3;
-const POSITION_SAVE_MS = 5_000;
+// Song time, so slow playback writes less and fast playback stays accurate. Allow jitter in the 250 ms ticks.
+const POSITION_SAVE_MS = 900;
 /** Retry delays after a connection error; the last one repeats until NETWORK_GIVE_UP_MS has passed. */
 const NETWORK_RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
 const NETWORK_GIVE_UP_MS = 10 * 60_000;
@@ -223,7 +224,7 @@ let counted = false;
 /** The current song was reported to a Subsonic or Jellyfin server as now playing. */
 let announced = false;
 let lastStatusAt = 0;
-let lastPositionSave = 0;
+let lastSavedPositionMs: number | undefined;
 /**
  * A dropped connection being retried on the song `uid` (see "Connection loss" below). `probe` asks the server every
  * RETRY_PROBE_MS whether it is back; `answered` is what the last probe heard.
@@ -1203,11 +1204,6 @@ function publishPlaybackStatus(
         void queryClient.invalidateQueries({ queryKey: ['health'] });
       }
     }
-    const now = Date.now();
-    if (now - lastPositionSave > POSITION_SAVE_MS) {
-      lastPositionSave = now;
-      savePersonalPosition(Math.round(positionMs));
-    }
   }
   lastTimeS = s.currentTime;
   lastStatusAt = statusAt;
@@ -1220,6 +1216,11 @@ function publishPlaybackStatus(
     retrying: netRetry !== null,
   });
   const st = S();
+  // Use only trusted ticks. An external pause (headset, notification) never passes through pause().
+  if (s.isLoaded && !seekGuard && !roomDispatch) {
+    const moved = lastSavedPositionMs === undefined || Math.abs(positionMs - lastSavedPositionMs) >= POSITION_SAVE_MS;
+    if (s.playing ? moved : st.isPlaying && !s.isBuffering) savePersonalPosition(Math.round(positionMs));
+  }
   if (st.isPlaying !== isPlaying || st.isBuffering !== isBuffering || (st.error && isPlaying && s.isLoaded))
     playerStore.setState({ isPlaying, isBuffering, ...(isPlaying && s.isLoaded ? { error: null } : null) });
 }
@@ -1631,7 +1632,9 @@ function persistQueueNow() {
 }
 
 function savePersonalPosition(ms: number) {
-  if (!roomDispatch) kv.set(POSITION_KEY, ms);
+  if (roomDispatch || ms === lastSavedPositionMs) return;
+  kv.set(POSITION_KEY, ms);
+  lastSavedPositionMs = ms;
 }
 
 function savePosition() {
