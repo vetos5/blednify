@@ -348,6 +348,20 @@ describe('enhanced LRC', () => {
     expect(l.synced![0]).toMatchObject({ translation: 'раз два', words: [{ text: 'one ' }, { text: 'two' }] });
     expect('lrc' in l).toBe(false);
   });
+
+  test('an older server that leaves duet marks in its lines', () => {
+    const l = lyricsFromServer({
+      synced: [
+        { timeMs: 1000, text: 'v1: one' },
+        { timeMs: 2000, text: 'v2: two' },
+      ],
+      plain: 'v1: one\nv2: two',
+      instrumental: false,
+      source: 'file',
+    });
+    expect(l.synced).toMatchObject([{ text: 'one', voice: 1 }, { text: 'two', voice: 2 }]);
+    expect(l.plain).toBe('one\ntwo');
+  });
 });
 
 describe('while it plays', () => {

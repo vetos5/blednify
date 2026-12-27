@@ -234,11 +234,12 @@ export function lyricsFromText(text: string, source: Lyrics['source']): Lyrics |
 /** A server's answer as the app keeps it: word times and marks read from the LRC text when it sends it. */
 export function lyricsFromServer({ lrc, translation, romanized, ...lyrics }: ServerLyrics): Lyrics {
   const parsed = lrc ? parseLrc(lrc) : null;
-  let synced = parsed ?? (lyrics.synced ? finishLines(lyrics.synced) : null);
+  // A server from before `lrc` leaves duet marks (`v1:`) in the text of its lines.
+  let synced = parsed ?? (lyrics.synced ? linesFromTimed(lyrics.synced, 0) : null);
   if (!synced) return lyrics;
   if (romanized) synced = attachLines(synced, romanized, 'romanized');
   if (translation) synced = attachLines(synced, translation, 'translation');
-  return { ...lyrics, synced, plain: parsed && lyrics.source !== 'lrclib' ? plainOf(parsed) : lyrics.plain };
+  return { ...lyrics, synced, plain: (parsed && lyrics.source !== 'lrclib') || synced.some((l) => l.voice) ? plainOf(synced) : lyrics.plain };
 }
 
 // --- While it plays ------------------------------------------------------------------------------------------------

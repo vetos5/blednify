@@ -89,6 +89,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
   than another accent color. If you had one on, it moves to My themes and looks the same.
 
 ### Fixed
+- Duet marks (`v1:`, `v2:`) no longer show as words when the app is newer than the server.
 - **Missing notification cover (Android).** If the phone died while a cover was being saved, the notification and lock screen stayed without it for that song.
 - **A crash on leaving the player (Android).** "Go to album" or "Go to artist" from the player, or a link opened over it,
   could close the app.
