@@ -11,14 +11,16 @@ import { subsonicStreamUrl } from '../subsonic';
 import { resolveTrack } from '../tracks';
 import type { AppTrack } from '../types';
 import { nativeCast } from './audio';
-import { castMime } from './cast-pure';
+import { castMime, UncastableError } from './cast-pure';
 
 export { nativeCast };
 export type { CastDevice };
 
 export const castStore = create<{
   devices: CastDevice[]; name: string | null; busy: boolean; error: string | null; volume: number;
-}>(() => ({ devices: [], name: null, busy: false, error: null, volume: 1 }));
+  /** A short note about what Cast did by itself; a new object each time, so a repeat shows again. */
+  notice: { text: string } | null;
+}>(() => ({ devices: [], name: null, busy: false, error: null, volume: 1, notice: null }));
 
 export const castInUse = () => {
   const { name, busy } = castStore.getState();
@@ -88,7 +90,7 @@ async function grant(id: string) {
     signal: abort.signal,
   }).finally(() => clearTimeout(timeout));
   if (response.status === 404 || response.status === 405) return null;
-  if (response.status === 415) throw new Error('This song needs server audio conversion to cast.');
+  if (response.status === 415) throw new UncastableError('it needs server audio conversion');
   if (!response.ok) throw new Error('The server could not prepare this song for Cast.');
   const data = await response.json() as { stream: string; artwork: string | null; contentType: string; expires: number };
   const asset = (path: string, kind: string) => {
@@ -154,8 +156,8 @@ export async function castMedia(track: AppTrack, source: Source | null, owner: s
     uri = currentRequestUrl(original);
     if (blednify && !subsonic && !jellyfin && !headers) direct = uri;
   }
-  if (!mime) throw new Error('This audio format cannot be cast. Use a compatible copy of the song or server conversion.');
-  if (!direct && !uri) throw new Error('This song is unavailable.');
+  if (!mime) throw new UncastableError('unsupported audio format');
+  if (!direct && !uri) throw new UncastableError("it isn't available right now");
   const relayed: string[] = [];
   const expose = async (file: string, contentType: string, headers: Record<string, string> = {}) => {
     const url = await native.expose(file, contentType, headers);

@@ -8,13 +8,14 @@ import { IconButton } from './IconButton';
 export const FILTER_FROM = 12;
 
 /** "Find in …" box above a long list; filters as you type. */
-export function FilterField({ value, onChange, placeholder, flush }: { value: string; onChange: (v: string) => void; placeholder: string; flush?: boolean }) {
+/** `inline`: shares a row with buttons (a turned phone), so it takes the width left and no margins of its own. */
+export function FilterField({ value, onChange, placeholder, flush, inline }: { value: string; onChange: (v: string) => void; placeholder: string; flush?: boolean; inline?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   const wide = useIsWide();
   const gutter = useGutter();
   return (
-    <View collapsable={!isTv} style={[styles.filter, { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
+    <View collapsable={!isTv} style={[styles.filter, inline ? styles.inline : { marginHorizontal: flush ? space.xs + 2 : wide ? gutter : space.lg }]}>
       <Icon name="search" size={18} color={colors.textTertiary} />
       <TextInput
         disableFullscreenUI
@@ -46,7 +47,6 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface2,
     ...silverEdge(colors),
   },
-  gridTools: { paddingBottom: space.sm },
-  gridToolsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs + 2, paddingBottom: space.sm },
+  inline: { flex: 1, marginBottom: 0 },
   filterInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: space.sm },
 }));

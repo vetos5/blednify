@@ -54,7 +54,8 @@ const TRACK_SORTS: Record<string, SortOption[]> = {
 /** Lists long enough to want a filter box. */
 
 
-export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode; bottomInset: number }) {
+/** `top`: scrolls above the list. `compact`: search and the actions share one row (the Library on a turned phone). */
+export function LibraryTrackList({ list, tracks, empty, extra, bottomInset, top, compact }: { list: keyof typeof TRACK_SORTS; tracks: AppTrack[]; empty: ReactElement; extra?: ReactNode; bottomInset: number; top?: ReactNode; compact?: boolean }) {
   const styles = useStyles();
 
   const glass = useGlassPills();
@@ -70,6 +71,54 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
     haptics.tap();
     player.playTracks(shown, index);
   };
+  const filterable = tracks.length >= FILTER_FROM;
+  const placeholder = `Find in ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`;
+  const count = `${filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`;
+  const actions = (
+    <>
+      {extra}
+      <ListSortButton options={options} value={sort} onChange={setSort} />
+      <IconButton
+        icon="shuffle"
+        label="Shuffle"
+        variant="filled"
+        haptic
+        disabled={!shown.length}
+        onPress={() => player.playTracks(shown, undefined, { shuffle: true })}
+      />
+      <IconButton
+        icon="play"
+        label="Play all"
+        variant="accent"
+        haptic
+        size={22}
+        diameter={compact ? 44 : 48}
+        disabled={!shown.length}
+        onPress={() => player.playTracks(shown, 0)}
+      />
+    </>
+  );
+  const controls = compact ? (
+    <View style={styles.compactRow}>
+      {filterable ? <FilterField inline value={query} onChange={setQuery} placeholder={placeholder} /> : null}
+      {!filterable || filtering.trim() ? (
+        <Text variant="caption" style={!filterable && styles.flex}>
+          {count}
+        </Text>
+      ) : null}
+      {actions}
+    </View>
+  ) : (
+    <>
+      {filterable ? <FilterField value={query} onChange={setQuery} placeholder={placeholder} /> : null}
+      <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
+        <Text variant="caption" style={styles.flex}>
+          {count}
+        </Text>
+        {actions}
+      </View>
+    </>
+  );
   return (
     <SelectionScope tracks={shown}>
     <FlashList
@@ -81,39 +130,15 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
       keyboardDismissMode="on-drag"
       ListEmptyComponent={tracks.length ? <EmptyState icon="search" title="No matches" message={`Nothing here matches “${filtering.trim()}”.`} /> : empty}
       ListHeaderComponent={
-        tracks.length > 0 ? (
-          <>
-            {tracks.length >= FILTER_FROM ? (
-              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`} />
-            ) : null}
-            <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
-              <Text variant="caption" style={styles.flex}>
-                {filtering.trim() ? `${shown.length} of ${tracks.length}` : tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
-              </Text>
-              {extra}
-              <ListSortButton options={options} value={sort} onChange={setSort} />
-              <IconButton
-                icon="shuffle"
-                label="Shuffle"
-                variant="filled"
-                haptic
-                disabled={!shown.length}
-                onPress={() => player.playTracks(shown, undefined, { shuffle: true })}
-              />
-              <IconButton
-                icon="play"
-                label="Play all"
-                variant="accent"
-                haptic
-                size={22}
-                diameter={48}
-                disabled={!shown.length}
-                onPress={() => player.playTracks(shown, 0)}
-              />
-            </View>
-            <TrackTableHeader album />
-          </>
-        ) : null
+        <>
+          {top}
+          {tracks.length > 0 ? (
+            <>
+              {controls}
+              <TrackTableHeader album />
+            </>
+          ) : null}
+        </>
       }
       renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onTrackMore} subtitle="artist-album" />}
     />
@@ -123,5 +148,6 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
 
 const useStyles = makeStyles(() => ({
   flex: { flex: 1 },
+  compactRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.md, paddingBottom: space.xs },
   playRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.lg, paddingRight: space.md, paddingVertical: space.sm },
 }));

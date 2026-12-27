@@ -50,7 +50,7 @@ import {
   type PlaylistEdit,
 } from './audio';
 import { castMedia, castStore, MEDIA, nativeCast, setCastVolume, type CastDevice, type CastMedia } from './cast';
-import { castHandoff, castPosition, type CastClock } from './cast-pure';
+import { castHandoff, castPosition, findCastable, skippedNotice, UncastableError, type CastClock } from './cast-pure';
 import { randomUUID } from 'expo-crypto';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
@@ -864,13 +864,14 @@ function syncWindow() {
  * (Re)load the native window around `idx`. The only path that touches the playing item, so it is used
  * for explicit jumps, never for ordinary auto-advance.
  */
-function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false) {
+function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false, move?: CastMove) {
   if (!casting && !keepCastResume && nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   const cur = entries[idx];
   if (!cur) return stopAll();
   clearWatchdog();
   // Another song: the retry (and the busy button it holds) was for the one we left.
   if (netRetry && netRetry.uid !== cur.uid) cancelNetworkRetry();
+  const from = entries[index];
   index = idx;
   pendingSeekMs = null;
   advancingTo = null;
@@ -879,17 +880,17 @@ function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false
   lastCommandAt = Date.now();
 
   if (casting) {
-    loadCast(cur, positionMs, play);
+    loadCast(cur, positionMs, play, move, from);
     return;
   }
 
   let src = sourceOf(cur.track);
   // A converted Navidrome / Codetta stream can't be sought: start it at the place instead (see `streamOffsetMs`).
-  const from = src ? streamStartMs(positionMs, src.uri, cur.track, settingsStore.getState().serverKind ?? 'blednify', subsonicSeeksByOffset()) : 0;
-  if (src && from > 0) {
-    src = { ...src, uri: withTimeOffset(src.uri, from / 1000) };
-    streamOffsetMs = from;
-    positionMs = from;
+  const startAt = src ? streamStartMs(positionMs, src.uri, cur.track, settingsStore.getState().serverKind ?? 'blednify', subsonicSeeksByOffset()) : 0;
+  if (src && startAt > 0) {
+    src = { ...src, uri: withTimeOffset(src.uri, startAt / 1000) };
+    streamOffsetMs = startAt;
+    positionMs = startAt;
   }
   setProgress(positionMs, cur.track.durationMs);
 
@@ -1248,7 +1249,7 @@ function onNativeFinished() {
     if (end.at === null) endOfQueue();
     else {
       savePersonalPosition(0);
-      load(end.at, false);
+      load(end.at, false, 0, false, 'ended');
     }
     return;
   }
@@ -1259,7 +1260,7 @@ function onNativeFinished() {
   }
   // `ni === index` is repeat-all over a one-song queue: play it again.
   if (ni !== null) {
-    load(ni, true);
+    load(ni, true, 0, false, 'ended');
     return;
   }
   // The song ended before autoplay songs arrived (a slow server): carry on once they do.
@@ -1271,7 +1272,7 @@ function onNativeFinished() {
     void fill.then(() => {
       if (entries[index]?.uid !== uid || !wantPlay) return;
       const n = nextIndex();
-      if (n !== null && n !== index) load(n, true);
+      if (n !== null && n !== index) load(n, true, 0, false, 'ended');
       else endOfQueue();
     });
     return;
@@ -1282,7 +1283,7 @@ function onNativeFinished() {
 function endOfQueue() {
   wantPlay = false;
   savePersonalPosition(0);
-  load(0, false);
+  load(0, false, 0, false, 'ended');
 }
 
 /**
@@ -1833,6 +1834,9 @@ type CastStatus = {
   items?: { itemId: number; media?: CastStatus['media'] }[];
 };
 
+/** What moved the queue to a song. None: the person chose it, or it is the one they are casting. */
+type CastMove = 'next' | 'previous' | 'ended';
+
 type CastSession = {
   owner: string;
   clock: CastClock;
@@ -1841,6 +1845,8 @@ type CastSession = {
   next?: CastMedia;
   nextItem?: number;
   preloadFailedUid?: number;
+  /** Songs found impossible to cast, not to be prepared ahead again. A song re-resolved (downloaded) is a new object. */
+  uncastable: WeakSet<AppTrack>;
   mediaSession?: number;
   loading: boolean;
   preloading: boolean;
@@ -1911,7 +1917,7 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     const session: CastSession = {
       owner: randomUUID(),
       clock: { position, duration: entries[index].track.durationMs, state: 'LOADING', at: Date.now() },
-      revision: 0, loading: false, preloading: false, polling: false,
+      revision: 0, loading: false, preloading: false, polling: false, uncastable: new WeakSet(),
     };
     casting = session;
     castStore.setState({ name: device.name });
@@ -2009,7 +2015,7 @@ export async function restoreCast(roomBusy = false) {
     const session: CastSession = {
       owner: saved.owner,
       clock: { position, duration: entry.track.durationMs, state: status.playerState, at: Date.now() },
-      revision: 0, loading: false, preloading: false, polling: false,
+      revision: 0, loading: false, preloading: false, polling: false, uncastable: new WeakSet(),
       current: makeMedia(entry, candidate), mediaSession: status.mediaSessionId,
     };
     const next = saved.next;
@@ -2101,7 +2107,74 @@ function publishCastSurface(track: AppTrack, duration: number, position: number,
   nativeCast?.surface(track.key, track.title, track.artist, duration, position, state, image ?? null);
 }
 
-function loadCast(entry: Entry, position: number, playing: boolean) {
+/** A connected session with no song on the receiver: the one here couldn't be cast. */
+function castHeld(): boolean {
+  return !!casting && !casting.current && !casting.loading;
+}
+
+/** The song after `i` on the way Cast plays the queue. */
+function forwardFrom(i: number): number | null {
+  return nextIndexIn(i, entries.length, S().repeat === 'all', offlinePlayable());
+}
+
+/**
+ * Where to look next when `song` can't be cast. Past the last song it goes round, as Next does (a queue that ran out
+ * by itself stops there); with nothing castable before it, Previous returns to the song it left.
+ */
+function castStep(song: Entry, move: CastMove, left: Entry | undefined): Entry | null {
+  const i = entries.indexOf(song);
+  if (i < 0) return null;
+  if (move === 'previous') {
+    const pi = prevIndexOf(i);
+    return pi === null ? (left ?? null) : entries[pi];
+  }
+  let ni = forwardFrom(i);
+  if (ni === null) {
+    ni = firstIndex();
+    if (move === 'ended') wantPlay = false;
+  }
+  return ni === null ? null : entries[ni];
+}
+
+/** Shows `song` as the one being loaded, after stepping over one that can't be cast. */
+function showCastTarget(session: CastSession, song: Entry) {
+  const at = entries.indexOf(song);
+  if (at < 0) return;
+  index = at;
+  resetTrackCounters();
+  session.clock = { position: 0, duration: song.track.durationMs, at: Date.now(), state: 'LOADING' };
+  setProgress(0, song.track.durationMs);
+  savePersonalPosition(0);
+  publishIndex();
+  publishCastSurface(song.track, song.track.durationMs, 0, 'LOADING');
+}
+
+/** Stays connected on a song that can't be cast, paused, with the receiver silent. */
+async function holdCast(session: CastSession, song: Entry, position: number, message: string, stale: () => boolean) {
+  // Still `loading`: the receiver's answer to STOP must not read as the end of playback.
+  if (session.current) await nativeCast?.command('STOP', null).catch(() => undefined);
+  if (stale()) return;
+  if (entries.indexOf(song) !== index) showCastTarget(session, song);
+  session.current?.revoke();
+  session.next?.revoke();
+  session.current = undefined;
+  session.next = undefined;
+  session.nextItem = undefined;
+  session.mediaSession = undefined;
+  session.loading = false;
+  wantPlay = false;
+  session.clock = { position, duration: song.track.durationMs, at: Date.now(), state: 'PAUSED' };
+  setProgress(position, song.track.durationMs);
+  saveCastResume(session);
+  publishIndex({ isPlaying: false, isBuffering: false, error: message, errorId: S().errorId + 1 });
+  publishCastSurface(song.track, song.track.durationMs, position, 'PAUSED');
+}
+
+/**
+ * Loads `entry` on the receiver. A song that can't be cast is stepped over when the queue moved there (`move`: Next,
+ * Previous, the song before it ending); one chosen by hand is never swapped for another.
+ */
+function loadCast(entry: Entry, position: number, playing: boolean, move?: CastMove, left?: Entry) {
   const session = casting;
   const native = nativeCast;
   if (!session || !native) return;
@@ -2115,17 +2188,34 @@ function loadCast(entry: Entry, position: number, playing: boolean) {
   publishIndex({ isPlaying: playing, isBuffering: true, error: null });
   publishCastSurface(entry.track, entry.track.durationMs, position, 'LOADING');
   castTask(session, async () => {
-    if (session.revision !== revision) return;
-    let media: CastMedia;
+    const stale = () => casting !== session || session.revision !== revision;
+    if (stale()) return;
+    let result;
     try {
-      media = await castMedia(entry.track, sourceOf(entry.track), session.owner, entry.uid);
+      result = await findCastable(entry, {
+        prepare: (song) => {
+          if (song !== entry) showCastTarget(session, song);
+          return castMedia(song.track, sourceOf(song.track), session.owner, song.uid);
+        },
+        step: (song) => (move ? castStep(song, move, left) : null),
+        stale,
+      });
     } catch (error) {
-      if (casting === session && session.revision === revision) {
-        void finishCast('error', error instanceof Error ? error.message : 'Could not prepare the song for Cast.');
-      }
+      if (!stale()) void finishCast('error', error instanceof Error ? error.message : 'Could not prepare the song for Cast.');
       return;
     }
-    if (casting !== session || session.revision !== revision) { media.revoke(); return; }
+    if (!result || stale()) { result?.found?.media.revoke(); return; }
+    const { found, skipped, reason } = result;
+    for (const song of skipped) session.uncastable.add(song.track);
+    if (!found) {
+      const message = skipped.length > 1 ? 'None of the songs in the queue can be cast' : `“${entry.track.title}” can't be cast: ${reason?.message}`;
+      await holdCast(session, entry, position, message, stale);
+      return;
+    }
+    const { song, media } = found;
+    session.uncastable.delete(song.track);
+    if (skipped.length) castStore.setState({ notice: { text: skippedNotice(skipped.map((s) => s.track.title)) } });
+    const from = song === entry ? position : 0;
     const previous = session.current;
     session.next?.revoke();
     session.current = media;
@@ -2134,14 +2224,12 @@ function loadCast(entry: Entry, position: number, playing: boolean) {
     session.preloadFailedUid = undefined;
     session.mediaSession = undefined;
     try {
-      const data = await native.load(JSON.stringify(media), position / 1000, wantPlay).catch(() => null);
+      const data = await native.load(JSON.stringify(media), from / 1000, wantPlay).catch(() => null);
       if (!data) {
-        if (casting === session && session.revision === revision) {
-          void finishCast('error', 'The Cast device could not load this song. Check its network connection and audio format.');
-        }
+        if (!stale()) void finishCast('error', 'The Cast device could not load this song. Check its network connection and audio format.');
         return;
       }
-      if (casting !== session || session.revision !== revision) return;
+      if (stale()) return;
       session.loading = false;
       saveCastResume(session);
       applyCastStatus(JSON.parse(data));
@@ -2161,14 +2249,24 @@ function sendCastCommand(command: string, value: number | null = null) {
   });
 }
 
+/** The song to hand the receiver ahead of time: the next one not known to be uncastable. */
+function preloadTarget(session: CastSession): Entry | undefined {
+  if (!chainsNext(sleepTimer()) || S().repeat === 'one') return;
+  const seen = new Set([index]);
+  for (let i = forwardFrom(index); i !== null && !seen.has(i); i = forwardFrom(i)) {
+    if (!session.uncastable.has(entries[i].track)) return entries[i];
+    seen.add(i);
+  }
+}
+
 function syncCastQueue() {
   const session = casting;
   const native = nativeCast;
   if (!session || !native || !session.current || session.loading || session.preloading) return;
-  const next = chainsNext(sleepTimer()) && S().repeat !== 'one' ? nextIndex() : null;
-  const entry = next !== null && next !== index ? entries[next] : undefined;
+  const entry = preloadTarget(session);
   if (session.next?.customData.uid === entry?.uid || (entry && session.preloadFailedUid === entry.uid)) return;
   const revision = session.revision;
+  let rejected = false;
   session.preloading = true;
   castTask(session, async () => {
     try {
@@ -2179,10 +2277,15 @@ function syncCastQueue() {
       session.nextItem = undefined;
       saveCastResume(session);
       if (!entry) return;
-      const media = await castMedia(entry.track, sourceOf(entry.track), session.owner, entry.uid).catch(() => undefined);
+      const media = await castMedia(entry.track, sourceOf(entry.track), session.owner, entry.uid).catch((error: unknown) => {
+        if (error instanceof UncastableError) {
+          session.uncastable.add(entry.track);
+          rejected = true;
+        }
+        return undefined;
+      });
       if (!media) return;
-      const wanted = chainsNext(sleepTimer()) && S().repeat !== 'one' ? nextIndex() : null;
-      if (casting !== session || session.revision !== revision || wanted === null || entries[wanted]?.uid !== entry.uid) {
+      if (casting !== session || session.revision !== revision || preloadTarget(session)?.uid !== entry.uid) {
         media.revoke();
         return;
       }
@@ -2202,6 +2305,8 @@ function syncCastQueue() {
       saveCastResume(session);
     } finally {
       session.preloading = false;
+      // Prepare the song after the one that can't be cast, so the change to it stays gapless.
+      if (rejected) syncCastQueue();
     }
   });
 }
@@ -2227,6 +2332,11 @@ function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
     (status.currentItemId !== undefined && status.currentItemId === session.nextItem))) {
     const upcoming = entries.findIndex((entry) => entry.uid === next.customData.uid);
     if (upcoming < 0) { void finishCast('lost'); return; }
+    const passed: string[] = [];
+    for (let i = forwardFrom(index), n = 0; i !== null && i !== upcoming && n < entries.length; i = forwardFrom(i), n++) {
+      if (session.uncastable.has(entries[i].track)) passed.push(entries[i].track.title);
+    }
+    if (passed.length) castStore.setState({ notice: { text: skippedNotice(passed) } });
     current.revoke();
     index = upcoming;
     session.current = next;
@@ -2388,6 +2498,12 @@ function seekTo(ms: number): boolean {
   const dur = progressStore.getState().durationMs;
   if (casting) {
     const target = Math.max(0, dur > 0 ? Math.min(ms, dur) : ms);
+    if (castHeld()) {
+      casting.clock = { ...casting.clock, position: target };
+      setProgress(target, dur);
+      savePosition();
+      return true;
+    }
     guardSeek(target);
     lastTimeS = target / 1000;
     lastCommandAt = Date.now();
@@ -2446,7 +2562,7 @@ function next() {
     const first = firstIndex();
     if (first !== null) {
       savePersonalPosition(0);
-      load(first, playing);
+      load(first, playing, 0, false, 'next');
     }
     return;
   }
@@ -2463,7 +2579,7 @@ function next() {
     publishIndex();
     return;
   }
-  load(ni, playing);
+  load(ni, playing, 0, false, 'next');
 }
 
 function previous() {
@@ -2471,12 +2587,13 @@ function previous() {
   catchUpNative();
   if (index < 0) return;
   // Offline, Previous steps over streamed songs (like Next), so it doesn't fail into one and bounce forward again.
-  const pi = livePositionMs() > RESTART_THRESHOLD_MS ? null : prevIndexOf(index);
+  // On a song Cast couldn't load there is nothing to restart: go back.
+  const pi = !castHeld() && livePositionMs() > RESTART_THRESHOLD_MS ? null : prevIndexOf(index);
   if (pi === null) {
     seekTo(0);
     return;
   }
-  load(pi, isActive());
+  load(pi, isActive(), 0, false, 'previous');
 }
 
 function playTracks(tracks: AppTrack[], startIndex?: number, opts?: { shuffle?: boolean; radio?: boolean }) {

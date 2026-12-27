@@ -26,3 +26,35 @@ export function castMime(mime: string, codec?: string | null, channels?: number 
   if (mime === 'audio/mp4' && codec && /(?:^|\/)aac(?:[ -]|$)/i.test(codec)) return mime;
   return null;
 }
+
+/** This song can't be cast however often it is tried. Any other failure is the receiver's or the network's. */
+export class UncastableError extends Error {}
+
+/**
+ * The first song from `start` that `prepare` accepts, going on with `step` past the ones it can't cast. A song asked
+ * about once ends the search, so a queue with nothing castable is gone through one time and no more. null: `stale`,
+ * the answer isn't wanted any more.
+ */
+export async function findCastable<K, M>(start: K, { prepare, step, stale }: {
+  prepare: (song: K) => Promise<M>;
+  step: (from: K) => K | null;
+  stale: () => boolean;
+}): Promise<{ found: { song: K; media: M } | null; skipped: K[]; reason?: UncastableError } | null> {
+  const skipped: K[] = [];
+  let reason: UncastableError | undefined;
+  for (let song: K | null = start; song !== null && !skipped.includes(song); song = step(song)) {
+    try {
+      return { found: { song, media: await prepare(song) }, skipped, reason };
+    } catch (error) {
+      if (!(error instanceof UncastableError)) throw error;
+      if (stale()) return null;
+      skipped.push(song);
+      reason = error;
+    }
+  }
+  return { found: null, skipped, reason };
+}
+
+export function skippedNotice(titles: string[]): string {
+  return titles.length === 1 ? `Skipped “${titles[0]}”: it can't be cast` : `Skipped ${titles.length} songs that can't be cast`;
+}
