@@ -143,7 +143,8 @@ async function loadLyrics(t: AppTrack, base: string, signal: AbortSignal): Promi
 
 function lyricsQuery(track: AppTrack | null, base: string, online: boolean) {
   return {
-    queryKey: ['lyrics', track?.key ?? '', track?.origin === 'remote' ? base : online] as const,
+    // A rescan of network storage writes the .lrc under a new name: the old path must not answer for the new one.
+    queryKey: ['lyrics', track?.key ?? '', track?.origin === 'remote' ? base : online, track?.network?.lyrics ?? ''] as const,
     queryFn: ({ signal }: { signal: AbortSignal }) => loadLyrics(track!, base, signal),
     // Server lyrics are asked again after a minute (a cheap 304 when unchanged), so a .lrc added on the server
     // shows up the next time the song's lyrics are opened. Imported tracks keep their own rules (`loadLyrics`).
