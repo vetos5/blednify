@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 import { progressStore } from '@/core/player/store';
 import { groupWords, wordSpans, type LyricPart } from '@/core/lyrics-pure';
 import { Text } from '@/ui/components/Text';
+import { isTv } from '@/ui/tv/tv';
 
 export type WordColors = { sung: string; unsung: string };
 /** The phone's lyrics page is always dark: white, and dimmed for a word not sung yet on the line being sung. */
@@ -65,9 +66,9 @@ function Words({
   // A gap between columns never hangs at the end of a row; scripts without spaces need it word by word instead.
   const spaced = groups.slice(0, -1).every((g) => g.space);
   return (
-    // Read as one sentence, not word by word.
+    // Read as one sentence, not word by word. Not on a TV, where that would make it a stop for the remote.
     <View
-      accessible
+      accessible={!isTv}
       accessibilityLabel={part.text}
       style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: justify, columnGap: spaced ? fontSize * 0.25 : 0 }}>
       {groups.map((group, g) => (
