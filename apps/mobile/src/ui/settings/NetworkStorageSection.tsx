@@ -34,7 +34,7 @@ export function NetworkStorageSection() {
             {sources.map((source) => {
               const done = progress[source.id];
               const state = status[source.id];
-              const caption = done !== undefined ? `Scanning · ${done} songs checked`
+              const caption = done !== undefined ? `Scanning · ${done} ${done === 1 ? 'song' : 'songs'} checked`
                 : state === 'online' ? 'Connected'
                 : state ? errorMessage(state) : 'Checking connection…';
               return (

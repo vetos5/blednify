@@ -43,8 +43,10 @@ export function connectionLabel(c: Connection, trackCount: number, opts: { short
       return opts.short ? 'No server' : 'Local library';
     case 'connecting':
       return 'Connecting…';
-    case 'online':
-      return opts.short ? `${trackCount.toLocaleString()} ${trackCount === 1 ? 'song' : 'songs'}` : `Server · ${trackCount.toLocaleString()} songs`;
+    case 'online': {
+      const count = `${trackCount.toLocaleString()} ${trackCount === 1 ? 'song' : 'songs'}`;
+      return opts.short ? count : `Server · ${count}`;
+    }
     case 'phone-offline':
       return opts.short || !opts.downloads ? 'You’re offline' : 'Offline · downloads still play';
     case 'needs-token':

@@ -84,7 +84,7 @@ export function LibraryTrackList({ list, tracks, empty, extra, bottomInset }: { 
         tracks.length > 0 ? (
           <>
             {tracks.length >= FILTER_FROM ? (
-              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} songs`} />
+              <FilterField value={query} onChange={setQuery} placeholder={`Find in ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`} />
             ) : null}
             <View style={[styles.playRow, wide && { paddingHorizontal: gutter }]}>
               <Text variant="caption" style={styles.flex}>
