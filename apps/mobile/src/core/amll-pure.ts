@@ -3,6 +3,8 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import { plainOf, type LyricLine, type LyricPart, type LyricWord, type Lyrics } from './lyrics-pure';
 
 export const MAX_TTML = 256 * 1024;
+/** Hand-timed words often start a few frames before the one they follow; a larger step back is a broken file. */
+const MAX_STEP_BACK_MS = 500;
 export type Song = { title: string; artist: string; album: string; durationMs: number };
 type Entry = { file: string; artists: string[]; albums: string[]; ids: string[] };
 export type Index = Map<string, Entry[]>;
@@ -78,10 +80,16 @@ function part(node: Element): LyricPart {
     } else if (child.nodeType === 1) {
       const span = child as Element;
       if (span.localName !== 'span' || role(span)) continue;
-      const value = (span.textContent ?? '').replace(/\s+/g, ' ');
-      const timeMs = time(span.getAttribute('begin'));
-      endMs = time(span.getAttribute('end'));
-      if (timeMs > endMs || (words.length && timeMs < words[words.length - 1].timeMs)) throw new Error('Invalid word order');
+      // Furigana: the word is the base text, and only its readings above it are timed.
+      const ruby = span.getAttribute('tts:ruby') === 'container' ? Array.from(span.getElementsByTagName('span')) : null;
+      const base = ruby?.find((s) => s.getAttribute('tts:ruby') === 'base');
+      const timed = ruby?.filter((s) => s.hasAttribute('begin'));
+      const value = ((ruby ? base?.textContent : span.textContent) ?? '').replace(/\s+/g, ' ');
+      const startMs = time((timed ? timed[0] : span)?.getAttribute('begin') ?? null);
+      endMs = time((timed ? timed[timed.length - 1] : span)?.getAttribute('end') ?? null);
+      const previousMs = words.length ? words[words.length - 1].timeMs : 0;
+      if (startMs > endMs || startMs < previousMs - MAX_STEP_BACK_MS) throw new Error('Invalid word order');
+      const timeMs = Math.max(startMs, previousMs);
       if (value.trim()) words.push({ timeMs, text: value });
       else if (words.length) words[words.length - 1].text += value;
       text += value;
