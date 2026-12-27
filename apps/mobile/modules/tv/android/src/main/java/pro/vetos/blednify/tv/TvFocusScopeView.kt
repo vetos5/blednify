@@ -58,7 +58,12 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
       }
       // Up and down stay in the screen or in the rail: at the end of one they don't jump into the other.
       val vertical = direction == FOCUS_UP || direction == FOCUS_DOWN
-      return if (vertical && next != null && TvFocus.onRail(next) != enterPreferred) focused else next
+      if (!vertical || next == null) return next
+      if (TvFocus.onRail(next) != enterPreferred) return focused
+      // Up or down into a row of chips lands on the current one, not on whichever happens to be nearest.
+      val row = sidewaysList(next)
+      if (row == null || row === sidewaysList(focused ?: return next)) return next
+      return marked(row)?.takeIf { TvFocus.usable(it) } ?: next
     }
     return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
   }
