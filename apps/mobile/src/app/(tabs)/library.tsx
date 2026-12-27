@@ -1,5 +1,5 @@
 import { LibraryPins, PinAction, openAlbumLibraryActions } from '@/ui/components/LibraryPins';
-import { SheetHeader } from '@/ui/components/ActionSheet';
+import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { showSheet } from '@/ui/overlay';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { FilterField, FILTER_FROM } from '@/ui/components/LibraryFilterField';
@@ -142,6 +142,29 @@ function ListPins({ outdent = 0 }: { outdent?: number }) {
   );
 }
 
+const importPlaylistFile = () => router.push('/import-playlist-file');
+
+/** The two ways to bring a playlist: they differ in where the songs come from, so the sheet says so. */
+function openPlaylistImport() {
+  showSheet(
+    <>
+      <SheetHeader title="Import playlist" />
+      <SheetAction
+        icon="link-outline"
+        label="From a link"
+        caption="Spotify, SoundCloud, YouTube · downloads songs"
+        onPress={nav.importPlaylist}
+      />
+      <SheetAction
+        icon="file-music"
+        label="From a file"
+        caption="M3U, PLS, XSPF · finds songs you already have"
+        onPress={importPlaylistFile}
+      />
+    </>,
+  );
+}
+
 function PlaylistsList() {
   const styles = useStyles();
   const chromeInset = useLibraryInset();
@@ -169,14 +192,7 @@ function PlaylistsList() {
             title="New playlist"
             onPress={promptNewPlaylist}
           />
-          {hasFilePicker ? (
-            <ListRow
-              leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
-              title="Import playlist file"
-              onPress={() => router.push('/import-playlist-file')}
-            />
-          ) : null}
-          {admin ? (
+          {hasFilePicker || admin ? (
             <ListRow
               leading={
                 <View style={styles.newTile}>
@@ -184,8 +200,8 @@ function PlaylistsList() {
                 </View>
               }
               title="Import playlist"
-              subtitle="From a Spotify, SoundCloud or YouTube link"
-              onPress={nav.importPlaylist}
+              subtitle={!admin ? 'From a playlist file' : hasFilePicker ? 'From a link or a file' : 'From a link'}
+              onPress={admin && hasFilePicker ? openPlaylistImport : admin ? nav.importPlaylist : importPlaylistFile}
             />
           ) : null}
         </>

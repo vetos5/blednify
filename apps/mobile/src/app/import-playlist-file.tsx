@@ -85,7 +85,7 @@ export default function ImportPlaylistFileScreen() {
   }
 
   return (
-    <BrowseScreen title="Import playlist file">
+    <BrowseScreen title="Import playlist">
       {review ? (
         <FlashList
           data={review.missing}

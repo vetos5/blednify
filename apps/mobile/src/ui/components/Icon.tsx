@@ -28,6 +28,7 @@ import EighthNotes from 'lucide-react-native/icons/eighth-notes';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import FastForward from 'lucide-react-native/icons/fast-forward';
+import FileMusic from 'lucide-react-native/icons/file-music';
 import Folder from 'lucide-react-native/icons/folder';
 import FolderOpen from 'lucide-react-native/icons/folder-open';
 import Heart from 'lucide-react-native/icons/heart';
@@ -192,6 +193,7 @@ const ICON_MAP = {
   settings: { icon: Settings },
   'key-outline': { icon: Key },
   'shield-checkmark-outline': { icon: ShieldCheck },
+  'file-music': { icon: FileMusic },
   'folder-outline': { icon: Folder },
   'folder-open-outline': { icon: FolderOpen },
 

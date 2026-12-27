@@ -228,6 +228,8 @@ export function SheetHeader({
 export type SheetActionProps = {
   icon: IconName;
   label: string;
+  /** A second line, where the label alone doesn't tell two actions apart. */
+  caption?: string;
   onPress: () => void;
   destructive?: boolean;
   iconColor?: string;
@@ -236,7 +238,7 @@ export type SheetActionProps = {
   trailing?: ReactNode;
 };
 
-export function SheetAction({ icon, label, onPress, destructive, iconColor, keepOpen, trailing }: SheetActionProps) {
+export function SheetAction({ icon, label, caption, onPress, destructive, iconColor, keepOpen, trailing }: SheetActionProps) {
   const styles = useStyles();
   const colors = useColors();
   const wide = useIsWide();
@@ -248,6 +250,7 @@ export function SheetAction({ icon, label, onPress, destructive, iconColor, keep
       style={({ pressed, hovered, focused }) => [
         styles.action,
         wide && styles.actionWide,
+        !!caption && styles.actionCaptioned,
         (pressed || hovered || focused) && styles.actionPressed,
       ]}
       onPress={() => {
@@ -256,9 +259,12 @@ export function SheetAction({ icon, label, onPress, destructive, iconColor, keep
         onPress();
       }}>
       <Icon name={icon} size={wide ? 18 : 22} color={destructive ? colors.danger : (iconColor ?? colors.textSecondary)} />
-      <Text variant="body" color={color} style={[styles.actionLabel, wide && styles.actionLabelWide]} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={styles.actionMeta}>
+        <Text variant="body" color={color} style={wide && styles.actionLabelWide} numberOfLines={1}>
+          {label}
+        </Text>
+        {caption ? <Text variant="caption" numberOfLines={2}>{caption}</Text> : null}
+      </View>
       {trailing}
     </WebPressable>
   );
@@ -298,5 +304,6 @@ const useStyles = makeStyles((colors) => ({
   actionWide: { height: 38, gap: space.md, paddingHorizontal: space.md, marginHorizontal: space.xs, borderRadius: radius.sm },
   actionPressed: { backgroundColor: colors.pressed },
   actionLabelWide: { fontSize: 14 },
-  actionLabel: { flex: 1 },
+  actionMeta: { flex: 1, minWidth: 0 },
+  actionCaptioned: { height: 'auto', minHeight: 52, paddingVertical: space.sm },
 }));
