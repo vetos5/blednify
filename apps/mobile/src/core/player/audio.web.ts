@@ -520,6 +520,8 @@ export function editPlaylist(p: AudioPlaylist, edits: PlaylistEdit[], metadata: 
   if (metadata) w.updateLockScreenMetadata(metadata);
 }
 
+export async function detachUsbForExternalOutput(_p: AudioPlaylist): Promise<void> {}
+
 /** Speed, the equalizer and spatial sound (effects.web.ts). Pitch and silence skipping are the Android app's. */
 export function setSoundConfig(_p: AudioPlaylist, config: SoundConfig): void {
   applyWebSound(audioElement(), config);

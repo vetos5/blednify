@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import type { AppTrack } from '../src/core/types';
+import type { SoundConfig } from '../src/core/player/sound-config';
 import { appStateListeners, reactNativeStub } from './rn-stub';
 
 const registrations: (() => void)[] = [];
@@ -234,13 +235,15 @@ const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
 /** What the engine told native about the songs whose seeks it must hand back to JS (setSeekRelay), in order. */
 const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] = [];
 /** What the engine told native about Settings → Sound (setSoundConfig) and the mixes (setCrossfadePlan), per player. */
-const soundCalls: { p: FakePlaylist; speed: number; pitch: number; skipSilence: boolean; dsp: unknown }[] = [];
+const soundCalls: (SoundConfig & { p: FakePlaylist })[] = [];
+let detachUsb: (p: FakePlaylist) => Promise<void> = async () => {};
 const mixCalls: { p: FakePlaylist; plan: { from: string; to: string; ms: number }[] }[] = [];
 register('../src/core/player/audio', () => ({
   nativeCast: fakeCast,
   addRemoteTransportListener: () => ({ remove() {} }),
   setRoomControls: () => {},
-  setSoundConfig: (p: FakePlaylist, c: { speed: number; pitch: number; skipSilence: boolean; dsp: unknown }) => void soundCalls.push({ p, ...c }),
+  detachUsbForExternalOutput: (p: FakePlaylist) => detachUsb(p),
+  setSoundConfig: (p: FakePlaylist, c: SoundConfig) => void soundCalls.push({ p, ...c }),
   setCrossfadePlan: (p: FakePlaylist, plan: { from: string; to: string; ms: number }[]) => void mixCalls.push({ p, plan: plan.map((x) => ({ ...x })) }),
   setSeekRelay: (_p: FakePlaylist, items: { uri: string; durationMs: number; offsetMs: number }[]) =>
     void seekRelayCalls.push(items.map((i) => ({ ...i }))),
@@ -292,6 +295,7 @@ const { playerStore, progressStore, sleepStore } = await import('../src/core/pla
 const { WINDOW_AHEAD } = await import('../src/core/player/window');
 const { soundStore, setSound } = await import('../src/core/sound');
 const { DEFAULT_SOUND } = await import('../src/core/sound-pure');
+const { usbReportStore } = await import('../src/core/usb-sound');
 
 const idOf = (uri: string) => /t\d+/.exec(uri)![0];
 const base = { origin: 'remote', artist: 'Artist', album: 'Album', albumId: 'al1', artistId: 'ar1', durationMs: 200_000, trackNumber: null, discNumber: null, year: null, genre: null, mimeType: 'audio/mpeg', sizeBytes: 1, artworkUri: null, localUri: null, addedAt: '2026-01-01' } as const;
@@ -332,6 +336,8 @@ beforeEach(() => {
   seekRelayCalls.length = 0;
   soundStore.setState(DEFAULT_SOUND);
   soundCalls.length = 0;
+  detachUsb = async () => {};
+  usbReportStore.setState({ report: undefined });
   mixCalls.length = 0;
   subsonicLogin = null;
   appStateListeners.length = 0;
@@ -385,6 +391,37 @@ describe('Cast output handoff', () => {
     expect(nat()).not.toBe(phone);
     expect(S().isPlaying).toBe(true);
     expect(progressStore.getState().positionMs).toBe(45_000);
+  });
+
+  test('waits for the phone mixer to clear before Cast, then enables USB on the new phone player', async () => {
+    const E = await fresh();
+    setSound({ bitPerfectUsb: true });
+    await startPlaying(E, [local(1)]);
+    const phone = nat();
+    expect(soundCalls.at(-1)).toMatchObject({ p: phone, bitPerfectUsb: true });
+    phone.emit({ usb: { reason: 'active', bits: 24, rate: 96_000, name: 'DAC' } });
+    expect(usbReportStore.getState().report?.reason).toBe('active');
+
+    let mixerReleased!: () => void;
+    detachUsb = (p) => {
+      expect(p).toBe(phone);
+      return new Promise<void>((resolve) => { mixerReleased = resolve; });
+    };
+    const selecting = E.selectCastDevice(device);
+    await flush();
+    expect(castLoads).toHaveLength(0);
+    expect(phone.destroyed).toBe(false);
+    mixerReleased();
+    await selecting;
+    await flush();
+    expect(phone.destroyed).toBe(true);
+    expect(usbReportStore.getState().report).toBeUndefined();
+    expect(castLoads).toHaveLength(1);
+
+    await E.stopCasting();
+    expect(nat()).not.toBe(phone);
+    expect(soundCalls.at(-1)).toMatchObject({ p: nat(), bitPerfectUsb: true });
+    expect(usbReportStore.getState().report).toBeUndefined();
   });
 
   test('the same media URL in successive queue items advances only on the new Cast item', async () => {

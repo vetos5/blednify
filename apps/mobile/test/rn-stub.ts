@@ -5,7 +5,7 @@
 export const appStateListeners: ((state: string) => void)[] = [];
 
 export const reactNativeStub = {
-  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+  Platform: { OS: 'android', Version: 34, select: (o: Record<string, unknown>) => o.android ?? o.default },
   StyleSheet: { create: <T>(s: T) => s, hairlineWidth: 1, absoluteFillObject: {} },
   PixelRatio: { get: () => 1 },
   AppState: {

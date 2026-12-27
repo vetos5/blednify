@@ -1,3 +1,4 @@
+import { hasUsbSound } from '@/core/usb-sound';
 import { router } from 'expo-router';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
@@ -60,7 +61,7 @@ export function SearchResults({ query }: { query: string }) {
   const blednify = settings.serverKind === 'blednify';
   const gain = !web || gainSupported;
   const show: Record<Visibility, boolean> = {
-    native: !web, web, android, phone: !wide, mascot: !wide && !lite,
+    native: !web, web, android, usb: hasUsbSound, phone: !wide, mascot: !wide && !lite,
     vibration: android || (!wide && !isIosWeb),
     eq: !support.eq, eqOn: !support.eq && sound.eqOn, spatial: !support.spatial,
     speed: !support.speed, transitions: !support.androidOnly, gapless: !support.androidOnly && !!sound.crossfadeSec,

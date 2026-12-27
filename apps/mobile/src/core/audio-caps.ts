@@ -1,3 +1,4 @@
+import type { UsbFormat } from './usb-sound-pure';
 import { dolbyCodec, type AudioCaps, type SourceInfo } from './stream-quality-pure';
 
 let webCaps: AudioCaps | undefined;
@@ -23,3 +24,6 @@ export function getAudioCaps(source?: SourceInfo): AudioCaps | null {
   }
   return null;
 }
+
+export const bitPerfectUsbFormats = (): UsbFormat[] => [];
+export const hasBitPerfectUsb = (): boolean => bitPerfectUsbFormats().length > 0;

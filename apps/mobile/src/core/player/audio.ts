@@ -37,6 +37,7 @@ type PatchedPlaylist = {
   setRoomControls?: (enabled: boolean) => void;
   addListener(event: 'remoteTransport', fn: (e: { playing: boolean }) => void): { remove(): void };
   setSound(json: string): void;
+  detachUsbForExternalOutput?(): Promise<void>;
   setCrossfade(from: string[], to: string[], fadeMs: number[]): void;
   addListener(event: 'remoteSkip', fn: (e: { direction: string }) => void): { remove(): void };
   addListener(event: 'remoteSeek', fn: (e: { positionMs: number }) => void): { remove(): void };
@@ -74,6 +75,11 @@ export function setItemGains(p: AudioPlaylist, gains: Record<string, number>, fa
 export function setSoundConfig(p: AudioPlaylist, config: SoundConfig): void {
   if (Platform.OS !== 'android') return;
   (p as unknown as PatchedPlaylist).setSound(JSON.stringify(config));
+}
+
+/** Clear the phone's mixer lease before an external output takes over. */
+export async function detachUsbForExternalOutput(p: AudioPlaylist): Promise<void> {
+  await (p as unknown as PatchedPlaylist).detachUsbForExternalOutput?.();
 }
 
 /**

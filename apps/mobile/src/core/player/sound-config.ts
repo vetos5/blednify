@@ -3,6 +3,7 @@ import { effectsOf, nativeDsp, type Effects, type NativeDsp } from '../sound-dsp
 import { playbackParams, type SoundSettings } from '../sound-pure';
 
 export type SoundConfig = {
+  bitPerfectUsb: boolean;
   speed: number;
   /** Frequency ratio (1 = as recorded). */
   pitch: number;
@@ -17,6 +18,7 @@ export type SoundConfig = {
 export function soundConfig(s: SoundSettings, os: string): SoundConfig {
   const effects = effectsOf(s);
   return {
+    bitPerfectUsb: os === 'android' && s.bitPerfectUsb,
     ...playbackParams(s),
     skipSilence: s.skipSilence,
     // Coefficients for every sample rate are only worth making where something reads them.
@@ -28,4 +30,4 @@ export function soundConfig(s: SoundSettings, os: string): SoundConfig {
 
 /** The settings the config depends on: unchanged, the player needn't be told again. */
 export const soundKey = (s: SoundSettings): string =>
-  JSON.stringify([s.speed, s.pitch, s.keepPitch, s.skipSilence, effectsOf(s)]);
+  JSON.stringify([s.bitPerfectUsb, s.speed, s.pitch, s.keepPitch, s.skipSilence, effectsOf(s)]);

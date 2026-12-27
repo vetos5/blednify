@@ -69,3 +69,19 @@ bound itself.
 
 Check after changing the patch or upgrading expo-router: open the app, change the system font size,
 come back, and open Settings → Appearance (no crash, the page opens).
+
+# expo-audio USB output
+
+The Android playlist uses Media3 1.9.1. Its default sink converts high-resolution integer
+PCM to 16-bit or float. For an exact USB format on Android 14+, the patch writes integer PCM
+through Media3's AudioTrack output and the public preferred mixer attributes API. The regular
+sink handles ordinary playback and fallback.
+
+Media3 extracts and seeks standalone FLAC frames. In USB mode with a capable route, an integer
+decoder reconstructs the samples, including 32-bit samples which a platform float decoder cannot
+preserve. Media3's MP4 ALAC extractor supplies the original rate, channels and depth. ALAC can
+use USB only if a platform decoder reports the same integer PCM encoding. Packed 24-bit and 32-bit
+are separate Android mixer formats.
+
+Run `test/native/usb-pcm.sh` against any decoder or sink changes. See
+[the physical DAC checks](../../../docs/qa/2026-12-26-usb-checklist.md) for routing and mixer validation.

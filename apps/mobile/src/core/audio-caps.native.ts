@@ -1,10 +1,11 @@
+import type { UsbFormat } from './usb-sound-pure';
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
 import type { AudioCaps } from './stream-quality-pure';
 
 const native = Platform.OS === 'android'
-  ? requireOptionalNativeModule<{ getCapabilities(): AudioCaps }>('AudioCaps')
+  ? requireOptionalNativeModule<{ getCapabilities(): AudioCaps; getBitPerfectUsbFormats?(): UsbFormat[] }>('AudioCaps')
   : null;
 
 export function getAudioCaps(): AudioCaps | null {
@@ -15,3 +16,6 @@ export function getAudioCaps(): AudioCaps | null {
     return null;
   }
 }
+
+export const bitPerfectUsbFormats = (): UsbFormat[] => native?.getBitPerfectUsbFormats?.() ?? [];
+export const hasBitPerfectUsb = (): boolean => bitPerfectUsbFormats().length > 0;

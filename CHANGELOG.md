@@ -5,6 +5,9 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+
+- **Bit-perfect USB.** On Android 14 and later, songs can go to a USB DAC exactly as they are in the file, without Android's
+  mixer, if the DAC supports it. The file card says whether it is on. Off by default, in Settings → Sound.
 - **Listen together.** Start or join a room from the player on a Blednify server. Share the queue and playback controls, and adjust the timing for your device. A name is optional (you show up as Guest) and there is no account.
 - **Discord status.** Show the song your phone plays as “Listening to” in Discord. A small program on your computer
   (`tools/discord`) asks your Blednify server and tells Discord there, so the app never needs your Discord login. Off by default.

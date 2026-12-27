@@ -35,6 +35,7 @@ import {
   addRemoteTransportListener,
   addRemoteSkipListener,
   createAudioPlaylist,
+  detachUsbForExternalOutput,
   editPlaylist,
   requestNotificationPermissionsAsync,
   setAudioModeAsync,
@@ -74,6 +75,9 @@ import { currentStreamKbps, onNetKindChange } from '../stream-quality';
 import { predictServed, seekBlockedOnConverted, seekRelayItem, streamStartMs, uriKbps, withTimeOffset, type SeekRelayItem } from '../stream-quality-pure';
 import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
 import { soundStore } from '../sound';
+import { bitPerfectUsbFormats } from '../audio-caps';
+import { hasUsbSound, publishUsbReport, usbReportStore } from '../usb-sound';
+import { mayUseUsb, releasePhoneForCast, usbOnLocalOutput, type UsbReport } from '../usb-sound-pure';
 import { DEFAULT_SOUND, planCrossfade } from '../sound-pure';
 import { identityOfSettings } from '../server-identity';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
@@ -95,7 +99,7 @@ type Entry = { uid: number; track: AppTrack };
  * Android adds `error: { message, code }` to playlist status events; it is not in the public type. The web
  * player sends `error` as a string and flags connection failures with `network`.
  */
-type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean };
+type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean; usb?: UsbReport };
 
 const UPDATE_INTERVAL_MS = 250;
 const RESTART_THRESHOLD_MS = 3_000;
@@ -960,6 +964,7 @@ function seekNativeEarly() {
 }
 
 function stopAll() {
+  publishUsbReport();
   if (casting) void finishCast('empty');
   else if (nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   clearWatchdog();
@@ -1058,6 +1063,7 @@ function handleStatus(s: NativeStatus) {
   }
   // Events emitted before the latest add/remove describe a different window; skip them.
   if (s.trackCount !== natUids.length || !natReady) return;
+  if (hasUsbSound) publishUsbReport(usbOnLocalOutput(true, soundStore.getState().bitPerfectUsb, !!roomDispatch, !!casting || castOutputChanging) ? s.usb : undefined);
   if (advancingTo) {
     if (s.currentIndex !== advancingTo.ci && Date.now() < advancingTo.until) return;
     advancingTo = null;
@@ -1844,6 +1850,22 @@ function castTask(session: CastSession, fn: () => Promise<void>) {
   });
 }
 
+let castOutputChanging = false;
+
+async function detachPhoneForCasting() {
+  const phone = nat;
+  castOutputChanging = true;
+  try {
+    await releasePhoneForCast(
+      async () => { if (phone && hasUsbSound) await detachUsbForExternalOutput(phone); },
+      () => publishUsbReport(),
+      destroyNative,
+    );
+  } finally {
+    castOutputChanging = false;
+  }
+}
+
 export async function selectCastDevice(device: CastDevice, roomBusy = false): Promise<void> {
   const native = nativeCast;
   if (!native || castStore.getState().busy) return;
@@ -1870,7 +1892,13 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     await Promise.resolve(nat?.pause());
     clearWatchdog();
     cancelNetworkRetry();
-    destroyNative();
+    try {
+      await detachPhoneForCasting();
+      if (!entries[index] || roomDispatch) throw new Error('Start a song outside the listening room to cast.');
+    } catch (error) {
+      await native.disconnect(null).catch(() => undefined);
+      throw error;
+    }
     const session: CastSession = {
       owner: randomUUID(),
       clock: { position, duration: entries[index].track.durationMs, state: 'LOADING', at: Date.now() },
@@ -1953,7 +1981,11 @@ export async function restoreCast(roomBusy = false) {
       forgetCastResume();
       return;
     }
-    destroyNative();
+    await detachPhoneForCasting();
+    if (entries[index]?.uid !== head || roomDispatch || !entries[at]) {
+      await native.disconnect(null);
+      return;
+    }
     const entry = entries[at];
     const makeMedia = (target: Entry, song: CastResumeTrack): CastMedia => ({
       contentId: song.contentId, expires: song.expires, relayed: song.relayed, streamType: 'BUFFERED', contentType: target.track.mimeType,
@@ -2010,6 +2042,7 @@ function watchCastReconnect() {
 async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?: string) {
   const session = casting;
   if (!session || !nativeCast) return;
+  castOutputChanging = true;
   casting = undefined;
   clearInterval(session.timer);
   const handoff = castHandoff(session.clock, Date.now(), reason === 'phone' ? 'phone' : 'lost');
@@ -2029,10 +2062,12 @@ async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?
   } catch {
     // The receiver may still be playing. Keep the phone paused.
   } finally {
+    castOutputChanging = false;
     castStore.setState({ name: null, busy: false, error: message ?? (stopped ? null : 'Cast connection ended. Playback is paused on this phone.') });
   }
   if (reconnect) watchCastReconnect();
   if (reason !== 'empty' && uid !== undefined && entries[index]?.uid === uid) {
+    pushSound();
     load(index, stopped && playing, position, reconnect);
     if (!stopped || message) playerStore.setState({ error: castStore.getState().error });
   }
@@ -2660,7 +2695,10 @@ let sentCrossfade = '';
 function pushSound() {
   if (!nat) return;
   const sound = soundStore.getState();
-  const s = roomDispatch ? { ...sound, speed: roomRate, skipSilence: false, keepPitch: true } : sound;
+  const s = roomDispatch
+    // A room keeps in step by speed, so the direct USB output waits until it is left.
+    ? { ...sound, bitPerfectUsb: false, speed: roomRate, skipSilence: false, keepPitch: true }
+    : { ...sound, bitPerfectUsb: usbOnLocalOutput(hasUsbSound, sound.bitPerfectUsb, false, !!casting || castOutputChanging) };
   const key = soundKey(s);
   if (key === sentSound) return;
   sentSound = key;
@@ -2674,21 +2712,27 @@ function pushSound() {
 
 function pushCrossfade() {
   if (!nat || Platform.OS !== 'android') return;
-  const { crossfadeSec, albumGapless } = soundStore.getState();
+  const { crossfadeSec, albumGapless, bitPerfectUsb } = soundStore.getState();
   const plan: { from: string; to: string; ms: number }[] = [];
   const server = settingsStore.getState().serverKind ?? 'blednify';
-  const byUid = !roomDispatch && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  const byUid = !roomDispatch && !casting && !castOutputChanging && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  const usbFormats = byUid && hasUsbSound && bitPerfectUsb ? bitPerfectUsbFormats() : [];
   for (let k = 0; byUid && k + 1 < natUids.length; k++) {
     const cur = byUid.get(natUids[k]!);
     if (!cur) continue;
+    const next = byUid.get(natUids[k + 1]!);
+    if (!next) continue;
     const from = natUris[k]!.split('\n')[0]!;
-    const ms = planCrossfade(cur, byUid.get(natUids[k + 1]!), {
+    const to = natUris[k + 1]!.split('\n')[0]!;
+    if (usbFormats.length && (mayUseUsb(usbFormats, cur, !!predictServed(cur, uriKbps(from), server)) ||
+      mayUseUsb(usbFormats, next, !!predictServed(next, uriKbps(to), server)))) continue;
+    const ms = planCrossfade(cur, next, {
       seconds: crossfadeSec,
       albumGapless,
       repeatOne: S().repeat === 'one',
       outSeekable: !seekBlockedOnConverted(from, cur, server),
     });
-    if (ms) plan.push({ from, to: natUris[k + 1]!.split('\n')[0]!, ms });
+    if (ms) plan.push({ from, to, ms });
   }
   const key = JSON.stringify(plan);
   if (key === sentCrossfade) return;
@@ -2700,8 +2744,15 @@ function pushCrossfade() {
   }
 }
 
-soundStore.subscribe(() => {
+soundStore.subscribe((s) => {
+  if (!s.bitPerfectUsb) publishUsbReport();
+  pushCrossfade();
   pushSound();
+});
+
+usbReportStore.subscribe(() => {
+  if (!hasUsbSound || !soundStore.getState().bitPerfectUsb) return;
+  sentCrossfade = '';
   pushCrossfade();
 });
 

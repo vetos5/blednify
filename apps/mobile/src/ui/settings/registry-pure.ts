@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors';
+export type Visibility = 'native' | 'web' | 'android' | 'usb' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors';
 
 type Setting = {
   page: SearchPage;
@@ -30,6 +30,7 @@ export const SETTINGS = {
   "download-liked-songs": { page: "downloads", title: "Download liked songs", caption: "Keeps every song you like on this phone, so it plays without a connection." },
   "lyrics": { page: "playback", title: "Lyrics", caption: "", aliases: "words subtitles" },
   "find-lyrics-online": { page: "playback", title: "Find lyrics online", caption: "Sends the title and artist of songs imported to this phone to LRCLIB (lrclib.net) to find their lyrics. Server songs use the server’s lookup." },
+  "bit-perfect-usb": { page: "sound", title: "Bit-perfect USB", caption: "Play original audio directly to a compatible USB DAC.", when: "usb", aliases: "dac lossless hi-res" },
   "between-songs": { page: "sound", title: "Between songs", caption: "", when: "transitions" },
   "equalizer": { page: "sound", title: "Equalizer", caption: "Ten bands, presets and AutoEq headphone curves", when: "eq", aliases: "eq bass treble headphones" },
   "spatial-sound": { page: "sound", title: "Spatial sound", caption: "Widens stereo songs and eases hard left and right mixes, on any headphones. Multichannel and Dolby Atmos files are left as they are.", when: "spatial", aliases: "stereo surround widen" },
