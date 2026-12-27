@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { castSigner, CAST_TTL_SECONDS } from "../src/cast-url";
+import { castContentType, castSigner, CAST_TTL_SECONDS } from "../src/cast-url";
 import { testServer, wav, type TestServer } from "./fixtures";
 
 const auth = { Authorization: "Bearer cast-listener", "Content-Type": "application/json" };
@@ -63,4 +63,10 @@ test("Cast URL requires the listen token and authorizes only the signed media", 
     method: "POST", headers: { Authorization: `Bearer ${token}` },
   })).status).toBe(401);
   expect((await fixture.app.request(`/api/tracks/${ids[0]}/stream${query}`)).status).toBe(401);
+});
+
+test("stereo AAC in MP4 goes to the receiver as it is, whatever the tag reader calls it", () => {
+  for (const codec of ["AAC", "AAC LC", "MPEG-4/AAC"]) expect(castContentType("audio/mp4", codec, 2, 44_100)).toBe("audio/mp4");
+  expect(castContentType("audio/mp4", "MPEG-4/ALAC", 2, 44_100)).toBeNull();
+  expect(castContentType("audio/mp4", "MPEG-4/AAC", 6, 48_000)).toBeNull();
 });
