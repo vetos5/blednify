@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- **Composers.** Find songs by composer in Library → Browse and see the composer in file info. Existing imports and server songs pick up the credits automatically.
 - **Word timings from AMLL.** Turn it on in Settings → Playback to look for word-synced lyrics before LRCLIB. Your file’s lyrics still come first.
 - **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
   or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.

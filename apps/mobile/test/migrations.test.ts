@@ -186,11 +186,25 @@ describe('the login scrub and the wipe after it', () => {
 
 test('the folder migration keeps old imports at the root and stores new relative paths', async () => {
   const db = openDb();
-  await runMigrations(db, MIGRATIONS.slice(0, -1));
+  await runMigrations(db, MIGRATIONS.slice(0, 8));
   db.sql.exec(`INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, mime_type, size_bytes, file, fingerprint, added_at)
     VALUES ('a', 'Song', 'Artist', 'Album', 'al', 'ar', 'audio/mpeg', 1, 'local/f', 'fp1', '2026-12-26')`);
   await runMigrations(db);
   expect(db.sql.query('SELECT file, source_path FROM local_tracks WHERE id = ?').get('a')).toEqual({ file: 'local/f', source_path: null });
   db.sql.query('UPDATE local_tracks SET source_path = ? WHERE id = ?').run('Music/Disc 1/Track.mp3', 'a');
   expect(db.sql.query('SELECT source_path FROM local_tracks WHERE id = ?').get('a')).toEqual({ source_path: 'Music/Disc 1/Track.mp3' });
+});
+
+test('v9 phone imports keep their paths and can resume composer backfill after restart', async () => {
+  const db = openDb();
+  await runMigrations(db, MIGRATIONS.slice(0, 9));
+  db.sql.exec(`INSERT INTO local_tracks (id,title,artist,album,album_id,artist_id,mime_type,size_bytes,file,fingerprint,added_at,source_path)
+    VALUES ('a','Song','Artist','Album','al','ar','audio/mpeg',99,'local/f','fp','2026-12-26','Album/Song.mp3')`);
+  expect(await runMigrations(db)).toBe(9);
+  expect(db.sql.query('SELECT id, file, source_path, composer FROM local_tracks').get()).toEqual({
+    id: 'a', file: 'local/f', source_path: 'Album/Song.mp3', composer: null,
+  });
+  db.sql.exec("UPDATE local_tracks SET composer = 'Test' WHERE composer IS NULL");
+  await runMigrations(db);
+  expect(db.sql.query('SELECT composer FROM local_tracks').get()).toEqual({ composer: 'Test' });
 });

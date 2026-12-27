@@ -17,6 +17,7 @@ export type Tags = {
   discNumber?: number;
   year?: number;
   genre?: string;
+  composer?: string;
   durationMs?: number;
   codec?: 'eac3';
   channels?: number;
@@ -194,8 +195,8 @@ function unsync(b: Uint8Array): Uint8Array {
   return out.subarray(0, o);
 }
 
-/** Decode ID3 text with encoding byte; returns the first null-separated value. */
-function id3Text(enc: number, b: Uint8Array, s: number, e: number): string | undefined {
+/** Decode ID3 text with encoding byte; normally returns the first null-separated value. */
+function id3Text(enc: number, b: Uint8Array, s: number, e: number, multiple = false): string | undefined {
   let text: string;
   if (enc === 1 || enc === 2) {
     let le = enc === 1;
@@ -205,7 +206,8 @@ function id3Text(enc: number, b: Uint8Array, s: number, e: number): string | und
     } else if (enc === 1 && b[s] === 0xff && b[s + 1] === 0xfe) s += 2;
     text = utf16(b, s, e, le);
   } else text = enc === 3 ? utf8(b, s, e) : ascii(b, s, e);
-  return clean(text.split('\0')[0]);
+  const parts = text.split('\0');
+  return clean(multiple ? parts.map((s) => s.trim()).filter(Boolean).join('; ') : parts[0]);
 }
 
 /** Whole UTF-16 text with BOM handling (lyrics keep embedded newlines; only trailing nulls are dropped). */
@@ -244,12 +246,19 @@ const ID3_TEXT: Record<string, 'title' | 'artist' | 'albumArtist' | 'album'> = {
   TAL: 'album',
 };
 
+function addComposer(tags: Tags, value?: string) {
+  if (value) tags.composer = tags.composer ? tags.composer + '; ' + value : value;
+}
+
 function applyId3Frame(tags: Tags, id: string, d: Uint8Array, front: { isFront: boolean }) {
   if (!d.length) return;
   const text = () => id3Text(d[0], d, 1, d.length);
   const key = ID3_TEXT[id];
   if (key) return setIfMissing(tags, key, text());
   switch (id) {
+    case 'TCOM':
+    case 'TCM':
+      return addComposer(tags, id3Text(d[0], d, 1, d.length, true));
     case 'USLT':
     case 'ULT': {
       // encoding, 3-byte language, null-terminated descriptor, then the full text (keep its newlines).
@@ -505,6 +514,9 @@ function parseVorbisComment(d: Uint8Array, p: number, tags: Tags, front: { isFro
           case 'ORIGINALDATE':
             setIfMissing(tags, 'year', yearOf(v));
             break;
+          case 'COMPOSER':
+            addComposer(tags, v);
+            break;
           case 'GENRE':
             setIfMissing(tags, 'genre', v);
             break;
@@ -659,6 +671,9 @@ function parseIlst(b: Uint8Array, s: number, e: number, tags: Tags) {
       case '©day':
         setIfMissing(tags, 'year', yearOf(text()));
         break;
+      case '©wrt':
+        addComposer(tags, text());
+        break;
       case '©gen':
         setIfMissing(tags, 'genre', text());
         break;
@@ -737,7 +752,13 @@ async function readWav(r: ByteReader): Promise<Tags> {
     const body = p + 8;
     if (id === 'fmt ') byteRate = u32le(await r.read(body, 16), 8);
     else if (id === 'data') dataSize = Math.min(size, r.size - body);
-    else if (id === 'LIST' && size < 1 << 20) {
+    else if ((id === 'id3 ' || id === 'ID3 ') && size >= 10 && size <= MAX_BOX) {
+      const data = await r.read(body, size);
+      if (is(data, 0, 'ID3')) {
+        const embedded = await readId3v2({ size, read: async (off, len) => data.subarray(off, off + len) }, data);
+        setIfMissing(tags, 'composer', embedded.tags.composer);
+      }
+    } else if (id === 'LIST' && size < 1 << 20) {
       const d = await r.read(body, size);
       if (is(d, 0, 'INFO'))
         for (let q = 4; q + 8 <= d.length; ) {
@@ -748,6 +769,7 @@ async function readWav(r: ByteReader): Promise<Tags> {
           else if (sid === 'IART') setIfMissing(tags, 'artist', v);
           else if (sid === 'IPRD') setIfMissing(tags, 'album', v);
           else if (sid === 'ICRD') setIfMissing(tags, 'year', yearOf(v));
+          else if (sid === 'IMUS') addComposer(tags, v);
           else if (sid === 'IGNR') setIfMissing(tags, 'genre', v);
           else if (sid === 'ITRK') setIfMissing(tags, 'trackNumber', firstInt(v));
           q += 8 + len + (len & 1);

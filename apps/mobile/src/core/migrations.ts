@@ -138,6 +138,8 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE local_tracks ADD COLUMN immersive TEXT;
   `,
   'ALTER TABLE local_tracks ADD COLUMN source_path TEXT;',
+  // NULL marks imports still to read. An empty string means the file has no composer tag.
+  'ALTER TABLE local_tracks ADD COLUMN composer TEXT;',
 ];
 
 /**

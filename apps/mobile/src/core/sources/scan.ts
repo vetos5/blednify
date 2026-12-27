@@ -154,7 +154,8 @@ export async function scanSource(id: string) {
         const path = join(folder, entry.name);
         const trackId = `nas-${id}-${hashHex(path)}`;
         const { cover, lyrics } = getFolderSidecars(sidecars, entry.name);
-        const fingerprint = JSON.stringify([trackId, source.name, source.address, source.port, source.share, fileStamp(entry), fileStamp(cover), fileStamp(lyrics)]);
+        // Version 2 reads composer credits even from files unchanged since the previous scan.
+        const fingerprint = JSON.stringify([2, trackId, source.name, source.address, source.port, source.share, fileStamp(entry), fileStamp(cover), fileStamp(lyrics)]);
         songs.push({ id: trackId, path, entry, mime, fingerprint, cover, lyrics });
         found.add(trackId);
       }
@@ -201,7 +202,7 @@ export async function scanSource(id: string) {
               id: song.id, title: tags.title ?? fallback.title, artist, album, album_id: albumId,
               artist_id: localArtistId(artist), duration_ms: tags.durationMs ?? 0,
               track_number: tags.trackNumber ?? null, disc_number: tags.discNumber ?? null, year: tags.year ?? null,
-              genre: tags.genre ?? null, mime_type: song.mime, codec: tags.codec ?? null,
+              genre: tags.genre ?? null, composer: tags.composer ?? '', mime_type: song.mime, codec: tags.codec ?? null,
               channels: tags.channels ?? null, immersive: tags.immersive ?? null, size_bytes: song.entry.size,
               file: 'network:' + JSON.stringify(descriptor), art: artPath, added_at: existing?.added_at ?? new Date().toISOString(),
             };
@@ -209,10 +210,10 @@ export async function scanSource(id: string) {
             await writeTx(async (db) => {
               await db.runAsync(
                 `INSERT OR REPLACE INTO local_tracks (id, title, artist, album, album_id, artist_id, duration_ms,
-                  track_number, disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes,
-                  file, art, fingerprint, added_at, source_path) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+                  track_number, disc_number, year, genre, composer, mime_type, codec, channels, immersive, size_bytes,
+                  file, art, fingerprint, added_at, source_path) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
                 row.id, row.title, row.artist, row.album, row.album_id, row.artist_id, row.duration_ms,
-                row.track_number, row.disc_number, row.year, row.genre, row.mime_type, row.codec, row.channels,
+                row.track_number, row.disc_number, row.year, row.genre, row.composer, row.mime_type, row.codec, row.channels,
                 row.immersive, row.size_bytes, row.file, row.art, song.fingerprint, row.added_at, join(source.name, song.path),
               );
               if (existing) {

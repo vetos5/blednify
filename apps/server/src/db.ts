@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 export type Db = { sql: Database; fts: boolean };
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 const SCHEMA = /* sql */ `
 -- Per-install backup of the app's playlists and likes. id is the sha256 of the install's secret key (the raw
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   disc_no         INTEGER,
   year            INTEGER,
   genre           TEXT,
+  composer        TEXT,
   mime            TEXT NOT NULL,
   size            INTEGER NOT NULL,
   mtime_ms        INTEGER NOT NULL,
@@ -231,6 +232,16 @@ function migrate(sql: Database): void {
       sql.exec("ALTER TABLE tracks ADD COLUMN immersive TEXT");
       // Existing v5 installs only need a new scan of containers that can carry Dolby audio.
       sql.exec("UPDATE tracks SET audio_metadata = 0 WHERE mime IN ('audio/mp4', 'audio/eac3', 'audio/x-matroska', 'audio/ac4')");
+    })();
+  }
+  if (version < 7) {
+    sql.transaction(() => {
+      // Reread unchanged files once, without changing their identity, dates or artwork cache.
+      if (!sql.query("SELECT 1 FROM pragma_table_info('tracks') WHERE name = 'composer'").get()) {
+        sql.exec("ALTER TABLE tracks ADD COLUMN composer TEXT");
+      }
+      sql.exec("UPDATE tracks SET audio_metadata = 0");
+      sql.exec("PRAGMA user_version = 7");
     })();
   }
 }
