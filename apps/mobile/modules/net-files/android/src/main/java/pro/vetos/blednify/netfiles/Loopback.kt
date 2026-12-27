@@ -94,7 +94,8 @@ internal class Loopback : AutoCloseable {
         var offset = bounds.first
         var sentHeaders = false
         var tries = 0
-        val buffer = ByteArray(64 * 1024)
+        // One SMB request per read: a small buffer costs a round trip every few kilobytes.
+        val buffer = ByteArray(256 * 1024)
         var stream: InputStream? = null
         try {
             while (offset <= bounds.last) {

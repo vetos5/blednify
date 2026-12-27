@@ -85,6 +85,11 @@ function SourceForm({ source, saved, close }: { source: StorageSource; saved: bo
     { label: 'Folder', key: 'folder', placeholder: 'Optional' },
     { label: 'Username', key: 'user' },
   ];
+  // A result describes what was in the form when it was tested.
+  function change(patch: Partial<StorageSource>) {
+    setResult(null);
+    setDraft((s) => ({ ...s, ...patch }));
+  }
   async function run(save: boolean, allowHttp: boolean) {
     setBusy(true);
     setResult(null);
@@ -120,24 +125,24 @@ function SourceForm({ source, saved, close }: { source: StorageSource; saved: bo
 
   return (
     <SearchTarget id="network-storage">
-      <Segmented label="Protocol" options={protocols} value={draft.protocol} onChange={(protocol) => setDraft((s) => ({ ...s, protocol, allowHttp: false }))} />
+      <Segmented label="Protocol" options={protocols} value={draft.protocol} onChange={(protocol) => change({ protocol, allowHttp: false })} />
       {fields.map(({ label, key, placeholder }) => (
         <View key={key} style={styles.fieldHead}>
           <Text variant="caption">{label}</Text>
           <TextInput style={styles.input} value={draft[key]} accessibilityLabel={label}
             placeholder={placeholder} placeholderTextColor={colors.textTertiary} autoCapitalize="none" autoCorrect={false}
-            editable={!busy} onChangeText={(value) => setDraft((s) => ({ ...s, [key]: value, ...(key === 'address' ? { allowHttp: false } : {}) }))} />
+            editable={!busy} onChangeText={(value) => change({ [key]: value, ...(key === 'address' ? { allowHttp: false } : {}) })} />
         </View>
       ))}
       {draft.protocol === 'smb' ? (
         <View style={styles.fieldHead}>
           <Text variant="caption">Port</Text>
-          <TextInput style={styles.input} value={port} onChangeText={setPort} keyboardType="number-pad" accessibilityLabel="Port" editable={!busy} />
+          <TextInput style={styles.input} value={port} onChangeText={(value) => { setResult(null); setPort(value); }} keyboardType="number-pad" accessibilityLabel="Port" editable={!busy} />
         </View>
       ) : null}
       <View style={styles.fieldHead}>
         <Text variant="caption">Password</Text>
-        <TextInput style={styles.input} value={password} onChangeText={setPassword} editable={!busy} secureTextEntry
+        <TextInput style={styles.input} value={password} onChangeText={(value) => { setResult(null); setPassword(value); }} editable={!busy} secureTextEntry
           placeholder={saved ? 'Leave blank to keep the saved password' : undefined} placeholderTextColor={colors.textTertiary}
           accessibilityLabel="Password" autoCapitalize="none" autoCorrect={false} />
       </View>

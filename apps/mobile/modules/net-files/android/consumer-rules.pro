@@ -4,8 +4,10 @@
 -dontwarn javax.security.auth.kerberos.**
 -dontwarn org.ietf.jgss.**
 
-# SMBJ's MBassador callbacks are discovered through reflection. They use plain @Handler
-# methods without expression conditions, so MBassador's optional Java EL is unused.
+# SMBJ's MBassador callbacks are discovered through reflection, and MBassador also creates its
+# handler invocations by reflected constructor: without them every SMB connection fails in a
+# release build. Callbacks are plain @Handler methods, so the optional Java EL is unused.
+-keep class net.engio.mbassy.** { *; }
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
 -keepclassmembers class com.hierynomus.smbj.** {
     @net.engio.mbassy.listener.Handler <methods>;
