@@ -48,14 +48,16 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     if (!trap) {
       val next = super.focusSearch(focused, direction)
       val sideways = direction == FOCUS_LEFT || direction == FOCUS_RIGHT
-      if (sideways && !enterPreferred && focused != null && next != null && intoAnotherRow(focused, next)) {
-        // Left of a row's first card is the rail, not a card scrolled out of another row.
+      if (sideways && !enterPreferred && focused != null && next != null && (TvFocus.onRail(next) || intoAnotherRow(focused, next))) {
+        // Left of a row's first card is the rail, not a card scrolled out of another row. The rail is focused here
+        // and not returned: React Native's ScrollView below us swaps an answer outside it for a hidden card of its own.
         val rail = if (direction == FOCUS_LEFT) TvFocus.scopes.firstOrNull { it.enterPreferred }?.preferred() else null
-        return rail ?: focused
+        rail?.let { post { it.requestFocus() } }
+        return focused
       }
-      // Up and down stay in the screen: at the end of a list they don't jump to the rail, which is left of it.
+      // Up and down stay in the screen or in the rail: at the end of one they don't jump into the other.
       val vertical = direction == FOCUS_UP || direction == FOCUS_DOWN
-      return if (vertical && !enterPreferred && next != null && TvFocus.onRail(next)) focused else next
+      return if (vertical && next != null && TvFocus.onRail(next) != enterPreferred) focused else next
     }
     return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
   }

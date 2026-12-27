@@ -37,6 +37,7 @@ import { haptics } from '@/ui/haptics';
 import { useTrackRowHeight } from '@/ui/layout';
 import { goBack } from '@/ui/nav';
 import { openTrackActions } from '@/ui/components/TrackActions';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
 import { isTv } from '@/ui/tv/tv';
 import { makeStyles, space, useColors } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
@@ -266,10 +267,10 @@ export function QueueList() {
             wrapped.length > 0 || autoplay.length > 0 ? (
               <>
                 {autoplay.length > 0 ? (
-                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" modes indices={autoplay} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="AUTOPLAY" hint="Similar songs play after your queue" modes first={upNext.length === 0} indices={autoplay} queue={queue} rowH={rowHeight} />
                 ) : null}
                 {wrapped.length > 0 ? (
-                  <MoreSection title="THEN FROM THE TOP" hint="Repeat all is on" indices={wrapped} queue={queue} rowH={rowHeight} />
+                  <MoreSection title="THEN FROM THE TOP" hint="Repeat all is on" first={upNext.length === 0 && autoplay.length === 0} indices={wrapped} queue={queue} rowH={rowHeight} />
                 ) : null}
               </>
             ) : undefined
@@ -396,6 +397,8 @@ const QueueRow = memo(function QueueRow({
             ref={pressRef}
             style={[styles.rowPress, { height: rowH }]}
             hasTVPreferredFocus={takesFocus}
+            // A remote starts on the next song, not on the buttons above it.
+            nativeID={isTv && rel === 0 ? TV_FIRST : undefined}
             // A remote has no swipe or drag: the row's menu holds the same moves (hold OK, or Menu).
             onLongPress={
               isTv
@@ -484,10 +487,13 @@ function MoreSection({
   queue,
   rowH,
   modes,
+  first,
 }: {
   title: string;
   hint: string;
   modes?: boolean;
+  /** Nothing is up next above it: a TV starts on its first song. */
+  first?: boolean;
   indices: number[];
   queue: readonly AppTrack[];
   rowH: number;
@@ -507,9 +513,11 @@ function MoreSection({
         </View>
         {modes ? <AutoplayModeChooser /> : null}
       </View>
-      {shown.map((i) => (
+      {shown.map((i, at) => (
         <Pressable
           key={`${title}:${i}:${queue[i].key}`}
+          nativeID={isTv && first && at === 0 ? TV_FIRST : undefined}
+          onLongPress={isTv ? () => openTrackActions(queue[i], { beforeNavigate: goBack }) : undefined}
           style={[styles.rowLayout, styles.wrappedRow, { height: rowH }]}
           accessibilityRole="button"
           accessibilityLabel={spokenLabel(`Play ${queue[i].title} by ${queue[i].artist}`)}

@@ -226,7 +226,7 @@ object TvFocus {
     val decor = window?.get()?.decorView ?: return
     val view = decor.findFocus()
     var radius = 0f
-    val shown = view != null && view !== decor && !holder(view) && view.isShown && !faded(view) && view.getGlobalVisibleRect(spot)
+    val shown = view != null && view !== decor && !holder(view) && view.isShown && !faded(view) && framed(view).getGlobalVisibleRect(spot)
     if (shown) {
       val outline = Outline()
       view!!.outlineProvider?.getOutline(view, outline)
@@ -236,6 +236,12 @@ object TvFocus {
       spot.setEmpty()
     }
     if (ring.update(spot, radius)) decor.invalidate()
+  }
+
+  /** A text field drawn inside its own pill (search) is ringed as the pill. */
+  private fun framed(view: View): View {
+    val parent = view.parent as? View ?: return view
+    return if (view is EditText && parent.height <= view.height * 3 / 2) parent else view
   }
 
   /** Keeps the focused row or card clear of its list's edges, so what comes next is already in view. */
