@@ -45,6 +45,8 @@ object TvFocus {
   private var observed: WeakReference<View>? = null
   private var lastCheck = 0L
   private var lastMove = 0L
+  /** The last arrow key, when it was up or down: its direction. */
+  private var step = 0
 
   /** The view focused by a scope on its own, until the person presses a key. */
   private var autoPlaced: WeakReference<View>? = null
@@ -79,6 +81,7 @@ object TvFocus {
     if (new != null) {
       // The focus fell onto the rail with no arrow key behind it: the focused control was redrawn away.
       if (onRail(new) && SystemClock.uptimeMillis() - lastMove > KEY_MS) takeBack()
+      if (old != null && step != 0 && SystemClock.uptimeMillis() - lastMove < KEY_MS) stopOnField(old, new)
       entered(old, new)
       // Under a sheet, a focus that strays outside it (Android's pick as the sheet swaps its content) is not the
       // screen's: it must still come back to the control that opened the sheet.
@@ -122,6 +125,14 @@ object TvFocus {
         return
       }
     }
+  }
+
+  private fun stopOnField(old: View, new: View) {
+    if (!old.isAttachedToWindow) return
+    val scope = scopes.filter { it.active && it.contains(new) }.maxByOrNull { it.depth() } ?: return
+    val field = scope.passedOver(old, new, step > 0) ?: return
+    step = 0
+    main.post { if (new.isFocused) field.requestFocus() }
   }
 
   fun onRail(view: View) = scopes.any { it.enterPreferred && it.contains(view) }
@@ -291,7 +302,14 @@ object TvFocus {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val down = event.action == KeyEvent.ACTION_DOWN
-      if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) lastMove = SystemClock.uptimeMillis()
+      if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+        lastMove = SystemClock.uptimeMillis()
+        step = when (event.keyCode) {
+          KeyEvent.KEYCODE_DPAD_UP -> -1
+          KeyEvent.KEYCODE_DPAD_DOWN -> 1
+          else -> 0
+        }
+      }
       if (down) {
         // The person is steering now: nothing still loading may take the focus from them.
         for (scope in scopes) if (scope.active && scope.isShown) scope.wants = false
