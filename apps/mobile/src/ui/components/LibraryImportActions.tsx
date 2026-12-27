@@ -11,10 +11,14 @@ import {
 import { receiver, watchReceivedMusic } from '@/core/import/receive';
 import { errorMessage, importMusic } from '@/ui/actions';
 import { plural } from '@/ui/format';
+import { hasFilePicker } from '@/ui/tv/tv';
 import { dismissToast, showSheet, showToast, updateToast } from '@/ui/overlay';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { confirm } from './ConfirmSheet';
 import { ReceiveSheet } from './ReceiveSheet';
+
+/** Music can come from a file picker, or (a TV without one) over Wi-Fi. */
+export const canImport = hasFilePicker || !!receiver;
 
 let working = false;
 
@@ -81,8 +85,8 @@ function ImportActions() {
   return (
     <>
       <SheetHeader title="Import music" />
-      <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} />
-      {folderImportSupported ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
+      {hasFilePicker ? <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} /> : null}
+      {folderImportSupported && hasFilePicker ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
       {receiver ? <SheetAction icon="wifi-outline" label="Receive over Wi-Fi" onPress={() => showSheet(<ReceiveSheet />)} /> : null}
       {networkStorageSupported ? <SheetAction icon="server-outline" label="Network storage" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'network-storage' } })} /> : null}
       {saved ? (

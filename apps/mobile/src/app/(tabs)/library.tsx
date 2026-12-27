@@ -31,7 +31,7 @@ import {
   useConnection,
 } from '@/core';
 import { playlistRows } from '@/core/server-playlists-pure';
-import { openLibraryImport } from '@/ui/components/LibraryImportActions';
+import { canImport, openLibraryImport } from '@/ui/components/LibraryImportActions';
 import { BlurScope } from '@/ui/chrome';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { AlbumCard } from '@/ui/components/AlbumCard';
@@ -91,7 +91,7 @@ export default function LibraryScreen() {
           <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-          {fileStorageSupported && hasFilePicker ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && canImport ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
         <LibraryPins />
         {wide ? (
@@ -281,7 +281,7 @@ function AlbumsGrid() {
           icon="disc-outline"
           title="No albums yet"
           message={fileStorageSupported ? 'Import music or connect your server to see albums here.' : 'Connect your server to see albums here.'}>
-          {fileStorageSupported && hasFilePicker ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && canImport ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
         </EmptyState>
         )
       }
@@ -532,13 +532,13 @@ function DeviceList() {
     <TrackList
       list="device"
       tracks={tracks}
-      extra={hasFilePicker ? <IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} /> : undefined}
+      extra={canImport ? <IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} /> : undefined}
       empty={
         <EmptyState
           icon="phone-portrait-outline"
           title="No music on this device"
-          message={hasFilePicker ? 'Import audio files from your phone. They stay on this phone.' : 'This TV has no files app to import audio from.'}>
-          {hasFilePicker ? <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} /> : null}
+          message={hasFilePicker ? forDevice('Import audio files from your phone. They stay on this phone.') : canImport ? 'Send music to this TV from a phone or computer on the same network.' : 'This TV has no files app to import audio from.'}>
+          {canImport ? <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} /> : null}
         </EmptyState>
       }
     />
