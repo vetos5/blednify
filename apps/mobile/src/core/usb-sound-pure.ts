@@ -19,11 +19,12 @@ export function usbCaption(report?: UsbReport): string {
 }
 
 export function usbFileCaption(opts: {
-  android: boolean; supported: boolean; enabled: boolean; converted: boolean; inRoom: boolean; report?: UsbReport;
+  android: boolean; supported: boolean; enabled: boolean; converted: boolean; inRoom: boolean; casting?: boolean; report?: UsbReport;
 }): string | null {
   if (!opts.android) return null;
   if (!opts.supported) return 'Bit-perfect USB requires Android 14 or later.';
   if (!opts.enabled) return null;
+  if (opts.casting) return 'Bit-perfect USB is paused while casting.';
   if (opts.inRoom) return 'Bit-perfect USB is paused while listening together.';
   if (opts.converted) return 'Bit-perfect USB needs the original file.';
   return usbCaption(opts.report);
@@ -42,4 +43,18 @@ export function mayUseUsb(
     (!track.sampleRate || track.sampleRate === format.rate) &&
     (!track.bitDepth || track.bitDepth === format.bits) &&
     (!track.channels || track.channels === format.channels));
+}
+
+export const usbOnLocalOutput = (supported: boolean, requested: boolean, inRoom: boolean, casting: boolean) =>
+  supported && requested && !inRoom && !casting;
+
+/** Release the system preference before the receiver starts or resumes playing under this sender. */
+export async function releasePhoneForCast(
+  clearMixer: () => Promise<void>,
+  clearStatus: () => void,
+  destroyPhone: () => void,
+): Promise<void> {
+  await clearMixer();
+  clearStatus();
+  destroyPhone();
 }

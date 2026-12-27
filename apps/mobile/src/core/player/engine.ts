@@ -35,6 +35,7 @@ import {
   addRemoteTransportListener,
   addRemoteSkipListener,
   createAudioPlaylist,
+  detachUsbForExternalOutput,
   editPlaylist,
   requestNotificationPermissionsAsync,
   setAudioModeAsync,
@@ -48,6 +49,9 @@ import {
   type AudioPlaylistStatus,
   type PlaylistEdit,
 } from './audio';
+import { castMedia, castStore, MEDIA, nativeCast, setCastVolume, type CastDevice, type CastMedia } from './cast';
+import { castHandoff, castPosition, type CastClock } from './cast-pure';
+import { randomUUID } from 'expo-crypto';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
 
@@ -73,7 +77,7 @@ import { flavorStore, subsonicSeeksByOffset } from '../subsonic-flavor';
 import { soundStore } from '../sound';
 import { bitPerfectUsbFormats } from '../audio-caps';
 import { hasUsbSound, publishUsbReport, usbReportStore } from '../usb-sound';
-import { mayUseUsb, type UsbReport } from '../usb-sound-pure';
+import { mayUseUsb, releasePhoneForCast, usbOnLocalOutput, type UsbReport } from '../usb-sound-pure';
 import { DEFAULT_SOUND, planCrossfade } from '../sound-pure';
 import { identityOfSettings } from '../server-identity';
 import { fromApiTrack, fromStorable, playsOffline, resolveTrack } from '../tracks';
@@ -140,6 +144,10 @@ let uidSeq = 0;
 const toEntry = (track: AppTrack): Entry => ({ uid: ++uidSeq, track });
 
 let entries: Entry[] = [];
+const CAST_RESUME = 'player.cast.resume';
+let casting: CastSession | undefined;
+let castWork = Promise.resolve();
+let retryCastNetwork: { remove(): void } | undefined;
 let roomDispatch: ((action: RoomAction) => void) | undefined;
 let roomRate = 1;
 /** Unshuffled order; restored when shuffle is turned off. Same Entry objects as `entries`. */
@@ -561,6 +569,7 @@ function clearWatchdog() {
 }
 
 function isNativePlaying(): boolean {
+  if (casting) return casting.clock.state === "PLAYING";
   try {
     return nat?.playing === true;
   } catch {
@@ -573,6 +582,7 @@ function isNativePlaying(): boolean {
  * may lag far behind while JS is throttled), else the last published one.
  */
 function livePositionMs(): number {
+  if (casting) return seekGuard?.ms ?? castPosition(casting.clock, Date.now());
   const published = progressStore.getState().positionMs;
   if (!nat || !natReady || natBroken || advancingTo || pendingSeekMs !== null || seekGuard || !curLoaded) return published;
   try {
@@ -812,6 +822,7 @@ function desiredTail(): Slot[] {
  * edits that keep playback going are made; the rest wait for the foreground (`windowDirty`).
  */
 function syncWindow() {
+  if (casting) { syncCastQueue(); return; }
   if (!nat || !natReady) return;
   // Native may have advanced before its event reached JS; catch up first.
   catchUpNative();
@@ -852,7 +863,8 @@ function syncWindow() {
  * (Re)load the native window around `idx`. The only path that touches the playing item, so it is used
  * for explicit jumps, never for ordinary auto-advance.
  */
-function load(idx: number, play: boolean, positionMs = 0) {
+function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false) {
+  if (!casting && !keepCastResume && nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   const cur = entries[idx];
   if (!cur) return stopAll();
   clearWatchdog();
@@ -864,6 +876,11 @@ function load(idx: number, play: boolean, positionMs = 0) {
   resetTrackCounters();
   wantPlay = play;
   lastCommandAt = Date.now();
+
+  if (casting) {
+    loadCast(cur, positionMs, play);
+    return;
+  }
 
   let src = sourceOf(cur.track);
   // A converted Navidrome / Codetta stream can't be sought: start it at the place instead (see `streamOffsetMs`).
@@ -948,6 +965,8 @@ function seekNativeEarly() {
 
 function stopAll() {
   publishUsbReport();
+  if (casting) void finishCast('empty');
+  else if (nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
   clearWatchdog();
   cancelNetworkRetry();
   advancingTo = null;
@@ -1044,7 +1063,7 @@ function handleStatus(s: NativeStatus) {
   }
   // Events emitted before the latest add/remove describe a different window; skip them.
   if (s.trackCount !== natUids.length || !natReady) return;
-  if (hasUsbSound) publishUsbReport(soundStore.getState().bitPerfectUsb && !roomDispatch ? s.usb : undefined);
+  if (hasUsbSound) publishUsbReport(usbOnLocalOutput(true, soundStore.getState().bitPerfectUsb, !!roomDispatch, !!casting || castOutputChanging) ? s.usb : undefined);
   if (advancingTo) {
     if (s.currentIndex !== advancingTo.ci && Date.now() < advancingTo.until) return;
     advancingTo = null;
@@ -1135,6 +1154,14 @@ function handleStatus(s: NativeStatus) {
   if (statusSetsPosition({ isLoaded: s.isLoaded, seekGuarded: seekGuard !== null }))
     setProgress(positionMs, streamOffsetMs === 0 && s.duration > 0 ? s.duration * 1000 : (cur?.durationMs ?? 0));
 
+  publishPlaybackStatus(s, positionMs, cur);
+}
+
+function publishPlaybackStatus(
+  s: Pick<NativeStatus, 'playing' | 'isBuffering' | 'isLoaded' | 'currentTime' | 'duration'>,
+  positionMs: number,
+  cur: AppTrack | undefined,
+) {
   const statusAt = Date.now();
   if (s.playing) {
     const d = s.currentTime - lastTimeS;
@@ -1148,7 +1175,7 @@ function handleStatus(s: NativeStatus) {
     if (!seekGuard && d > 0 && cur && lastStatusAt) {
       // `d` is song time: at 2× two seconds of song are heard in one. Listening time is the clock's, whether the song
       // counts as played is how much of the song went by.
-      const { speed } = soundStore.getState();
+      const speed = casting ? 1 : soundStore.getState().speed;
       const heard = Math.min((d * 1000) / speed, statusAt - lastStatusAt + 500);
       heardMs += heard * speed;
       noteListening(cur, heard);
@@ -1710,6 +1737,7 @@ restoreHead();
 
 AppState.addEventListener('change', (state) => {
   if (state === 'active' && windowDirty) syncWindow();
+  if (state === 'active' && retryCastNetwork) void restoreCast();
   // A timer that ran out while paused in the background had no clock; end it now.
   if (state === 'active') tickSleep();
   if (state !== 'active') {
@@ -1784,6 +1812,469 @@ export function updateQueueTracks(fresh: ReadonlyMap<string, AppTrack>) {
   publishQueue();
 }
 
+// --- Google Cast output ---------------------------------------------------------------------
+
+type CastStatus = {
+  playerState: string;
+  idleReason?: string;
+  currentTime?: number;
+  mediaSessionId: number;
+  currentItemId?: number;
+  media?: { contentId: string; duration?: number; customData?: { owner: string; uid: number } };
+  items?: { itemId: number; media?: CastStatus['media'] }[];
+};
+
+type CastSession = {
+  owner: string;
+  clock: CastClock;
+  revision: number;
+  current?: CastMedia;
+  next?: CastMedia;
+  nextItem?: number;
+  preloadFailedUid?: number;
+  mediaSession?: number;
+  loading: boolean;
+  preloading: boolean;
+  polling: boolean;
+  timer?: ReturnType<typeof setInterval>;
+  sleepVolume?: number;
+  bufferingSince?: number;
+  surface?: string;
+};
+
+function castTask(session: CastSession, fn: () => Promise<void>) {
+  castWork = castWork.then(async () => {
+    if (casting === session) await fn();
+  }).catch(() => {
+    if (casting === session) void finishCast('lost');
+  });
+}
+
+let castOutputChanging = false;
+
+async function detachPhoneForCasting() {
+  const phone = nat;
+  castOutputChanging = true;
+  try {
+    await releasePhoneForCast(
+      async () => { if (phone && hasUsbSound) await detachUsbForExternalOutput(phone); },
+      () => publishUsbReport(),
+      destroyNative,
+    );
+  } finally {
+    castOutputChanging = false;
+  }
+}
+
+export async function selectCastDevice(device: CastDevice, roomBusy = false): Promise<void> {
+  const native = nativeCast;
+  if (!native || castStore.getState().busy) return;
+  if (roomDispatch || roomBusy) {
+    castStore.setState({ error: 'Leave the listening room before casting.' });
+    return;
+  }
+  restoreQueue();
+  if (!entries[index]) {
+    castStore.setState({ error: 'Choose a song before casting.' });
+    return;
+  }
+  if (casting) await finishCast('phone');
+  castStore.setState({ busy: true, error: null });
+  try {
+    forgetCastResume();
+    await native.connect(device.id);
+    if (!entries[index] || roomDispatch) {
+      await native.disconnect(null);
+      throw new Error('Start a song outside the listening room to cast.');
+    }
+    const position = livePositionMs();
+    const playing = isActive();
+    await Promise.resolve(nat?.pause());
+    clearWatchdog();
+    cancelNetworkRetry();
+    try {
+      await detachPhoneForCasting();
+      if (!entries[index] || roomDispatch) throw new Error('Start a song outside the listening room to cast.');
+    } catch (error) {
+      await native.disconnect(null).catch(() => undefined);
+      throw error;
+    }
+    const session: CastSession = {
+      owner: randomUUID(),
+      clock: { position, duration: entries[index].track.durationMs, state: 'LOADING', at: Date.now() },
+      revision: 0, loading: false, preloading: false, polling: false,
+    };
+    casting = session;
+    castStore.setState({ name: device.name });
+    load(index, playing, position);
+    watchCast(session);
+  } catch (error) {
+    castStore.setState({ error: error instanceof Error ? error.message : 'Could not connect to the Cast device.' });
+  } finally {
+    castStore.setState({ busy: false });
+  }
+}
+
+type CastResumeTrack = { key: string; expires: number; contentId: string; relayed?: boolean };
+type CastResume = { owner: string; base: string; current: CastResumeTrack; next?: CastResumeTrack };
+
+function forgetCastResume() {
+  retryCastNetwork?.remove();
+  retryCastNetwork = undefined;
+  kv.remove(CAST_RESUME);
+  nativeCast?.forget();
+}
+
+function saveCastResume(session: CastSession) {
+  const save = (media?: CastMedia): CastResumeTrack | undefined => {
+    const entry = entries.find((e) => e.uid === media?.customData.uid);
+    return entry && media?.expires ? { key: entry.track.key, expires: media.expires, contentId: media.contentId, relayed: media.relayed } : undefined;
+  };
+  const current = save(session.current);
+  if (current) {
+    kv.set(CAST_RESUME, JSON.stringify({ owner: session.owner, base: getServerBase(), current, next: save(session.next) }));
+  } else kv.remove(CAST_RESUME);
+}
+
+function watchCast(session: CastSession) {
+  const native = nativeCast;
+  if (!native) return;
+  session.timer = setInterval(() => {
+    if (casting !== session) return;
+    if (!session.loading && !session.polling && session.current) {
+      session.polling = true;
+      void native.command('GET_STATUS', null)
+        .catch(() => { if (casting === session) void finishCast('lost'); })
+        .finally(() => { session.polling = false; });
+    }
+    if (session.clock.state === 'PLAYING' && !seekGuard) setProgress(livePositionMs(), session.clock.duration);
+    tickSleep();
+  }, 750);
+}
+
+export async function restoreCast(roomBusy = false) {
+  const native = nativeCast;
+  const raw = kv.getString(CAST_RESUME);
+  if (!native || !raw || casting || castStore.getState().busy || roomBusy || roomDispatch || isActive()) return;
+  if (AppState.currentState === 'background') return;
+  restoreQueue();
+  const head = entries[index]?.uid;
+  let opened = false;
+  try {
+    const saved = JSON.parse(raw) as CastResume;
+    const valid = (track?: CastResumeTrack) => track && track.expires * 1000 > Date.now();
+    if (saved.base !== getServerBase() || (!valid(saved.current) && !valid(saved.next))) {
+      forgetCastResume();
+      return;
+    }
+    castStore.setState({ busy: true });
+    const device = await native.resume(saved.owner);
+    if (!device) return;
+    opened = true;
+    const data = JSON.parse(device.status) as { type: string; status?: CastStatus[] };
+    const status = data.status?.[0];
+    const remote = status?.media;
+    const candidate = [saved.current, saved.next].find((song) => valid(song) && song?.contentId === remote?.contentId);
+    const at = entries.findIndex((entry) => entry.track.key === candidate?.key);
+    if (!candidate || !remote || !status || at < 0 || entries[index]?.uid !== head || isActive() || roomDispatch) {
+      await native.disconnect(null);
+      forgetCastResume();
+      return;
+    }
+    await detachPhoneForCasting();
+    if (entries[index]?.uid !== head || roomDispatch || !entries[at]) {
+      await native.disconnect(null);
+      return;
+    }
+    const entry = entries[at];
+    const makeMedia = (target: Entry, song: CastResumeTrack): CastMedia => ({
+      contentId: song.contentId, expires: song.expires, relayed: song.relayed, streamType: 'BUFFERED', contentType: target.track.mimeType,
+      duration: target.track.durationMs / 1000, customData: { owner: saved.owner, uid: target.uid },
+      metadata: { metadataType: 3, title: target.track.title, artist: target.track.artist, albumName: target.track.album },
+      revoke() {},
+    });
+    index = at;
+    resetTrackCounters();
+    const position = (status.currentTime ?? 0) * 1000;
+    wantPlay = status.playerState === 'PLAYING' || status.playerState === 'BUFFERING';
+    const session: CastSession = {
+      owner: saved.owner,
+      clock: { position, duration: entry.track.durationMs, state: status.playerState, at: Date.now() },
+      revision: 0, loading: false, preloading: false, polling: false,
+      current: makeMedia(entry, candidate), mediaSession: status.mediaSessionId,
+    };
+    const next = saved.next;
+    const queued = next && next !== candidate && status.items?.find((item) => item.media?.contentId === next.contentId);
+    const upcoming = queued && entries.find((e) => e.track.key === next.key && e.uid !== entry.uid);
+    if (upcoming && next && queued) {
+      session.next = makeMedia(upcoming, next);
+      session.nextItem = queued.itemId;
+    }
+    retryCastNetwork?.remove();
+    retryCastNetwork = undefined;
+    casting = session;
+    publishIndex({ error: null });
+    castStore.setState({ name: device.name, error: null });
+    watchCast(session);
+    if (candidate.relayed) {
+      // The former relay was scoped to its connection. Re-issue the source on the current Wi-Fi address.
+      load(index, wantPlay, position);
+    } else applyCastStatus(data);
+  } catch (error) {
+    if (opened) await native.disconnect(null).catch(() => undefined);
+    if (error instanceof Error && /unavailable|another sender|playback ended/i.test(error.message)) forgetCastResume();
+  } finally {
+    castStore.setState({ busy: false });
+  }
+}
+
+function watchCastReconnect() {
+  retryCastNetwork?.remove();
+  const tryOnWifi = (state: NetState) => {
+    if (state.isConnected && state.type === 'WIFI') void restoreCast();
+  };
+  const listener = addNetworkStateListener(tryOnWifi);
+  // A brief drop may have changed the Wi-Fi network before TCP detected the loss.
+  const timer = setTimeout(() => void getNetworkStateAsync().then(tryOnWifi).catch(() => undefined), 2_000);
+  retryCastNetwork = { remove() { clearTimeout(timer); listener.remove(); } };
+}
+
+async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?: string) {
+  const session = casting;
+  if (!session || !nativeCast) return;
+  castOutputChanging = true;
+  casting = undefined;
+  clearInterval(session.timer);
+  const handoff = castHandoff(session.clock, Date.now(), reason === 'phone' ? 'phone' : 'lost');
+  const position = reason === 'phone' ? seekGuard?.ms ?? handoff.position : handoff.position;
+  const playing = reason === 'phone' && wantPlay && (handoff.playing || session.loading || session.clock.state === 'BUFFERING');
+  const uid = entries[index]?.uid;
+  const reconnect = reason === 'lost' && !message && !!kv.getString(CAST_RESUME);
+  if (!reconnect) forgetCastResume();
+  castStore.setState({ busy: true });
+  let stopped = false;
+  try {
+    if (reason !== 'lost' && session.sleepVolume !== undefined) {
+      await nativeCast.command('SET_VOLUME', session.sleepVolume).catch(() => undefined);
+    }
+    await nativeCast.disconnect(reason === 'lost' ? null : session.owner);
+    stopped = reason !== 'lost';
+  } catch {
+    // The receiver may still be playing. Keep the phone paused.
+  } finally {
+    castOutputChanging = false;
+    castStore.setState({ name: null, busy: false, error: message ?? (stopped ? null : 'Cast connection ended. Playback is paused on this phone.') });
+  }
+  if (reconnect) watchCastReconnect();
+  if (reason !== 'empty' && uid !== undefined && entries[index]?.uid === uid) {
+    pushSound();
+    load(index, stopped && playing, position, reconnect);
+    if (!stopped || message) playerStore.setState({ error: castStore.getState().error });
+  }
+}
+
+export const stopCasting = () => finishCast('phone');
+
+function publishCastSurface(track: AppTrack, duration: number, position: number, state: string) {
+  const session = casting;
+  if (!session) return;
+  const signature = JSON.stringify([track.key, duration, position, state]);
+  if (signature === session.surface) return;
+  session.surface = signature;
+  const artwork = resolveTrack(track).artworkUri;
+  const image = lockArtwork(artwork, () => {
+    if (casting && entries[index]?.track.key === track.key) {
+      const clock = casting.clock;
+      casting.surface = undefined;
+      publishCastSurface(track, clock.duration, castPosition(clock, Date.now()), clock.state);
+    }
+  });
+  nativeCast?.surface(track.key, track.title, track.artist, duration, position, state, image ?? null);
+}
+
+function loadCast(entry: Entry, position: number, playing: boolean) {
+  const session = casting;
+  const native = nativeCast;
+  if (!session || !native) return;
+  const revision = ++session.revision;
+  session.loading = true;
+  session.bufferingSince = undefined;
+  session.clock = { position, duration: entry.track.durationMs, at: Date.now(), state: 'LOADING' };
+  lastTimeS = position / 1000;
+  setProgress(position, entry.track.durationMs);
+  savePersonalPosition(position);
+  publishIndex({ isPlaying: playing, isBuffering: true, error: null });
+  publishCastSurface(entry.track, entry.track.durationMs, position, 'LOADING');
+  castTask(session, async () => {
+    if (session.revision !== revision) return;
+    let media: CastMedia;
+    try {
+      media = await castMedia(entry.track, sourceOf(entry.track), session.owner, entry.uid);
+    } catch (error) {
+      if (casting === session && session.revision === revision) {
+        void finishCast('error', error instanceof Error ? error.message : 'Could not prepare the song for Cast.');
+      }
+      return;
+    }
+    if (casting !== session || session.revision !== revision) { media.revoke(); return; }
+    const previous = session.current;
+    session.next?.revoke();
+    session.current = media;
+    session.next = undefined;
+    session.nextItem = undefined;
+    session.preloadFailedUid = undefined;
+    session.mediaSession = undefined;
+    try {
+      const data = await native.load(JSON.stringify(media), position / 1000, wantPlay).catch(() => null);
+      if (!data) {
+        if (casting === session && session.revision === revision) {
+          void finishCast('error', 'The Cast device could not load this song. Check its network connection and audio format.');
+        }
+        return;
+      }
+      if (casting !== session || session.revision !== revision) return;
+      session.loading = false;
+      saveCastResume(session);
+      applyCastStatus(JSON.parse(data));
+    } finally {
+      previous?.revoke();
+    }
+  });
+}
+
+function sendCastCommand(command: string, value: number | null = null) {
+  const session = casting;
+  if (!session || !nativeCast) return;
+  const revision = session.revision;
+  const native = nativeCast;
+  castTask(session, async () => {
+    if (revision === session.revision && session.current) await native.command(command, value);
+  });
+}
+
+function syncCastQueue() {
+  const session = casting;
+  const native = nativeCast;
+  if (!session || !native || !session.current || session.loading || session.preloading) return;
+  const next = chainsNext(sleepTimer()) && S().repeat !== 'one' ? nextIndex() : null;
+  const entry = next !== null && next !== index ? entries[next] : undefined;
+  if (session.next?.customData.uid === entry?.uid || (entry && session.preloadFailedUid === entry.uid)) return;
+  const revision = session.revision;
+  session.preloading = true;
+  castTask(session, async () => {
+    try {
+      if (session.revision !== revision) return;
+      if (session.nextItem !== undefined) await native.removeNext(session.nextItem);
+      session.next?.revoke();
+      session.next = undefined;
+      session.nextItem = undefined;
+      saveCastResume(session);
+      if (!entry) return;
+      const media = await castMedia(entry.track, sourceOf(entry.track), session.owner, entry.uid).catch(() => undefined);
+      if (!media) return;
+      const wanted = chainsNext(sleepTimer()) && S().repeat !== 'one' ? nextIndex() : null;
+      if (casting !== session || session.revision !== revision || wanted === null || entries[wanted]?.uid !== entry.uid) {
+        media.revoke();
+        return;
+      }
+      session.next = media;
+      const response = await native.queueNext(JSON.stringify(media), null).catch(() => null);
+      // The transition can arrive unsolicited while QUEUE_INSERT is still in flight.
+      if (casting !== session || session.revision !== revision || session.next !== media) return;
+      if (!response) {
+        session.next = undefined;
+        media.revoke();
+        session.preloadFailedUid = entry.uid;
+        return;
+      }
+      const data = JSON.parse(response) as { status?: CastStatus[] };
+      const item = data.status?.[0]?.items?.find((item) => item.media?.contentId === media.contentId);
+      session.nextItem = item?.itemId;
+      saveCastResume(session);
+    } finally {
+      session.preloading = false;
+    }
+  });
+}
+
+function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
+  const session = casting;
+  if (!session || session.loading || data.type !== 'MEDIA_STATUS') return;
+  const current = session.current;
+  const status = data.status?.[0];
+  if (!current) return;
+  if (!status) {
+    if (session.mediaSession !== undefined) void finishCast('lost');
+    return;
+  }
+  const item = status.items?.find((item) => item.itemId === status.currentItemId);
+  const media = item?.media ?? status.media;
+  const next = session.next;
+  const at = Date.now();
+  const uid = media?.customData?.owner === session.owner ? media.customData.uid : undefined;
+  // A repeated song can get the same signed URL. Its queue item or owner marker identifies the advance.
+  if (next && (uid === next.customData.uid ||
+    (media?.contentId === next.contentId && next.contentId !== current.contentId) ||
+    (status.currentItemId !== undefined && status.currentItemId === session.nextItem))) {
+    const upcoming = entries.findIndex((entry) => entry.uid === next.customData.uid);
+    if (upcoming < 0) { void finishCast('lost'); return; }
+    current.revoke();
+    index = upcoming;
+    session.current = next;
+    session.next = undefined;
+    session.nextItem = undefined;
+    saveCastResume(session);
+    resetTrackCounters();
+    publishIndex({ error: null });
+  } else if ((media && (media.contentId !== current.contentId || (media.customData && media.customData.owner !== session.owner))) ||
+      (!media && session.mediaSession !== undefined && status.mediaSessionId !== session.mediaSession)) {
+    void finishCast('lost', 'Another sender changed playback on the Cast device.');
+    return;
+  }
+  session.mediaSession = status.mediaSessionId;
+  if (status.playerState === 'IDLE') {
+    session.clock = { ...session.clock, state: 'IDLE', at };
+    if (status.idleReason === 'FINISHED') onNativeFinished();
+    else void finishCast('lost', 'Playback ended on the Cast device.');
+    return;
+  }
+  const track = entries[index]?.track;
+  if (!track) return;
+  const duration = (media?.duration ?? track.durationMs / 1000) * 1000;
+  const position = status.currentTime === undefined ? castPosition(session.clock, at) : Math.max(0, status.currentTime * 1000);
+  const state = status.playerState;
+  session.clock = { duration, position, state, at };
+  if (seekGuard && (Math.abs(position - seekGuard.ms) < SEEK_TOLERANCE_MS || at > seekGuard.until)) seekGuard = null;
+  if (!seekGuard) setProgress(position, duration);
+  const playing = state === 'PLAYING';
+  const buffering = state === 'BUFFERING' || state === 'LOADING';
+  session.bufferingSince = buffering ? session.bufferingSince ?? at : undefined;
+  if (session.bufferingSince && at - session.bufferingSince > CONVERT_LOAD_MS) {
+    void finishCast('error', 'The Cast device could not finish loading this song.');
+    return;
+  }
+  curLoaded = !buffering;
+  if (!buffering && at - lastCommandAt > 1000) wantPlay = playing;
+  publishPlaybackStatus({ playing, isBuffering: buffering, isLoaded: !buffering,
+    currentTime: position / 1000, duration: duration / 1000 }, position, track);
+  publishCastSurface(track, duration, position, state);
+  syncCastQueue();
+}
+
+nativeCast?.addListener('castMessage', ({ channel, json }) => {
+  if (channel === MEDIA) applyCastStatus(JSON.parse(json));
+});
+nativeCast?.addListener('castLost', () => { void finishCast('lost'); });
+nativeCast?.addListener('castControl', ({ command, position }) => {
+  if (!casting) return;
+  if (command === 'play') play();
+  if (command === 'pause') pause();
+  if (command === 'next') next();
+  if (command === 'previous') previous();
+  if (command === 'seek') seekTo(position);
+  if (command === 'stop') { pause(); void finishCast('phone'); }
+});
+
 // --- Public imperative API -------------------------------------------------------------------
 
 const isActive = () => wantPlay || S().isPlaying;
@@ -1792,6 +2283,14 @@ function play() {
   if (index < 0 || !entries[index]) return;
   // While still paused: a sleep timer that ran out meanwhile ends now instead of cutting this play off.
   if (!isActive()) tickSleep();
+  if (!casting && nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
+  if (casting) {
+    wantPlay = true;
+    lastCommandAt = Date.now();
+    if (!casting.loading && (casting.clock.state === 'IDLE' || !casting.current)) load(index, true, livePositionMs());
+    else sendCastCommand('PLAY');
+    return;
+  }
   errorStreak = 0;
   if (!nat || !natReady || natBroken) {
     load(index, true, progressStore.getState().positionMs);
@@ -1815,7 +2314,8 @@ function pause() {
   sleepWasActive = false;
   lastCommandAt = Date.now();
   clearWatchdog();
-  nat?.pause();
+  if (casting) sendCastCommand('PAUSE');
+  else nat?.pause();
   playerStore.setState({ isPlaying: false, isBuffering: false });
   savePosition();
 }
@@ -1830,6 +2330,7 @@ function guardSeek(ms: number) {
  * with, so a quality change made since doesn't matter to the song that is already playing.
  */
 function seekBlocked(): boolean {
+  if (casting) return false;
   const cur = entries[index]?.track;
   if (!cur) return false;
   return seekBlockedOnConverted(currentUri(cur), cur, settingsStore.getState().serverKind ?? 'blednify');
@@ -1876,6 +2377,16 @@ export function startedKbps(key: string): number | null | undefined {
  */
 function seekTo(ms: number): boolean {
   const dur = progressStore.getState().durationMs;
+  if (casting) {
+    const target = Math.max(0, dur > 0 ? Math.min(ms, dur) : ms);
+    guardSeek(target);
+    lastTimeS = target / 1000;
+    lastCommandAt = Date.now();
+    setProgress(target, dur);
+    sendCastCommand('SEEK', target / 1000);
+    savePosition();
+    return true;
+  }
   // Back to the very start (Previous, a restart) is a fresh request, not a seek into the stream; on a stream that
   // starts part-way it is a reload, since native's 0 is where that stream starts.
   if (ms <= 1_000 && streamOffsetMs > 0) {
@@ -2187,7 +2698,7 @@ function pushSound() {
   const usbRequested = hasUsbSound && sound.bitPerfectUsb;
   const s = roomDispatch
     ? { ...sound, bitPerfectUsb: false, speed: usbRequested ? 1 : roomRate, skipSilence: false, keepPitch: true }
-    : { ...sound, bitPerfectUsb: usbRequested };
+    : { ...sound, bitPerfectUsb: usbOnLocalOutput(hasUsbSound, sound.bitPerfectUsb, false, !!casting || castOutputChanging) };
   const key = soundKey(s);
   if (key === sentSound) return;
   sentSound = key;
@@ -2204,7 +2715,7 @@ function pushCrossfade() {
   const { crossfadeSec, albumGapless, bitPerfectUsb } = soundStore.getState();
   const plan: { from: string; to: string; ms: number }[] = [];
   const server = settingsStore.getState().serverKind ?? 'blednify';
-  const byUid = !roomDispatch && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
+  const byUid = !roomDispatch && !casting && !castOutputChanging && crossfadeSec > 0 ? new Map(entries.map((e) => [e.uid, e.track])) : null;
   const usbFormats = byUid && hasUsbSound && bitPerfectUsb ? bitPerfectUsbFormats() : [];
   for (let k = 0; byUid && k + 1 < natUids.length; k++) {
     const cur = byUid.get(natUids[k]!);
@@ -2254,6 +2765,7 @@ flavorStore.subscribe((s, prev) => {
 });
 
 function pushGain() {
+  if (casting) return;
   pushItemGains();
   const g = outputGain();
   if (g === appliedGain) return;
@@ -2271,6 +2783,11 @@ function pushGain() {
 function applySleepGain(g: number) {
   if (g === sleepGain) return;
   sleepGain = g;
+  if (casting) {
+    casting.sleepVolume ??= castStore.getState().volume;
+    void setCastVolume(casting.sleepVolume * g);
+    if (g === 1) casting.sleepVolume = undefined;
+  }
   pushGain();
 }
 
@@ -2368,7 +2885,8 @@ let personal: {
 
 export const roomPlayback = {
   enter(dispatch: (action: RoomAction) => void) {
-    if (roomDispatch) return;
+    if (roomDispatch || casting) return;
+    if (nativeCast && kv.getString(CAST_RESUME)) forgetCastResume();
     restoreQueue();
     persistState();
     flushQueuePersist();

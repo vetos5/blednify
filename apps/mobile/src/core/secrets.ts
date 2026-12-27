@@ -14,6 +14,8 @@ export const SECRET_KEYS = {
   subsonic: 'settings.subsonic',
   jellyfin: 'settings.jellyfin',
   listenbrainz: 'settings.listenbrainz',
+  /** Opens this device's "playing now" on the server (now-playing.ts). */
+  statusKey: 'settings.statusKey',
   /** Signs the home challenge (server-route.ts). */
   homeKey: 'settings.homeKey',
 } as const;

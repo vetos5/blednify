@@ -7,6 +7,7 @@ import { useServerKind } from '@/core';
 import { LibraryBackupRows } from '@/ui/components/LibraryBackup';
 import { AboutSection, StorageCard } from '@/ui/settings/AboutSection';
 import { AdminSection } from '@/ui/settings/AdminSection';
+import { DiscordSection } from '@/ui/settings/DiscordSection';
 import { ListenBrainzSection } from '@/ui/settings/ListenBrainzSection';
 import { NavigationSection, useHasNavigationPage } from '@/ui/settings/NavigationSection';
 import { SETTINGS_PAGES, settingsPageOf, type SettingsPage } from '@/ui/settings/pages';
@@ -45,6 +46,7 @@ const PAGES: Record<SettingsPage, ReactNode> = {
     <>
       <StatsSection />
       <ListenBrainzSection />
+      <DiscordSection />
     </>
   ),
   backup: (

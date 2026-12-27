@@ -84,6 +84,15 @@ export type DownloadStatus = 'none' | 'queued' | 'downloading' | 'done' | 'error
   "Autoplay" after Up next; queued songs go before them; none while repeat is on (`autoplay.ts`).
 - Audio backend: `core/player/audio.ts` (expo-audio) / `audio.web.ts` (web: ONE reused `<audio>` element + Media
   Session, so iOS keeps auto-advancing with the screen locked). The engine only talks to that module.
+- Android Cast uses the alternate audio backend in `modules/cast`. The app owns the queue and listening state.
+  Cast reports the current song and clock and can preload one following item. Its foreground service supplies a
+  remote-volume Android media session, and the existing library session exposes Cast transport to widgets and Android Auto.
+  Discovery runs only while Audio output is open. Android 17 can ask for `ACCESS_LOCAL_NETWORK` there. Wi-Fi and network
+  state permissions choose the local interface, the multicast permission supports discovery on older Android releases,
+  and the playback foreground service and locks keep the sender and file relay available while casting.
+  Blednify serves short-lived signed URLs. Local files and streams requiring reusable credentials use a Wi-Fi listener
+  restricted to the selected receiver IP and random item paths. Loss pauses the phone at the last confirmed position.
+  Reconnection checks the receiver session and an owner marker before adopting playback. Listening rooms require local output.
 - Engine decisions that don't need native are pure and unit-tested: `window.ts` (native window, Next/Previous
   index steps), `reach.ts` (offline vs back online), `stall.ts` (watchdog: hung connection → retry in the same
   player, wedged player → new player; how an error is taken), `upcoming.ts` (what the Queue shows next, repeat-all
@@ -209,6 +218,11 @@ rest: no backup, share, stats upload or admin).
   30 s, `/Sessions/Playing/Stopped` at the end, only when "Report plays" is on. Jellyfin counts a play at the Start
   (play count + played flag) and a Stopped alone doesn't, so only a play whose Start never arrived is queued
   (`jellyfin.plays`, drained by `flushPlays`) and sent with `/UserPlayedItems/{id}?datePlayed=` so the date is kept.
+
+### Discord status
+- `core/now-playing.ts` (rules in `now-playing-pure.ts`): opt-in, Blednify servers only. PUTs the current song to `/api/now-playing`
+  under a random status key when it starts, resumes, is sought or repeats, and DELETEs it on pause. Driven by player and
+  progress updates, not timers. The key exists only while the switch is on. `tools/discord` on the computer reads it with that key.
 
 ### Tokens and privacy (checked 2026-12-12)
 - The server (listen) token, admin token, Subsonic or Jellyfin login and ListenBrainz token live in the Android Keystore

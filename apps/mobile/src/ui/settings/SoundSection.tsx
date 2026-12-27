@@ -48,6 +48,7 @@ import {
   type EqCurve,
 } from '@/core';
 import { hasBitPerfectUsb } from '@/core/audio-caps';
+import { castStore } from '@/core/player/cast';
 import { roomStore } from '@/core/rooms/client';
 import { settingsStore } from '@/core/settings';
 import { setSound } from '@/core/sound';
@@ -69,9 +70,11 @@ import { RangeSlider } from './RangeSlider';
 /** Settings → Sound. Everything is off until it is turned on here (or in the player's Sound sheet). */
 export function SoundSection() {
   const support = useSoundSupport();
+  const casting = useStore(castStore, (s) => !!s.name);
   return (
     <>
-      {hasUsbSound ? <UsbSoundCard /> : null}
+      {hasUsbSound ? <UsbSoundCard casting={casting} /> : null}
+      {casting ? <NoteRow title="Sound while casting" caption="Equalizer, speed, crossfade, spatial audio and loudness normalization apply only to playback on this phone." /> : null}
       <EqualizerCard />
       <SpatialCard />
       <SpeedCard />
@@ -87,7 +90,7 @@ export function SoundSection() {
   );
 }
 
-function UsbSoundCard() {
+function UsbSoundCard({ casting }: { casting: boolean }) {
   const router = useRouter();
   const enabled = useSound((s) => s.bitPerfectUsb);
   const report = useUsbReport();
@@ -100,14 +103,15 @@ function UsbSoundCard() {
     const timer = setInterval(() => setCapable(hasBitPerfectUsb()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const caption = !capable
-    ? usbCaption({ reason: 'no-usb' })
+  const caption = enabled && casting
+    ? 'Paused while casting.'
+    : !capable ? usbCaption({ reason: 'no-usb' })
     : enabled && inRoom ? 'Paused while listening together.'
       : enabled && report ? usbCaption(report) : 'Play original PCM directly to a compatible USB DAC.';
   return (
     <Section>
       <ToggleRow setting="bit-perfect-usb" caption={caption} value={enabled} onChange={(bitPerfectUsb) => setSound({ bitPerfectUsb })} />
-      {usbSuspends(report) ? (
+      {!casting && usbSuspends(report) ? (
         <NoteRow title="Sound processing paused" caption="Equalizer, spatial sound, speed, pitch, skip silence, volume normalisation, crossfade and sleep fades resume with regular output." />
       ) : null}
       {enabled && kbps !== null ? (

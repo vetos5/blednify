@@ -1,3 +1,5 @@
+import { useStore } from 'zustand';
+import { castStore } from '@/core/player/cast';
 import { RoomIndicator } from './player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
@@ -29,6 +31,7 @@ import { Text } from './Text';
  * Tap or swipe ↑ → Now Playing, swipe ←/→ for next/previous. `style` places it beside the navigation in one row.
  */
 export function MiniPlayer({ style }: { style?: StyleProp<ViewStyle> } = {}) {
+  const castName = useStore(castStore, (s) => s.name);
   const styles = useStyles();
   const colors = useColors();
   const lite = useLite();
@@ -90,7 +93,7 @@ export function MiniPlayer({ style }: { style?: StyleProp<ViewStyle> } = {}) {
                   {current.title}
                 </Text>
                 <Text variant="caption" color={quiet} numberOfLines={1} maxFontSizeMultiplier={MINI_FONT_MAX}>
-                  {current.artist}
+                  {castName ? `Playing on ${castName}` : current.artist}
                 </Text>
               </View>
             </Animated.View>

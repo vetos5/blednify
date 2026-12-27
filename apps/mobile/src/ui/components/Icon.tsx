@@ -10,6 +10,7 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import Cast from 'lucide-react-native/icons/cast';
 import Circle from 'lucide-react-native/icons/circle';
 import CircleArrowDown from 'lucide-react-native/icons/circle-arrow-down';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
@@ -94,6 +95,7 @@ type IconEntry = {
 };
 
 const ICON_MAP = {
+  'tv-outline': { icon: Cast },
   // Actions & basic controls
   add: { icon: Plus },
   'add-circle': { icon: CirclePlus },

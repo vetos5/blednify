@@ -8,6 +8,7 @@ import { setJellyfinClientInfo } from './jellyfin';
 import { loadLibIndex } from './lib-index';
 import { claimUnstampedRows } from './library';
 import { startListenBrainz } from './listenbrainz-sync';
+import { startNowPlaying } from './now-playing';
 import { registerOfflineShell } from './offline-shell';
 import { startLibrarySync } from './library-sync';
 import { startLibraryWatch } from './library-watch';
@@ -71,6 +72,7 @@ export function startCore(): Promise<void> {
         startLibrarySync();
         startRemoteSync();
         startListenBrainz();
+        startNowPlaying();
         void ensureSubsonicFlavor();
         void resumeImports().catch((e) => console.warn('[core] imports resume failed', errorMessage(e)));
       });

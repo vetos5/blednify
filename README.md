@@ -102,6 +102,8 @@
   playlists and likes.
 - **iPhone without the App Store**: the server hosts the app as a web app. Open it in Safari, add it to the
   home screen, and it plays with the screen locked.
+- **Discord status**, if you want it: a [small program on your computer](tools/discord/README.md) shows what your phone plays.
+  The app never needs your Discord login. Off by default.
 - **ListenBrainz scrobbling**, if you want it: connect your account in Settings and your plays go to
   [ListenBrainz](https://listenbrainz.org), queued while you're offline. Off by default.
 - **Your own import**: songs from the phone stay on the phone unless you upload them in Admin mode.
@@ -229,6 +231,7 @@ Privacy is the default, not a setting: the app has no analytics and the server k
 |---|---|---|
 | Artist, title, album, duration | optional lyrics lookups | LRCLIB |
 | Artist, title, album, duration and when you played it | off until you paste your own ListenBrainz token in Settings | your ListenBrainz account, and nowhere else |
+| Artist, title and position of the current song | off until you turn on Discord status and run its program on your computer | Discord |
 
 Credentials (your server token, a Navidrome or Jellyfin login token, your ListenBrainz token) are kept on the phone only;
 on Android, in the Android Keystore. Two trade-offs to know:

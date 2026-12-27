@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { soundConfig } from '../src/core/player/sound-config';
 import { driftCorrection } from '../src/core/rooms/rooms-pure';
 import { parseSound } from '../src/core/sound-pure';
-import { mayUseUsb, usbFileCaption, usbSupported, usbSuspends, type UsbReport } from '../src/core/usb-sound-pure';
+import { mayUseUsb, releasePhoneForCast, usbFileCaption, usbOnLocalOutput, usbSupported, usbSuspends, type UsbReport } from '../src/core/usb-sound-pure';
 
 describe('bit-perfect USB', () => {
   const active = { reason: 'active', name: 'USB DAC', bits: 24, rate: 96_000 } satisfies UsbReport;
@@ -37,6 +37,38 @@ describe('bit-perfect USB', () => {
     expect(mayUseUsb(offered, {}, false)).toBe(true);
     expect(mayUseUsb(offered, {}, true)).toBe(false);
     expect(mayUseUsb([], {}, false)).toBe(false);
+  });
+
+  test('clears the phone mixer before Cast and renegotiates after returning', async () => {
+    const user = parseSound('{"bitPerfectUsb":true}');
+    const offered = [{ rate: 96_000, bits: 24, channels: 2 }];
+    const track = { sampleRate: 96_000, bitDepth: 24, channels: 2 };
+    let casting = false;
+    let mixerHeld = true;
+    let report: UsbReport | undefined = active;
+    let phoneDestroyed = false;
+    let finishClearing!: () => void;
+    const pendingClear = new Promise<void>((resolve) => { finishClearing = resolve; });
+    const handover = releasePhoneForCast(
+      async () => { await pendingClear; mixerHeld = false; },
+      () => { report = undefined; },
+      () => { expect(mixerHeld).toBe(false); phoneDestroyed = true; },
+    ).then(() => { casting = true; });
+
+    expect(casting).toBe(false);
+    expect(phoneDestroyed).toBe(false);
+    finishClearing();
+    await handover;
+    expect(phoneDestroyed).toBe(true);
+    expect(usbSuspends(report)).toBe(false);
+    expect(usbFileCaption({ ...opts, casting, report: active })).toContain('paused while casting');
+    expect(usbOnLocalOutput(true, user.bitPerfectUsb, false, casting)).toBe(false);
+
+    casting = false;
+    const local = { ...user, bitPerfectUsb: usbOnLocalOutput(true, user.bitPerfectUsb, false, casting) };
+    expect(soundConfig(local, 'android').bitPerfectUsb).toBe(true);
+    expect(mayUseUsb(offered, track, false)).toBe(true);
+    expect(mayUseUsb([], track, false)).toBe(false);
   });
 
   test('room drift is corrected only by seeking when USB mode is selected', () => {

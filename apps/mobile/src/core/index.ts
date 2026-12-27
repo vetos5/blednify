@@ -282,6 +282,10 @@ export {
 } from './listenbrainz-sync';
 export { LB_TOKEN_URL } from './listenbrainz';
 
+// The current song for a program on the user's computer (opt-in)
+export { setNowPlayingShared, useNowPlayingShare } from './now-playing';
+export { NOW_PLAYING_GUIDE_URL } from './now-playing-pure';
+
 // Likes made on another app of the same server
 export { refreshServerLikes } from './remote-sync';
 

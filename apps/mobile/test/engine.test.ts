@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import type { AppTrack } from '../src/core/types';
+import type { SoundConfig } from '../src/core/player/sound-config';
 import { appStateListeners, reactNativeStub } from './rn-stub';
 
 const registrations: (() => void)[] = [];
@@ -68,7 +69,42 @@ register('../src/core/paths', () => ({
   absUri: (rel: string | null) => (rel ? `file:///docs/${rel}` : null),
   relUri: (abs: string | null) => (abs ? abs.replace('file:///docs/', '') : null),
 }));
-register('../src/core/auth', () => ({ authHeadersFor: () => ({}) }));
+register('../src/core/auth', () => ({ authHeadersFor: () => ({}), imageSourceFor: (uri: string) => ({ uri }) }));
+const castEvents = new Map<string, ((event: unknown) => void)[]>();
+const castLoads: { seconds: number; playing: boolean }[] = [];
+const castCommands: { command: string; value: number | null }[] = [];
+const castItems: unknown[] = [];
+const fakeCast = {
+  addListener(event: string, callback: (event: unknown) => void) {
+    const listeners = castEvents.get(event) ?? [];
+    listeners.push(callback);
+    castEvents.set(event, listeners);
+    return { remove() {} };
+  },
+  connect: async () => ({ session: 'session', name: 'Fake receiver' }),
+  disconnect: async () => {},
+  expose: async () => 'http://192.0.2.9:8080/private-media',
+  revoke() {},
+  forget() {},
+  surface() {},
+  load: async (json: string, seconds: number, playing: boolean) => {
+    castLoads.push({ seconds, playing });
+    castItems.push(JSON.parse(json));
+    return JSON.stringify({ type: 'MEDIA_STATUS', status: [{
+      mediaSessionId: 1, playerState: playing ? 'PLAYING' : 'PAUSED', currentTime: seconds,
+      media: JSON.parse(json),
+    }] });
+  },
+  queueNext: async (json: string) => {
+    const media: unknown = JSON.parse(json);
+    castItems.push(media);
+    return JSON.stringify({ status: [{ items: [{ itemId: 2, media }] }] });
+  },
+  command: async (command: string, value: number | null) => {
+    castCommands.push({ command, value });
+    return '{}';
+  },
+};
 register('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000000' }));
 register('../src/core/query-client', () => ({
   queryClient: { getQueryData: () => undefined, invalidateQueries: () => Promise.resolve() },
@@ -199,12 +235,15 @@ const itemGainCalls: { gains: Record<string, number>; fade: number }[] = [];
 /** What the engine told native about the songs whose seeks it must hand back to JS (setSeekRelay), in order. */
 const seekRelayCalls: { uri: string; durationMs: number; offsetMs: number }[][] = [];
 /** What the engine told native about Settings → Sound (setSoundConfig) and the mixes (setCrossfadePlan), per player. */
-const soundCalls: { p: FakePlaylist; speed: number; pitch: number; skipSilence: boolean; dsp: unknown }[] = [];
+const soundCalls: (SoundConfig & { p: FakePlaylist })[] = [];
+let detachUsb: (p: FakePlaylist) => Promise<void> = async () => {};
 const mixCalls: { p: FakePlaylist; plan: { from: string; to: string; ms: number }[] }[] = [];
 register('../src/core/player/audio', () => ({
+  nativeCast: fakeCast,
   addRemoteTransportListener: () => ({ remove() {} }),
   setRoomControls: () => {},
-  setSoundConfig: (p: FakePlaylist, c: { speed: number; pitch: number; skipSilence: boolean; dsp: unknown }) => void soundCalls.push({ p, ...c }),
+  detachUsbForExternalOutput: (p: FakePlaylist) => detachUsb(p),
+  setSoundConfig: (p: FakePlaylist, c: SoundConfig) => void soundCalls.push({ p, ...c }),
   setCrossfadePlan: (p: FakePlaylist, plan: { from: string; to: string; ms: number }[]) => void mixCalls.push({ p, plan: plan.map((x) => ({ ...x })) }),
   setSeekRelay: (_p: FakePlaylist, items: { uri: string; durationMs: number; offsetMs: number }[]) =>
     void seekRelayCalls.push(items.map((i) => ({ ...i }))),
@@ -256,6 +295,7 @@ const { playerStore, progressStore, sleepStore } = await import('../src/core/pla
 const { WINDOW_AHEAD } = await import('../src/core/player/window');
 const { soundStore, setSound } = await import('../src/core/sound');
 const { DEFAULT_SOUND } = await import('../src/core/sound-pure');
+const { usbReportStore } = await import('../src/core/usb-sound');
 
 const idOf = (uri: string) => /t\d+/.exec(uri)![0];
 const base = { origin: 'remote', artist: 'Artist', album: 'Album', albumId: 'al1', artistId: 'ar1', durationMs: 200_000, trackNumber: null, discNumber: null, year: null, genre: null, mimeType: 'audio/mpeg', sizeBytes: 1, artworkUri: null, localUri: null, addedAt: '2026-01-01' } as const;
@@ -287,12 +327,17 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   installMocks();
   disk.clear();
+  castLoads.length = 0;
+  castCommands.length = 0;
+  castItems.length = 0;
   playlists.length = 0;
   batches.length = 0;
   itemGainCalls.length = 0;
   seekRelayCalls.length = 0;
   soundStore.setState(DEFAULT_SOUND);
   soundCalls.length = 0;
+  detachUsb = async () => {};
+  usbReportStore.setState({ report: undefined });
   mixCalls.length = 0;
   subsonicLogin = null;
   appStateListeners.length = 0;
@@ -325,6 +370,97 @@ const fresh = async () => {
   engines.push(E);
   return E;
 };
+
+describe('Cast output handoff', () => {
+  const device = { id: 'receiver', name: 'Fake receiver', model: 'Fixture' };
+
+  test('playing moves from native to Cast at the live position and back on explicit stop', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1)]);
+    const phone = nat();
+    phone.currentTime = 37;
+    await E.selectCastDevice(device);
+    await flush();
+    expect(phone.playing).toBe(false);
+    expect(phone.destroyed).toBe(true);
+    expect(castLoads).toEqual([{ seconds: 37, playing: true }]);
+    E.player.seekTo(45_000);
+    await flush();
+    expect(castCommands).toContainEqual({ command: 'SEEK', value: 45 });
+    await E.stopCasting();
+    expect(nat()).not.toBe(phone);
+    expect(S().isPlaying).toBe(true);
+    expect(progressStore.getState().positionMs).toBe(45_000);
+  });
+
+  test('waits for the phone mixer to clear before Cast, then enables USB on the new phone player', async () => {
+    const E = await fresh();
+    setSound({ bitPerfectUsb: true });
+    await startPlaying(E, [local(1)]);
+    const phone = nat();
+    expect(soundCalls.at(-1)).toMatchObject({ p: phone, bitPerfectUsb: true });
+    phone.emit({ usb: { reason: 'active', bits: 24, rate: 96_000, name: 'DAC' } });
+    expect(usbReportStore.getState().report?.reason).toBe('active');
+
+    let mixerReleased!: () => void;
+    detachUsb = (p) => {
+      expect(p).toBe(phone);
+      return new Promise<void>((resolve) => { mixerReleased = resolve; });
+    };
+    const selecting = E.selectCastDevice(device);
+    await flush();
+    expect(castLoads).toHaveLength(0);
+    expect(phone.destroyed).toBe(false);
+    mixerReleased();
+    await selecting;
+    await flush();
+    expect(phone.destroyed).toBe(true);
+    expect(usbReportStore.getState().report).toBeUndefined();
+    expect(castLoads).toHaveLength(1);
+
+    await E.stopCasting();
+    expect(nat()).not.toBe(phone);
+    expect(soundCalls.at(-1)).toMatchObject({ p: nat(), bitPerfectUsb: true });
+    expect(usbReportStore.getState().report).toBeUndefined();
+  });
+
+  test('the same media URL in successive queue items advances only on the new Cast item', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1), local(1)]);
+    await E.selectCastDevice(device);
+    await flush();
+    expect(castItems).toHaveLength(2);
+    const update = (item: number) => castEvents.get('castMessage')?.at(-1)?.({
+      channel: 'urn:x-cast:com.google.cast.media',
+      json: JSON.stringify({ type: 'MEDIA_STATUS', status: [{
+        mediaSessionId: 1, currentItemId: item, playerState: 'PLAYING', currentTime: 2, media: castItems[item - 1],
+      }] }),
+    });
+    update(1);
+    expect(S().index).toBe(0);
+    update(2);
+    expect(S().index).toBe(1);
+    await E.stopCasting();
+  });
+
+  test('entering Cast paused and losing the receiver never resume the phone', async () => {
+    const E = await fresh();
+    await startPlaying(E, [local(1)]);
+    E.player.pause();
+    nat().currentTime = 22;
+    await E.selectCastDevice(device);
+    await flush();
+    expect(castLoads).toEqual([{ seconds: 22, playing: false }]);
+    E.player.play();
+    await flush();
+    expect(castCommands).toContainEqual({ command: 'PLAY', value: null });
+    castEvents.get('castLost')?.at(-1)?.(undefined);
+    await flush();
+    expect(S().isPlaying).toBe(false);
+    expect(nat().playing).toBe(false);
+    expect(progressStore.getState().positionMs).toBe(22_000);
+  });
+});
 
 // --- Enqueue and play -------------------------------------------------------------------------------------------
 

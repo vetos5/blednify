@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CastButton, CastLabel, CastMenuEntry } from '../components/player/CastPicker';
 import { RoomIndicator, RoomMenuEntry } from '../components/player/RoomsSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -76,7 +77,7 @@ function Stage({ track }: { track: AppTrack }) {
           {...({
             onContextMenu: (e: MouseEvent) => {
               e.preventDefault();
-              openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY }, beforeNavigate: closeNowPlaying, extra: <RoomMenuEntry /> });
+              openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY }, beforeNavigate: closeNowPlaying, extra: <><CastMenuEntry /><RoomMenuEntry /></> });
             },
           } as object)}>
           <Artwork uri={track.artworkUri} label={track.album || track.title} size={art} radius={radius.lg} recyclingKey={track.key} priority="high" />
@@ -87,12 +88,14 @@ function Stage({ track }: { track: AppTrack }) {
               {track.title}
             </Text>
             <LikeButton track={track} size={24} />
+            <CastButton />
           </View>
+          <CastLabel />
           <LinkLine label={track.artist} onPress={() => go(() => nav.artist(track.artistId, track.origin))} strong />
           {track.album ? <LinkLine label={track.album} onPress={() => go(() => nav.album(track.albumId, track.origin))} /> : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => openTrackActions(track, { beforeNavigate: closeNowPlaying, extra: <RoomMenuEntry /> })}
+            onPress={() => openTrackActions(track, { beforeNavigate: closeNowPlaying, extra: <><CastMenuEntry /><RoomMenuEntry /></> })}
             style={({ hovered }) => [styles.more, hovered && styles.closeHover]}>
             <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
             <Text variant="caption">More</Text>

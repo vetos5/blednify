@@ -23,6 +23,7 @@ import { LikeButton } from '../LikeButton';
 import { PlaylistPicker } from '../PlaylistPicker';
 import { Text } from '../Text';
 import { openPlayerMenu } from './player-menu';
+import { CastButton, CastLabel } from './CastPicker';
 import { SleepTimerButton } from './SleepTimer';
 
 /**
@@ -90,7 +91,9 @@ export function SilverPage({
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || 'Single'}
             </Text>
+            <CastLabel />
           </Pressable>
+          <CastButton />
           <Knob size={36}>
             <RoomIndicator />
             <IconButton icon="ellipsis-horizontal" label="More options" size={20} diameter={36} onPress={() => openPlayerMenu(track)} />

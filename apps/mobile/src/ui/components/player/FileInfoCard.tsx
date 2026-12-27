@@ -8,6 +8,7 @@ import {
   type AppTrack,
   type QualityLevel,
 } from '@/core';
+import { castStore } from '@/core/player/cast';
 import { usePlayer } from '@/core/player/store';
 import { roomStore } from '@/core/rooms/client';
 import { useSound } from '@/core/sound';
@@ -50,6 +51,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const usbEnabled = useSound((s) => s.bitPerfectUsb);
   const usb = useUsbReport();
   const inRoom = useStore(roomStore, (s) => !!s.id);
+  const casting = useStore(castStore, (s) => !!s.name);
   const current = usePlayer((s) => s.current?.key === track.key);
   const finish = useSurfaceFinish();
   const colors = useColors();
@@ -59,7 +61,7 @@ function FileInfo({ track, inWindow }: { track: AppTrack; inWindow: boolean }) {
   const { download, kind, original, served, q, badge, playback, spatializer, compatibility } = usePlayingQuality(t);
   const usbLine = usbFileCaption({
     android: Platform.OS === 'android', supported: hasUsbSound, enabled: usbEnabled,
-    converted: !!served, inRoom, report: current ? usb : undefined,
+    converted: !!served, inRoom, casting, report: current ? usb : undefined,
   });
   const low = q.level === 'low';
   const tone = low ? colors.warning : q.level === 'unknown' || q.level === 'reduced' ? colors.textSecondary : colors.success;

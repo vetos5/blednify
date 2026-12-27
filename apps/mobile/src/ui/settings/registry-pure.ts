@@ -43,6 +43,8 @@ export const SETTINGS = {
   "listenbrainz": { page: "stats", title: "ListenBrainz", caption: "", aliases: "scrobble" },
   "listenbrainz-token": { page: "stats", title: "ListenBrainz token", caption: "Connect your account to send your listens.", when: "listenbrainzOff", aliases: "scrobble connect login" },
   "send-listens-to-listenbrainz": { page: "stats", title: "Send listens to ListenBrainz", caption: "Send your listening activity to ListenBrainz.", when: "listenbrainz" },
+  "discord": { page: "stats", title: "Discord", caption: "", when: "blednify", aliases: "rich presence" },
+  "discord-status": { page: "stats", title: "Discord status", caption: "Tells your server the title, artist, album and position of the song playing here, so a small program on your computer can show it in Discord. The server keeps only the current song, in memory.", when: "blednify", aliases: "rich presence now playing computer" },
   "fewer-effects": { page: "navigation", title: "Fewer effects", caption: "For slower phones: no blur, shadows, backdrops or tiny Bled. Expressive navigation needs the blur, so it becomes Floating.", when: "android", aliases: "performance animations low end speed" },
   "tiny-bled": { page: "navigation", title: "Tiny Bled", caption: "Sits on the mini player, with any theme. Pick her up or poke her.", when: "mascot" },
   "vibration": { page: "navigation", title: "Vibration", caption: "Light ticks on buttons, swipes and tabs. Off means the app never vibrates.", when: "vibration" },

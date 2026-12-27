@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { soundStore } from '../sound';
 import { hasUsbSound } from '../usb-sound';
 import { apiGet, type ApiHealth, type ApiTrack } from '../api';
+import { castInUse } from '../player/cast';
 import { roomPlayback } from '../player/engine';
 import { playerStore, progressStore } from '../player/store';
 import { onServerRouteChange, serverFetchOnce, serverRequestUrl } from '../server-route';
@@ -79,6 +80,7 @@ export function leaveRoom(message = '') {
 }
 
 export function openRoom(type: 'join' | 'create', name: string, code = '') {
+  if (castInUse()) return error('Stop casting before starting or joining a listening room.');
   name = name.trim();
   code = code.trim().toUpperCase();
   if (name.length > 40) return error('That name is too long');
@@ -387,7 +389,7 @@ settingsStore.subscribe((next, prev) => {
 });
 
 export function restoreRoom() {
-  if (intent) return;
+  if (intent || castInUse()) return;
   try {
     const saved = JSON.parse(kv.getString(RESUME) ?? 'null');
     if (saved?.base !== getServerBase() || saved?.intent?.type !== 'resume') return;

@@ -53,6 +53,7 @@ import { CassetteArt } from '@/ui/components/player/CassetteArt';
 import { FileInfoCard } from '@/ui/components/player/FileInfoCard';
 import { LyricsCard } from '@/ui/components/player/LyricsCard';
 import { LyricSlot, QualityLabel } from '@/ui/components/player/parts';
+import { CastButton, CastLabel } from '@/ui/components/player/CastPicker';
 import { openPlayerMenu } from '@/ui/components/player/player-menu';
 import { PosterArt } from '@/ui/components/player/PosterArt';
 import { SilverPage } from '@/ui/components/player/SilverPage';
@@ -461,7 +462,9 @@ function NowPlaying({
             <Text variant="caption" color={colors.text} numberOfLines={1} style={styles.bold}>
               {track.album || 'Single'}
             </Text>
+            <CastLabel />
           </Pressable>
+          <CastButton />
           <IconButton icon="ellipsis-horizontal" label="More options" onPress={() => openPlayerMenu(track)} />
         </View>
 
