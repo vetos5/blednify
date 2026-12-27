@@ -176,7 +176,7 @@ function LyricsScreenContent() {
         ) : hasLyrics(lyrics) ? (
           <PlainLyrics key={current.key} lyrics={lyrics!} />
         ) : (
-          <NoLyrics instrumental={!!lyrics?.instrumental} failed={isError} onRetry={refetch} />
+          <NoLyrics track={current} instrumental={!!lyrics?.instrumental} failed={isError} onRetry={refetch} />
         )}
       </View>
 
@@ -274,8 +274,14 @@ function PlainLyrics({ lyrics }: { lyrics: Lyrics }) {
   );
 }
 
-function NoLyrics({ instrumental, failed, onRetry }: { instrumental: boolean; failed: boolean; onRetry(): void }) {
+function NoLyrics({ track, instrumental, failed, onRetry }: { track: AppTrack; instrumental: boolean; failed: boolean; onRetry(): void }) {
   const styles = useStyles();
+  // Only the places the app actually reads: a sidecar file on the server and on network storage, tags on the phone.
+  const hint = track.network
+    ? 'Put a .lrc file with the same name next to the song on your network storage to add them.'
+    : track.origin === 'local'
+      ? 'Add lyrics to the song’s tags to see them here.'
+      : 'Put a .lrc file with the same name next to the song on your server to add them.';
   return (
     <View style={[styles.flex, styles.center]}>
       <EmptyState
@@ -286,7 +292,7 @@ function NoLyrics({ instrumental, failed, onRetry }: { instrumental: boolean; fa
             ? 'Just enjoy the music.'
             : failed
               ? 'Check your connection and try again.'
-              : 'Put a .lrc file with the same name next to the song on your server to add them.'
+              : hint
         }>
         {failed && !instrumental ? <PrimaryButton label="Try again" icon="refresh" variant="surface" onPress={onRetry} /> : null}
       </EmptyState>

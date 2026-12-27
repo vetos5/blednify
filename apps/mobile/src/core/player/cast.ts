@@ -42,7 +42,8 @@ export function discoverCast(requestPermission: () => Promise<boolean>) {
   };
 }
 
-nativeCast?.addListener('castDevices', ({ devices }) => castStore.setState({ devices }));
+// By name: discovery reports devices in whatever order they answer, and a row that moves gets tapped by mistake.
+nativeCast?.addListener('castDevices', ({ devices }) => castStore.setState({ devices: [...devices].sort((a, b) => a.name.localeCompare(b.name)) }));
 nativeCast?.addListener('castDiscoveryError', () => castStore.setState({ error: 'Could not find Cast devices on this network.' }));
 
 const RECEIVER = 'urn:x-cast:com.google.cast.receiver';
