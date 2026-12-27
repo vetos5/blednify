@@ -22,7 +22,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Landscape and tablets.** Turn the phone: the player puts the cover on the left and the controls on the right in every
   player style, lyrics run down the right half, album, artist and playlist pages show their header beside the songs, and the
   navigation and mini player share one slim row. Tablets and unfolded foldables get wider grids and lyrics or the queue
-  beside the player. Your system's rotation lock keeps it upright.
+  beside the player. Your system's rotation lock keeps it upright. On a turned phone the Library keeps only its title
+  and sections in place; pins and search scroll away with the list.
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.
 - **Word by word in every song.** Most lyrics only say when a line starts. Their words now light up too, at a pace estimated from

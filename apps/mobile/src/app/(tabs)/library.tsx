@@ -70,6 +70,7 @@ export default function LibraryScreen() {
   const gutter = useGutter();
   // A turned phone has no height for a rail at the bottom: the chips share the title's row.
   const { short } = useScreenShape();
+  const compact = useCompactLibrary();
   // The list the glass chip track blurs (see `BlurScope`); the rail is outside it.
   const listTarget = useRef<ComponentRef<typeof View>>(null);
 
@@ -93,7 +94,7 @@ export default function LibraryScreen() {
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
           {fileStorageSupported && canImport ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
-        <LibraryPins />
+        {compact ? null : <LibraryPins />}
         {wide ? (
           // The wide layout has no thumb to reach for: the chips stay under the title.
           <ScrollView
@@ -123,6 +124,24 @@ export default function LibraryScreen() {
   );
 }
 
+/**
+ * A turned phone: only the title row stays put, so the list has the height. Not the TV, whose window is as short but
+ * is driven by the remote.
+ */
+function useCompactLibrary(): boolean {
+  return useScreenShape().short && !isTv;
+}
+
+/** The pins at the top of a list, where a turned phone scrolls them away with it. */
+function ListPins({ outdent = 0 }: { outdent?: number }) {
+  if (!useCompactLibrary()) return null;
+  return (
+    <View style={{ marginHorizontal: -outdent }}>
+      <LibraryPins />
+    </View>
+  );
+}
+
 function PlaylistsList() {
   const styles = useStyles();
   const chromeInset = useLibraryInset();
@@ -140,6 +159,7 @@ function PlaylistsList() {
       contentContainerStyle={{ paddingBottom: space.xl + chromeInset }}
       ListHeaderComponent={
         <>
+          <ListPins />
           <ListRow
             leading={
               <View style={styles.newTile}>
@@ -259,6 +279,7 @@ function AlbumsGrid() {
       contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
       ListHeaderComponent={
         <>
+          <ListPins outdent={wide ? space.xl : space.md} />
           {unreachable && albums.length > 0 ? <OfflineNote why={unreachable} what="albums" /> : null}
           {albums.length > 0 ? (
             <GridTools
@@ -345,6 +366,7 @@ function ArtistsGrid() {
         contentContainerStyle={{ paddingHorizontal: wide ? space.xl : space.md, paddingBottom: space.xl + chromeInset }}
         ListHeaderComponent={
           <>
+            <ListPins outdent={wide ? space.xl : space.md} />
             {offlineWithLocal ? <OfflineNote why={unreachable} what="artists" /> : null}
             {artists.length > 0 ? (
               <GridTools
@@ -408,6 +430,16 @@ const ARTIST_SORTS: { key: ArtistSort; label: string }[] = [
 /** Filter box and "N albums · sort" row above a grid. */
 function GridTools({ count, filter, sort }: { count: string; filter?: { value: string; onChange: (v: string) => void; placeholder: string }; sort: ReactNode }) {
   const styles = useStyles();
+  if (useCompactLibrary())
+    return (
+      <View style={styles.gridToolsRow}>
+        {filter ? <FilterField {...filter} inline /> : null}
+        <Text variant="caption" style={!filter && styles.flex}>
+          {count}
+        </Text>
+        {sort}
+      </View>
+    );
   return (
     <View style={styles.gridTools}>
       {filter ? <FilterField {...filter} flush /> : null}
@@ -545,8 +577,8 @@ function DeviceList() {
   );
 }
 
-function TrackList(props: Omit<Parameters<typeof LibraryTrackList>[0], 'bottomInset'>) {
-  return <LibraryTrackList {...props} bottomInset={useLibraryInset()} />;
+function TrackList(props: Omit<Parameters<typeof LibraryTrackList>[0], 'bottomInset' | 'top' | 'compact'>) {
+  return <LibraryTrackList {...props} bottomInset={useLibraryInset()} top={<ListPins />} compact={useCompactLibrary()} />;
 }
 
 const useStyles = makeStyles((colors) => ({
