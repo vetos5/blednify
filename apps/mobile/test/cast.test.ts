@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { castHandoff, castMime, castPosition } from '../src/core/player/cast-pure';
+import { castHandoff, castMime, castPosition, findCastable, skippedNotice, UncastableError } from '../src/core/player/cast-pure';
 
 test('the Cast clock advances only while playing and caps at track duration', () => {
   const clock = { position: 2_000, duration: 5_000, state: 'PLAYING', at: 10_000 };
@@ -23,4 +23,67 @@ test('Cast MIME rejects lossless MP4 despite sharing the AAC container', () => {
   expect(castMime('audio/x-m4a', 'aac')).toBe('audio/mp4');
   expect(castMime('audio/mp4', 'MPEG-4/ALAC')).toBeNull();
   expect(castMime('audio/flac', 'FLAC', 6)).toBeNull();
+});
+
+const queue = (castable: string) => {
+  const asked: number[] = [];
+  return {
+    asked,
+    prepare: async (at: number) => {
+      asked.push(at);
+      if (castable[at] === '!') throw new Error('offline');
+      if (castable[at] !== 'y') throw new UncastableError(`no ${at}`);
+      return at;
+    },
+    stale: () => false,
+  };
+};
+const forward = (length: number) => (at: number) => (at + 1) % length;
+
+test('a song chosen by hand is never swapped for another', async () => {
+  const q = queue('ny');
+  const result = await findCastable(0, { ...q, step: () => null });
+  expect(result?.found).toBeNull();
+  expect(result?.skipped).toEqual([0]);
+  expect(result?.reason?.message).toBe('no 0');
+  expect(q.asked).toEqual([0]);
+});
+
+test('a moving queue steps over the songs it cannot cast', async () => {
+  const q = queue('nnyy');
+  const result = await findCastable(0, { ...q, step: forward(4) });
+  expect(result?.found).toEqual({ song: 2, media: 2 });
+  expect(result?.skipped).toEqual([0, 1]);
+});
+
+test('nothing castable is gone through once and no more', async () => {
+  const q = queue('nnn');
+  const result = await findCastable(1, { ...q, step: forward(3) });
+  expect(result?.found).toBeNull();
+  expect(q.asked).toEqual([1, 2, 0]);
+});
+
+test('going back passes a skipped song and returns to where it left with nothing before it', async () => {
+  const back = (left: number) => (at: number) => (at > 0 ? at - 1 : left);
+  expect((await findCastable(1, { ...queue('yny'), step: back(2) }))?.found?.song).toBe(0);
+  const q = queue('nny');
+  expect((await findCastable(1, { ...q, step: back(2) }))?.found?.song).toBe(2);
+  expect(q.asked).toEqual([1, 0, 2]);
+});
+
+test('a network or receiver failure is not a reason to skip', async () => {
+  const q = queue('n!y');
+  await expect(findCastable(0, { ...q, step: forward(3) })).rejects.toThrow('offline');
+  expect(q.asked).toEqual([0, 1]);
+});
+
+test('a search nobody waits for stops', async () => {
+  const q = queue('nny');
+  expect(await findCastable(0, { ...q, step: forward(3), stale: () => true })).toBeNull();
+  expect(q.asked).toEqual([0]);
+});
+
+test('the note names one skipped song and counts several', () => {
+  expect(skippedNotice(['Blue'])).toBe('Skipped “Blue”: it can\'t be cast');
+  expect(skippedNotice(['Blue', 'Red'])).toBe('Skipped 2 songs that can\'t be cast');
 });

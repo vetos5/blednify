@@ -17,6 +17,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Discord status.** Show the song your phone plays as “Listening to” in Discord. A small program on your computer
   (`tools/discord`) asks your Blednify server and tells Discord there, so the app never needs your Discord login. Off by default.
 - **Cast on Android.** Use Audio output in the player to send music to a Google Cast device on your Wi-Fi network.
+  A song that can't be cast is skipped with a note; one you pick yourself stays paused with the reason.
 - **Network storage on Android.** Add an SMB share or WebDAV folder to stream its music in your library, or download songs for offline playback.
 - **Landscape and tablets.** Turn the phone: the player puts the cover on the left and the controls on the right in every
   player style, lyrics run down the right half, album, artist and playlist pages show their header beside the songs, and the

@@ -3,8 +3,10 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStore } from 'zustand';
 
 import { usePlayer } from '@/core';
+import { castStore } from '@/core/player/cast';
 
 import { HEADER_ROW_HEIGHT, PLAYER_BAR_HEIGHT, useIsWide } from '../layout';
 import { dismissToast, dropScreenToast, showToast, toastVeil, useOverlay, type ToastKind } from '../overlay';
@@ -29,6 +31,7 @@ export function ToastHost() {
   // just below the header row, so Back stays visible and tappable while one is up (it used to sit over the chevron).
   const wide = useIsWide();
   usePlaybackErrorToasts();
+  useCastNoticeToasts();
   useDropScreenToastsOnRouteChange();
   // A dismiss gesture hides a dropped note from the UI thread (`veilScreenToast`); the wrapper, not the keyed toast,
   // so its exit animation runs hidden instead of starting from opaque again.
@@ -103,6 +106,14 @@ function useDropScreenToastsOnRouteChange() {
     last.current = pathname;
     dropScreenToast();
   }, [pathname]);
+}
+
+/** A song Cast stepped over, and the like. */
+function useCastNoticeToasts() {
+  const notice = useStore(castStore, (s) => s.notice);
+  useEffect(() => {
+    if (notice) showToast(notice.text);
+  }, [notice]);
 }
 
 /** Surfaces every playback error app-wide; `errorId` changes even when the message repeats. */
