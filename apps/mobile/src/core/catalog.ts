@@ -33,7 +33,7 @@ import {
   fromApiTrack,
   resolveTrack,
   useResolveCtx,
-  useResolvedTracks,
+  useCatalogTracks,
 } from './tracks';
 import type { AlbumView, AppTrack, ArtistView, Origin } from './types';
 import { errorMessage } from './util';
@@ -259,7 +259,7 @@ export function useRemoteTracks(params?: { q?: string; sort?: 'added' | 'title' 
   const tracks = useMemo(
     () =>
       query.data
-        ? query.data.pages.flatMap((p) => p.items.map((t) => resolveTrack(fromApiTrack(t, base), ctx)))
+        ? query.data.pages.flatMap((p) => p.items.map((t) => fromApiTrack(t, base, ctx.downloads)))
         : EMPTY_TRACKS,
     [query.data, base, ctx],
   );
@@ -299,11 +299,7 @@ export function useAllRemoteTracks(): {
     enabled: !!base,
     staleTime: CATALOG_STALE_MS,
   });
-  const ctx = useResolveCtx();
-  const tracks = useMemo(
-    () => (q.data ? q.data.map((t) => resolveTrack(fromApiTrack(t, base), ctx)) : EMPTY_TRACKS),
-    [q.data, base, ctx],
-  );
+  const tracks = useCatalogTracks(q.data);
   const { refetch } = q;
   return { tracks, isLoading: q.isLoading, unreachable: listUnreachable(q), refetch: () => void refetch() };
 }
@@ -395,11 +391,7 @@ export function useAlbum(
     enabled: !!id,
     staleTime: Infinity,
   });
-  const remoteTracks = useMemo(
-    () => remote.data?.tracks.map((t) => fromApiTrack(t, base)),
-    [remote.data, base],
-  );
-  const tracks = useResolvedTracks(remoteTracks ?? local.data);
+  const tracks = useCatalogTracks(remote.data?.tracks, local.data);
   const album = useMemo(() => {
     if (remote.data) return fromApiAlbum(remote.data, base);
     // Not after an error: the album may be gone, and offline the downloaded copies carry their own cover.
@@ -442,11 +434,7 @@ export function useArtist(
     enabled: !!id,
     staleTime: Infinity,
   });
-  const remoteTracks = useMemo(
-    () => remote.data?.tracks.map((t) => fromApiTrack(t, base)),
-    [remote.data, base],
-  );
-  const tracks = useResolvedTracks(remoteTracks ?? local.data);
+  const tracks = useCatalogTracks(remote.data?.tracks, local.data);
   const { artist, albums } = useMemo(() => {
     if (remote.data)
       return {
@@ -512,7 +500,7 @@ export function useSearch(q: string): {
     const needle = term.toLowerCase();
     const localTracks = (local.data ?? EMPTY_TRACKS).map((t) => resolveTrack(t, ctx));
     const r = remote.data;
-    const remoteTracks = r ? r.tracks.map((t) => resolveTrack(fromApiTrack(t, base), ctx)) : EMPTY_TRACKS;
+    const remoteTracks = r ? r.tracks.map((t) => fromApiTrack(t, base, ctx.downloads)) : EMPTY_TRACKS;
     const localAlbums = albumsFromTracks(
       localTracks.filter((t) => t.album.toLowerCase().includes(needle) || t.artist.toLowerCase().includes(needle)),
     );

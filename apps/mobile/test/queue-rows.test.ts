@@ -28,8 +28,8 @@ const { fromRow: fromRowRaw, toRow } = await import('../src/core/player/queue-ro
 
 // The rebuilt stream URL carries the quality in force (`?kbps=`), which follows the test host's network and settings
 // (CI reads as mobile data). That choice is tested in stream-quality tests; here only the rebuild from the id counts.
-const fromRow: typeof fromRowRaw = (r, base) => {
-  const t = fromRowRaw(r, base);
+const fromRow = (r: unknown, base: string) => {
+  const t = fromRowRaw(r, { base, downloads: new Map() });
   return t ? { ...t, streamUri: t.streamUri.replace(/\?kbps=\d+$/, '') } : t;
 };
 
@@ -61,7 +61,26 @@ const remote = {
   lossless: true,
 };
 
+const { fromApiTrack, resolveTrack } = await import('../src/core/tracks');
+
 describe('queue rows', () => {
+  test('catalog and saved rows pick the same files and covers as a later download refresh', () => {
+    for (const art of [null, 'art/cover.jpg']) {
+      const downloads = new Map([[remote.key, { file: 'music/song.flac', art, size: 42 }]]);
+      const ctx = { base: BASE, downloads };
+      const expected = resolveTrack(remote, ctx);
+      expect(fromRowRaw(toRow(remote), ctx)).toEqual(expected);
+      const api = { ...remote, hasArtwork: true };
+      expect(fromApiTrack(api, BASE, downloads)).toEqual(resolveTrack(fromApiTrack(api, BASE), ctx));
+    }
+  });
+
+  test('a queue restored without a server never exposes a placeholder as a URL', () => {
+    const t = fromRowRaw(toRow(remote), { base: '', downloads: new Map() });
+    expect(t?.artworkUri).toBeNull();
+    expect(t?.streamUri).toBe('');
+  });
+
   test('a server track survives the round trip (URIs rebuilt from the id)', () => {
     const back = fromRow(JSON.parse(JSON.stringify(toRow(remote))), BASE);
     expect(back).toEqual(remote);

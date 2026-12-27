@@ -14,7 +14,7 @@ import { addToPlaylist, createPlaylist } from './library';
 import { queryClient } from './query-client';
 import { playlistHeaderSource, playlistUnreachable, toServerPlaylist } from './server-playlists-pure';
 import { getServerBase, remoteUserOf, settingsStore, useServerBase } from './settings';
-import { EMPTY_TRACKS, fromApiTrack, useResolvedTracks } from './tracks';
+import { fromApiTrack, useCatalogTracks } from './tracks';
 import type { AppTrack, ServerPlaylist } from './types';
 
 const STALE_MS = 5 * 60_000;
@@ -79,8 +79,7 @@ export function useServerPlaylist(id: string): ServerPlaylistState {
     () => queryClient.getQueryData<ApiServerPlaylist[]>(serverPlaylistKeys.list(base, user))?.find((p) => p.id === id),
     [base, user, id],
   );
-  const apiTracks = useMemo(() => q.data?.tracks.map((t) => fromApiTrack(t, base)), [q.data, base]);
-  const tracks = useResolvedTracks(apiTracks ?? EMPTY_TRACKS);
+  const tracks = useCatalogTracks(q.data?.tracks);
   const source = playlistHeaderSource(q.data, q.isError, seed);
   const playlist = useMemo(() => (source ? fromApiServerPlaylist(source, base) : null), [source, base]);
   const { refetch } = q;

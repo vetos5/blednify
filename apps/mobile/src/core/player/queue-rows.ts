@@ -6,9 +6,8 @@
  * server, its downloaded copy from the downloads index). Everything the player shows is kept, including the file
  * info card's tags, so a restored queue looks the same as before the restart.
  */
-import { trackArtworkUrl, trackStreamUrl } from '../api';
-import { getServerBase } from '../settings';
-import { fromStorable, serverStampOf, toStorable } from '../tracks';
+import { currentCtx, fromStorable, resolveTrack, serverStampOf, toStorable } from '../tracks';
+import { REMOTE_ART_FLAG } from '../url-secrets';
 import type { AppTrack } from '../types';
 
 /** Rarely set fields; omitted when empty. `s`/`u` are an on-device track's (relative) stream and file URIs. */
@@ -86,8 +85,8 @@ export function toRow(t: AppTrack): QueueRow {
   ];
 }
 
-/** Null for a row that isn't one (corrupt or from an unknown version). URIs still need `resolveTrack`. */
-export function fromRow(r: unknown, base = getServerBase()): AppTrack | null {
+/** Null for a row that isn't one (corrupt or from an unknown version). */
+export function fromRow(r: unknown, ctx = currentCtx()): AppTrack | null {
   if (!Array.isArray(r) || typeof r[0] !== 'string' || r[0].length < 3) return null;
   const [key, title, artist, album, albumId, artistId, durationMs, trackNumber, discNumber, year, genre, mimeType, sizeBytes, addedAt, art, extra] =
     r as QueueRow;
@@ -129,10 +128,9 @@ export function fromRow(r: unknown, base = getServerBase()): AppTrack | null {
     t.artworkUri = typeof art === 'string' ? art : null;
     t.streamUri = x.s ?? '';
     t.localUri = x.u ?? null;
-    return fromStorable(t);
+    return resolveTrack(fromStorable(t, ctx.base), ctx);
   }
-  // `resolveTrack` only keeps a server track's artwork when `artworkUri` is set, so it doubles as the flag.
-  t.artworkUri = art && base ? trackArtworkUrl(base, id, t.albumId) : null;
-  t.streamUri = base ? trackStreamUrl(base, id, undefined, t) : '';
-  return t;
+  // Resolve once against the download index, without constructing temporary server URLs.
+  t.artworkUri = art ? REMOTE_ART_FLAG : null;
+  return resolveTrack(t, ctx);
 }

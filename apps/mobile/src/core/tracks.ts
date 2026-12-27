@@ -54,11 +54,24 @@ export function useResolvedTracks(tracks: readonly AppTrack[] | undefined): AppT
   return useMemo(() => (tracks ? tracks.map((t) => resolveTrack(t, ctx)) : EMPTY_TRACKS), [tracks, ctx]);
 }
 
+/** Remote results supersede the local subset as soon as the server answers, even when empty. */
+export function useCatalogTracks(remote?: readonly ApiTrack[], local?: readonly AppTrack[]): AppTrack[] {
+  const ctx = useResolveCtx();
+  return useMemo(
+    () => remote?.map((t) => fromApiTrack(t, ctx.base, ctx.downloads)) ?? local?.map((t) => resolveTrack(t, ctx)) ?? EMPTY_TRACKS,
+    [remote, local, ctx],
+  );
+}
+
 export const EMPTY_TRACKS: AppTrack[] = [];
 
-export function fromApiTrack(t: ApiTrack, base: string): AppTrack {
+/** Build playback URLs once. Catalog views pass the current downloads, sync and import callers keep server URLs. */
+export function fromApiTrack(t: ApiTrack, base: string, downloads?: ResolveCtx['downloads']): AppTrack {
+  const key = `r:${t.id}`;
+  const dl = downloads?.get(key);
+  const localUri = dl ? absUri(dl.file) : null;
   return {
-    key: `r:${t.id}`,
+    key,
     id: t.id,
     origin: 'remote',
     title: t.title,
@@ -73,9 +86,9 @@ export function fromApiTrack(t: ApiTrack, base: string): AppTrack {
     genre: t.genre,
     mimeType: t.mimeType,
     sizeBytes: t.sizeBytes,
-    artworkUri: t.hasArtwork ? trackArtworkUrl(base, t.id, t.albumId) : null,
-    streamUri: trackStreamUrl(base, t.id, undefined, t),
-    localUri: null,
+    artworkUri: dl?.art ? absUri(dl.art) : t.hasArtwork && base ? trackArtworkUrl(base, t.id, t.albumId) : null,
+    streamUri: localUri ?? (base ? trackStreamUrl(base, t.id, undefined, t) : ''),
+    localUri,
     addedAt: t.addedAt,
     edited: t.edited ?? false,
     bitrate: t.bitrate,

@@ -5,6 +5,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
+- Loading server songs and restoring long queues takes less work by building each song’s playback and cover links once.
 - Resume closer to where you left off after the app stops, including when you paused from the lock screen.
 - The Cassette player shows a gradient label with initials while the cover loads.
 - Library hides the pin bar when no pins are visible on this server.

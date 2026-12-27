@@ -118,8 +118,10 @@ export function dolbyCodec(source: SourceInfo): 'ac3' | 'eac3' | 'ac4' | 'truehd
 }
 
 export function compatibilityQuality(kbps: number | null, source: SourceInfo | undefined, caps: AudioCaps | null) {
+  // Normal streams arrive without a capability check. Avoid parsing their codec twice for every URL.
+  if (!caps) return { kbps, convert: false };
   const codec = source && dolbyCodec(source);
-  const convert = !!(codec && caps && !caps[codec] && !(codec === 'eac3' && source.immersive === 'atmos' && caps.eac3Joc));
+  const convert = !!(codec && !caps[codec] && !(codec === 'eac3' && source.immersive === 'atmos' && caps.eac3Joc));
   return { kbps: convert ? QUALITY_KBPS.high : kbps, convert };
 }
 

@@ -1137,6 +1137,26 @@ describe('restoring the queue after a restart', () => {
     expect(progressStore.getState().positionMs).toBe(42_000);
   });
 
+  test('the first library refresh picks up downloads when restoring and later refreshes follow removals', async () => {
+    const A = await fresh();
+    await startPlaying(A, remotes(3), 1);
+    background();
+    const B = await fresh();
+    expect(S().queue).toHaveLength(1);
+    libDownloads.set('r:t1', { file: 'music/t1.mp3', art: 'art/t1.jpg' });
+    try {
+      B.refreshQueueTracks();
+      expect(keys()).toEqual(['t0', 't1', 't2']);
+      expect(S().current?.streamUri).toBe('file:///docs/music/t1.mp3');
+      expect(S().current?.artworkUri).toBe('file:///docs/art/t1.jpg');
+    } finally {
+      libDownloads.delete('r:t1');
+    }
+    B.refreshQueueTracks();
+    expect(S().current?.streamUri).toContain('/api/tracks/t1/stream');
+    expect(S().current?.localUri).toBeNull();
+  });
+
   test('the first player call restores the queue by itself (before the app has done so)', async () => {
     const A = await fresh();
     await startPlaying(A, remotes(4), 1);
