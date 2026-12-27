@@ -93,7 +93,8 @@ internal class CastConnection(
         if (type == "SET_VOLUME") return request(RECEIVER, "receiver-0", message(type)
             .put("volume", JSONObject().put("level", arg)))
         val body = message(type)
-        mediaSession?.let { body.put("mediaSessionId", it) }
+        // A receiver between two songs refuses the id of the one before; without it, it answers for whatever it has.
+        if (type != "GET_STATUS") mediaSession?.let { body.put("mediaSessionId", it) }
         if (type == "SEEK") body.put("currentTime", arg)
         return request(MEDIA, transport, body)
     }

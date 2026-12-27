@@ -58,3 +58,19 @@ export async function findCastable<K, M>(start: K, { prepare, step, stale }: {
 export function skippedNotice(titles: string[]): string {
   return titles.length === 1 ? `Skipped “${titles[0]}”: it can't be cast` : `Skipped ${titles.length} songs that can't be cast`;
 }
+
+type CastPlayerStatus = { playerState: string; idleReason?: string; loadingItemId?: number; extendedStatus?: { playerState?: string } };
+
+/**
+ * What a receiver's status says about the song it was given. IDLE is not only the end: a receiver stays IDLE while it
+ * fetches a song (Google TVs do for seconds), and says INTERRUPTED or FINISHED of the song before. So until the song
+ * has `started`, only an error counts.
+ */
+export function castPhase(status: CastPlayerStatus, started: boolean): 'loading' | 'active' | 'finished' | 'ended' | 'error' {
+  if (status.playerState === 'LOADING') return 'loading';
+  if (status.playerState !== 'IDLE') return 'active';
+  if (status.extendedStatus?.playerState === 'LOADING' || status.loadingItemId !== undefined) return 'loading';
+  if (status.idleReason === 'ERROR') return 'error';
+  if (!started || !status.idleReason) return 'loading';
+  return status.idleReason === 'FINISHED' ? 'finished' : 'ended';
+}

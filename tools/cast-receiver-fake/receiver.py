@@ -69,8 +69,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Receiver:
-    def __init__(self, origins, relay_host):
+    def __init__(self, origins, relay_host, load_delay=0):
         self.origins = origins
+        self.load_delay = load_delay
+        self.pending = None
+        self.ready_at = 0
         self.relay_host = relay_host
         self.http = urllib.request.build_opener(NoRedirect)
         self.volume = 0.6
@@ -113,6 +116,13 @@ class Receiver:
         }}
 
     def media_status(self):
+        if self.pending:
+            # As Google TVs do: IDLE all the while, with the reason the song before ended.
+            return {"type": "MEDIA_STATUS", "status": [{
+                "mediaSessionId": self.session, "playerState": "IDLE", "currentTime": 0,
+                "extendedStatus": {"playerState": "LOADING", "media": self.pending[0]},
+                **({"idleReason": "INTERRUPTED"} if self.media else {}),
+            }]}
         if not self.media:
             return {"type": "MEDIA_STATUS", "status": []}
         return {"type": "MEDIA_STATUS", "status": [{
@@ -131,6 +141,14 @@ class Receiver:
                 self.volume = message["volume"]["level"]
             return self.receiver_status()
         now = time.monotonic()
+        if self.pending and now >= self.ready_at:
+            self.media, self.position, autoplay = self.pending
+            self.pending = None
+            self.state, self.reason = ("IDLE", "ERROR") if "fail" in self.flags else ("PLAYING" if autoplay else "PAUSED", None)
+            self.flags.discard("fail")
+            self.changed = now
+        if self.pending and op in {"PLAY", "PAUSE", "SEEK", "QUEUE_INSERT", "QUEUE_REMOVE"}:
+            return {"type": "INVALID_PLAYER_STATE"}
         if self.state == "PLAYING" and "stall" not in self.flags:
             self.position += now - self.changed
             if self.position >= self.media["duration"]:
@@ -142,6 +160,14 @@ class Receiver:
         self.changed = now
         if op == "LOAD":
             self.fetch(message["media"])
+            if self.load_delay:
+                self.pending = message["media"], message.get("currentTime", 0), message.get("autoplay")
+                self.ready_at = now + self.load_delay
+                self.state = "IDLE"
+                self.session += 1
+                self.item += 1
+                self.queue.clear()
+                return self.media_status()
             self.media = message["media"]
             self.position = message.get("currentTime", 0)
             self.state = "PLAYING" if message.get("autoplay") else "PAUSED"
@@ -207,7 +233,7 @@ class CastHandler(socketserver.StreamRequestHandler):
 class HttpHandler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         flag = self.path.removeprefix("/")
-        if flag not in {"drop", "stall", "unstall", "takeover", "close"}:
+        if flag not in {"drop", "stall", "unstall", "takeover", "close", "fail"}:
             return self.send_error(404)
         if flag == "unstall":
             self.server.receiver.flags.discard("stall")
@@ -262,6 +288,7 @@ def main():
     parser.add_argument("--key", required=True)
     parser.add_argument("--allow-origin", action="append", default=[])
     parser.add_argument("--relay-host", help="Allow the isolated Android peer's HTTP relay address")
+    parser.add_argument("--load-delay", type=float, default=0, help="Seconds a song stays IDLE and loading, as on Google TVs")
     args = parser.parse_args()
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(args.cert, args.key)
@@ -269,7 +296,7 @@ def main():
     with TLSServer((args.bind, args.port), CastHandler) as server, \
             http.server.ThreadingHTTPServer(("127.0.0.1", args.http_port), HttpHandler) as httpd:
         server.tls = tls
-        server.receiver = httpd.receiver = Receiver(origins, args.relay_host)
+        server.receiver = httpd.receiver = Receiver(origins, args.relay_host, args.load_delay)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         print(f"Fake Cast receiver listening on {args.bind}:{args.port}", flush=True)
         server.serve_forever()

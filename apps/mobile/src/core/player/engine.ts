@@ -50,7 +50,7 @@ import {
   type PlaylistEdit,
 } from './audio';
 import { castMedia, castStore, MEDIA, nativeCast, setCastVolume, type CastDevice, type CastMedia } from './cast';
-import { castHandoff, castPosition, findCastable, skippedNotice, UncastableError, type CastClock } from './cast-pure';
+import { castHandoff, castPhase, castPosition, findCastable, skippedNotice, UncastableError, type CastClock } from './cast-pure';
 import { randomUUID } from 'expo-crypto';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
@@ -1830,6 +1830,8 @@ type CastStatus = {
   currentTime?: number;
   mediaSessionId: number;
   currentItemId?: number;
+  loadingItemId?: number;
+  extendedStatus?: { playerState?: string };
   media?: { contentId: string; duration?: number; customData?: { owner: string; uid: number } };
   items?: { itemId: number; media?: CastStatus['media'] }[];
 };
@@ -1848,7 +1850,12 @@ type CastSession = {
   /** Songs found impossible to cast, not to be prepared ahead again. A song re-resolved (downloaded) is a new object. */
   uncastable: WeakSet<AppTrack>;
   mediaSession?: number;
+  /** Waiting for the receiver to answer LOAD. */
   loading: boolean;
+  /** The receiver has begun this song. Until then it still fetches it, and takes no commands. */
+  started: boolean;
+  /** Seconds asked for before the song had begun. */
+  pendingSeek?: number;
   preloading: boolean;
   polling: boolean;
   timer?: ReturnType<typeof setInterval>;
@@ -1917,7 +1924,7 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     const session: CastSession = {
       owner: randomUUID(),
       clock: { position, duration: entries[index].track.durationMs, state: 'LOADING', at: Date.now() },
-      revision: 0, loading: false, preloading: false, polling: false, uncastable: new WeakSet(),
+      revision: 0, loading: false, started: false, preloading: false, polling: false, uncastable: new WeakSet(),
     };
     casting = session;
     castStore.setState({ name: device.name });
@@ -2015,7 +2022,7 @@ export async function restoreCast(roomBusy = false) {
     const session: CastSession = {
       owner: saved.owner,
       clock: { position, duration: entry.track.durationMs, state: status.playerState, at: Date.now() },
-      revision: 0, loading: false, preloading: false, polling: false, uncastable: new WeakSet(),
+      revision: 0, loading: false, started: true, preloading: false, polling: false, uncastable: new WeakSet(),
       current: makeMedia(entry, candidate), mediaSession: status.mediaSessionId,
     };
     const next = saved.next;
@@ -2180,6 +2187,8 @@ function loadCast(entry: Entry, position: number, playing: boolean, move?: CastM
   if (!session || !native) return;
   const revision = ++session.revision;
   session.loading = true;
+  session.started = false;
+  session.pendingSeek = undefined;
   session.bufferingSince = undefined;
   session.clock = { position, duration: entry.track.durationMs, at: Date.now(), state: 'LOADING' };
   lastTimeS = position / 1000;
@@ -2242,6 +2251,14 @@ function loadCast(entry: Entry, position: number, playing: boolean, move?: CastM
 function sendCastCommand(command: string, value: number | null = null) {
   const session = casting;
   if (!session || !nativeCast) return;
+  if (!session.started) {
+    // Refused by a receiver that is still loading: `castStarted` sends what is wanted by then.
+    if (command === 'SEEK' && value !== null) {
+      session.pendingSeek = value;
+      session.clock = { ...session.clock, position: value * 1000 };
+    }
+    return;
+  }
   const revision = session.revision;
   const native = nativeCast;
   castTask(session, async () => {
@@ -2259,10 +2276,25 @@ function preloadTarget(session: CastSession): Entry | undefined {
   }
 }
 
+/** The first sign of the song itself on the receiver: catch up with what was pressed while it loaded. */
+function castStarted(session: CastSession, playing: boolean) {
+  session.started = true;
+  const seek = session.pendingSeek;
+  session.pendingSeek = undefined;
+  if (seek !== undefined) {
+    guardSeek(seek * 1000);
+    sendCastCommand('SEEK', seek);
+  }
+  if (playing !== wantPlay) {
+    lastCommandAt = Date.now();
+    sendCastCommand(wantPlay ? 'PLAY' : 'PAUSE');
+  }
+}
+
 function syncCastQueue() {
   const session = casting;
   const native = nativeCast;
-  if (!session || !native || !session.current || session.loading || session.preloading) return;
+  if (!session || !native || !session.current || session.loading || !session.started || session.preloading) return;
   const entry = preloadTarget(session);
   if (session.next?.customData.uid === entry?.uid || (entry && session.preloadFailedUid === entry.uid)) return;
   const revision = session.revision;
@@ -2311,14 +2343,45 @@ function syncCastQueue() {
   });
 }
 
+const CAST_STUCK = 'The Cast device could not finish loading this song.';
+const CAST_REFUSED = 'The Cast device could not play this song.';
+
 function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
   const session = casting;
-  if (!session || session.loading || data.type !== 'MEDIA_STATUS') return;
+  if (!session || session.loading) return;
+  if (data.type === 'LOAD_FAILED' && session.current && !session.started) {
+    void finishCast('error', CAST_REFUSED);
+    return;
+  }
+  if (data.type !== 'MEDIA_STATUS') return;
   const current = session.current;
   const status = data.status?.[0];
   if (!current) return;
   if (!status) {
     if (session.mediaSession !== undefined) void finishCast('lost');
+    return;
+  }
+  const phase = castPhase(status, session.started);
+  if (phase === 'loading') {
+    // May still describe the song before this one, so nothing else in it counts yet.
+    const at = Date.now();
+    session.bufferingSince ??= at;
+    if (at - session.bufferingSince > CONVERT_LOAD_MS) {
+      void finishCast('error', CAST_STUCK);
+      return;
+    }
+    const track = entries[index]?.track;
+    if (!track) return;
+    const { position, duration } = session.clock;
+    session.clock = { position, duration, state: 'LOADING', at };
+    curLoaded = false;
+    publishPlaybackStatus({ playing: false, isBuffering: true, isLoaded: false,
+      currentTime: position / 1000, duration: duration / 1000 }, position, track);
+    publishCastSurface(track, duration, position, 'LOADING');
+    return;
+  }
+  if (phase === 'error') {
+    void finishCast('error', CAST_REFUSED);
     return;
   }
   const item = status.items?.find((item) => item.itemId === status.currentItemId);
@@ -2353,7 +2416,7 @@ function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
   session.mediaSession = status.mediaSessionId;
   if (status.playerState === 'IDLE') {
     session.clock = { ...session.clock, state: 'IDLE', at };
-    if (status.idleReason === 'FINISHED') onNativeFinished();
+    if (phase === 'finished') onNativeFinished();
     else void finishCast('lost', 'Playback ended on the Cast device.');
     return;
   }
@@ -2363,13 +2426,14 @@ function applyCastStatus(data: { type: string; status?: CastStatus[] }) {
   const position = status.currentTime === undefined ? castPosition(session.clock, at) : Math.max(0, status.currentTime * 1000);
   const state = status.playerState;
   session.clock = { duration, position, state, at };
+  const playing = state === 'PLAYING';
+  if (!session.started) castStarted(session, state !== 'PAUSED');
   if (seekGuard && (Math.abs(position - seekGuard.ms) < SEEK_TOLERANCE_MS || at > seekGuard.until)) seekGuard = null;
   if (!seekGuard) setProgress(position, duration);
-  const playing = state === 'PLAYING';
   const buffering = state === 'BUFFERING' || state === 'LOADING';
   session.bufferingSince = buffering ? session.bufferingSince ?? at : undefined;
   if (session.bufferingSince && at - session.bufferingSince > CONVERT_LOAD_MS) {
-    void finishCast('error', 'The Cast device could not finish loading this song.');
+    void finishCast('error', CAST_STUCK);
     return;
   }
   curLoaded = !buffering;

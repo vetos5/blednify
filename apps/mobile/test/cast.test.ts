@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { castHandoff, castMime, castPosition, findCastable, skippedNotice, UncastableError } from '../src/core/player/cast-pure';
+import { castHandoff, castMime, castPhase, castPosition, findCastable, skippedNotice, UncastableError } from '../src/core/player/cast-pure';
 
 test('the Cast clock advances only while playing and caps at track duration', () => {
   const clock = { position: 2_000, duration: 5_000, state: 'PLAYING', at: 10_000 };
@@ -86,4 +86,22 @@ test('a search nobody waits for stops', async () => {
 test('the note names one skipped song and counts several', () => {
   expect(skippedNotice(['Blue'])).toBe('Skipped “Blue”: it can\'t be cast');
   expect(skippedNotice(['Blue', 'Red'])).toBe('Skipped 2 songs that can\'t be cast');
+});
+
+test('a receiver that is idle while it fetches the song has not ended it', () => {
+  const idle = (extra = {}) => ({ playerState: 'IDLE', ...extra });
+  expect(castPhase(idle(), false)).toBe('loading');
+  expect(castPhase(idle({ extendedStatus: { playerState: 'LOADING' } }), true)).toBe('loading');
+  expect(castPhase(idle({ idleReason: 'INTERRUPTED' }), false)).toBe('loading');
+  expect(castPhase(idle({ idleReason: 'FINISHED' }), false)).toBe('loading');
+  expect(castPhase(idle({ idleReason: 'FINISHED', loadingItemId: 3 }), true)).toBe('loading');
+});
+
+test('a song that began ends for the reason given', () => {
+  const idle = (idleReason: string) => ({ playerState: 'IDLE', idleReason });
+  expect(castPhase(idle('FINISHED'), true)).toBe('finished');
+  expect(castPhase(idle('CANCELLED'), true)).toBe('ended');
+  expect(castPhase(idle('INTERRUPTED'), true)).toBe('ended');
+  expect(castPhase(idle('ERROR'), false)).toBe('error');
+  expect(castPhase({ playerState: 'BUFFERING' }, false)).toBe('active');
 });
