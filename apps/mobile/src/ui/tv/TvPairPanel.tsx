@@ -5,7 +5,7 @@
 import { getRandomBytes } from 'expo-crypto';
 import { useIsFocused } from 'expo-router';
 import { getIpAddressAsync } from 'expo-network';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { normalizeServerUrl, saveConnection, serverUrlProblem, testServer } from '@/core';
@@ -38,8 +38,12 @@ let owner = 0;
 
 type Shown = { url: string; qr: string; code: string } | { error: string } | null;
 
-function usePairing(active: boolean): Shown {
+function usePairing(active: boolean, onPaired?: () => void): Shown {
   const [shown, setShown] = useState<Shown>(null);
+  const paired = useRef(onPaired);
+  useEffect(() => {
+    paired.current = onPaired;
+  });
   /** Goes up when a code expires or was guessed at too often: a new page with a new one. */
   const [round, setRound] = useState(0);
 
@@ -70,7 +74,10 @@ function usePairing(active: boolean): Shown {
           busy = false;
           used = result.ok;
           answer(result.ok ? 200 : 422, result.message);
-          if (result.ok) showToast('Server saved', 'success');
+          if (result.ok) {
+            showToast('Server saved', 'success');
+            paired.current?.();
+          }
         });
     });
 
@@ -99,10 +106,10 @@ function usePairing(active: boolean): Shown {
   return shown;
 }
 
-export function TvPairPanel() {
+export function TvPairPanel({ onPaired }: { onPaired?: () => void }) {
   const styles = useStyles();
   const colors = useColors();
-  const shown = usePairing(useIsFocused());
+  const shown = usePairing(useIsFocused(), onPaired);
   return (
     <View style={styles.panel}>
       <View style={styles.code}>{shown && 'qr' in shown ? <QrCodeSvg value={shown.qr} size={QR} /> : null}</View>

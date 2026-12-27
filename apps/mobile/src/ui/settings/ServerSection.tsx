@@ -66,11 +66,13 @@ const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic
  */
 export function ServerSection() {
   const params = useLocalSearchParams<{ kind?: string }>();
-  const form = <ServerForm key={params.kind ?? ''} paramKind={kindParam(params.kind)} />;
+  // A phone saved a server over the TV's open form: it starts over, or Save would put the old address back.
+  const [paired, setPaired] = useState(0);
+  const form = <ServerForm key={`${params.kind ?? ''}:${paired}`} paramKind={paired ? null : kindParam(params.kind)} />;
   if (!isTv) return form;
   return (
     <>
-      <TvPairPanel />
+      <TvPairPanel onPaired={() => setPaired((n) => n + 1)} />
       {form}
     </>
   );
