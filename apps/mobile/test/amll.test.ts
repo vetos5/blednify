@@ -46,3 +46,14 @@ test('duration mismatch, invalid cues, XML declarations of entities, excessive s
   expect(fromTtml('<tt><body><p begin="0" end="1">Test</p></body></tt>', 0)).toBeNull();
   expect(fromTtml('<tt><body>', 0)).toBeNull();
 });
+
+test('a word that starts just before the one it follows is kept, at that time; a large step back rejects the file', () => {
+  const line = (second: string) => `<tt><body dur="01:00"><div><p begin="1" end="6"><span begin="3" end="3">A</span> <span begin="${second}" end="4">B</span></p></div></body></tt>`;
+  expect(fromTtml(line('2.9'), 0)?.synced?.[0].words).toMatchObject([{ timeMs: 3000 }, { text: 'B', timeMs: 3000 }]);
+  expect(fromTtml(line('2'), 0)).toBeNull();
+});
+
+test('furigana: the base text is the word, timed by its readings', () => {
+  const ruby = `<tt xmlns:tts="http://www.w3.org/ns/ttml#styling"><body dur="01:00"><div><p begin="1" end="6"><span tts:ruby="container"><span tts:ruby="base">風</span><span tts:ruby="textContainer"><span tts:ruby="text" begin="1" end="2">か</span><span tts:ruby="text" begin="2" end="3">ぜ</span></span></span><span begin="3" end="4">が</span></p></div></body></tt>`;
+  expect(fromTtml(ruby, 0)?.synced?.[0]).toMatchObject({ text: '風が', endMs: 4000, words: [{ text: '風', timeMs: 1000 }, { text: 'が', timeMs: 3000 }] });
+});

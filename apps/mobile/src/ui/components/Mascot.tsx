@@ -23,7 +23,7 @@ import { useLite, useMascot } from '@/core';
 import { useChromeStyle, useShowsMini } from '../chrome';
 import { CHROME_GAP, isDocked, LIBRARY_RAIL_HEIGHT, LIBRARY_TRACK_HEIGHT } from '../chrome-geometry';
 import { haptics } from '../haptics';
-import { useIsWide } from '../layout';
+import { useIsWide, useScreenShape } from '../layout';
 import { isIosWeb } from '../platform';
 import { useTabPosition } from '../tab-position';
 import { space, useColors } from '../theme';
@@ -131,14 +131,17 @@ function useAppActive() {
 
 /** Where she is between her seat on the player and the Library's chips. */
 function useAway() {
-  // The Library's section chips sit where her legs would hang, so there she only peeks over them.
+  // The Library's section chips sit where her legs would hang, so there she only peeks over them. A wide or short
+  // (landscape) window has no chips over the player: she stays on her seat.
   const pathname = usePathname();
-  const onLibrary = pathname === '/library';
+  const wide = useIsWide();
+  const { short } = useScreenShape();
+  const chips = !wide && !short;
+  const onLibrary = chips && pathname === '/library';
   // The route only changes once a page has landed, so over the tab pager she follows its live position instead and
   // moves with the swipe. Elsewhere (stack screens, the wide layout, the unpaged iOS web) the route drives her.
   const { position, index: libraryTab } = useTabPosition('library');
-  const wide = useIsWide();
-  const follows = !wide && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
+  const follows = chips && !isIosWeb && libraryTab >= 0 && TAB_PATHS.includes(pathname);
   /** 0 sitting on the player, 1 gone behind the Library's chips. */
   const away = useSharedValue(onLibrary ? 1 : 0);
   useEffect(() => {

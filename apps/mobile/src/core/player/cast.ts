@@ -106,6 +106,24 @@ async function grant(id: string) {
   };
 }
 
+/** Phone imports don't record what an .m4a holds; a server's download may not either. */
+async function localCodec(uri: string): Promise<string | null> {
+  try {
+    // Loaded only here: the importer brings the file system and tag readers with it.
+    const [{ File }, { openReader }, { mp4Codec }] = await Promise.all([
+      import('expo-file-system'), import('../import/importer'), import('../import/tags'),
+    ]);
+    const reader = openReader(new File(uri));
+    try {
+      return await mp4Codec(reader);
+    } finally {
+      reader.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
 export async function castMedia(track: AppTrack, source: Source | null, owner: string, uid: number): Promise<CastMedia> {
   if (!nativeCast) throw new Error('Cast is unavailable.');
   const t = resolveTrack(track);
@@ -115,8 +133,9 @@ export async function castMedia(track: AppTrack, source: Source | null, owner: s
   const blednify = settingsStore.getState().serverKind === 'blednify';
   const signed = serverTrack && blednify ? await grant(t.id) : null;
   const served = t.localUri ? libIndex.getState().downloads.get(t.key)?.served?.format?.toLowerCase() : null;
+  const codec = t.codec ?? (t.localUri && /^audio\/(mp4|x-m4a)$/.test(t.mimeType) ? await localCodec(t.localUri) : null);
   let mime = signed?.mime ?? (served === 'mp3' ? 'audio/mpeg' : served === 'aac' ? 'audio/mp4' :
-    castMime(t.mimeType, t.codec, t.channels, t.sampleRate, t.bitDepth));
+    castMime(t.mimeType, codec, t.channels, t.sampleRate, t.bitDepth));
   let uri = t.localUri || source?.uri;
   let headers = t.localUri ? undefined : source?.headers;
   let direct = signed?.url;

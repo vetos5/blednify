@@ -18,9 +18,11 @@ export function castMime(mime: string, codec?: string | null, channels?: number 
   if (mime === 'audio/x-flac') mime = 'audio/flac';
   if (mime === 'audio/x-wav') mime = 'audio/wav';
   if (mime === 'audio/mp3') mime = 'audio/mpeg';
+  if (mime === 'audio/x-m4a') mime = 'audio/mp4';
   if (mime === 'audio/flac') return (sampleRate ?? 0) <= 96_000 && (bitDepth ?? 0) <= 24 ? mime : null;
   if (mime === 'audio/mpeg' || mime === 'audio/wav') return mime;
   if (mime === 'audio/ogg' && codec && /opus|vorbis/i.test(codec)) return mime;
-  if (mime === 'audio/mp4' && codec && /^aac(?:[ -]|$)/i.test(codec)) return mime;
+  // The server's tag reader calls it "MPEG-4/AAC".
+  if (mime === 'audio/mp4' && codec && /(?:^|\/)aac(?:[ -]|$)/i.test(codec)) return mime;
   return null;
 }
