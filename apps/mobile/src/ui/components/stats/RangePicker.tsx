@@ -11,6 +11,7 @@ import { SheetHeader } from '../ActionSheet';
 import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import { Text } from '../Text';
+import { forDevice } from '../../tv/tv';
 
 /** Calendar sheet: tap the first day, then the last. Future days can't be picked. */
 export function pickRange(initial: DayRange | null, onPick: (r: DayRange) => void) {
@@ -51,7 +52,7 @@ function RangePicker({ initial, onPick }: { initial: DayRange | null; onPick: (r
     <View style={styles.root}>
       <SheetHeader
         title="Pick dates"
-        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : `${longDay(from)} · tap the last day`) : 'Tap the first day'}
+        subtitle={from ? (end && end !== from ? `${longDay(from)} – ${longDay(end)}` : forDevice(`${longDay(from)} · tap the last day`)) : forDevice('Tap the first day')}
       />
       <View style={styles.monthRow}>
         <IconButton icon="chevron-back" label="Previous month" onPress={() => shift(-1)} />

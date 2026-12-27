@@ -2,6 +2,7 @@ package pro.vetos.blednify.tv
 
 import android.app.Activity
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Outline
 import android.graphics.Paint
@@ -44,6 +45,8 @@ object TvFocus {
   private var observed: WeakReference<View>? = null
   private var lastCheck = 0L
   private var lastMove = 0L
+  /** The last arrow key, when it was up or down: its direction. */
+  private var step = 0
 
   /** The view focused by a scope on its own, until the person presses a key. */
   private var autoPlaced: WeakReference<View>? = null
@@ -78,6 +81,7 @@ object TvFocus {
     if (new != null) {
       // The focus fell onto the rail with no arrow key behind it: the focused control was redrawn away.
       if (onRail(new) && SystemClock.uptimeMillis() - lastMove > KEY_MS) takeBack()
+      if (old != null && step != 0 && SystemClock.uptimeMillis() - lastMove < KEY_MS) stopOnField(old, new)
       entered(old, new)
       // Under a sheet, a focus that strays outside it (Android's pick as the sheet swaps its content) is not the
       // screen's: it must still come back to the control that opened the sheet.
@@ -94,7 +98,7 @@ object TvFocus {
       new.post {
         if (!new.isFocused) return@post
         // Android may hand the focus to a wrapper around the controls: pass it on without waiting for a redraw.
-        if (holder(new)) ensure() else comfort(new)
+        if (holder(new)) ensure() else if (idle(new)) leave(new) else comfort(new)
       }
     }
   }
@@ -121,6 +125,14 @@ object TvFocus {
         return
       }
     }
+  }
+
+  private fun stopOnField(old: View, new: View) {
+    if (!old.isAttachedToWindow) return
+    val scope = scopes.filter { it.active && it.contains(new) }.maxByOrNull { it.depth() } ?: return
+    val field = scope.passedOver(old, new, step > 0) ?: return
+    step = 0
+    main.post { if (new.isFocused) field.requestFocus() }
   }
 
   fun onRail(view: View) = scopes.any { it.enterPreferred && it.contains(view) }
@@ -158,9 +170,10 @@ object TvFocus {
     val scope = front.firstOrNull { it.contains(current) || it.first() != null } ?: return
     val fine = current != null && usable(current) && !holder(current)
     if (fine && scope.contains(current)) {
-      // Content that loaded after the first focus: move to the marked control, unless a key was pressed since.
+      // Content that loaded after the first focus (the marked control, or a section above the guess): move to it,
+      // unless a key was pressed since.
       if (current === autoPlaced?.get()) {
-        val wanted = scope.preferred()
+        val wanted = scope.first()
         if (wanted != null && wanted !== current && wanted.requestFocus()) autoPlaced = WeakReference(wanted)
       }
       return
@@ -179,7 +192,8 @@ object TvFocus {
   private fun TvFocusScopeView.remembered() = lastFocused?.get()?.takeIf { usable(it) && contains(it) }
 
   fun usable(view: View): Boolean {
-    if (!view.isAttachedToWindow || !view.isShown || !view.isFocusable || view.width <= 0 || view.height <= 0) return false
+    // A disabled button (Play on an empty playlist) refuses the focus: pick another.
+    if (!view.isAttachedToWindow || !view.isShown || !view.isFocusable || !view.isEnabled || view.width <= 0 || view.height <= 0) return false
     var parent = view.parent
     while (parent is ViewGroup) {
       if (parent.descendantFocusability == ViewGroup.FOCUS_BLOCK_DESCENDANTS) return false
@@ -203,6 +217,14 @@ object TvFocus {
     val inside = ArrayList<View>()
     view.addFocusables(inside, View.FOCUS_FORWARD)
     return inside.any { it !== view }
+  }
+
+  /** A list with nothing to stop on and nowhere to scroll (an empty playlist's): a ring around it says nothing. */
+  private fun idle(view: View) = view is ScrollView && !holder(view) && !view.canScrollVertically(1) && !view.canScrollVertically(-1)
+
+  private fun leave(view: View) {
+    val scope = scopes.filter { it.active && it.contains(view) }.maxByOrNull { it.depth() } ?: return
+    (scope.remembered() ?: scope.first())?.requestFocus()
   }
 
   /** Faded out (the player's hidden controls): no ring around what can't be seen. */
@@ -280,7 +302,14 @@ object TvFocus {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
       val down = event.action == KeyEvent.ACTION_DOWN
-      if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) lastMove = SystemClock.uptimeMillis()
+      if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+        lastMove = SystemClock.uptimeMillis()
+        step = when (event.keyCode) {
+          KeyEvent.KEYCODE_DPAD_UP -> -1
+          KeyEvent.KEYCODE_DPAD_DOWN -> 1
+          else -> 0
+        }
+      }
       if (down) {
         // The person is steering now: nothing still loading may take the focus from them.
         for (scope in scopes) if (scope.active && scope.isShown) scope.wants = false
@@ -301,6 +330,11 @@ object TvFocus {
         return true
       }
       return when (event.keyCode) {
+        // The media session leaves the wind keys unanswered: the app seeks itself while it is in front.
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+          if (down) emit?.invoke(if (event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) "rewind" else "forward", event.repeatCount)
+          true
+        }
         KeyEvent.KEYCODE_MENU -> {
           if (down && event.repeatCount == 0) menu()
           true
@@ -404,7 +438,8 @@ object TvFocus {
       val out = 3.5f * density
       val box = RectF(rect).apply { inset(-out, -out) }
       val corner = radius + out
-      paint.color = 0x80000000.toInt()
+      // A dark accent (a light theme's) is lost on the player's dark page: a light rim carries it there.
+      paint.color = if (Color.luminance(color) < 0.12f) 0xd9ffffff.toInt() else 0x80000000.toInt()
       paint.strokeWidth = 5.5f * density
       canvas.drawRoundRect(box, corner, corner, paint)
       paint.color = color

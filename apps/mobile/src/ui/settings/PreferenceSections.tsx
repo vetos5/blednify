@@ -4,7 +4,7 @@ import { useStore } from 'zustand';
 
 import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
-import { DEVICE, isTv } from '@/ui/tv/tv';
+import { DEVICE, forDevice, isTv } from '@/ui/tv/tv';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
@@ -102,14 +102,16 @@ export function PlaybackSection() {
 /** Wi-Fi only and liked-song downloads. Not shown where the app can't keep files (web). */
 export function DownloadsSection() {
   const settings = useSettings();
-  if (!fileStorageSupported || isTv) return null;
+  if (!fileStorageSupported) return null;
   return (
     <Section>
-      <ToggleRow
-        setting="download-on-wi-fi-only"
-        value={settings.downloadOnWifiOnly}
-        onChange={settings.setDownloadOnWifiOnly}
-      />
+      {isTv ? null : (
+        <ToggleRow
+          setting="download-on-wi-fi-only"
+          value={settings.downloadOnWifiOnly}
+          onChange={settings.setDownloadOnWifiOnly}
+        />
+      )}
       <QualityRow
         setting="download-quality"
         caption={
@@ -138,7 +140,7 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
   return (
     <ToggleRow
       setting="download-liked-songs"
-      caption={`${setting('download-liked-songs').caption}${left}`}
+      caption={`${forDevice(setting('download-liked-songs').caption)}${left}`}
       value={value}
       onChange={onChange}
     />

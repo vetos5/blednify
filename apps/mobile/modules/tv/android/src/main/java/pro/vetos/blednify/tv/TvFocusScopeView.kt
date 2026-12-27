@@ -59,11 +59,16 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
       // Up and down stay in the screen or in the rail: at the end of one they don't jump into the other.
       val vertical = direction == FOCUS_UP || direction == FOCUS_DOWN
       if (!vertical || next == null) return next
-      if (TvFocus.onRail(next) != enterPreferred) return focused
+      var to: View = next
+      if (TvFocus.onRail(to) != enterPreferred) {
+        // The rail, beside the screen, can look nearer than a control far down it (from a header's back button):
+        // search again without it.
+        to = FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: return focused
+      }
       // Up or down into a row of chips lands on the current one, not on whichever happens to be nearest.
-      val row = sidewaysList(next)
-      if (row == null || row === sidewaysList(focused ?: return next)) return next
-      return marked(row)?.takeIf { TvFocus.usable(it) } ?: next
+      val row = sidewaysList(to)
+      if (row == null || row === sidewaysList(focused ?: return to)) return to
+      return marked(row)?.takeIf { TvFocus.usable(it) } ?: to
     }
     return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
   }
@@ -94,6 +99,33 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
     focused.getLocationInWindow(a)
     next.getLocationInWindow(b)
     return b[1] >= a[1] + focused.height || a[1] >= b[1] + next.height
+  }
+
+  /**
+   * The text field an up or down move from `old` to `new` went past. A field offers its caret, at its left end, as the
+   * place to move to, so from a control at its right end (a switch above it) it looks out of line.
+   */
+  fun passedOver(old: View, new: View, down: Boolean): View? {
+    if (new is EditText || !contains(old) || !contains(new)) return null
+    val all = ArrayList<View>()
+    addFocusables(all, FOCUS_FORWARD)
+    val from = windowRect(old)
+    val to = windowRect(new)
+    return all
+      .filter { it is EditText && it !== old && TvFocus.usable(it) }
+      .map { it to windowRect(it) }
+      .filter { (_, at) ->
+        at.left < from.right && at.right > from.left &&
+          if (down) at.top >= from.bottom && at.bottom <= to.top else at.bottom <= from.top && at.top >= to.bottom
+      }
+      .minByOrNull { (_, at) -> if (down) at.top else -at.bottom }
+      ?.first
+  }
+
+  private fun windowRect(view: View): Rect {
+    val spot = IntArray(2)
+    view.getLocationInWindow(spot)
+    return Rect(spot[0], spot[1], spot[0] + view.width, spot[1] + view.height)
   }
 
   private fun sidewaysList(view: View): HorizontalScrollView? {
@@ -159,6 +191,6 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   companion object {
     /** React's `nativeID` of the control a screen starts on. */
     const val FIRST_ID = "tv-first"
-    private const val HEADER_DP = 88
+    private const val HEADER_DP = 64
   }
 }
