@@ -45,6 +45,7 @@ export type LocalRow = {
   disc_number: number | null;
   year: number | null;
   genre: string | null;
+  composer?: string | null;
   mime_type: string;
   codec?: string | null;
   channels?: number | null;
@@ -56,7 +57,7 @@ export type LocalRow = {
 };
 
 const LOCAL_COLS =
-  'id, title, artist, album, album_id, artist_id, duration_ms, track_number, disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes, file, art, added_at';
+  'id, title, artist, album, album_id, artist_id, duration_ms, track_number, disc_number, year, genre, composer, mime_type, codec, channels, immersive, size_bytes, file, art, added_at';
 
 export function localRowToTrack(r: LocalRow): AppTrack {
   const network = networkFileFromRow(r.file);
@@ -75,6 +76,7 @@ export function localRowToTrack(r: LocalRow): AppTrack {
     discNumber: r.disc_number,
     year: r.year,
     genre: r.genre,
+    composer: r.composer || null,
     mimeType: r.mime_type,
     codec: r.codec ?? null,
     channels: r.channels ?? null,
@@ -101,6 +103,46 @@ const nowIso = () => new Date().toISOString();
 
 // ---------------------------------------------------------------------------------------------
 // Local library (imported files + downloaded remote tracks)
+
+/** Read old phone imports after launch. NULL = pending (including failures), empty = checked and untagged. */
+export async function backfillComposers(read: (file: string) => Promise<string | undefined>) {
+  const db = await getDb();
+  const batch = 24;
+  let after = '';
+  let changed = false;
+  let refreshAt = 0;
+  for (;;) {
+    const rows = await db.getAllAsync<{ id: string; file: string }>(
+      "SELECT id, file FROM local_tracks WHERE composer IS NULL AND id > ? AND file NOT LIKE 'network:%' ORDER BY id LIMIT ?",
+      after, batch,
+    );
+    const updates: { id: string; composer: string }[] = [];
+    for (const row of rows) {
+      after = row.id;
+      try {
+        updates.push({ id: row.id, composer: (await read(row.file)) ?? '' });
+      } catch {
+        // Retry missing or unreadable files next launch without holding up the rest.
+      }
+    }
+    if (updates.length) {
+      await writeTx(async (tx) => {
+        for (const { id, composer } of updates) {
+          await tx.runAsync('UPDATE local_tracks SET composer = ? WHERE id = ? AND composer IS NULL', composer, id);
+        }
+      });
+      changed ||= updates.some((u) => u.composer);
+    }
+    // Avoid reloading a large open library after every batch.
+    if (changed && (rows.length < batch || Date.now() >= refreshAt)) {
+      invalidate(libKeys.local);
+      refreshAt = Date.now() + 10_000;
+      changed = false;
+    }
+    if (rows.length < batch) return;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
 
 /** On-device songs by id (those still on this device). */
 export async function fetchLocalTracksByIds(ids: readonly string[]): Promise<AppTrack[]> {

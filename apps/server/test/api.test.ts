@@ -54,6 +54,7 @@ describe("scan", () => {
       discNumber: null,
       year: 2008,
       genre: "Pop",
+      composer: null,
       mimeType: "audio/wav",
       sizeBytes: FILES["Beyoncé/I Am/01 Halo.wav"].length,
       bitrate: 128,

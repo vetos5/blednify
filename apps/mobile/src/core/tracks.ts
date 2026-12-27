@@ -84,6 +84,7 @@ export function fromApiTrack(t: ApiTrack, base: string, downloads?: ResolveCtx['
     discNumber: t.discNumber,
     year: t.year,
     genre: t.genre,
+    composer: t.composer ?? null,
     mimeType: t.mimeType,
     sizeBytes: t.sizeBytes,
     artworkUri: dl?.art ? absUri(dl.art) : t.hasArtwork && base ? trackArtworkUrl(base, t.id, t.albumId) : null,

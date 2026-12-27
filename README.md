@@ -230,6 +230,7 @@ Privacy is the default, not a setting: the app has no analytics and the server k
 | What leaves your server or phone | When | Where to |
 |---|---|---|
 | Artist, title, album, duration | optional lyrics lookups | LRCLIB |
+| IP address, request for the shared metadata index and, on a local match, the TTML filename (identifies the song, including the next song when prefetched). No title, artist or audio. | Optional [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) word timings, off by default in Settings → Playback. The app checks the file first, then AMLL, then LRCLIB. Requires online lyrics and, for Blednify songs, a server supporting file-only lookup with online lyrics enabled. | GitHub (raw.githubusercontent.com) |
 | Artist, title, album, duration and when you played it | off until you paste your own ListenBrainz token in Settings | your ListenBrainz account, and nowhere else |
 | Artist, title and position of the current song | off until you turn on Discord status and run its program on your computer | Discord |
 

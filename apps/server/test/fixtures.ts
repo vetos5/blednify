@@ -15,6 +15,7 @@ export type Tags = {
   disc?: number;
   year?: number;
   genre?: string;
+  composer?: string;
   picture?: Uint8Array; // PNG
   lyrics?: string; // USLT
   /** ReplayGain as the text a tagger writes (TXXX frames), e.g. "-6.50 dB" and "0.987654". */
@@ -43,6 +44,7 @@ export function id3v24(tags: Tags): Buffer {
   if (tags.track) frames.push(textFrame("TRCK", String(tags.track)));
   if (tags.disc) frames.push(textFrame("TPOS", String(tags.disc)));
   if (tags.year) frames.push(textFrame("TDRC", String(tags.year)));
+  if (tags.composer) frames.push(textFrame("TCOM", tags.composer));
   if (tags.genre) frames.push(textFrame("TCON", tags.genre));
   const rg = tags.replayGain;
   if (rg) {

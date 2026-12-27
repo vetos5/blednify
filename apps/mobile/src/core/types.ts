@@ -16,6 +16,7 @@ export type AppTrack = {
   discNumber: number | null;
   year: number | null;
   genre: string | null;
+  composer?: string | null;
   mimeType: string;
   sizeBytes: number;
   artworkUri: string | null; // http(s) URL or file:// — pass straight to expo-image

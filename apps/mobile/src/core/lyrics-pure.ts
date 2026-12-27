@@ -22,7 +22,7 @@ export type Lyrics = {
   plain: string | null;
   /** The track is known to have no vocals. */
   instrumental: boolean;
-  source: 'file' | 'embedded' | 'lrclib' | null;
+  source: 'file' | 'embedded' | 'amll' | 'lrclib' | null;
 };
 
 /** What the Blednify server answers: its own line-timed lines and, when the file says more, the LRC text itself. */

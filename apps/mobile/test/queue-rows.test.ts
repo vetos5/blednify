@@ -64,6 +64,11 @@ const remote = {
 const { fromApiTrack, resolveTrack } = await import('../src/core/tracks');
 
 describe('queue rows', () => {
+  test('composer, channels and Atmos survive a restart', () => {
+    const t = { ...remote, composer: 'Ennio Morricone', channels: 6, immersive: 'atmos' as const };
+    expect(fromRow(JSON.parse(JSON.stringify(toRow(t))), BASE)).toMatchObject({ composer: 'Ennio Morricone', channels: 6, immersive: 'atmos' });
+  });
+
   test('catalog and saved rows pick the same files and covers as a later download refresh', () => {
     for (const art of [null, 'art/cover.jpg']) {
       const downloads = new Map([[remote.key, { file: 'music/song.flac', art, size: 42 }]]);

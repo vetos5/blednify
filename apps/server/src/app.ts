@@ -522,7 +522,10 @@ export function createApp(ctx: AppContext, rooms = roomsFor(ctx)): Hono {
     const row = lib.trackRow(param(c)) ?? fail(404, "track not found");
     // Revalidated every time (a 304 when unchanged), so a .lrc added on the server, or lyrics found after a miss,
     // reach the phone on its next look instead of up to an hour later.
-    const body = JSON.stringify(await lyrics.get(row, join(config.musicDir, row.path)));
+    // Let an opted-in client try its local index before the server consults LRCLIB.
+    const localOnly = c.req.query("local") === "1";
+    const result = await lyrics.get(row, join(config.musicDir, row.path), localOnly);
+    const body = JSON.stringify(localOnly ? { ...result, onlineAllowed: config.lyricsOnline } : result);
     const etag = `"ly-${Bun.hash(body).toString(36)}"`;
     c.header("Cache-Control", listenDigest ? "private, no-cache" : "public, no-cache");
     c.header("ETag", etag);

@@ -208,6 +208,7 @@ async function readTrack(f: FoundFile, addedAt: string, strict = false, ffprobe 
     disc_no: posInt(common.disk?.no),
     year: year && year < 10000 ? year : null,
     genre: clean(common.genre?.[0]),
+    composer: clean(common.composer?.join("; ")),
     mime,
     size: f.size,
     mtime_ms: f.mtimeMs,

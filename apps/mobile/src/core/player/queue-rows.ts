@@ -18,6 +18,10 @@ type Extra = {
   sr?: number | null;
   bd?: number | null;
   l?: 1;
+  ch?: number;
+  im?: AppTrack['immersive'];
+  /** Composer. */
+  w?: string;
   /** The Subsonic login the song came from (core/server-identity.ts). */
   v?: string;
   /** ReplayGain: track gain, track peak, album gain, album peak (each null when the file has none). */
@@ -57,6 +61,9 @@ export function toRow(t: AppTrack): QueueRow {
   if (t.sampleRate != null) x.sr = t.sampleRate;
   if (t.bitDepth != null) x.bd = t.bitDepth;
   if (t.lossless) x.l = 1;
+  if (t.channels != null) x.ch = t.channels;
+  if (t.immersive) x.im = t.immersive;
+  if (t.composer) x.w = t.composer;
   const srv = serverStampOf(t);
   if (srv) x.v = srv;
   if (t.rgTrackGain !== undefined) x.g = [t.rgTrackGain, t.rgTrackPeak ?? null, t.rgAlbumGain ?? null, t.rgAlbumPeak ?? null];
@@ -117,6 +124,9 @@ export function fromRow(r: unknown, ctx = currentCtx()): AppTrack | null {
     sampleRate: x.sr ?? null,
     bitDepth: x.bd ?? null,
     lossless: x.l === 1,
+    ...(typeof x.ch === 'number' ? { channels: x.ch } : null),
+    ...(x.im ? { immersive: x.im } : null),
+    ...(typeof x.w === 'string' ? { composer: x.w } : null),
     ...(typeof x.v === 'string' ? { srv: x.v } : null),
     ...(Array.isArray(x.g) ? { rgTrackGain: x.g[0] ?? null, rgTrackPeak: x.g[1] ?? null, rgAlbumGain: x.g[2] ?? null, rgAlbumPeak: x.g[3] ?? null } : null),
     artworkUri: null,

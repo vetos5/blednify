@@ -1,10 +1,18 @@
 import { describe, expect, test } from 'bun:test';
-import { browseGenres, browseYears, combineBrowseTracks, newestRelease } from '../src/core/library-browse-pure';
+import { browseComposers, browseGenres, browseYears, combineBrowseTracks, newestRelease } from '../src/core/library-browse-pure';
 import type { AppTrack } from '../src/core/types';
 
 const track = (genre: string | null, year: number | null) => ({ genre, year }) as AppTrack;
 
 describe('library browsing', () => {
+  test('splits composer credits like artist lists, preserving bands and deduplicating spellings', () => {
+    const a = { ...track(null, null), composer: 'José; JoSe, A & B feat. C ft. D' };
+    const b = { ...track(null, null), composer: 'C; José' };
+    expect(browseComposers([a, b, track(null, null)]).map((g) => [g.name, g.tracks.length])).toEqual([
+      ['A & B', 1], ['C', 2], ['D', 1], ['José', 2],
+    ]);
+    expect(browseComposers([track(null, null), { ...a, composer: '' }])).toEqual([]);
+  });
   test('splits and merges genre tags without duplicating a song', () => {
     const a = track('Rock; Pop; rock', 1999);
     const b = track('POP', 2001);

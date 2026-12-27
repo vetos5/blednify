@@ -24,6 +24,7 @@ export type ApiTrack = {
   discNumber: number | null;
   year: number | null;
   genre: string | null;
+  composer?: string | null;
   mimeType: string;
   sizeBytes: number;
   bitrate: number | null;

@@ -14,6 +14,7 @@ export type Track = {
   discNumber: number | null;
   year: number | null;
   genre: string | null;
+  composer?: string | null;
   mimeType: string;
   sizeBytes: number;
   bitrate: number | null;
@@ -86,6 +87,7 @@ export type TrackRow = {
   disc_no: number | null;
   year: number | null;
   genre: string | null;
+  composer?: string | null;
   mime: string;
   size: number;
   mtime_ms: number;
@@ -143,6 +145,7 @@ export const toTrack = (r: TrackRow): Track => ({
   discNumber: r.disc_no,
   year: r.year,
   genre: r.genre,
+  composer: r.composer ?? null,
   mimeType: r.mime,
   sizeBytes: r.size,
   bitrate: r.bitrate,
@@ -397,18 +400,18 @@ export class Library {
     const exists = this.sql.query<{ x: number }, [string]>("SELECT 1 AS x FROM tracks WHERE id = ?");
     const upsert = this.sql.query(
       `INSERT INTO tracks (id, path, title, artist, artist_id, album, album_id, album_artist, album_artist_id, duration_ms,
-         track_no, disc_no, year, genre, mime, size, mtime_ms, bitrate, has_art, added_at,
+         track_no, disc_no, year, genre, composer, mime, size, mtime_ms, bitrate, has_art, added_at,
          tag_title, tag_artist, tag_album, tag_album_artist, codec, sample_rate, bit_depth, lossless, channels, immersive, audio_metadata,
          rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
        VALUES ($id, $path, $title, $artist, $artist_id, $album, $album_id, $album_artist, $album_artist_id, $duration_ms,
-         $track_no, $disc_no, $year, $genre, $mime, $size, $mtime_ms, $bitrate, $has_art, $added_at,
+         $track_no, $disc_no, $year, $genre, $composer, $mime, $size, $mtime_ms, $bitrate, $has_art, $added_at,
          $title, $artist, $album, $album_artist, $codec, $sample_rate, $bit_depth, $lossless, $channels, $immersive, 1,
          $rg_track_gain, $rg_track_peak, $rg_album_gain, $rg_album_peak)
        ON CONFLICT(id) DO UPDATE SET
          path = excluded.path, title = excluded.title, artist = excluded.artist, artist_id = excluded.artist_id,
          album = excluded.album, album_id = excluded.album_id, album_artist = excluded.album_artist,
          album_artist_id = excluded.album_artist_id, duration_ms = excluded.duration_ms, track_no = excluded.track_no,
-         disc_no = excluded.disc_no, year = excluded.year, genre = excluded.genre, mime = excluded.mime,
+         disc_no = excluded.disc_no, year = excluded.year, genre = excluded.genre, composer = excluded.composer, mime = excluded.mime,
          size = excluded.size, mtime_ms = excluded.mtime_ms, bitrate = excluded.bitrate, has_art = excluded.has_art,
          tag_title = excluded.tag_title, tag_artist = excluded.tag_artist, tag_album = excluded.tag_album,
          tag_album_artist = excluded.tag_album_artist, codec = excluded.codec, sample_rate = excluded.sample_rate,
@@ -423,7 +426,7 @@ export class Library {
         upsert.run({
           id: row.id, path: row.path, title: row.title, artist: row.artist, artist_id: row.artist_id, album: row.album,
           album_id: row.album_id, album_artist: row.album_artist, album_artist_id: row.album_artist_id,
-          duration_ms: row.duration_ms, track_no: row.track_no, disc_no: row.disc_no, year: row.year, genre: row.genre,
+          duration_ms: row.duration_ms, track_no: row.track_no, disc_no: row.disc_no, year: row.year, genre: row.genre, composer: row.composer ?? null,
           mime: row.mime, size: row.size, mtime_ms: row.mtime_ms, bitrate: row.bitrate, has_art: row.has_art,
           added_at: row.added_at, codec: row.codec, sample_rate: row.sample_rate, bit_depth: row.bit_depth,
           lossless: row.lossless, channels: row.channels ?? null, immersive: row.immersive ?? null, rg_track_gain: row.rg_track_gain ?? null, rg_track_peak: row.rg_track_peak ?? null,

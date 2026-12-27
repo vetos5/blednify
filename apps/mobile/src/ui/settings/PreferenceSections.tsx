@@ -154,6 +154,9 @@ export function LyricsSection() {
         value={settings.lyricsOnline}
         onChange={settings.setLyricsOnline}
       />
+      {settings.lyricsOnline ? (
+        <ToggleRow setting="amll-lyrics" value={settings.lyricsAmll} onChange={settings.setLyricsAmll} />
+      ) : null}
     </Section>
   );
 }

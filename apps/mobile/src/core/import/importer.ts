@@ -190,6 +190,7 @@ export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' 
     disc_number: tags.discNumber ?? null,
     year: tags.year ?? null,
     genre: tags.genre ?? null,
+    composer: tags.composer ?? '',
     mime_type: mimeType,
     codec: tags.codec ?? null,
     channels: tags.channels ?? null,
@@ -203,8 +204,8 @@ export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' 
     await writeTx((tx) =>
       tx.runAsync(
         `INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, duration_ms, track_number,
-           disc_number, year, genre, mime_type, codec, channels, immersive, size_bytes, file, art, fingerprint, added_at, source_path)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           disc_number, year, genre, composer, mime_type, codec, channels, immersive, size_bytes, file, art, fingerprint, added_at, source_path)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         row.id,
         row.title,
         row.artist,
@@ -216,6 +217,7 @@ export async function importOne(asset: Pick<DocumentPickerAsset, 'uri' | 'name' 
         row.disc_number,
         row.year,
         row.genre,
+        row.composer ?? '',
         row.mime_type,
         row.codec ?? null,
         row.channels ?? null,
@@ -279,4 +281,14 @@ export async function deleteLocalTrack(key: string): Promise<void> {
     deleteQuietly(row.art);
   }
   invalidate(libKeys.all);
+}
+
+/** Read only the embedded tags, without loading any lyrics sidecar. */
+export async function readComposer(file: string) {
+  const reader = openReader(fileAt(file));
+  try {
+    return (await readTags({ size: reader.size, read: reader.read })).composer;
+  } finally {
+    reader.close();
+  }
 }

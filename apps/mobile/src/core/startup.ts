@@ -3,10 +3,11 @@ import { Platform } from 'react-native';
 
 import { resumeDownloads } from './downloads';
 import { startNetworkSources } from './sources/runtime';
+import { readComposer } from './import/importer';
 import { resumeImports } from './imports';
 import { setJellyfinClientInfo } from './jellyfin';
 import { loadLibIndex } from './lib-index';
-import { claimUnstampedRows } from './library';
+import { backfillComposers, claimUnstampedRows } from './library';
 import { startListenBrainz } from './listenbrainz-sync';
 import { startNowPlaying } from './now-playing';
 import { registerOfflineShell } from './offline-shell';
@@ -66,6 +67,7 @@ export function startCore(): Promise<void> {
       startStats();
       startAutoDownloads();
       afterLaunch(() => {
+        if (fileStorageSupported) void backfillComposers(readComposer).catch((e) => console.warn('[core] composer scan failed', errorMessage(e)));
         startPruning();
         startNetworkSources();
         startLibraryWatch();

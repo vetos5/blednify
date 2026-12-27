@@ -179,3 +179,26 @@ describe('removing and restoring several playlist positions', () => {
     expect(await playlistKeys(id)).toEqual(['r:s1', 'r:s2', 'r:s3']);
   });
 });
+
+test('composer backfill skips network files and retries only unreadable phone files', async () => {
+  const db = await getDb();
+  const files = ['local/one', 'local/two', 'local/missing', 'network:{}'];
+  try {
+    for (const file of files) {
+      await db.runAsync(`INSERT INTO local_tracks (id, title, artist, album, album_id, artist_id, mime_type, size_bytes, file, fingerprint, added_at)
+        VALUES (?, 'Song', 'Artist', 'Album', 'al', 'ar', 'audio/mpeg', 1, ?, ?, '2026-12-26')`, file, file, file);
+    }
+    const read = mock(async (file: string) => {
+      if (file === 'local/missing') throw new Error('gone');
+      return file === 'local/one' ? 'A; B' : undefined;
+    });
+    await L.backfillComposers(read);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect((await L.fetchLocalTracksByIds(['local/one']))[0].composer).toBe('A; B');
+    read.mockClear();
+    await L.backfillComposers(read);
+    expect(read.mock.calls).toEqual([['local/missing']]);
+  } finally {
+    for (const file of files) await db.runAsync('DELETE FROM local_tracks WHERE id = ?', file);
+  }
+});

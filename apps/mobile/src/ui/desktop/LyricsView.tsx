@@ -194,10 +194,10 @@ function Plain({ lyrics, size }: { lyrics: Lyrics; size: Size }) {
 
 function Credit({ source }: { source: Lyrics['source'] }) {
   const styles = useStyles();
-  if (source !== 'lrclib') return null;
+  if (source !== 'lrclib' && source !== 'amll') return null;
   return (
     <Text variant="caption" style={styles.credit}>
-      Lyrics from LRCLIB
+      Lyrics from {source === 'amll' ? 'AMLL TTML DB' : 'LRCLIB'}
     </Text>
   );
 }

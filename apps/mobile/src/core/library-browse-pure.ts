@@ -1,9 +1,25 @@
+import { splitCredit } from '../../../server/src/artists';
 import type { AppTrack } from './types';
 
 /** The live catalog supplies current metadata, with downloaded tracks still available offline. */
 export function combineBrowseTracks<T extends { key: string }>(device: readonly T[], server: readonly T[]): T[] {
   const serverKeys = new Set(server.map((track) => track.key));
   return [...device.filter((track) => !serverKeys.has(track.key)), ...server];
+}
+
+/** Same separators, spelling rules and duplicate handling as a multi-artist server credit. */
+export const composerCredits = (track: AppTrack) => track.composer ? splitCredit(track.composer, true) : [];
+
+export function browseComposers(tracks: AppTrack[]): { name: string; tracks: AppTrack[] }[] {
+  const groups = new Map<string, { name: string; tracks: AppTrack[] }>();
+  for (const track of tracks) {
+    for (const { name, key } of composerCredits(track)) {
+      const group = groups.get(key) ?? { name, tracks: [] };
+      group.tracks.push(track);
+      groups.set(key, group);
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Group once per catalog change, never while rendering a track row. */
