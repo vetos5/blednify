@@ -94,7 +94,7 @@ object TvFocus {
       new.post {
         if (!new.isFocused) return@post
         // Android may hand the focus to a wrapper around the controls: pass it on without waiting for a redraw.
-        if (holder(new)) ensure() else comfort(new)
+        if (holder(new)) ensure() else if (idle(new)) leave(new) else comfort(new)
       }
     }
   }
@@ -158,9 +158,10 @@ object TvFocus {
     val scope = front.firstOrNull { it.contains(current) || it.first() != null } ?: return
     val fine = current != null && usable(current) && !holder(current)
     if (fine && scope.contains(current)) {
-      // Content that loaded after the first focus: move to the marked control, unless a key was pressed since.
+      // Content that loaded after the first focus (the marked control, or a section above the guess): move to it,
+      // unless a key was pressed since.
       if (current === autoPlaced?.get()) {
-        val wanted = scope.preferred()
+        val wanted = scope.first()
         if (wanted != null && wanted !== current && wanted.requestFocus()) autoPlaced = WeakReference(wanted)
       }
       return
@@ -179,7 +180,8 @@ object TvFocus {
   private fun TvFocusScopeView.remembered() = lastFocused?.get()?.takeIf { usable(it) && contains(it) }
 
   fun usable(view: View): Boolean {
-    if (!view.isAttachedToWindow || !view.isShown || !view.isFocusable || view.width <= 0 || view.height <= 0) return false
+    // A disabled button (Play on an empty playlist) refuses the focus: pick another.
+    if (!view.isAttachedToWindow || !view.isShown || !view.isFocusable || !view.isEnabled || view.width <= 0 || view.height <= 0) return false
     var parent = view.parent
     while (parent is ViewGroup) {
       if (parent.descendantFocusability == ViewGroup.FOCUS_BLOCK_DESCENDANTS) return false
@@ -203,6 +205,14 @@ object TvFocus {
     val inside = ArrayList<View>()
     view.addFocusables(inside, View.FOCUS_FORWARD)
     return inside.any { it !== view }
+  }
+
+  /** A list with nothing to stop on and nowhere to scroll (an empty playlist's): a ring around it says nothing. */
+  private fun idle(view: View) = view is ScrollView && !holder(view) && !view.canScrollVertically(1) && !view.canScrollVertically(-1)
+
+  private fun leave(view: View) {
+    val scope = scopes.filter { it.active && it.contains(view) }.maxByOrNull { it.depth() } ?: return
+    (scope.remembered() ?: scope.first())?.requestFocus()
   }
 
   /** Faded out (the player's hidden controls): no ring around what can't be seen. */

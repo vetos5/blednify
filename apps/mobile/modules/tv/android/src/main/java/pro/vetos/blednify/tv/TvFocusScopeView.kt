@@ -159,6 +159,6 @@ class TvFocusScopeView(context: Context, appContext: AppContext) : ExpoView(cont
   companion object {
     /** React's `nativeID` of the control a screen starts on. */
     const val FIRST_ID = "tv-first"
-    private const val HEADER_DP = 88
+    private const val HEADER_DP = 64
   }
 }
