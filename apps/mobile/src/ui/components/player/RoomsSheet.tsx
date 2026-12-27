@@ -102,7 +102,7 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               <View style={styles.qr}><QrCodeSvg value={webLink} size={104} /></View>
               <View style={styles.flex}>
                 <Text variant="caption">Room code</Text>
-                <Text variant="title" selectable style={styles.code}>{snapshot.code}</Text>
+                <Text variant="title" selectable={!isTv} style={styles.code}>{snapshot.code}</Text>
                 <Text variant="caption">{isTv ? 'Scan it, or enter the code.' : 'Scan it, or send a link.'}</Text>
               </View>
             </View>
