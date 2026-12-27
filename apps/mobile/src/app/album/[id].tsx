@@ -38,6 +38,7 @@ import { showSheet, showToast, type SheetAnchor } from '@/ui/overlay';
 import { useTitleFonts } from '@/ui/title-font';
 import { makeStyles, PaletteScope, radius, space, useColors } from '@/ui/theme';
 import { useHeldDuringTransition } from '@/ui/transition';
+import { isTv } from '@/ui/tv/tv';
 
 const onMore = (track: AppTrack, _i: number, anchor?: SheetAnchor, select?: () => void) => openTrackActions(track, { hideAlbum: true, anchor, select });
 
@@ -118,7 +119,7 @@ export default function AlbumScreen() {
         onPress={() => showSheet(<PlaylistPicker tracks={tracks} />)}
       />,
     );
-    if (origin === 'remote') {
+    if (origin === 'remote' && !isTv) {
       actions.push(
         <IconButton
           key="share"

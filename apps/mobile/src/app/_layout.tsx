@@ -18,8 +18,11 @@ import { ToastHost } from '@/ui/components/Toast';
 import { DesktopShell } from '@/ui/desktop/DesktopShell';
 import { useWebChrome } from '@/ui/desktop/web-chrome';
 import { useIsWide } from '@/ui/layout';
-import { trackRootFocus, useRootTop } from '@/ui/nav';
+import { trackRootFocus, useIsRootTop, useRootTop } from '@/ui/nav';
 import { makeStyles, navigationThemeFor, useColors } from '@/ui/theme';
+import { TvFocusScope } from '@/ui/tv/FocusScope';
+import { isTv } from '@/ui/tv/tv';
+import { TvScreenInsets, TvShell } from '@/ui/tv/TvShell';
 
 // Expo Router supplies zero insets on web. Measure CSS env(safe-area-inset-*) for the existing screen padding.
 const SafeArea = Platform.OS === 'web' ? SafeAreaProvider : Fragment;
@@ -36,8 +39,12 @@ export default function RootLayout() {
   const stack = (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: styles.content, animation: wide ? 'fade' : 'ios_from_right' }}
-      screenListeners={({ route }) => ({ focus: () => trackRootFocus(route.name) })}
-      screenLayout={({ route, children }) => <CoveredScreen name={route.name}>{children}</CoveredScreen>}>
+      screenListeners={({ route }) => ({ focus: () => trackRootFocus(route.name, route.key) })}
+      screenLayout={({ route, children }) => (
+        <CoveredScreen name={route.name} routeKey={route.key}>
+          {children}
+        </CoveredScreen>
+      )}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen
         name="player"
@@ -59,23 +66,39 @@ export default function RootLayout() {
         <CoreProvider>
           <ThemeProvider value={navigationThemeFor(colors)}>
             <StatusBar style={colors.isLight ? 'dark' : 'light'} />
-            {wide ? (
-              <DesktopShell>{stack}</DesktopShell>
-            ) : (
-              // Web landmark: screen readers can jump straight to the page content.
-              // The stack is the content of a ChromeHost so the selection bars, its overlay, have the page to blur (Expressive).
-              <View role="main" style={styles.root}>
+            {isTv ? (
+              <TvShell overlays={<Overlays />}>
                 <ChromeHost overlay={<SelectionBars />}>{stack}</ChromeHost>
-              </View>
+              </TvShell>
+            ) : (
+              <>
+                {wide ? (
+                  <DesktopShell>{stack}</DesktopShell>
+                ) : (
+                  // Web landmark: screen readers can jump straight to the page content.
+                  // The stack is the content of a ChromeHost so the selection bars, its overlay, have the page to blur (Expressive).
+                  <View role="main" style={styles.root}>
+                    <ChromeHost overlay={<SelectionBars />}>{stack}</ChromeHost>
+                  </View>
+                )}
+                <Overlays />
+              </>
             )}
-            <ActionSheetHost />
-            <ToastHost />
-            <StartupFolderCheck />
-            <RoomLinks />
           </ThemeProvider>
         </CoreProvider>
       </GestureHandlerRootView>
     </SafeArea>
+  );
+}
+
+function Overlays() {
+  return (
+    <>
+      <ActionSheetHost />
+      <ToastHost />
+      <StartupFolderCheck />
+      <RoomLinks />
+    </>
   );
 }
 
@@ -95,13 +118,24 @@ const PAGE_MAX_WIDTH = 840;
  * it is hidden, so Android flattened it away and built it again as the player came and went; leaving the player for
  * another page ("Go to album", a link) then crashed in Fabric's mounting ("Unable to find parentView for tag").
  */
-function CoveredScreen({ name, children }: { name: string; children: ReactNode }) {
+function CoveredScreen({ name, routeKey, children }: { name: string; routeKey: string; children: ReactNode }) {
   const styles = useStyles();
   const top = useRootTop();
   const covered = top !== name && TRANSPARENT_OVER.has(top);
+  const onTop = useIsRootTop(name, routeKey);
+  const page = OWN_SIDES.has(name) ? children : <PageFrame max={PAGE_MAX_WIDTH}>{children}</PageFrame>;
   return (
     <View style={styles.screen} collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} aria-hidden={covered}>
-      {OWN_SIDES.has(name) ? children : <PageFrame max={PAGE_MAX_WIDTH}>{children}</PageFrame>}
+      {isTv ? (
+        // The tabs' pages keep their own focus (see (tabs)/_layout): here they are only shut while covered.
+        <TvScreenInsets route={name}>
+          <TvFocusScope active={onTop} autoFocus={name !== '(tabs)'}>
+            {page}
+          </TvFocusScope>
+        </TvScreenInsets>
+      ) : (
+        page
+      )}
     </View>
   );
 }

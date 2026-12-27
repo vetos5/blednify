@@ -1,6 +1,6 @@
 import { SearchTarget } from '@/ui/settings/SearchTarget';
 import { setting } from '@/ui/settings/registry-pure';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import Constants from 'expo-constants';
 
 import { fileStorageSupported, formatBytes, useDownloads } from '@/core';
@@ -12,6 +12,8 @@ import { plural } from '@/ui/format';
 import { nav } from '@/ui/nav';
 import { RowIcon, SettingsCard } from './parts';
 import { useSettingsStyles } from './styles';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
+import { openLink } from '@/ui/tv/open-link';
 
 export const SUPPORT_URL = 'https://vetos5.github.io/blednify/#support';
 const SOURCE_URL = 'https://github.com/vetos5/blednify';
@@ -36,7 +38,7 @@ export function StorageCard() {
           onPress={nav.downloads}
         />
       </SearchTarget>
-      <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget>
+      {hasFilePicker ? <SearchTarget id="import-music"><ListRow leading={<RowIcon name="add-circle-outline" />} title={setting('import-music').title} subtitle="Add audio files from this phone" chevron onPress={importMusic} /></SearchTarget> : null}
     </SettingsCard>
   );
 }
@@ -54,7 +56,7 @@ export function AboutSection() {
             title={setting('source-code').title}
             subtitle="github.com/vetos5/blednify"
             chevron
-            onPress={() => void Linking.openURL(SOURCE_URL)}
+            onPress={() => openLink(SOURCE_URL)}
           />
         </SearchTarget>
         <SearchTarget id="licence">
@@ -63,7 +65,7 @@ export function AboutSection() {
             title={setting('licence').title}
             subtitle="Free software. Read the full licence"
             chevron
-            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/LICENSE`)}
+            onPress={() => openLink(`${SOURCE_URL}/blob/main/LICENSE`)}
           />
         </SearchTarget>
         <SearchTarget id="demo-credits">
@@ -72,7 +74,7 @@ export function AboutSection() {
             title={setting('demo-credits').title}
             subtitle="Who made the songs on the demo server"
             chevron
-            onPress={() => void Linking.openURL(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
+            onPress={() => openLink(`${SOURCE_URL}/blob/main/docs/demo/CREDITS.md`)}
           />
         </SearchTarget>
       </SettingsCard>
@@ -85,7 +87,7 @@ export function AboutSection() {
             title={title}
             subtitle={handle}
             chevron
-            onPress={() => void Linking.openURL(url)}
+            onPress={() => openLink(url)}
           />
         ))}
       </SettingsCard>
@@ -95,7 +97,7 @@ export function AboutSection() {
         <Text variant="subheading">Blednify</Text>
         <Text variant="caption">Version {version}</Text>
         <Text variant="caption" style={styles.centerText}>
-          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your phone.
+          No ads. No tracking. No accounts.{'\n'}Your music stays on your server and your {DEVICE}.
         </Text>
       </View>
     </>

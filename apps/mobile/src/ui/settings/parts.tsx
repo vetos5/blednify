@@ -15,6 +15,7 @@ import { noWidow } from '@/ui/text';
 import { useSurfaceFinish } from '@/ui/chrome';
 import { useReadableColumn } from '@/ui/layout';
 import { space, useColors } from '@/ui/theme';
+import { forDevice } from '@/ui/tv/tv';
 import { useSettingsStyles } from './styles';
 
 /** A Settings page: the header and a scrolling column of cards. */
@@ -63,7 +64,7 @@ export function Section({ setting, icon, children, anchor = true }: { setting?: 
   );
 }
 
-export function ToggleRow({ setting, caption = settingText(setting).caption, value, onChange }: { setting: SettingId; caption?: string; value: boolean; onChange(v: boolean): void }) {
+export function ToggleRow({ setting, caption = forDevice(settingText(setting).caption), value, onChange }: { setting: SettingId; caption?: string; value: boolean; onChange(v: boolean): void }) {
   return (
     <SearchTarget id={setting}>
       <SwitchRow title={settingText(setting).title} caption={caption} value={value} onChange={onChange} />

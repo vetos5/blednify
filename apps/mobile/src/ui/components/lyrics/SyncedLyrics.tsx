@@ -9,6 +9,8 @@ import { Text } from '@/ui/components/Text';
 import { haptics } from '@/ui/haptics';
 import { followOffset } from '@/ui/layout-pure';
 import { makeStyles, space } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
+import { TV_TYPE_SCALE } from '@/ui/tv/tv-pure';
 
 import { useLyricClock } from './useLyricClock';
 import { WordLine } from './WordLine';
@@ -21,6 +23,12 @@ export const SIZES: Record<LyricsSize, { font: number; line: number }> = {
   m: { font: 26, line: 34 },
   l: { font: 32, line: 42 },
 };
+
+/** The chosen text size, a step larger on a TV across the room. */
+export function lyricSize(size: LyricsSize): { font: number; line: number } {
+  const { font, line } = SIZES[size];
+  return isTv ? { font: Math.round(font * TV_TYPE_SCALE), line: Math.round(line * TV_TYPE_SCALE) } : { font, line };
+}
 
 /** RN draws `filter: blur` on Android 12 and later and on the web, not on iOS. */
 export const CAN_BLUR = Platform.OS === 'web' || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
@@ -183,7 +191,7 @@ const SyncedLine = memo(function SyncedLine({
     s.set(withTiming(state === 'active' ? 1 : 0.97, { duration: 280 }));
   }, [state, o, s]);
   const motion = useAnimatedStyle(() => ({ opacity: o.get(), transform: [{ scale: s.get() }] }));
-  const { font, line: lineHeight } = SIZES[size];
+  const { font, line: lineHeight } = lyricSize(size);
   // A background line is the same type, smaller.
   const main = line.bg ? 0.7 : 1;
   const mainStyle = [styles.line, { fontSize: font * main, lineHeight: lineHeight * main }, line.bg && styles.bg];
@@ -192,6 +200,9 @@ const SyncedLine = memo(function SyncedLine({
 
   return (
     <Pressable
+      // A remote reads the words along; a stop on every line would bury the controls.
+      accessible={!isTv}
+      focusable={!isTv}
       onPress={() => onPress(index)}
       onLongPress={() => onLongPress(index)}
       delayLongPress={350}

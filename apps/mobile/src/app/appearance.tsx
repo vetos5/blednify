@@ -19,6 +19,7 @@ import { openThemeActions, openThemeImport, promptSaveTheme } from '@/ui/compone
 import { haptics } from '@/ui/haptics';
 import { showSheet } from '@/ui/overlay';
 import { useReadableColumn } from '@/ui/layout';
+import { isTv } from '@/ui/tv/tv';
 import {
   ACCENT_SWATCHES,
   BACKGROUND_SWATCHES,
@@ -112,11 +113,16 @@ export default function AppearanceScreen() {
           <Preview />
         )}
         </SearchTarget>
-        <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
-          {setting('player-style').title.toUpperCase()}
-        </Text>
-        </SearchTarget>
-        <PlayerStyleOptions />
+        {/* A TV has its own player, laid out for the sofa. */}
+        {isTv ? null : (
+          <>
+            <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
+              {setting('player-style').title.toUpperCase()}
+            </Text>
+            </SearchTarget>
+            <PlayerStyleOptions />
+          </>
+        )}
         <SearchTarget id="theme">
           <Text variant="micro" style={styles.label}>
             {setting('theme').title.toUpperCase()}

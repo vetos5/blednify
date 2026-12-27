@@ -15,6 +15,7 @@ import { PrimaryButton } from './PrimaryButton';
 import { PromptSheet } from './PromptSheet';
 import { QrCode } from './QrCode';
 import { Text } from './Text';
+import { isTv } from '@/ui/tv/tv';
 
 /** Link that opens "use this library" on another device (web app, iPhone web app, or the Android app). */
 export const libraryKeyUrl = (base: string, key: string) => `${base}/library-key?k=${key}`;
@@ -182,12 +183,14 @@ function LibraryKeySheet({ keyValue, base }: { keyValue: string; base: string })
         <Text variant="caption" color={colors.textTertiary} style={styles.center}>
           Anyone with this key can see and change your playlists. Lose it with your phone and the backup is gone.
         </Text>
-        <PrimaryButton
-          label={Platform.OS === 'web' ? 'Copy key' : 'Save or send key'}
-          icon={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'}
-          onPress={() => void share()}
-          style={styles.button}
-        />
+        {isTv ? null : (
+          <PrimaryButton
+            label={Platform.OS === 'web' ? 'Copy key' : 'Save or send key'}
+            icon={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'}
+            onPress={() => void share()}
+            style={styles.button}
+          />
+        )}
       </View>
     </View>
   );

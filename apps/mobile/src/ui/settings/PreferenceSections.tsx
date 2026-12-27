@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 
 import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
 import { plural } from '@/ui/format';
+import { DEVICE, isTv } from '@/ui/tv/tv';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 
 /** A title, what it does, and the four quality steps. */
@@ -42,12 +43,15 @@ export function PlaybackSection() {
             value={settings.streamQualityWifi}
             onChange={(v) => settings.setQuality('streamQualityWifi', v)}
           />
-          <QualityRow
-            setting="on-mobile-data"
-            caption={`${setting('on-mobile-data').caption}${note}`}
-            value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind, byOffset)}
-            onChange={(v) => settings.setQuality('streamQualityMobile', v)}
-          />
+          {/* A TV is on Wi-Fi or a cable: there is no mobile data to plan for. */}
+          {isTv ? null : (
+            <QualityRow
+              setting="on-mobile-data"
+              caption={`${setting('on-mobile-data').caption}${note}`}
+              value={settings.streamQualityMobile ?? defaultMobileQuality(settings.serverKind, byOffset)}
+              onChange={(v) => settings.setQuality('streamQualityMobile', v)}
+            />
+          )}
         </>
       )}
     </Section>
@@ -98,7 +102,7 @@ export function PlaybackSection() {
 /** Wi-Fi only and liked-song downloads. Not shown where the app can't keep files (web). */
 export function DownloadsSection() {
   const settings = useSettings();
-  if (!fileStorageSupported) return null;
+  if (!fileStorageSupported || isTv) return null;
   return (
     <Section>
       <ToggleRow
@@ -110,8 +114,8 @@ export function DownloadsSection() {
         setting="download-quality"
         caption={
           settings.serverKind === 'blednify'
-            ? "What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this phone. Songs already downloaded stay as they are."
-            : "What new downloads are made at. Your server converts them as they download (as MP3, so they skip like any file), and a song it already has at that quality or lower stays as it is. The song's quality then shows what's on this phone. Songs already downloaded stay as they are."
+            ? `What new downloads are made at. Smaller files use less storage; the song's quality then shows what's on this ${DEVICE}. Songs already downloaded stay as they are.`
+            : `What new downloads are made at. Your server converts them as they download (as MP3, so they skip like any file), and a song it already has at that quality or lower stays as it is. The song's quality then shows what's on this ${DEVICE}. Songs already downloaded stay as they are.`
         }
         value={settings.downloadQuality}
         onChange={(v) => settings.setQuality('downloadQuality', v)}
@@ -129,7 +133,7 @@ function LikedDownloadsRow({ value, onChange }: { value: boolean; onChange(v: bo
   const left = missing.length
     ? ` ${value ? 'Still to download' : 'That’s'} ${plural(missing.length, 'song')}${bytes ? `, about ${formatBytes(bytes)}` : ''}.`
     : liked.length && value
-      ? ' All of them are on this phone.'
+      ? ` All of them are on this ${DEVICE}.`
       : '';
   return (
     <ToggleRow

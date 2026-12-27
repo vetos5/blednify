@@ -1,7 +1,7 @@
 import { SearchTarget } from '@/ui/settings/SearchTarget';
 import { setting } from '@/ui/settings/registry-pure';
 import { useState } from 'react';
-import { Linking, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { connectListenBrainz, disconnectListenBrainz, LB_TOKEN_URL, setListenBrainzEnabled, useListenBrainz } from '@/core';
 import { errorMessage } from '@/ui/actions';
@@ -14,6 +14,7 @@ import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
+import { openLink } from '@/ui/tv/open-link';
 import { RowIcon, Section, ToggleRow } from './parts';
 import { useSettingsStyles } from './styles';
 
@@ -69,7 +70,7 @@ export function ListenBrainzSection() {
           label="Get your token at listenbrainz.org"
           icon="open-outline"
           variant="surface"
-          onPress={() => void Linking.openURL(LB_TOKEN_URL)}
+          onPress={() => openLink(LB_TOKEN_URL)}
         />
         <SearchTarget id="listenbrainz-token">
           <TextInput

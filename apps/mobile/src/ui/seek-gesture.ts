@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -7,6 +7,10 @@ import { formatDuration, onProgress, useProgressSeconds } from '@/core';
 
 import { haptics } from './haptics';
 import { seekPlayer } from './seek';
+import { seekTarget } from './tv/tv-pure';
+
+/** A remote's presses this close together are one seek. */
+const NUDGE_REST_MS = 600;
 
 function clamp01(v: number) {
   'worklet';
@@ -96,6 +100,22 @@ export function useSeek({ fallbackDurationMs, slop = 18 }: { fallbackDurationMs:
 
   const shownMs = scrubMs ?? positionMs;
 
+  /** Where the remote's presses have moved the bar, not sought yet: they add up until the key rests. */
+  const nudged = useRef<number | null>(null);
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(resting.current), []);
+  const nudge = (direction: -1 | 1, repeat: number) => {
+    const to = seekTarget(nudged.current ?? positionMs, direction, repeat, durationMs);
+    nudged.current = to;
+    setScrubMs(to);
+    ratio.set(durationMs > 0 ? clamp01(to / durationMs) : 0);
+    clearTimeout(resting.current);
+    resting.current = setTimeout(() => {
+      nudged.current = null;
+      commit(durationMs > 0 ? to / durationMs : 0);
+    }, NUDGE_REST_MS);
+  };
+
   /** For the view the gesture is on. */
   const slider = {
     onLayout: (e: { nativeEvent: { layout: { width: number } } }) => {
@@ -115,5 +135,5 @@ export function useSeek({ fallbackDurationMs, slop = 18 }: { fallbackDurationMs:
     },
   };
 
-  return { gesture, slider, ratio, width, scrubbing, shownMs, durationMs, isScrubbing: scrubMs !== null };
+  return { gesture, slider, nudge, ratio, width, scrubbing, shownMs, durationMs, isScrubbing: scrubMs !== null };
 }

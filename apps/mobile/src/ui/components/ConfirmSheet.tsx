@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { haptics } from '../haptics';
 import { closeSheet, showSheet } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
+import { TV_FIRST } from '../tv/FocusScope';
 import { noWidow } from '../text';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
@@ -32,7 +33,8 @@ function ConfirmSheet({ title, message, confirmLabel = 'Confirm', cancelLabel = 
         {message ? <Text variant="body" color={colors.textSecondary}>{noWidow(message)}</Text> : null}
       </View>
       <View style={styles.buttons}>
-        <PrimaryButton label={cancelLabel} variant="surface" onPress={closeSheet} style={styles.flex} />
+        {/* A remote starts on the way out, not on what can't be taken back. */}
+        <PrimaryButton nativeID={TV_FIRST} label={cancelLabel} variant="surface" onPress={closeSheet} style={styles.flex} />
         <PrimaryButton
           label={confirmLabel}
           variant={destructive ? 'danger' : 'accent'}

@@ -14,6 +14,7 @@ import { haptics } from '@/ui/haptics';
 import { nav } from '@/ui/nav';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 import { ResultLine, RowIcon, Section, ToggleRow, type TestResult } from './parts';
 import { setting } from './registry-pure';
 import { SearchTarget } from './SearchTarget';
@@ -115,7 +116,7 @@ export function AdminSection() {
       {settings.adminMode ? (
         <>
           <Text variant="caption">
-            The server’s ADMIN_TOKEN. Stored on this phone and sent only with uploads, deletes and rescans.
+            The server’s ADMIN_TOKEN. Stored on this {DEVICE} and sent only with uploads, deletes and rescans.
           </Text>
           <SearchTarget id="admin-token">
             <TextInput
@@ -161,7 +162,7 @@ export function AdminSection() {
             />
           </View>
           <View style={styles.adminLinks}>
-            {fileStorageSupported ? (
+            {fileStorageSupported && hasFilePicker ? (
               <SearchTarget id="upload-music">
                 <ListRow
                   leading={<RowIcon name="cloud-upload-outline" />}

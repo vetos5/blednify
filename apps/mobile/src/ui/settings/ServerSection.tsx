@@ -26,6 +26,8 @@ import { plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
+import { DEVICE, isTv } from '@/ui/tv/tv';
+import { TvPairPanel } from '@/ui/tv/TvPairPanel';
 import { ResultLine, Section, type TestResult } from './parts';
 import { setting } from './registry-pure';
 import { SearchTarget } from './SearchTarget';
@@ -64,7 +66,14 @@ const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic
  */
 export function ServerSection() {
   const params = useLocalSearchParams<{ kind?: string }>();
-  return <ServerForm key={params.kind ?? ''} paramKind={kindParam(params.kind)} />;
+  const form = <ServerForm key={params.kind ?? ''} paramKind={kindParam(params.kind)} />;
+  if (!isTv) return form;
+  return (
+    <>
+      <TvPairPanel />
+      {form}
+    </>
+  );
 }
 
 function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
@@ -244,10 +253,10 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
         {homeSupported ? <Text variant="bodyStrong">{setting('server-address').title}</Text> : null}
         <Text variant="caption">
           {kind === 'blednify'
-            ? 'Address of your Blednify server. Leave empty to use only music on this phone.'
+            ? `Address of your Blednify server. Leave empty to use only music on this ${DEVICE}.`
             : kind === 'jellyfin'
-              ? 'Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this phone.'
-              : 'Address of your Navidrome or other Subsonic server. Leave empty to use only music on this phone.'}
+              ? `Address of your Jellyfin server. Only its music libraries are used. Leave empty to use only music on this ${DEVICE}.`
+              : `Address of your Navidrome or other Subsonic server. Leave empty to use only music on this ${DEVICE}.`}
         </Text>
       </View>
       <SearchTarget id="server-address">
@@ -314,7 +323,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       {kind === 'blednify' ? (
         <>
           <Text variant="caption">
-            Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this phone.
+            Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this {DEVICE}.
           </Text>
           <SearchTarget id="access-token">
             <TextInput

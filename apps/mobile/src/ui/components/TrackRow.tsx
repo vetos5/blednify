@@ -19,6 +19,7 @@ import { LikeButton } from './LikeButton';
 import { SelectCheck } from './SelectCheck';
 import { Text } from './Text';
 import { trackRowLabel } from '../now-playing-label';
+import { isTv } from '../tv/tv';
 
 export type TrackRowProps = {
   track: AppTrack;
@@ -71,8 +72,11 @@ function PhoneTrackRow({ track, index, onPress, onMore, leading = 'artwork', sub
         } else onPress(index);
       }}
       // A long-press starts selecting songs (and toggles one while selecting); a list that can't be selected from opens the sheet.
+      // On TV the Menu key and a held OK are that long press, and they open the sheet (which has "Select").
       onLongPress={
-        scope !== null
+        isTv && onMore && sel === 0
+          ? () => onMore(track, index, undefined, select)
+          : scope !== null
           ? () => {
               if (sel > 0) {
                 haptics.select();

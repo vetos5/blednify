@@ -13,6 +13,7 @@ import { PromptSheet } from './PromptSheet';
 import { PrimaryButton } from './PrimaryButton';
 import { Text } from './Text';
 import { ThemePreview } from './ThemePreview';
+import { isTv } from '@/ui/tv/tv';
 
 const canCopy = Platform.OS === 'web' && typeof navigator !== 'undefined' && !!navigator.clipboard;
 
@@ -125,7 +126,9 @@ function ThemeShareSheet({ theme }: { theme: UserTheme }) {
         <Text variant="caption" color={colors.textSecondary}>
           Anyone can paste this under Appearance, My themes, Import.
         </Text>
-        <PrimaryButton label={canCopy ? 'Copy code' : 'Share code'} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
+        {isTv ? null : (
+          <PrimaryButton label={canCopy ? 'Copy code' : 'Share code'} icon={canCopy ? 'copy-outline' : 'share-outline'} onPress={() => void share()} />
+        )}
       </View>
     </View>
   );

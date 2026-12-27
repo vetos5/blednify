@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'usb' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors';
+export type Visibility = 'native' | 'web' | 'android' | 'usb' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv' | 'cellular' | 'discord';
 
 type Setting = {
   page: SearchPage;
@@ -18,14 +18,14 @@ export const SETTINGS = {
   "streaming-quality": { page: "playback", title: "Streaming quality", caption: "Choose how much data streaming uses.", when: "native", aliases: "bitrate audio sound" },
   "streaming-quality-web": { page: "playback", title: "Streaming quality", caption: `${QUALITY_CAPTION} Browsers can't tell mobile data from Wi-Fi, so this is one choice.`, when: "web", aliases: "bitrate original high normal low audio sound" },
   "on-wi-fi": { page: "playback", title: "On Wi-Fi", caption: QUALITY_CAPTION, when: "native", aliases: "wifi wireless" },
-  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.", when: "native" },
+  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.", when: "cellular" },
   "volume": { page: "playback", title: "Volume", caption: "" },
   "volume-normalisation": { page: "playback", title: "Volume normalisation", caption: "Evens out loud and quiet songs using the ReplayGain tags in your files. Song levels every song on its own, Album keeps an album's own dynamics, Auto picks between them. Songs without tags play as they are.", when: "gain", aliases: "normalization replaygain quiet loud" },
   "loudness": { page: "playback", title: "Loudness", caption: "How loud normalised songs play. Quiet follows the tags exactly; Standard and Loud cut loud songs less. Nothing clips.", when: "loudness" },
   "queue": { page: "playback", title: "Queue", caption: "" },
   "autoplay-similar-songs": { page: "playback", title: "Autoplay similar songs", caption: "When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library.", aliases: "queue recommendations continuous" },
   "report-plays-to-the-server": { page: "playback", title: "Report plays to the server", caption: "Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way.", when: "external", aliases: "scrobble last fm" },
-  "download-on-wi-fi-only": { page: "downloads", title: "Download on Wi-Fi only", caption: "Pause downloads on mobile data.", aliases: "wifi wireless" },
+  "download-on-wi-fi-only": { page: "downloads", title: "Download on Wi-Fi only", caption: "Pause downloads on mobile data.", when: "cellular", aliases: "wifi wireless" },
   "download-quality": { page: "downloads", title: "Download quality", caption: "Choose the quality of new downloads." },
   "download-liked-songs": { page: "downloads", title: "Download liked songs", caption: "Keeps every song you like on this phone, so it plays without a connection." },
   "lyrics": { page: "playback", title: "Lyrics", caption: "", aliases: "words subtitles" },
@@ -43,8 +43,8 @@ export const SETTINGS = {
   "listenbrainz": { page: "stats", title: "ListenBrainz", caption: "", aliases: "scrobble" },
   "listenbrainz-token": { page: "stats", title: "ListenBrainz token", caption: "Connect your account to send your listens.", when: "listenbrainzOff", aliases: "scrobble connect login" },
   "send-listens-to-listenbrainz": { page: "stats", title: "Send listens to ListenBrainz", caption: "Send your listening activity to ListenBrainz.", when: "listenbrainz" },
-  "discord": { page: "stats", title: "Discord", caption: "", when: "blednify", aliases: "rich presence" },
-  "discord-status": { page: "stats", title: "Discord status", caption: "Tells your server the title, artist, album and position of the song playing here, so a small program on your computer can show it in Discord. The server keeps only the current song, in memory.", when: "blednify", aliases: "rich presence now playing computer" },
+  "discord": { page: "stats", title: "Discord", caption: "", when: "discord", aliases: "rich presence" },
+  "discord-status": { page: "stats", title: "Discord status", caption: "Tells your server the title, artist, album and position of the song playing here, so a small program on your computer can show it in Discord. The server keeps only the current song, in memory.", when: "discord", aliases: "rich presence now playing computer" },
   "fewer-effects": { page: "navigation", title: "Fewer effects", caption: "For slower phones: no blur, shadows, backdrops or tiny Bled. Expressive navigation needs the blur, so it becomes Floating.", when: "android", aliases: "performance animations low end speed" },
   "tiny-bled": { page: "navigation", title: "Tiny Bled", caption: "Sits on the mini player, with any theme. Pick her up or poke her.", when: "mascot" },
   "vibration": { page: "navigation", title: "Vibration", caption: "Light ticks on buttons, swipes and tabs. Off means the app never vibrates.", when: "vibration" },
@@ -69,7 +69,7 @@ export const SETTINGS = {
   "crossfade": { page: "sound", title: "Crossfade", caption: "The end of a song fades into the start of the next.", when: "transitions", aliases: "blend mix fade" },
   "appearance": { page: "appearance", title: "Theme and colors", caption: "Choose the look of the app.", aliases: "dark mode light amoled oled palette" },
   "theme": { page: "appearance", title: "Theme", caption: "Choose a built-in theme.", aliases: "dark mode light amoled oled" },
-  "player-style": { page: "appearance", title: "Player style", caption: "Choose the layout of the Now Playing screen.", aliases: "player layout" },
+  "player-style": { page: "appearance", title: "Player style", caption: "Choose the layout of the Now Playing screen.", when: "notTv", aliases: "player layout" },
   "accent": { page: "appearance", title: "Accent", caption: "Choose an accent or backlight color.", aliases: "colour backlight" },
   "background": { page: "appearance", title: "Background", caption: "Choose a background color.", aliases: "colour" },
   "backdrop": { page: "appearance", title: "Backdrop", caption: "Choose the background effect.", when: "effects" },
@@ -80,7 +80,7 @@ export const SETTINGS = {
   "restore-backup": { page: "backup", title: "Restore a library", caption: "Open a backed-up library.", when: "backupConnected" },
   "network-storage": { page: "network-storage", title: "Network storage", caption: "Stream music from an SMB share or WebDAV folder.", when: "android", aliases: "nas samba nextcloud synology rclone" },
   "storage-used": { page: "downloads", title: "Storage used", caption: "See how much space downloads use." },
-  "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone." },
+  "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone.", when: "picker" },
   "source-code": { page: "about", title: "Source code", caption: "Read the code on GitHub." },
   "licence": { page: "about", title: "Licence: AGPL-3.0", caption: "Free software. Read the full licence." },
   "demo-credits": { page: "about", title: "Demo music credits", caption: "Who made the songs on the demo server." },

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { SearchField, SearchResults } from '@/ui/settings/SettingsSearch';
 import { setting } from '@/ui/settings/registry-pure';
 import { Image } from 'expo-image';
-import { Linking } from 'react-native';
 import Constants from 'expo-constants';
 
 import {
@@ -36,6 +35,8 @@ import { RowIcon, SettingsCard, SettingsScroll } from '@/ui/settings/parts';
 import { useSettingsStyles } from '@/ui/settings/styles';
 import type { IconName } from '@/ui/components/Icon';
 import { resolvePreset } from '@/ui/theme';
+import { hasFilePicker, isTv } from '@/ui/tv/tv';
+import { openLink } from '@/ui/tv/open-link';
 
 /** The Settings menu: one row per page, each saying what is on it. The pages are in [page].tsx. */
 export default function SettingsScreen() {
@@ -70,8 +71,8 @@ export default function SettingsScreen() {
           chevron
           onPress={nav.appearance}
         />
-        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
-        {appIconSupported ? (
+        {hasNavigation ? <PageRow page="navigation" icon="phone-portrait-outline" subtitle={isTv ? 'Effects' : wide ? 'Effects, vibration' : `${navName} · effects, vibration`} /> : null}
+        {appIconSupported && !isTv ? (
           <ListRow
             leading={<Image source={appIconById(appIcon).image} style={styles.rowAppIcon} />}
             title={setting('app-icon').title}
@@ -85,13 +86,13 @@ export default function SettingsScreen() {
         <PageRow page="playback" icon="play-outline" subtitle="Streaming quality, volume, autoplay, lyrics" />
         <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
         {networkStorageSupported ? <PageRow page="network-storage" icon="server-outline" subtitle="SMB and WebDAV" /> : null}
-        {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · quality, Wi-Fi, import`} /> : null}
-        <PageRow page="stats" icon="trending-up" subtitle="Listening history, ListenBrainz, Discord" />
+        {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · ${isTv ? 'quality' : 'quality, Wi-Fi, import'}`} /> : null}
+        <PageRow page="stats" icon="trending-up" subtitle={isTv ? 'Listening history, ListenBrainz' : 'Listening history, ListenBrainz, Discord'} />
       </SettingsCard>
       {kind === 'blednify' ? (
         <SettingsCard>
           <PageRow page="backup" icon="key-outline" subtitle="Playlists and likes, library key, restore" />
-          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? `${plural(held, 'song')} missing · review` : 'Upload music, import playlists, rescan'} />
+          <PageRow page="admin" icon="shield-checkmark-outline" subtitle={held > 0 ? `${plural(held, 'song')} missing · review` : hasFilePicker ? 'Upload music, import playlists, rescan' : 'Import playlists, rescan'} />
         </SettingsCard>
       ) : null}
       <SettingsCard>
@@ -100,7 +101,7 @@ export default function SettingsScreen() {
           title="Support Blednify"
           subtitle="Free, no ads. Donations keep it going"
           chevron
-          onPress={() => void Linking.openURL(SUPPORT_URL)}
+          onPress={() => openLink(SUPPORT_URL)}
         />
         <PageRow page="about" icon="information-circle-outline" subtitle={`Version ${Constants.expoConfig?.version ?? '—'} · source code, licence`} />
       </SettingsCard>

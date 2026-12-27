@@ -58,6 +58,8 @@ import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
+import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -82,14 +84,14 @@ export default function LibraryScreen() {
           {short ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.chipsInline}>
               {sectionsFor(fileStorageSupported).map((f) => (
-                <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+                <Chip key={f.key} nativeID={filter === f.key ? TV_FIRST : undefined} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
               ))}
             </ScrollView>
           ) : null}
           <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
           <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
           <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
-          {fileStorageSupported ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && hasFilePicker ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
         <LibraryPins />
         {wide ? (
@@ -100,7 +102,7 @@ export default function LibraryScreen() {
             style={styles.chipsScroll}
             contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}>
             {sectionsFor(fileStorageSupported).map((f) => (
-              <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
+              <Chip key={f.key} nativeID={filter === f.key ? TV_FIRST : undefined} label={f.label} selected={filter === f.key} onPress={() => select(f.key)} />
             ))}
           </ScrollView>
         ) : null}
@@ -147,11 +149,13 @@ function PlaylistsList() {
             title="New playlist"
             onPress={promptNewPlaylist}
           />
-          <ListRow
-            leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
-            title="Import playlist file"
-            onPress={() => router.push('/import-playlist-file')}
-          />
+          {hasFilePicker ? (
+            <ListRow
+              leading={<View style={styles.newTile}><Icon name="playlist-import" size={24} color={colors.accentText} /></View>}
+              title="Import playlist file"
+              onPress={() => router.push('/import-playlist-file')}
+            />
+          ) : null}
           {admin ? (
             <ListRow
               leading={
@@ -277,7 +281,7 @@ function AlbumsGrid() {
           icon="disc-outline"
           title="No albums yet"
           message={fileStorageSupported ? 'Import music or connect your server to see albums here.' : 'Connect your server to see albums here.'}>
-          {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
+          {fileStorageSupported && hasFilePicker ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={openLibraryImport} /> : null}
         </EmptyState>
         )
       }
@@ -370,7 +374,7 @@ function ArtistsGrid() {
           <View style={styles.gridCell}>
             <AlbumCard
               title={item.name}
-              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? 'on this phone' : '']
+              subtitle={[artistCountLabel(item, unit), item.origin === 'local' && onServer.has(foldName(item.name)) ? `on this ${DEVICE}` : '']
                 .filter(Boolean)
                 .join(' · ')}
               artworkUri={item.artworkUri}
@@ -429,17 +433,17 @@ function OfflineNote({ why, what }: { why: Unreachable; what: string }) {
   if (why !== 'refused')
     return (
       <Text variant="caption" style={styles.gridNote}>
-        {unreachablePrefix(why, phoneOffline)} · {what} on this phone
+        {unreachablePrefix(why, phoneOffline)} · {what} on this {DEVICE}
       </Text>
     );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Access token refused. Showing ${what} on this phone. Open Settings to fix the token.`}
+      accessibilityLabel={`Access token refused. Showing ${what} on this ${DEVICE}. Open Settings to fix the token.`}
       onPress={() => nav.settingsPage('server')}
       style={styles.gridNoteButton}>
       <Text variant="caption" style={styles.flex}>
-        Access token refused · {what} on this phone
+        Access token refused · {what} on this {DEVICE}
       </Text>
       <Text variant="caption" color={colors.accentText}>
         Fix in Settings
@@ -528,13 +532,13 @@ function DeviceList() {
     <TrackList
       list="device"
       tracks={tracks}
-      extra={<IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} />}
+      extra={hasFilePicker ? <IconButton icon="add" label="Import music" variant="filled" onPress={openLibraryImport} /> : undefined}
       empty={
         <EmptyState
           icon="phone-portrait-outline"
           title="No music on this device"
-          message="Import audio files from your phone. They stay on this phone.">
-          <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} />
+          message={hasFilePicker ? 'Import audio files from your phone. They stay on this phone.' : 'This TV has no files app to import audio from.'}>
+          {hasFilePicker ? <PrimaryButton label="Import music" icon="add" onPress={openLibraryImport} /> : null}
         </EmptyState>
       }
     />

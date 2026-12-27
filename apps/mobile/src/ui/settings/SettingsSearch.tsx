@@ -10,6 +10,7 @@ import { Text } from '@/ui/components/Text';
 import { useIsWide } from '@/ui/layout';
 import { isIosWeb } from '@/ui/platform';
 import { useColors } from '@/ui/theme';
+import { hasFilePicker, isTv } from '@/ui/tv/tv';
 import { SETTINGS_PAGES } from './pages';
 import { SettingsCard } from './parts';
 import { searchSettings, setting, type Visibility } from './registry-pure';
@@ -19,7 +20,7 @@ export function SearchField({ query, onChange }: { query: string; onChange: (que
   const s = useSettingsStyles();
   const c = useColors();
   return (
-    <View style={s.searchField}>
+    <View collapsable={!isTv} style={s.searchField}>
       <Icon name="search-outline" size={20} color={c.textSecondary} />
       <TextInput
         disableFullscreenUI
@@ -61,15 +62,15 @@ export function SearchResults({ query }: { query: string }) {
   const blednify = settings.serverKind === 'blednify';
   const gain = !web || gainSupported;
   const show: Record<Visibility, boolean> = {
-    native: !web, web, android, usb: hasUsbSound, phone: !wide, mascot: !wide && !lite,
-    vibration: android || (!wide && !isIosWeb),
+    native: !web, web, android, usb: hasUsbSound, phone: !wide && !isTv, mascot: !wide && !lite && !isTv,
+    vibration: (android && !isTv) || (!wide && !isIosWeb && !isTv), picker: hasFilePicker,
     eq: !support.eq, eqOn: !support.eq && sound.eqOn, spatial: !support.spatial,
     speed: !support.speed, transitions: !support.androidOnly, gapless: !support.androidOnly && !!sound.crossfadeSec,
     gain, loudness: gain && settings.normalization !== 'off',
-    external: !blednify, blednify, listenbrainz: !!lb.user, listenbrainzOff: !lb.user,
-    admin: settings.adminMode, upload: settings.adminMode && fileStorageSupported,
-    effects: !lite, classicPlayer: !silver && (!theme.playerStyle || theme.playerStyle === 'classic'),
-    coverColors: !silver, backupConnected: blednify && !!settings.serverUrl, appIcon: appIconSupported, hasKey: blednify && !!settings.serverUrl && !!sync.key,
+    external: !blednify, blednify, discord: blednify && !isTv, listenbrainz: !!lb.user, listenbrainzOff: !lb.user,
+    admin: settings.adminMode, upload: settings.adminMode && fileStorageSupported && hasFilePicker,
+    effects: !lite, notTv: !isTv, cellular: !web && !isTv, classicPlayer: !isTv && !silver && (!theme.playerStyle || theme.playerStyle === 'classic'),
+    coverColors: !silver, backupConnected: blednify && !!settings.serverUrl, appIcon: appIconSupported && !isTv, hasKey: blednify && !!settings.serverUrl && !!sync.key,
   };
   const results = searchSettings(query, ({ page, when }) =>
     (blednify || (page !== 'admin' && page !== 'backup')) && (page !== 'downloads' || fileStorageSupported) &&

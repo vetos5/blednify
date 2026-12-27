@@ -10,6 +10,7 @@ import { Text } from '@/ui/components/Text';
 import { showToast } from '@/ui/overlay';
 import { SwitchRow } from '@/ui/settings/parts';
 import { makeStyles, space } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 
 import { CAN_BLUR } from './SyncedLyrics';
 
@@ -82,8 +83,8 @@ export function LyricsOptions({
           </View>
         ) : null}
       </View>
-      {text && same ? <SheetAction icon="share-outline" label="Share lyrics as a picture" onPress={onShare} /> : null}
-      {text && same && Platform.OS === 'android' ? <SheetAction icon="language-outline" label="Translate in another app" onPress={translate} /> : null}
+      {text && same && !isTv ? <SheetAction icon="share-outline" label="Share lyrics as a picture" onPress={onShare} /> : null}
+      {text && same && Platform.OS === 'android' && !isTv ? <SheetAction icon="language-outline" label="Translate in another app" onPress={translate} /> : null}
     </SheetScrollView>
   );
 }

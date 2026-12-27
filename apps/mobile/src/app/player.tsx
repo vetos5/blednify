@@ -74,6 +74,8 @@ import { useLook, usePlayerStyle, type Look } from '@/ui/look';
 import { goBack, nav } from '@/ui/nav';
 import { dropScreenToast, showSheet, veilScreenToast } from '@/ui/overlay';
 import { useTransitionSettled } from '@/ui/transition';
+import { isTv } from '@/ui/tv/tv';
+import { TvPlayer } from '@/ui/tv/TvPlayer';
 import { titleFont, useTitleFonts } from '@/ui/title-font';
 import { blend, ForceDark, makeStyles, PaletteScope, radius, space, useColors, webLayer, withAlpha } from '@/ui/theme';
 import { spokenLabel } from '@/ui/a11y';
@@ -170,6 +172,14 @@ export default function PlayerScreen() {
   const wide = useIsWide();
   const [sheetDown, setSheetDown] = useState(false);
   const silver = useColors().silver;
+  if (isTv) {
+    return (
+      <ForceDark>
+        <ImmersiveStatusBar />
+        <TvNowPlaying />
+      </ForceDark>
+    );
+  }
   // The Silver theme's player is a silver device, not a dark sheet over the cover: the theme's own bar and palette.
   if (silver && !wide) return <PlayerScreenContent onSheetDownChange={setSheetDown} />;
   return (
@@ -200,6 +210,17 @@ function WideNowPlaying() {
   return (
     <PaletteScope value={look.palette}>
       <DesktopNowPlaying />
+    </PaletteScope>
+  );
+}
+
+/** The TV's own player, in the cover's colors like the others. */
+function TvNowPlaying() {
+  const current = usePlayer((s) => s.current);
+  const look = usePlayerLook(current);
+  return (
+    <PaletteScope value={look.palette}>
+      <TvPlayer backdrop={<Backdrop uri={current?.artworkUri ?? null} look={look} split={false} />} />
     </PaletteScope>
   );
 }

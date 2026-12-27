@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/ui/components/PrimaryButton';
 import { Text } from '@/ui/components/Text';
 import { showToast } from '@/ui/overlay';
 import { useColors } from '@/ui/theme';
+import { isTv } from '@/ui/tv/tv';
 import { Section, ToggleRow } from './parts';
 import { useSettingsStyles } from './styles';
 
@@ -16,7 +17,8 @@ export function DiscordSection() {
   const colors = useColors();
   const { on, code, problem } = useNowPlayingShare();
   const [shown, setShown] = useState(false);
-  if (useServerKind() !== 'blednify') return null;
+  // Nobody types a code that long from a TV to a computer.
+  if (useServerKind() !== 'blednify' || isTv) return null;
 
   const send = async () => {
     if (!code) return;

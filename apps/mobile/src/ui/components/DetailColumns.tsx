@@ -10,6 +10,8 @@ import { useChromeInset, useShowsMini } from '../chrome';
 import { useIsWide, useScreenShape } from '../layout';
 import { detailPaneWidth } from '../layout-pure';
 import { space } from '../theme';
+import { isTv } from '../tv/tv';
+import { TV_RAIL_WIDTH } from '../tv/tv-pure';
 import { useOwnSideInsets } from './PageFrame';
 
 export type DetailPane = {
@@ -25,7 +27,10 @@ export type DetailPane = {
 export function useDetailPane(): DetailPane | null {
   const { split } = useScreenShape();
   const wide = useIsWide();
-  const { width, height } = useWindowDimensions();
+  const window = useWindowDimensions();
+  // The TV's navigation rail stands beside every page that has columns.
+  const width = window.width - (isTv ? TV_RAIL_WIDTH : 0);
+  const height = window.height;
   const { left, right } = useOwnSideInsets();
   const { bottom } = useSafeAreaInsets();
   const mini = useShowsMini() ? MINI_SPACE : 0;

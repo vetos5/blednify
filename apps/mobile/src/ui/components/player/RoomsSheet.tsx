@@ -16,6 +16,7 @@ import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import QrCodeSvg from '../QrCodeSvg';
 import { Text } from '../Text';
+import { isTv } from '@/ui/tv/tv';
 
 export function openRooms(invite?: { code: string; server: string }) {
   showSheet(<RoomsSheet invite={invite} />);
@@ -102,13 +103,13 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               <View style={styles.flex}>
                 <Text variant="caption">Room code</Text>
                 <Text variant="title" selectable style={styles.code}>{snapshot.code}</Text>
-                <Text variant="caption">Scan it, or send a link.</Text>
+                <Text variant="caption">{isTv ? 'Scan it, or enter the code.' : 'Scan it, or send a link.'}</Text>
               </View>
             </View>
-            <View style={styles.row}>
+            {isTv ? null : <View style={styles.row}>
               <PrimaryButton label="Web link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(webLink)} />
               <PrimaryButton label="App link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(appLink)} />
-            </View>
+            </View>}
             {copyLink ? <Text selectable>{copyLink}</Text> : null}
             <Text variant="micro">IN THE ROOM</Text>
             <View>

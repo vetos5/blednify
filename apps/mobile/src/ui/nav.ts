@@ -47,10 +47,15 @@ export const nav = {
   library: (filter?: LibraryFilter) => toTabs({ pathname: '/library', params: filter ? { filter } : {} }),
 };
 
-/** Name of the focused root-stack screen, kept by the root layout's `screenListeners`. */
-const rootTopStore = create<{ name: string }>(() => ({ name: '(tabs)' }));
-export function trackRootFocus(name: string) {
-  if (rootTopStore.getState().name !== name) rootTopStore.setState({ name });
+/** Name (and key) of the focused root-stack screen, kept by the root layout's `screenListeners`. */
+const rootTopStore = create<{ name: string; key: string | null }>(() => ({ name: '(tabs)', key: null }));
+export function trackRootFocus(name: string, key: string) {
+  const now = rootTopStore.getState();
+  if (now.name !== name || now.key !== key) rootTopStore.setState({ name, key });
+}
+/** Whether this very screen (not just one of its name) is the focused one. */
+export function useIsRootTop(name: string, key: string): boolean {
+  return useStore(rootTopStore, (s) => (s.key === null ? s.name === name : s.key === key));
 }
 /** Focused root-stack screen, as a hook. */
 export function useRootTop(): string {

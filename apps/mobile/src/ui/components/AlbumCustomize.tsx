@@ -14,6 +14,7 @@ import {
 import { haptics } from '../haptics';
 import { showSheet, showToast } from '../overlay';
 import { makeStyles, space, useColors } from '../theme';
+import { hasFilePicker } from '@/ui/tv/tv';
 import { TITLE_FONT_NAMES } from '../title-font';
 import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { Chip } from './Chip';
@@ -56,11 +57,11 @@ function Customize({ album }: { album: AlbumRef }) {
     <View>
       <SheetHeader title="Customize album" subtitle={album.title} artworkUri={poster ?? album.artworkUri} artworkLabel={album.title} />
       <SheetScrollView style={{ maxHeight: listHeight }}>
-        <SheetAction icon="image-outline" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} />
+        {hasFilePicker ? <SheetAction icon="image-outline" label={look?.poster ? 'Change poster image' : 'Choose poster image'} keepOpen onPress={() => pick('poster')} /> : null}
         {look?.poster ? (
           <SheetAction icon="close-circle-outline" label="Remove poster image" keepOpen onPress={() => setAlbumLook(album.key, { poster: undefined })} />
         ) : null}
-        <SheetAction icon="pencil-outline" label={look?.logo ? 'Change logo (PNG)' : 'Choose logo (transparent PNG)'} keepOpen onPress={() => pick('logo')} />
+        {hasFilePicker ? <SheetAction icon="pencil-outline" label={look?.logo ? 'Change logo (PNG)' : 'Choose logo (transparent PNG)'} keepOpen onPress={() => pick('logo')} /> : null}
         {look?.logo ? (
           <SheetAction icon="close-circle-outline" label="Remove logo" keepOpen onPress={() => setAlbumLook(album.key, { logo: undefined })} />
         ) : null}

@@ -45,6 +45,7 @@ import { useDesk } from '@/ui/desktop/store';
 import { useChromeInset , useSurfaceFinish } from '@/ui/chrome';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { makeStyles, radius, silverEdge, space, useColors, withAlpha } from '@/ui/theme';
+import { DEVICE, hasFilePicker, isTv } from '@/ui/tv/tv';
 
 type Item =
   | { type: 'header'; key: string; title: string }
@@ -96,7 +97,7 @@ export default function SearchScreen() {
       items.push({
         type: 'header',
         key: 'h:offline',
-        title: `${unreachablePrefix(unreachable, phoneOffline)} · results from this phone`,
+        title: `${unreachablePrefix(unreachable, phoneOffline)} · results from this ${DEVICE}`,
       });
     if (shownTracks.length) {
       items.push({ type: 'header', key: 'h:tracks', title: 'Songs' });
@@ -138,7 +139,8 @@ export default function SearchScreen() {
   };
 
   const field = (
-      <View style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
+      // Kept as a real parent on a TV, so the focus ring goes round the pill and not the input inside it.
+      <View collapsable={!isTv} style={[styles.field, windows ? styles.fieldFramed : [finish, { marginHorizontal: gutter }], wide && styles.fieldWide, short && !windows && styles.fieldBeside]}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <TextInput
           disableFullscreenUI
@@ -218,7 +220,7 @@ export default function SearchScreen() {
         </ScrollView>
       ) : items.length === 0 && !isLoading && unreachable ? (
         // Not "no results": the server's music couldn't be searched at all.
-        <ServerUnreachable reason={unreachable} message="Nothing on this phone matches. Server results show up once it’s back." retry={retry} />
+        <ServerUnreachable reason={unreachable} message={`Nothing on this ${DEVICE} matches. Server results show up once it’s back.`} retry={retry} />
       ) : items.length === 0 && !isLoading ? (
         <EmptyState icon="search" title={`No results for “${deferred}”`} message="Try a different spelling, or search by artist or album." />
       ) : (
@@ -351,7 +353,9 @@ const BROWSE_ALL: BrowseItem[] = [
   { label: 'Import music', icon: 'add-circle', hue: '#5B6CF0', action: importMusic },
 ];
 const FILE_ONLY = new Set(['Downloaded', 'On this device', 'Import music']);
-const BROWSE = fileStorageSupported ? BROWSE_ALL : BROWSE_ALL.filter((b) => !FILE_ONLY.has(b.label));
+const BROWSE = (fileStorageSupported ? BROWSE_ALL : BROWSE_ALL.filter((b) => !FILE_ONLY.has(b.label))).filter(
+  (b) => hasFilePicker || b.action !== importMusic,
+);
 
 function BrowseGrid() {
   const styles = useStyles();

@@ -63,6 +63,7 @@ import { Text } from '@/ui/components/Text';
 import { closeSheet, showSheet, showToast } from '@/ui/overlay';
 import { makeStyles, radius, space, useColors } from '@/ui/theme';
 import { noWidow } from '@/ui/text';
+import { isTv } from '@/ui/tv/tv';
 
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
 import { RangeSlider } from './RangeSlider';
@@ -205,34 +206,37 @@ function Faders({ curve }: { curve: Extract<EqCurve, { kind: 'graphic' }> }) {
   const styles = useStyles();
   const [drag, setDrag] = useState<{ band: number; db: number } | null>(null);
   return (
-    <View style={styles.faders}>
-      {curve.bands.map((gain, i) => {
-        const db = drag?.band === i ? drag.db : gain;
-        return (
-          <View key={BAND_LABELS[i]} style={styles.band}>
-            <Text variant="mono" style={styles.small}>
-              {db > 0 ? `+${db}` : db}
-            </Text>
-            <RangeSlider
-              vertical
-              length={150}
-              label={`${BAND_LABELS[i]} hertz`}
-              value={gain}
-              min={-MAX_GAIN_DB}
-              max={MAX_GAIN_DB}
-              step={1}
-              from={0}
-              format={formatDb}
-              onDrag={(v) => setDrag(v === null ? null : { band: i, db: v })}
-              onCommit={(v) => setBand(i, v)}
-            />
-            <Text variant="caption" style={styles.small}>
-              {BAND_LABELS[i]}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
+    <>
+      {isTv ? <Text variant="caption">Press OK on a band to change it with up and down, and OK again when done.</Text> : null}
+      <View style={styles.faders}>
+        {curve.bands.map((gain, i) => {
+          const db = drag?.band === i ? drag.db : gain;
+          return (
+            <View key={BAND_LABELS[i]} style={styles.band}>
+              <Text variant="mono" style={styles.small}>
+                {db > 0 ? `+${db}` : db}
+              </Text>
+              <RangeSlider
+                vertical
+                length={150}
+                label={`${BAND_LABELS[i]} hertz`}
+                value={gain}
+                min={-MAX_GAIN_DB}
+                max={MAX_GAIN_DB}
+                step={1}
+                from={0}
+                format={formatDb}
+                onDrag={(v) => setDrag(v === null ? null : { band: i, db: v })}
+                onCommit={(v) => setBand(i, v)}
+              />
+              <Text variant="caption" style={styles.small}>
+                {BAND_LABELS[i]}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </>
   );
 }
 

@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '@/ui/haptics';
 import { makeStyles, useColors } from '@/ui/theme';
+import { useTvAdjust } from '@/ui/tv/tv';
 
 const THUMB = 16;
 const TRACK = 4;
@@ -101,6 +102,8 @@ export function RangeSlider({ value, min, max, step, onCommit, onDrag, label, fo
   const gesture = useCompetingGestures(pan, tap);
 
   const stepBy = (d: number) => commit(Math.round(Math.min(max, Math.max(min, value + d * step)) * 1000) / 1000);
+  // TV: the focused slider takes left and right; a fader is taken hold of with OK, then moves with up and down.
+  const { held, focusProps } = useTvAdjust(stepBy, undefined, vertical);
 
   const at = (v: number) => (Math.min(max, Math.max(min, v)) - min) / (max - min);
   const lo = Math.min(at(from), at(shown));
@@ -138,7 +141,8 @@ export function RangeSlider({ value, min, max, step, onCommit, onDrag, label, fo
         onAccessibilityAction={(e) => stepBy(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={(e) => size.set(vertical ? e.nativeEvent.layout.height : e.nativeEvent.layout.width)}
         style={vertical ? [styles.fader, { height: length }] : styles.slider}
-        {...web}>
+        {...web}
+        {...focusProps}>
         <View pointerEvents="none" style={vertical ? styles.faderRun : styles.sliderRun}>
           <View style={vertical ? styles.faderTrack : styles.sliderTrack} />
           <View
@@ -148,7 +152,7 @@ export function RangeSlider({ value, min, max, step, onCommit, onDrag, label, fo
                 : [styles.sliderFill, { left: pct(lo), width: pct(span), backgroundColor: colors.accent }]
             }
           />
-          <View style={vertical ? [styles.thumb, styles.faderThumb, { bottom: pct(at(shown)) }] : [styles.thumb, styles.sliderThumb, { left: pct(at(shown)) }]} />
+          <View style={vertical ? [styles.thumb, styles.faderThumb, { bottom: pct(at(shown)) }, held && { backgroundColor: colors.accent, transform: [{ scale: 1.5 }] }] : [styles.thumb, styles.sliderThumb, { left: pct(at(shown)) }]} />
         </View>
       </View>
     </GestureDetector>

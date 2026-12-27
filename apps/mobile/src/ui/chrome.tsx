@@ -14,6 +14,7 @@ import { movingList } from './scroll-glass';
 import { minimizeStore } from './chrome-minimize';
 import { LiquidSurface } from './liquid';
 import { isIosWeb } from './platform';
+import { isTv } from './tv/tv';
 import { useIsSelecting } from './selection';
 import { gradientFill, isLcd, makeStyles, metalOf, SILVER_EDGE_WIDTH, space, useColors, withAlpha } from './theme';
 
@@ -32,7 +33,7 @@ export { CHROME_GAP, type ChromeLook, type PillGeometry };
  */
 export function useChromeStyle(): NavStyle {
   const style = navStyleShown(useNavStyle(), useLite());
-  return useIsWide() ? 'classic' : style;
+  return useIsWide() || isTv ? 'classic' : style;
 }
 
 /**
@@ -100,7 +101,7 @@ export function useChromeInset(kind: 'tabs' | 'detail'): number {
 export function useShowsMini(): boolean {
   const hasTrack = usePlayer((s) => s.current !== null);
   const selecting = useIsSelecting();
-  return hasTrack && !selecting;
+  return hasTrack && !selecting && !isTv;
 }
 
 /** What a list pads further while the selection bar is up (see `selectionInset`); 0 otherwise. */

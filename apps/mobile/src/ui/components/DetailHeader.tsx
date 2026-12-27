@@ -9,6 +9,7 @@ import { useLite } from '@/core';
 import { Pressable } from '../desktop/web';
 import { useGutter, useIsWide } from '../layout';
 import { isLcd, makeStyles, radius, space, useColors, withAlpha } from '../theme';
+import { TV_FIRST } from '../tv/FocusScope';
 import { ArtworkBackdrop } from './Artwork';
 import { Backdrop } from './Backdrop';
 import type { DetailPane } from './DetailColumns';
@@ -106,7 +107,7 @@ export function DetailHeader({
           </View>
         </View>
         <View style={styles.buttons}>
-          <PrimaryButton label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
+          <PrimaryButton nativeID={TV_FIRST} label="Play" icon="play" onPress={() => onPlay?.()} disabled={disabled} style={styles.wideButton} />
           {onShuffle === null ? null : <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.wideButton} />}
           {actions}
         </View>
@@ -146,7 +147,7 @@ export function DetailHeader({
       {/* Silver's window is narrower than the page: Play and Shuffle share a row there and the rest goes under them. In
           a column of its own everything flows in one wrapping row, Shuffle as its icon. */}
       <View style={[styles.buttons, inWindow && styles.buttonsWrap, pane && styles.buttonsPane]}>
-        <PrimaryButton label="Play" icon="play" iconOnly={playIconOnly} onPress={() => onPlay?.()} disabled={disabled} style={pane ? [styles.playPane, playIconOnly && styles.playPaneIcon, styles.snug] : inWindow ? styles.half : [styles.flex, styles.snug]} />
+        <PrimaryButton nativeID={TV_FIRST} label="Play" icon="play" iconOnly={playIconOnly} onPress={() => onPlay?.()} disabled={disabled} style={pane ? [styles.playPane, playIconOnly && styles.playPaneIcon, styles.snug] : inWindow ? styles.half : [styles.flex, styles.snug]} />
         {onShuffle === null ? null : pane ? (
           <PrimaryButton label="Shuffle" icon="shuffle" variant="surface" iconOnly onPress={() => onShuffle?.()} disabled={!onShuffle} style={styles.shufflePane} />
         ) : inWindow ? (

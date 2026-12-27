@@ -4,6 +4,7 @@ import { TextInput } from 'react-native';
 
 import { Text } from '@/ui/components/Text';
 import { useColors } from '@/ui/theme';
+import { DEVICE } from '@/ui/tv/tv';
 import { useSettingsStyles } from './styles';
 
 /** The login of a Navidrome/Subsonic or Jellyfin server: username and password. */
@@ -32,8 +33,8 @@ export function LoginFields({
     <>
       <Text variant="caption">
         {kind === 'jellyfin'
-          ? 'Your login on this Jellyfin server. The password isn’t stored: the phone keeps the access token Jellyfin gives it, and only music libraries are used.'
-          : 'Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the phone keeps the token the Subsonic API asks for.'}
+          ? `Your login on this Jellyfin server. The password isn’t stored: the ${DEVICE} keeps the access token Jellyfin gives it, and only music libraries are used.`
+          : `Your login on this Subsonic server (Navidrome, Gonic, Airsonic…). The password isn’t stored: the ${DEVICE} keeps the token the Subsonic API asks for.`}
       </Text>
       <SearchTarget id="username">
         <TextInput
