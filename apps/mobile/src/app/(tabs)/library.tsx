@@ -59,7 +59,7 @@ import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
 import { makeStyles, radius, silverEdge, space, useColors } from '@/ui/theme';
 import { TV_FIRST } from '@/ui/tv/FocusScope';
-import { DEVICE, hasFilePicker } from '@/ui/tv/tv';
+import { DEVICE, forDevice, hasFilePicker, isTv } from '@/ui/tv/tv';
 
 export default function LibraryScreen() {
   const styles = useStyles();
@@ -170,7 +170,7 @@ function PlaylistsList() {
           ) : null}
         </>
       }
-      ListEmptyComponent={<EmptyState icon="list" title="No playlists yet" message="Create one, then long-press any song to add it." />}
+      ListEmptyComponent={<EmptyState icon="list" title="No playlists yet" message={forDevice('Create one, then long-press any song to add it.')} />}
       renderItem={({ item }) => {
         if (item.type === 'heading')
           return (
@@ -519,7 +519,7 @@ function DownloadedList() {
         <EmptyState
           icon="arrow-down-circle-outline"
           title="No downloads"
-          message="Download server songs to listen offline. Long-press a song or use the download button in the player."
+          message={isTv ? 'Download server songs to listen offline: hold OK on a song.' : 'Download server songs to listen offline. Long-press a song or use the download button in the player.'}
         />
       }
     />

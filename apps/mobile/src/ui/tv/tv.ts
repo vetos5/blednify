@@ -10,8 +10,14 @@ export const isTv = Platform.OS === 'android' && Platform.isTV;
 
 /** What the app calls the thing it runs on. */
 export const DEVICE = isTv ? 'TV' : 'phone';
-/** A shared caption as a TV reads it. */
-export const forDevice = (text: string) => (isTv ? text.replace(/\bphone(s?)\b/g, 'TV$1') : text);
+/** A shared caption as a TV reads it: its own name for the device, and the remote's long press. */
+export const forDevice = (text: string) =>
+  isTv
+    ? text
+        .replace(/\bphone(s?)\b/g, 'TV$1')
+        .replace(/\bLong-press\b/g, 'Hold OK on')
+        .replace(/\blong-press\b/g, 'hold OK on')
+    : text;
 
 /** `menu`, `left`, `leftUp`, …; `any` for every key press. */
 export type TvKey = string;
