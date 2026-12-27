@@ -228,8 +228,8 @@ function SongSlot({ track, width, left }: { track: AppTrack; width: number; left
   );
 }
 
-/** Height kept for the title and artist under that cover. */
-const SONG_TEXT = 48;
+/** Height kept for the title and artist under that cover; a TV's larger type needs more. */
+const SONG_TEXT = isTv ? 60 : 48;
 
 /** Starts picking at the line being sung. Its own component, so the page doesn't re-render as the lines go by. */
 function ShareButton({ synced, onPick }: { synced: LyricLine[] | null; onPick: (at: number | null) => void }) {
