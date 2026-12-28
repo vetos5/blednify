@@ -325,7 +325,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
       {kind === 'blednify' ? (
         <>
           <Text variant="caption">
-            Access token, only if the server requires one (for example behind a Cloudflare tunnel). Stored on this {DEVICE}.
+            {status.needsToken ? 'This server needs an access token: its LISTEN_TOKEN.' : 'Access token: your server’s LISTEN_TOKEN, if it has one.'} Stored on this {DEVICE}.
           </Text>
           <SearchTarget id="access-token">
             <TextInput
@@ -336,7 +336,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
                 setToken(v);
                 setResult(null);
               }}
-              placeholder="Access token (optional)"
+              placeholder="Access token"
               accessibilityLabel={setting('access-token').title}
               placeholderTextColor={colors.textTertiary}
               autoCapitalize="none"
@@ -386,7 +386,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
               : status.online
                 ? `Online · ${plural(status.trackCount, 'song')}`
                 : status.needsToken
-                  ? 'Server needs the access token below'
+                  ? 'Needs its access token'
                   : 'Offline'}
           </Text>
         </View>

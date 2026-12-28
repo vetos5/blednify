@@ -19,12 +19,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { AUTOPLAY_MODES } from '@/core/player/autoplay';
 import { setAutoplayMode } from '@/core/settings';
-import { Chip } from '@/ui/components/Chip';
 import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { player, upcoming, useSettings, usePlayer, type AppTrack } from '@/core';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
 import { EmptyState } from '@/ui/components/EmptyState';
+import { Chip } from '@/ui/components/Chip';
 import { Equalizer } from '@/ui/components/Equalizer';
 import { Icon } from '@/ui/components/Icon';
 import { ScreenHeader } from '@/ui/components/ScreenHeader';
@@ -243,13 +243,20 @@ export function QueueList() {
                 <View style={styles.upNextHeader}>
                   <Text variant="micro">UP NEXT · {upNext.length}</Text>
                   <View style={styles.actions}>
-                    <Pressable accessibilityRole="button" onPress={() => { setSelecting(!selecting); setSelected(new Set()); }}><Text color={colors.accentText}>{selecting ? 'Cancel' : 'Select'}</Text></Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => selecting ? setSelected(new Set(upNext.map((item) => item.abs))) : addTracks(upNext.map((item) => item.track))}><Text color={colors.accentText}>{selecting ? 'Select all' : 'Add all to playlist'}</Text></Pressable>
-                    {selecting ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: selected.size === 0 }} disabled={selected.size === 0} onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}><Text color={colors.accentText}>Add selected ({selected.size})</Text></Pressable> : null}
+                    <Chip label={selecting ? 'Cancel' : 'Select'} onPress={() => { setSelecting(!selecting); setSelected(new Set()); }} />
+                    <Chip
+                      label={selecting ? 'Select all' : 'Add all to playlist'}
+                      onPress={() => (selecting ? setSelected(new Set(upNext.map((item) => item.abs))) : addTracks(upNext.map((item) => item.track)))}
+                    />
+                    {selecting && selected.size > 0 ? (
+                      <Chip
+                        selected
+                        label={`Add ${selected.size} to playlist`}
+                        onPress={() => addTracks(upNext.filter((item) => selected.has(item.abs)).map((item) => item.track))}
+                      />
+                    ) : null}
                   </View>
-                  <Text variant="caption" style={styles.hint}>
-                    {isTv ? 'Hold OK on a song to move or remove it' : 'Drag ≡ to reorder · swipe left to remove'}
-                  </Text>
+                  {isTv ? <Text variant="caption" style={styles.hint}>Hold OK on a song to move or remove it</Text> : null}
                 </View>
               ) : null}
             </View>
@@ -276,7 +283,7 @@ export function QueueList() {
             ) : undefined
           }
           extraData={selected}
-          renderItem={({ item }) => selecting ? <Pressable style={[styles.rowPress, { height: rowHeight }]} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} index={item.abs} /><View style={styles.handle}><SelectCheck checked={selected.has(item.abs)} /></View></Pressable> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
+          renderItem={({ item }) => selecting ? <View style={{ height: rowHeight }}><Pressable style={styles.rowPress} accessibilityRole="checkbox" accessibilityState={{ checked: selected.has(item.abs) }} accessibilityLabel={spokenLabel(`${item.track.title} by ${item.track.artist}`)} onPress={() => toggle(item.abs)}><RowBody track={item.track} index={item.abs} /><View style={styles.handle}><SelectCheck checked={selected.has(item.abs)} /></View></Pressable></View> : <QueueRow item={item} drag={drag} rowH={rowHeight} onDragStart={startDrag} onDragEnd={endDrag} />}
         />
         {ghost ? <Ghost track={ghost.track} drag={drag} rowH={rowHeight} /> : null}
       </Animated.View>

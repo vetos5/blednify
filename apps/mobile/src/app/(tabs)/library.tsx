@@ -1,6 +1,8 @@
 import { LibraryPins, PinAction, openAlbumLibraryActions } from '@/ui/components/LibraryPins';
 import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { showSheet } from '@/ui/overlay';
+import { NoMusicYet, useNoMusic } from '@/ui/components/NoMusicYet';
+import { songMenuHint } from '@/ui/song-hint';
 import { LibraryTrackList } from '@/ui/components/LibraryTrackList';
 import { FilterField, FILTER_FROM } from '@/ui/components/LibraryFilterField';
 import { FlashList } from '@shopify/flash-list';
@@ -89,9 +91,7 @@ export default function LibraryScreen() {
               ))}
             </ScrollView>
           ) : null}
-          <IconButton icon="list" label="Browse library" onPress={() => router.push("/browse")} />
-          <IconButton icon="trending-up" label="Your stats" onPress={nav.stats} />
-          <IconButton icon="add" label="New playlist" size={26} onPress={promptNewPlaylist} />
+          <IconButton icon="shapes" label="Genres, years, folders" onPress={() => router.push("/browse")} />
           {fileStorageSupported && canImport ? <IconButton icon="folder-open-outline" label="Import music from device" onPress={openLibraryImport} /> : null}
         </View>
         {compact ? null : <LibraryPins />}
@@ -173,6 +173,8 @@ function PlaylistsList() {
   const server = useServerPlaylists();
   const { adminMode, adminToken, subsonic } = useSettings();
   const admin = adminMode && !!adminToken;
+  const wide = useIsWide();
+  const noMusic = useNoMusic();
   const items = useMemo(() => playlistRows(playlists, server), [playlists, server]);
   return (
     <FlashList
@@ -206,7 +208,7 @@ function PlaylistsList() {
           ) : null}
         </>
       }
-      ListEmptyComponent={<EmptyState icon="list" title="No playlists yet" message={forDevice('Create one, then long-press any song to add it.')} />}
+      ListEmptyComponent={noMusic ? <NoMusicYet /> : <EmptyState icon="list" title="No playlists yet" message={songMenuHint(wide, 'Add to playlist')} />}
       renderItem={({ item }) => {
         if (item.type === 'heading')
           return (
@@ -557,6 +559,7 @@ function LikedList() {
 }
 
 function DownloadedList() {
+  const wide = useIsWide();
   const tracks = useLocalTracks().filter((t) => t.origin === 'remote' || (t.network && t.localUri));
   return (
     <TrackList
@@ -567,7 +570,7 @@ function DownloadedList() {
         <EmptyState
           icon="arrow-down-circle-outline"
           title="No downloads"
-          message={isTv ? 'Download server songs to listen offline: hold OK on a song.' : 'Download server songs to listen offline. Long-press a song or use the download button in the player.'}
+          message={`Server songs you download play offline. ${songMenuHint(wide, 'Download')}`}
         />
       }
     />

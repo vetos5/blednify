@@ -108,17 +108,6 @@ function UpNext({ inWindow }: { inWindow: boolean }) {
           </Text>
         </View>
       )}
-
-      <Pressable
-        onPress={openQueue}
-        accessibilityRole="button"
-        accessibilityLabel="Open full queue"
-        style={({ pressed }) => [styles.footerButton, pressed && styles.pressed]}>
-        <Text variant="bodyStrong" color={colors.text}>
-          Open queue
-        </Text>
-        <Icon name="chevron-forward" size={16} color={colors.textSecondary} />
-      </Pressable>
     </View>
   );
 }
@@ -177,15 +166,6 @@ const useStyles = makeStyles((colors) => ({
   emptyContainer: {
     paddingVertical: space.md,
     alignItems: 'center',
-  },
-  footerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: space.sm,
-    paddingHorizontal: space.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   pressed: {
     opacity: 0.7,

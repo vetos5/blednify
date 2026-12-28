@@ -42,8 +42,13 @@ export type TrackActionContext = {
   anchor?: SheetAnchor;
   /** Starts selecting songs with this one selected (TrackRow passes it when its list can be selected from): adds "Select". */
   select?: () => void;
-  /** Entries of the screen that opened it, shown first (the player's "Player style"). */
+  /** Entries of the screen that opened it, shown first; in a player's menu, after the song's own. */
   extra?: ReactNode;
+  /**
+   * Opened from a player, for the song it plays: no Play next, Add to queue or Like (the heart is on screen).
+   * `playlist` and `download`: that player has the button too, so the menu leaves it out.
+   */
+  nowPlaying?: { playlist?: boolean; download?: boolean };
 };
 
 /** Open the long-press / "more" action sheet for a track. */
@@ -62,7 +67,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
   const { adminMode, adminToken } = useSettings();
   const admin = adminMode && !!adminToken;
   const download = useDownloadState(track.key);
-  const { playlist } = context;
+  const { playlist, nowPlaying } = context;
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const listHeight = useSheetListHeight(height * 0.86 - 112 - insets.bottom);
@@ -81,7 +86,9 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       />
       {/* With a screen's own entries the list can pass a short phone's sheet: it scrolls. */}
       <SheetScrollView style={{ maxHeight: listHeight }}>
-      {context.extra}
+      {nowPlaying ? null : context.extra}
+      {nowPlaying ? null : (
+      <>
       <SheetAction
         icon="play-forward-outline"
         label="Play next"
@@ -98,8 +105,12 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
           showToast('Added to queue');
         }}
       />
+      </>
+      )}
       <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks([track], 0, { radio: true })} />
-      <SheetAction icon="add-circle-outline" label="Add to playlist" keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+      {nowPlaying?.playlist ? null : (
+        <SheetAction icon="add-circle-outline" label="Add to playlist" keepOpen onPress={() => showSheet(<PlaylistPicker tracks={[track]} />)} />
+      )}
       {track.origin === 'remote' && !isTv ? (
         <SheetAction
           icon="share-outline"
@@ -110,13 +121,13 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
           }
         />
       ) : null}
-      <SheetAction
+      {nowPlaying ? null : <SheetAction
         icon={liked ? 'heart' : 'heart-outline'}
         iconColor={liked ? colors.accentText : undefined}
         label={liked ? 'Remove from Liked' : 'Like'}
         onPress={() => void attempt(toggleLike(track), liked ? 'Removed from Liked' : 'Added to Liked')}
-      />
-      {fileStorageSupported && (track.origin === 'remote' || track.network) ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
+      />}
+      {!nowPlaying?.download && fileStorageSupported && (track.origin === 'remote' || track.network) ? <DownloadAction track={track} status={download.status} progress={download.progress} /> : null}
       {playlist ? (
         <SheetAction
           icon="remove-circle-outline"
@@ -131,6 +142,7 @@ function TrackActions({ track, context }: { track: AppTrack; context: TrackActio
       {!context.hideArtist ? (
         <SheetAction icon="person-outline" label="Go to artist" onPress={() => go(() => nav.artist(track.artistId, track.origin))} />
       ) : null}
+      {nowPlaying ? context.extra : null}
       {admin && track.origin === 'local' && !track.network ? (
         <SheetAction
           icon="cloud-upload-outline"

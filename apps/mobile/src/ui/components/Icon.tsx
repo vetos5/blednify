@@ -58,9 +58,11 @@ import Play from 'lucide-react-native/icons/play';
 import Plus from 'lucide-react-native/icons/plus';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Repeat from 'lucide-react-native/icons/repeat';
+import Import from 'lucide-react-native/icons/import';
 import Search from 'lucide-react-native/icons/search';
 import Server from 'lucide-react-native/icons/server';
 import Settings from 'lucide-react-native/icons/settings';
+import Shapes from 'lucide-react-native/icons/shapes';
 import Share2 from 'lucide-react-native/icons/share-2';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Shuffle from 'lucide-react-native/icons/shuffle';
@@ -78,6 +80,7 @@ import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Type from 'lucide-react-native/icons/type';
 import Upload from 'lucide-react-native/icons/upload';
 import User from 'lucide-react-native/icons/user';
+import Users from 'lucide-react-native/icons/users';
 import Volume1 from 'lucide-react-native/icons/volume-1';
 import Volume2 from 'lucide-react-native/icons/volume-2';
 import VolumeX from 'lucide-react-native/icons/volume-x';
@@ -218,7 +221,9 @@ const ICON_MAP = {
   'clipboard-paste': { icon: ClipboardPaste },
   'open-outline': { icon: ExternalLink },
   'link-outline': { icon: Link },
-  'playlist-import': { icon: ListMusic },
+  'playlist-import': { icon: Import },
+  shapes: { icon: Shapes },
+  'people-outline': { icon: Users },
   'text-outline': { icon: Type },
   'trending-up': { icon: TrendingUp },
   'volume-high': { icon: Volume2 },

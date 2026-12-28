@@ -13,6 +13,7 @@ import { makeStyles, space } from '@/ui/theme';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { Chip } from './Chip';
 import { IconButton } from './IconButton';
+import { QueueActions } from './QueueActions';
 
 const icons = { album: 'disc-outline', artist: 'person-outline', playlist: 'list' } as const;
 
@@ -61,6 +62,7 @@ function AlbumLibraryActions({ album, extra }: { album: AlbumView; extra?: React
   return (
     <>
       <SheetHeader title={album.title} subtitle={album.artist} artworkUri={album.artworkUri} artworkLabel={album.title} />
+      <QueueActions tracks={tracks} />
       <PinAction target={{ kind: 'album', id: album.id, origin: album.origin, title: album.title }} />
       {tracks.length ? (
         <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} />

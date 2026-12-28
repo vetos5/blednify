@@ -62,6 +62,7 @@ export default function SettingsScreen() {
       {query.trim() ? <SearchResults query={query} /> : <>
       <SettingsCard>
         <PageRow page="server" icon="server-outline" subtitle={connectionLabel(conn.state, conn.trackCount, { downloads: fileStorageSupported, login: kind !== 'blednify' })} />
+        {networkStorageSupported ? <PageRow page="network-storage" icon="folder-open-outline" subtitle="Music from a NAS or computer" /> : null}
       </SettingsCard>
       <SettingsCard>
         <ListRow
@@ -85,7 +86,6 @@ export default function SettingsScreen() {
       <SettingsCard>
         <PageRow page="playback" icon="play-outline" subtitle="Streaming quality, volume, autoplay, lyrics" />
         <PageRow page="sound" icon="options-outline" subtitle={soundSummary(sound, soundSupport)} />
-        {networkStorageSupported ? <PageRow page="network-storage" icon="server-outline" subtitle="SMB and WebDAV" /> : null}
         {fileStorageSupported ? <PageRow page="downloads" icon="arrow-down-circle-outline" subtitle={`${formatBytes(bytesUsed)} used · ${isTv ? 'quality' : 'quality, Wi-Fi, import'}`} /> : null}
         <PageRow page="stats" icon="trending-up" subtitle={isTv ? 'Listening history, ListenBrainz' : 'Listening history, ListenBrainz, Discord'} />
       </SettingsCard>

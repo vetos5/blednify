@@ -153,7 +153,6 @@ function LyricsScreenContent() {
                 trackKey={current.key}
                 synced={!!lyrics?.synced?.length}
                 text={lines.join('\n')}
-                onShare={() => pick(lyrics?.synced ? -1 : null)}
               />,
             )
           }

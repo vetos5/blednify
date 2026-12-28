@@ -75,20 +75,21 @@ export function AdminSection() {
     }, [canCheck, settings.serverUrl, settings.adminToken]),
   );
 
-  const check = async () => {
+  /** Saves a token the server accepts, or one it can't be asked about now. One it refuses is not saved. */
+  const save = async () => {
+    if (checking) return;
     setChecking(true);
     setResult(null);
     const r = await checkAdmin(settings.serverUrl, token);
     setChecking(false);
+    if (r.ok || !r.answered) settings.setAdminToken(token);
+    if (r.ok) haptics.success();
+    else haptics.warn();
     setResult(
       r.ok
-        ? { ok: true, message: `Admin access OK · uploads up to ${formatBytes(r.maxUploadBytes ?? 0)}` }
-        : { ok: false, message: r.error ?? 'Admin check failed' },
+        ? { ok: true, message: `Saved · uploads up to ${formatBytes(r.maxUploadBytes ?? 0)}` }
+        : { ok: false, message: r.answered ? (r.error ?? 'Admin check failed') : `Saved, but not checked: ${r.error ?? 'the server did not answer'}` },
     );
-    if (r.ok) {
-      haptics.success();
-      if (dirty) settings.setAdminToken(token);
-    } else haptics.warn();
   };
 
   const rescan = async (confirmRemove?: number) => {
@@ -135,28 +136,17 @@ export function AdminSection() {
               returnKeyType="done"
               selectionColor={colors.accent}
               cursorColor={colors.accent}
-              onSubmitEditing={check}
+              onSubmitEditing={() => void save()}
               style={styles.input}
             />
           </SearchTarget>
           {result ? <ResultLine result={result} /> : null}
           <View style={styles.buttons}>
             <PrimaryButton
-              label="Check"
-              icon="key-outline"
-              variant="surface"
-              onPress={check}
-              loading={checking}
-              disabled={!token.trim() || !settings.serverUrl}
-              style={styles.flex}
-            />
-            <PrimaryButton
               label="Save"
               icon="checkmark"
-              onPress={() => {
-                settings.setAdminToken(token);
-                showToast('Admin token saved', 'success');
-              }}
+              onPress={() => void save()}
+              loading={checking}
               disabled={!dirty}
               style={styles.flex}
             />
@@ -167,7 +157,7 @@ export function AdminSection() {
                 <ListRow
                   leading={<RowIcon name="cloud-upload-outline" />}
                   title={setting('upload-music').title}
-                  subtitle={active ? `${plural(active, 'file')} in progress` : 'Send audio files from this phone to the server'}
+                  subtitle={active ? `${plural(active, 'file')} in progress` : 'Audio files from this phone'}
                   chevron
                   onPress={nav.upload}
                 />
@@ -177,7 +167,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name="playlist-import" />}
                 title={setting('import-playlist').title}
-                subtitle="Copy a Spotify, SoundCloud or YouTube playlist to the server"
+                subtitle={setting('import-playlist').caption}
                 chevron
                 onPress={nav.importPlaylist}
               />
@@ -186,7 +176,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name="person-outline" />}
                 title={setting('duplicate-artists').title}
-                subtitle="Merge artists written differently, like Пошлая Молли and Poshlaya Molly"
+                subtitle={setting('duplicate-artists').caption}
                 chevron
                 onPress={nav.duplicates}
               />
@@ -196,7 +186,7 @@ export function AdminSection() {
               <ListRow
                 leading={<RowIcon name={held > 0 ? 'alert-circle-outline' : 'refresh'} color={held > 0 ? colors.warning : undefined} />}
                 title={rescanning ? 'Rescanning…' : held > 0 ? 'Review missing songs' : setting('rescan-library').title}
-                subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : 'Pick up files added to the music folder directly'}
+                subtitle={held > 0 ? `${plural(held, 'song')} missing · rescan to review` : 'Finds files added to the music folder'}
                 subtitleColor={held > 0 ? colors.warning : undefined}
                 onPress={rescanning ? undefined : () => void rescan()}
               />

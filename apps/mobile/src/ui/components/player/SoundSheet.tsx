@@ -75,7 +75,8 @@ export function SoundSheet() {
           ) : (
             <View style={styles.chips}>
               <Chip label="Off" selected={!eqOn} onPress={() => setEqOn(false)} />
-              {[...EQ_PRESETS, ...saved].map((p) => (
+              {/* Flat sounds like Off: only the settings page needs it, to level the bands. */}
+              {[...EQ_PRESETS.filter((p) => p.id !== 'flat' || (eqOn && eqId === 'flat')), ...saved].map((p) => (
                 <Chip key={p.id} label={p.name} selected={eqOn && p.id === eqId} onPress={() => selectEq(p.id)} />
               ))}
               {eqId === 'manual' ? <Chip label="Custom" selected={eqOn} onPress={() => setEqOn(true)} /> : null}

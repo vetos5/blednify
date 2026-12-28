@@ -20,10 +20,6 @@ export function CastButton() {
   return nativeCast ? <IconButton icon="tv-outline" label={name ? `Playing on ${name}` : 'Audio output'} onPress={open} /> : null;
 }
 
-export function CastMenuEntry() {
-  return nativeCast ? <SheetAction icon="tv-outline" label="Audio output" keepOpen onPress={open} /> : null;
-}
-
 export function CastLabel() {
   const name = useStore(castStore, (s) => s.name);
   return name ? <Text variant="micro" numberOfLines={1}>Playing on {name}</Text> : null;
@@ -58,7 +54,6 @@ function CastPicker() {
             <Text variant="caption">Playing on {name}</Text>
             <RangeSlider label="Cast volume" value={volume} min={0} max={1} step={0.02}
               format={(v) => `${Math.round(v * 100)}%`} onCommit={(v) => void setCastVolume(v)} />
-            <SheetAction icon="stop" label="Stop casting" keepOpen onPress={() => { if (!busy) void stopCasting(); }} />
           </>
         ) : null}
       </View>

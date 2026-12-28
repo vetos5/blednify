@@ -48,6 +48,7 @@ export default function ImportScreen() {
   const [url, setUrl] = useState('');
   const [artist, setArtist] = useState('');
   const [album, setAlbum] = useState('');
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = adminMode && !!adminToken && !!serverUrl;
@@ -80,9 +81,7 @@ export default function ImportScreen() {
         <View style={styles.card}>
           <Text variant="bodyStrong">Paste a playlist link</Text>
           <Text variant="caption">
-            Spotify playlists, albums and songs, SoundCloud sets and tracks, or YouTube playlists. The server downloads every
-            song into its library and you get a playlist with the same name and cover. You can leave this screen; it keeps
-            going.
+            Spotify, SoundCloud or YouTube. The server downloads the songs; you can leave this screen.
           </Text>
           <TextInput
             disableFullscreenUI
@@ -103,8 +102,10 @@ export default function ImportScreen() {
             editable={ready}
             style={styles.input}
           />
+          {!more ? (
+            <View style={styles.more}><Chip label="Set artist or album" icon="pencil-outline" onPress={() => setMore(true)} /></View>
+          ) : (
           <View style={styles.options}>
-            <Text variant="micro">OPTIONAL</Text>
             <TextInput
               disableFullscreenUI
               value={artist}
@@ -131,11 +132,10 @@ export default function ImportScreen() {
               style={styles.input}
             />
             <Text variant="caption">
-              Set an artist for songs uploaded by someone else, like a fan’s SoundCloud uploads of unreleased tracks: every
-              song goes under that artist, and “Artist - ” is dropped from titles. Without an album, a SoundCloud set’s
-              songs get the set’s name and a single song becomes a single.
+              Replaces the artist or album on every song. Handy for uploads by fans.
             </Text>
           </View>
+          )}
           {error ? <Warn text={error} danger /> : null}
           {!ready ? (
             <Warn text={!serverUrl ? 'Set a server first.' : 'Turn on Admin mode and save the admin token in Settings.'} danger />
@@ -346,6 +346,7 @@ const useStyles = makeStyles((colors) => ({
   },
   warn: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   options: { gap: space.sm },
+  more: { flexDirection: 'row' },
   chips: { gap: space.sm },
   section: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.sm },
   job: {

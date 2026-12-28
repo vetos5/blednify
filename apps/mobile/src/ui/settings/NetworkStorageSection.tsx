@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useNetworkSources } from '@/core/sources/runtime';
-import { cancelSourceScan, removeSource, saveSource, scanSource, testSource } from '@/core/sources/scan';
+import { cancelSourceScan, removeSource, saveSource, scanSource } from '@/core/sources/scan';
 import { errorMessage, type StorageSource } from '@/core/sources/storage-pure';
 import { randomId } from '@/core/util';
 import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
@@ -85,31 +85,27 @@ function SourceForm({ source, saved, close }: { source: StorageSource; saved: bo
     { label: 'Folder', key: 'folder', placeholder: 'Optional' },
     { label: 'Username', key: 'user' },
   ];
-  // A result describes what was in the form when it was tested.
+  // A result describes what was in the form when it was tried.
   function change(patch: Partial<StorageSource>) {
     setResult(null);
     setDraft((s) => ({ ...s, ...patch }));
   }
-  async function run(save: boolean, allowHttp: boolean) {
+  async function run(allowHttp: boolean) {
     setBusy(true);
     setResult(null);
     const settings = { ...draft, port: Number(port), allowHttp };
     const login = saved && !password && draft.user === source.user ? undefined : password;
     try {
-      if (save) {
-        await saveSource(settings, login);
-        close();
-      } else {
-        await testSource(settings, login);
-        setResult({ ok: true, message: 'Connection works.' });
-      }
+      // Tries the connection first.
+      await saveSource(settings, login);
+      close();
     } catch (error) {
       const code = error instanceof Error ? error.message : 'network';
       // Validation errors are authored locally. Native errors are fixed codes and never expose URLs or passwords.
       setResult({ ok: false, message: /^(Enter |Confirm |Wait |Could not save )/.test(code) ? code : errorMessage(code) });
     } finally { setBusy(false); }
   }
-  function submit(save: boolean) {
+  function submit() {
     if (cleartext && !draft.allowHttp) {
       confirm({
         title: 'Use unencrypted WebDAV?',
@@ -117,10 +113,10 @@ function SourceForm({ source, saved, close }: { source: StorageSource; saved: bo
         confirmLabel: 'Allow HTTP',
         onConfirm: () => {
           setDraft((s) => ({ ...s, allowHttp: true }));
-          void run(save, true);
+          void run(true);
         },
       });
-    } else void run(save, cleartext && draft.allowHttp);
+    } else void run(cleartext && draft.allowHttp);
   }
 
   return (
@@ -147,8 +143,7 @@ function SourceForm({ source, saved, close }: { source: StorageSource; saved: bo
           accessibilityLabel="Password" autoCapitalize="none" autoCorrect={false} />
       </View>
       {result ? <ResultLine result={result} /> : null}
-      <PrimaryButton label={busy ? 'Connecting…' : 'Test connection'} disabled={busy} variant="surface" onPress={() => submit(false)} />
-      <PrimaryButton label="Save and scan" disabled={busy} onPress={() => submit(true)} />
+      <PrimaryButton label={busy ? 'Connecting…' : 'Save and scan'} disabled={busy} onPress={submit} />
       <PrimaryButton label="Cancel" variant="surface" disabled={busy} onPress={close} />
     </SearchTarget>
   );

@@ -78,7 +78,7 @@ function NowPlayingInfo({ track }: { track: AppTrack }) {
           onPress={openNowPlaying}
           onContextMenu={(e: MouseEvent) => {
             e.preventDefault();
-            openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY } });
+            openTrackActions(track, { anchor: { x: e.clientX, y: e.clientY }, nowPlaying: {} });
           }}
           style={({ hovered }) => [styles.art, hovered && styles.artHover]}>
           <Artwork uri={track.artworkUri} label={track.album || track.title} size={56} recyclingKey={track.key} priority="high" />

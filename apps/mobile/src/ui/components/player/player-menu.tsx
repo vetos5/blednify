@@ -1,6 +1,5 @@
-import { CastMenuEntry } from './CastPicker';
 import { RoomMenuEntry } from './RoomsSheet';
-/** The player's "more" menu: the song's actions, after what belongs to the player itself. */
+/** The player's "more" menu: what the player has no button for. */
 import { type AppTrack } from '@/core';
 
 import { goBack } from '../../nav';
@@ -12,7 +11,8 @@ import { openSoundSheet } from './SoundSheet';
 import { openPlayerStyle } from './StylePicker';
 
 export function openPlayerMenu(track: AppTrack) {
-  openTrackActions(track, { beforeNavigate: goBack, extra: <PlayerEntries /> });
+  // The TV's player has no download button.
+  openTrackActions(track, { beforeNavigate: goBack, nowPlaying: { playlist: true, download: !isTv }, extra: <PlayerEntries /> });
 }
 
 function PlayerEntries() {
@@ -20,10 +20,9 @@ function PlayerEntries() {
   const silver = useColors().silver;
   return (
     <>
-      {silver || isTv ? null : <SheetAction icon="color-palette-outline" label="Player style" keepOpen onPress={openPlayerStyle} />}
-      {isTv ? null : <CastMenuEntry />}
-      <RoomMenuEntry />
       <SheetAction icon="options-outline" label="Sound" keepOpen onPress={() => openSoundSheet()} />
+      <RoomMenuEntry />
+      {silver || isTv ? null : <SheetAction icon="color-palette-outline" label="Player style" keepOpen onPress={openPlayerStyle} />}
     </>
   );
 }

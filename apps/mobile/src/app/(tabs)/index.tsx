@@ -8,6 +8,7 @@ import {
   recheckServer,
   useLikedTracks,
   useLocalAlbums,
+  useDownloads,
   useLocalTracks,
   useMixes,
   useRecentlyPlayed,
@@ -118,6 +119,7 @@ export default function HomeScreen() {
 
   const fresh = newOnServer.tracks.slice(0, 20);
   const albums = remoteAlbums.albums.slice(0, 20);
+  const downloading = useDownloads().active.length > 0;
   const hasServer = conn.serverUrl.length > 0;
   const login = useServerKind() !== 'blednify';
   const hasLibrary = localTracks.length > 0 || recent.length > 0 || liked.length > 0;
@@ -168,7 +170,7 @@ export default function HomeScreen() {
             </Text>
             <ServerPill state={conn.state} trackCount={conn.trackCount} />
           </View>
-          {fileStorageSupported ? <IconButton icon="arrow-down-circle-outline" label="Downloads" onPress={nav.downloads} /> : null}
+          {fileStorageSupported && downloading ? <IconButton icon="arrow-down-circle-outline" label="Downloads" onPress={nav.downloads} /> : null}
           {/* The wide layout's sidebar has Settings. */}
           {/* The TV's rail has them too. */}
           {wide || isTv ? null : <IconButton icon="settings-outline" label="Settings" variant={colors.silver ? 'filled' : 'plain'} onPress={nav.settings} />}
@@ -452,7 +454,7 @@ function noticeCaption(n: Notice, login: boolean): string {
     return fileStorageSupported
       ? 'Your downloads and on-phone music still play. Server songs come back when you’re online.'
       : 'Your playlists and likes are here. Songs play again when you’re back online.';
-  if (n === 'needs-token') return login ? 'Check the username and password in Settings.' : 'Add the listen token in Settings.';
+  if (n === 'needs-token') return login ? 'Check the username and password in Settings.' : 'Add the access token in Settings.';
   return fileStorageSupported ? 'Playing from your phone. Check the address in Settings.' : 'Check the server address in Settings.';
 }
 

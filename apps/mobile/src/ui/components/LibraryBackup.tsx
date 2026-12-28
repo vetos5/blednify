@@ -48,6 +48,7 @@ export function LibraryBackupRows({ icon }: { icon: (name: 'cloud-upload-outline
           leading={icon('cloud-upload-outline')}
           title={setting('backup-now').title}
           subtitle={status}
+          subtitleLines={3}
           onPress={base ? () => void syncLibrary() : undefined}
         />
       </SearchTarget>

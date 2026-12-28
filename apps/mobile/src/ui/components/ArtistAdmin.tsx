@@ -20,7 +20,7 @@ import { attempt } from '../actions';
 import { haptics } from '../haptics';
 import { closeSheet, showSheet } from '../overlay';
 import { makeStyles, radius, space, useColors } from '../theme';
-import { SheetAction, SheetHeader, SheetScrollView, useSheetListHeight } from './ActionSheet';
+import { SheetAction, SheetScrollView, useSheetListHeight } from './ActionSheet';
 import { Artwork } from './Artwork';
 import { confirm } from './ConfirmSheet';
 import { Icon } from './Icon';
@@ -32,21 +32,11 @@ import { Text } from './Text';
 
 const tracksLabel = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
-/** Admin actions for a server artist (artist page "…"). */
-export function openArtistAdmin(artist: ArtistView) {
-  showSheet(<ArtistAdminSheet artist={artist} />);
-}
-
-function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
+/** Admin actions for a server artist, in the artist page's "…". */
+export function ArtistAdminActions({ artist }: { artist: ArtistView }) {
   const aliases = artist.aliases ?? [];
   return (
-    <View>
-      <SheetHeader
-        title={artist.name}
-        subtitle={aliases.length ? `Also shown for: ${aliases.join(', ')}` : tracksLabel(artist.trackCount)}
-        artworkUri={artist.artworkUri}
-        artworkLabel={artist.name}
-      />
+    <>
       <SheetAction
         icon="person-outline"
         label="Merge with another artist…"
@@ -86,7 +76,7 @@ function ArtistAdminSheet({ artist }: { artist: ArtistView }) {
           }
         />
       ) : null}
-    </View>
+    </>
   );
 }
 

@@ -8,12 +8,15 @@ import { player, usePlayer, type AppTrack } from '@/core';
 import { spokenLabel } from '../a11y';
 import { removeFromQueueWithUndo } from '../actions';
 import { Artwork } from '../components/Artwork';
+import { Chip } from '../components/Chip';
 import { EmptyState } from '../components/EmptyState';
+import { PlaylistPicker } from '../components/PlaylistPicker';
 import { Equalizer } from '../components/Equalizer';
 import { Icon } from '../components/Icon';
 import { Text } from '../components/Text';
 import { openTrackActions } from '../components/TrackActions';
 import { PANEL_WIDTH } from '../layout';
+import { showSheet } from '../overlay';
 import { makeStyles, radius, space, useColors } from '../theme';
 import { LyricsView } from './LyricsView';
 import { setPanel, useDesk, type PanelKind } from './store';
@@ -159,6 +162,11 @@ function QueuePanel() {
       <Text variant="micro" color={colors.textTertiary} style={styles.section}>
         {upNext.length ? `NEXT UP · ${autoFrom - index - 1}` : 'NEXT UP'}
       </Text>
+      {upNext.length ? (
+        <View style={styles.addAll}>
+          <Chip label="Add all to playlist" icon="add-circle-outline" onPress={() => showSheet(<PlaylistPicker tracks={queue.slice(index + 1, autoFrom)} />)} />
+        </View>
+      ) : null}
       {upNext.length === 0 && autoplay.length === 0 ? (
         <Text variant="caption" style={styles.emptyNote}>
           Right-click a song and choose “Play next” or “Add to queue”.
@@ -281,6 +289,7 @@ const useStyles = makeStyles((colors) => ({
   close: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   queue: { paddingHorizontal: space.sm, paddingBottom: space.xl },
   section: { paddingHorizontal: space.sm, paddingTop: space.md, paddingBottom: space.sm },
+  addAll: { flexDirection: 'row', paddingHorizontal: space.sm, paddingBottom: space.sm },
   rowWrap: { height: ROW_H },
   settle: { transitionProperty: 'transform', transitionDuration: '140ms' } as object,
   dragging: { zIndex: 5, backgroundColor: colors.surface2, borderRadius: radius.sm, shadowColor: colors.black, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },

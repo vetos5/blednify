@@ -18,6 +18,7 @@ import { confirm } from './ConfirmSheet';
 import { SheetAction, SheetHeader } from './ActionSheet';
 import { PinAction } from './LibraryPins';
 import { PromptSheet } from './PromptSheet';
+import { PlaylistQueueActions, ServerPlaylistQueueActions } from './QueueActions';
 import { openShare } from './ShareSheet';
 import { plural } from '@/ui/format';
 import { isTv } from '@/ui/tv/tv';
@@ -46,6 +47,7 @@ export function openPlaylistActions(
   showSheet(
     <View>
       <SheetHeader title={p.name} subtitle={plural(p.trackCount, 'song')} />
+      <PlaylistQueueActions id={p.id} />
       <PinAction target={{ kind: 'playlist', origin: 'local', id: p.id, title: p.name }} />
       {shareable.length && !isTv ? (
         <SheetAction
@@ -112,6 +114,7 @@ export function openServerPlaylistActions(p: ServerPlaylist, opts: { anchor?: Sh
   showSheet(
     <View>
       <SheetHeader title={p.name} subtitle={serverPlaylistSubtitle(p, opts.user)} />
+      <ServerPlaylistQueueActions id={p.id} />
       <PinAction target={{ kind: 'playlist', origin: 'remote', id: p.id, title: p.name }} />
       <SheetAction icon="copy-outline" label="Save a copy" onPress={() => void saveServerPlaylistCopyAndTell(p)} />
     </View>,

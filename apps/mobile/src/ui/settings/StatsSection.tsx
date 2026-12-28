@@ -22,7 +22,7 @@ export function StatsSection() {
         <ListRow
           leading={<RowIcon name="trash-outline" />}
           title={setting('clear-history').title}
-          subtitle={stats.status === 'error' && stats.error ? stats.error : 'On this device, in the backup and on your other devices'}
+          subtitle={stats.status === 'error' && stats.error ? stats.error : setting('clear-history').caption}
           onPress={() =>
             confirm({
               title: 'Clear listening history?',

@@ -5,8 +5,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ## Unreleased / v0.2.3
 
 ### New
-- **Composers.** Find songs by composer in Library → Browse and see the composer in file info. Existing imports and server songs pick up the credits automatically.
-- **Word timings from AMLL.** Turn it on in Settings → Playback to look for word-synced lyrics before LRCLIB. Your file’s lyrics still come first.
+- **Composers.** Find songs by composer in Library → Genres, years, folders and see the composer in file info. Existing imports and server songs pick up the credits automatically.
+- **Word timings from AMLL.** Turn on Download word timings in Settings → Playback to look for word-synced lyrics before LRCLIB. Your file’s lyrics still come first.
 - **Receive over Wi-Fi.** Send files or folders from a browser on your home network to your Android library, without a cable or a server.
 - **Android TV and Google TV.** The same APK runs on a TV with just the remote: a navigation rail, a focus ring, long-press OK
   or Menu for a song's ⋯ menu, and a player with the cover beside the sung lyrics, where left and right on the bar seek.
@@ -27,7 +27,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Sing along word by word.** Lyrics with word times (enhanced `.lrc`) fill each word as it is sung. Background vocals are
   smaller, and duets take sides when the file marks them.
 - **Word by word in every song.** Most lyrics only say when a line starts. Their words now light up too, at a pace estimated from
-  the line and the song. Lyrics page → ⋯ turns it off; it stays off under Fewer effects. The web app on a computer fills words
+  the line and the song. Lyrics page → ⋯ → Estimate word timings turns it off; it stays off under Fewer effects. The web app on a computer fills words
   the same way.
 - **Translated lyrics** show under each line when your files have them (two lines with one time, or `song.uk.lrc` /
   `song.translation.lrc` next to the song). On Android, lyrics can also be sent to a translator app.
@@ -74,6 +74,12 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Skip silence (Android).**
 
 ### Changed
+- **Fewer buttons and shorter texts.** The player's ⋯ menu keeps only what has no button on the player. The Library header has
+  Genres, years and folders, and import on Android; stats are in Settings. Settings explain themselves in a line or two.
+- Play next and Add to queue for a whole album or playlist, in its ⋯ menu.
+- Listening rooms send one invite with both links, and the timing controls stay hidden until you need them.
+- The admin token is checked when you save it; one the server refuses is not saved.
+- Network storage sits next to Server in Settings, and checking the import folder at start is a switch in Downloads.
 - While casting, the mini player has a button to pick another output or stop.
 - On Android, Expressive uses a tint while song lists scroll and restores the glass blur when they stop.
 - Library search reuses the sorted song list. Android skips fades on small covers during scrolling, and the player stops polling the playback clock on pause.

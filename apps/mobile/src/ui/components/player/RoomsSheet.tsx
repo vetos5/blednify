@@ -42,7 +42,7 @@ export function RoomLinks() {
     else void Linking.getInitialURL().then((url) => { if (url) readInvite(url); });
     const listener = Linking.addEventListener('url', ({ url }) => readInvite(url));
     const unsubscribe = roomStore.subscribe((state, prev) => {
-      if (state.error && state.error !== prev.error && !state.busy) showToast(state.error);
+      if (state.error && state.error !== prev.error && !state.busy && !sheetOpen) showToast(state.error);
     });
     return () => { listener.remove(); unsubscribe(); };
   }, []);
@@ -51,7 +51,7 @@ export function RoomLinks() {
 
 export function RoomMenuEntry() {
   const enabled = useStore(settingsStore, (s) => s.serverKind === 'blednify' && !!s.serverUrl);
-  return enabled ? <SheetAction icon="share-outline" label="Listen together" keepOpen onPress={() => openRooms()} /> : null;
+  return enabled ? <SheetAction icon="people-outline" label="Listen together" keepOpen onPress={() => openRooms()} /> : null;
 }
 
 export function RoomIndicator() {
@@ -60,6 +60,9 @@ export function RoomIndicator() {
   return code ? <Text variant="caption" color={colors.accentText} onPress={() => openRooms()}>Room {code}</Text> : null;
 }
 
+
+/** The sheet shows the room's error itself: no toast on top of it. */
+let sheetOpen = false;
 
 function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
   const styles = useStyles();
@@ -70,26 +73,35 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
   const configured = useStore(settingsStore, (s) => s.serverKind === 'blednify' && !!s.serverUrl);
   const [name, setName] = useState(roomName);
   const [code, setCode] = useState(invite?.code ?? '');
-  const [copyLink, setCopyLink] = useState('');
+  const [copyText, setCopyText] = useState('');
+  const [tuning, setTuning] = useState(false);
+  useEffect(() => {
+    sheetOpen = true;
+    return () => { sheetOpen = false; };
+  }, []);
   const snapshot = view.snapshot;
   const base = getServerBase();
   const host = view.id === snapshot?.host;
   const available = configured && (!invite || base === invite.server);
   const webLink = snapshot ? `${base}/?room=${snapshot.code}` : '';
   const appLink = snapshot ? `blednify:///?room=${snapshot.code}&server=${encodeURIComponent(base)}` : '';
-  async function share(link: string) {
+  // Both links in one message: the web one opens anywhere, the other goes straight to the app.
+  const inviteText = `Listen with me on Blednify: ${webLink}\nIn the app: ${appLink}`;
+  async function invitePeople() {
     try {
       if (Platform.OS === 'web') {
-        if (navigator.share) await navigator.share({ url: link });
+        if (navigator.share) await navigator.share({ text: inviteText });
         else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(link);
-          showToast('Link copied');
-        } else setCopyLink(link);
-      } else await Share.share({ message: link });
+          await navigator.clipboard.writeText(inviteText);
+          showToast('Invite copied');
+        } else setCopyText(inviteText);
+      } else await Share.share({ message: inviteText });
     } catch (e) {
-      if (!(e instanceof Error && e.name === 'AbortError')) setCopyLink(link);
+      if (!(e instanceof Error && e.name === 'AbortError')) setCopyText(inviteText);
     }
   }
+  // Trying again can't help until the server is updated.
+  const outdated = !!view.error?.startsWith('Update your server');
   const members = snapshot?.members.length ?? 0;
   return (
     <View>
@@ -103,14 +115,11 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               <View style={styles.flex}>
                 <Text variant="caption">Room code</Text>
                 <Text variant="title" selectable={!isTv} style={styles.code}>{snapshot.code}</Text>
-                <Text variant="caption">{isTv ? 'Scan it, or enter the code.' : 'Scan it, or send a link.'}</Text>
+                <Text variant="caption">{isTv ? 'Scan it, or enter the code.' : 'Scan it, or send an invite.'}</Text>
               </View>
             </View>
-            {isTv ? null : <View style={styles.row}>
-              <PrimaryButton label="Web link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(webLink)} />
-              <PrimaryButton label="App link" icon="share-outline" variant={secondary} style={styles.flex} onPress={() => void share(appLink)} />
-            </View>}
-            {copyLink ? <Text selectable>{copyLink}</Text> : null}
+            {isTv ? null : <PrimaryButton label="Send invite" icon="share-outline" variant={secondary} onPress={() => void invitePeople()} />}
+            {copyText ? <Text selectable>{copyText}</Text> : null}
             <Text variant="micro">IN THE ROOM</Text>
             <View>
               {snapshot.members.map((member) => {
@@ -131,6 +140,8 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               <SwitchRow title="Everyone can control" caption="Anyone here can pause, skip and add songs." value={snapshot.everyone}
                 onChange={(everyone) => roomCommand({ type: 'permission', everyone })} />
             ) : null}
+            {tuning ? (
+            <>
             <View style={styles.row}>
               <Text variant="bodyStrong" style={styles.flex}>Timing on this device</Text>
               <Text variant="mono">{view.nudge} ms</Text>
@@ -141,16 +152,20 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
               <PrimaryButton label="Reset" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(0)} />
               <PrimaryButton label="+10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
             </View>
+            </>
+            ) : (
+              <PrimaryButton label="Out of sync? Adjust timing" icon="time-outline" variant={secondary} onPress={() => setTuning(true)} />
+            )}
           </>
         ) : available ? (
           <>
             <Text variant="micro">YOUR NAME</Text>
             <TextInput accessibilityLabel="Your name" placeholder="Guest" placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} value={name} onChangeText={setName} maxLength={40} style={styles.input} />
             <Text variant="caption" style={styles.under}>Only people in the room see it. No account.</Text>
-            {!invite ? <PrimaryButton label="Start room" icon="radio-outline" disabled={view.busy} onPress={() => openRoom('create', name)} /> : null}
+            {!invite ? <PrimaryButton label="Start room" icon="radio-outline" disabled={view.busy || outdated} onPress={() => openRoom('create', name)} /> : null}
             <View style={styles.row}>
               <TextInput accessibilityLabel="Room code" placeholder="Room code" placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} value={code} onChangeText={setCode} maxLength={6} autoCapitalize="characters" autoCorrect={false} style={[styles.input, styles.flex]} />
-              <PrimaryButton label="Join room" variant={invite ? 'accent' : secondary} disabled={view.busy || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
+              <PrimaryButton label="Join room" variant={invite ? 'accent' : secondary} disabled={view.busy || outdated || code.trim().length !== 6} onPress={() => openRoom('join', name, code)} />
             </View>
             {view.busy ? <Text variant="caption">Connecting…</Text> : null}
           </>

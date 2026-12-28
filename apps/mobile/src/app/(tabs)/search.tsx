@@ -27,6 +27,7 @@ import { importMusic } from '@/ui/actions';
 import { Backdrop } from '@/ui/components/Backdrop';
 import { Artwork } from '@/ui/components/Artwork';
 import { EmptyState } from '@/ui/components/EmptyState';
+import { NoMusicYet, useNoMusic } from '@/ui/components/NoMusicYet';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { IconButton } from '@/ui/components/IconButton';
 import { ListRow } from '@/ui/components/ListRow';
@@ -86,6 +87,7 @@ export default function SearchScreen() {
   useFocusEffect(useCallback(() => () => input.current?.blur(), []));
   const deferred = useDeferredValue(query.trim());
   const history = useSearchHistory();
+  const noMusic = useNoMusic();
   const { tracks, albums, artists, isLoading, unreachable, retry } = useSearch(deferred);
   const { phoneOffline } = useConnection();
 
@@ -216,7 +218,7 @@ export default function SearchScreen() {
             </View>
             </SilverWindow>
           ) : null}
-          {!isFocused || history.length === 0 ? <BrowseGrid /> : null}
+          {noMusic ? <NoMusicYet /> : !isFocused || history.length === 0 ? <BrowseGrid /> : null}
         </ScrollView>
       ) : items.length === 0 && !isLoading && unreachable ? (
         // Not "no results": the server's music couldn't be searched at all.
@@ -368,11 +370,11 @@ function BrowseGrid() {
   const windows = useSilverWindows();
   const { row } = useScreenShape();
   return (
-    <SilverWindow title="Browse your library" body="plate" style={styles.window}>
+    <SilverWindow title="Shortcuts" body="plate" style={styles.window}>
     <View style={[styles.browse, windows ? styles.browseInWindow : { paddingHorizontal: gutter }]}>
       {windows ? null : (
         <Text variant="subheading" style={styles.browseTitle}>
-          Browse your library
+          Shortcuts
         </Text>
       )}
       <View style={styles.grid}>

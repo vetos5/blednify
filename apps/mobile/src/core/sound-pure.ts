@@ -89,7 +89,7 @@ export const EQ_PRESETS: readonly SavedEq[] = [
   preset('jazz', 'Jazz', [3, 2, 1, 2, -2, -2, 0, 1, 2, 3]),
   preset('classical', 'Classical', [4, 3, 2, 1, -1, -1, 0, 2, 3, 3]),
   preset('acoustic', 'Acoustic', [4, 4, 3, 1, 1, 1, 3, 3, 3, 2]),
-  preset('loudness', 'Loudness', [6, 4, 0, -1, -2, -1, 0, 1, 4, 5]),
+  preset('loudness', 'Quiet listening', [6, 4, 0, -1, -2, -1, 0, 1, 4, 5]),
   preset('small-speakers', 'Small speakers', [-6, -3, 2, 3, 2, 1, 1, 2, 2, 1]),
 ];
 

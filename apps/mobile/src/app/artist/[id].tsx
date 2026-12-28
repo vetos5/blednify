@@ -12,7 +12,7 @@ import { AlbumCard } from '@/ui/components/AlbumCard';
 import { PinAction } from '@/ui/components/LibraryPins';
 import { SheetAction, SheetHeader } from '@/ui/components/ActionSheet';
 import { showSheet } from '@/ui/overlay';
-import { openArtistAdmin } from '@/ui/components/ArtistAdmin';
+import { ArtistAdminActions } from '@/ui/components/ArtistAdmin';
 import { Artwork } from '@/ui/components/Artwork';
 import { DetailColumns, useDetailPane } from '@/ui/components/DetailColumns';
 import { DETAIL_GLOW_HEIGHT, DetailGlow, DetailGlowSurface, DetailHeader } from '@/ui/components/DetailHeader';
@@ -104,7 +104,7 @@ export default function ArtistScreen() {
               <PinAction target={{ kind: 'artist', id: artist.id, origin: artist.origin, title: artist.name }} />
               {tracks.length ? <SheetAction icon="radio-outline" label="Start radio" onPress={() => player.playTracks(tracks, 0, { radio: true })} /> : null}
               {admin && artist.origin === 'remote' ? (
-                <SheetAction icon="shield-checkmark-outline" label="Manage artist" keepOpen onPress={() => openArtistAdmin(artist)} />
+                <ArtistAdminActions artist={artist} />
               ) : null}
             </>
           )} />

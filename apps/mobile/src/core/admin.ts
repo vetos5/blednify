@@ -69,7 +69,7 @@ type AdminInfo = { maxUploadBytes: number; imports: boolean; held: number; heldF
 export const adminInfo = create<{ info: AdminInfo | null }>(() => ({ info: null }));
 
 /** Verifies an admin token against a server (before or after saving it). */
-export async function checkAdmin(url?: string, token?: string): Promise<{ ok: boolean; maxUploadBytes?: number; error?: string }> {
+export async function checkAdmin(url?: string, token?: string): Promise<{ ok: boolean; maxUploadBytes?: number; error?: string; answered?: boolean }> {
   try {
     const base = url !== undefined ? normalizeServerUrl(url) : undefined;
     const r = await adminRequest<{ ok: boolean; maxUploadBytes: number; imports?: boolean; held?: number; heldFolders?: string[] }>('POST', '/api/admin/check', {
@@ -81,7 +81,8 @@ export async function checkAdmin(url?: string, token?: string): Promise<{ ok: bo
     });
     return { ok: true, maxUploadBytes: r.maxUploadBytes };
   } catch (e) {
-    return { ok: false, error: adminCheckError(e instanceof ApiError ? e.status : null) ?? errorMessage(e) };
+    const status = e instanceof ApiError ? e.status : null;
+    return { ok: false, error: adminCheckError(status) ?? errorMessage(e), answered: !!status };
   }
 }
 

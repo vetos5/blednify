@@ -53,6 +53,6 @@ const useStyles = makeStyles((colors) => ({
   },
   center: { textAlign: 'center' },
   message: { maxWidth: 300 },
-  stacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', alignSelf: 'stretch', maxWidth: 340, width: '100%' },
+  stacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', alignSelf: 'center', maxWidth: 340, width: '100%' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, marginTop: space.md },
 }));

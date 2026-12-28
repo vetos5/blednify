@@ -23,7 +23,7 @@ export default function BrowseCategory() {
     ? groups.map((g) => ({ name: g.name, count: g.tracks.length }))
     : decade
       ? years.map((y) => ({ name: String(y.year), count: y.tracks.length }))
-      : byDecade.map((d) => ({ name: d.decade + 's', count: d.years.length, unit: 'year' }));
+      : byDecade.map((d) => ({ name: d.decade + 's', count: d.years.reduce((sum, y) => sum + y.tracks.length, 0) }));
 
   return (
     <BrowseScreen title={group ?? category ?? (decade ? decade + 's' : 'Years')}>

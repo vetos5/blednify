@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { networkStorageSupported } from '@/core/sources/runtime';
 import { Directory } from 'expo-file-system';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { formatBytes } from '@/core';
 import {
   autoCheckFolderEnabled, folderImportSupported, importFolderSongs, pickImportFolder,
-  rememberFolder, rememberedFolder, scanImportFolder, setAutoCheckFolder,
+  rememberFolder, rememberedFolder, scanImportFolder,
 } from '@/core/import/folder';
 import { receiver, watchReceivedMusic } from '@/core/import/receive';
 import { errorMessage, importMusic } from '@/ui/actions';
@@ -80,7 +80,6 @@ async function copy(songs: Parameters<typeof importFolderSongs>[0]) {
 }
 
 function ImportActions() {
-  const [automatic, setAutomatic] = useState(autoCheckFolderEnabled);
   const saved = folderImportSupported && !!rememberedFolder();
   return (
     <>
@@ -88,15 +87,9 @@ function ImportActions() {
       {hasFilePicker ? <SheetAction icon="musical-notes-outline" label="Add files" onPress={importMusic} /> : null}
       {folderImportSupported && hasFilePicker ? <SheetAction icon="folder-open-outline" label="Add a folder" onPress={() => void importFolder(true)} /> : null}
       {receiver ? <SheetAction icon="wifi-outline" label="Receive over Wi-Fi" onPress={() => showSheet(<ReceiveSheet />)} /> : null}
-      {networkStorageSupported ? <SheetAction icon="server-outline" label="Network storage" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'network-storage' } })} /> : null}
+      {networkStorageSupported ? <SheetAction icon="folder-outline" label="Network storage" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'network-storage' } })} /> : null}
       {saved ? (
-        <>
-          <SheetAction icon="refresh" label="Check for new songs" onPress={() => void importFolder(false)} />
-          <SheetAction icon={automatic ? 'checkmark' : 'time-outline'} label="Check folder at app start" keepOpen onPress={() => {
-            setAutoCheckFolder(!automatic);
-            setAutomatic(!automatic);
-          }} />
-        </>
+        <SheetAction icon="refresh" label="Check for new songs" onPress={() => void importFolder(false)} />
       ) : null}
     </>
   );

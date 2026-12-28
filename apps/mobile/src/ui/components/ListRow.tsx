@@ -14,6 +14,7 @@ function ListRowImpl({
   title,
   subtitle,
   subtitleColor,
+  subtitleLines = 1,
   onPress,
   onLongPress,
   trailing,
@@ -28,6 +29,8 @@ function ListRowImpl({
   subtitle?: string;
   /** A subtitle that needs attention (a warning); secondary text otherwise. */
   subtitleColor?: string;
+  /** For a status that must not be cut, like an error. */
+  subtitleLines?: number;
   onPress?: () => void;
   onLongPress?: () => void;
   trailing?: ReactNode;
@@ -54,7 +57,7 @@ function ListRowImpl({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" numberOfLines={1} color={subtitleColor}>
+          <Text variant="caption" numberOfLines={subtitleLines} color={subtitleColor}>
             {subtitle}
           </Text>
         ) : null}

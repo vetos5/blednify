@@ -139,7 +139,7 @@ export function SilverPage({
           <Knob size={40}>
             <LikeButton track={track} size={21} />
           </Knob>
-          {fileStorageSupported ? (
+          {fileStorageSupported && (track.origin === 'remote' || track.network) ? (
             <Knob size={40}>
               <DownloadButton track={track} size={21} />
             </Knob>

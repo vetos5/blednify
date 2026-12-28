@@ -112,7 +112,7 @@ export default function AlbumScreen() {
     actions.push(
       <IconButton
         key="add"
-        icon="add"
+        icon="add-circle-outline"
         label="Add album to playlist"
         variant={variant}
         disabled={!tracks.length}

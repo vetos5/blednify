@@ -1,8 +1,10 @@
 import { setting, type SettingId } from './registry-pure';
+import { useState } from 'react';
 import { Platform } from 'react-native';
 import { useStore } from 'zustand';
 
 import { defaultMobileQuality, fileStorageSupported, formatBytes, gainSupported, ignoresMediaVolume, LOUDNESS_OPTIONS, NORM_OPTIONS, QUALITY_OPTIONS, flavorStore, skipAheadNote, useLikedTracks, useSettings, type StreamQuality } from '@/core';
+import { autoCheckFolderEnabled, folderImportSupported, rememberedFolder, setAutoCheckFolder } from '@/core/import/folder';
 import { plural } from '@/ui/format';
 import { DEVICE, forDevice, isTv } from '@/ui/tv/tv';
 import { ChoiceRow, NoteRow, Section, ToggleRow } from './parts';
@@ -123,7 +125,24 @@ export function DownloadsSection() {
         onChange={(v) => settings.setQuality('downloadQuality', v)}
       />
       <LikedDownloadsRow value={settings.downloadLiked} onChange={settings.setDownloadLiked} />
+      <CheckFolderRow />
     </Section>
+  );
+}
+
+/** Only once a folder has been imported from. */
+function CheckFolderRow() {
+  const [on, setOn] = useState(autoCheckFolderEnabled);
+  if (!folderImportSupported || !rememberedFolder()) return null;
+  return (
+    <ToggleRow
+      setting="check-folder"
+      value={on}
+      onChange={(v) => {
+        setAutoCheckFolder(v);
+        setOn(v);
+      }}
+    />
   );
 }
 

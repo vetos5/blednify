@@ -9,7 +9,7 @@ export default function BrowseIndex() {
   const base = useServerBase();
   const { serverKind } = useSettings();
   return (
-    <BrowseScreen title="Browse library">
+    <BrowseScreen title="Genres, years, folders">
       <ListRow leading={<BrowseIcon icon="musical-notes-outline" />} title="Genres" chevron onPress={() => router.push('/browse/genres')} />
       <ListRow leading={<BrowseIcon icon="time-outline" />} title="Years" subtitle="Browse by decade" chevron onPress={() => router.push('/browse/years')} />
       {tracks.some((track) => composerCredits(track).length > 0) ? (

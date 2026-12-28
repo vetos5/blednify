@@ -10,16 +10,14 @@ import { confirm } from './ConfirmSheet';
 import { IconButton } from './IconButton';
 import { ProgressRing } from './ProgressRing';
 
-/** Download state toggle for one streamed track. Imported tracks show an "on device" badge. */
+/** Download state toggle for one streamed track. Nothing for a song that is a file of this device. */
 export function DownloadButton({ track, size = 24 }: { track: AppTrack; size?: number }) {
   const styles = useStyles();
   const colors = useColors();
   const { status, progress } = useDownloadState(track.key);
 
   if (!fileStorageSupported) return null;
-  if (track.origin === 'local' && !track.network) {
-    return <IconButton icon="phone-portrait-outline" label="Stored on this device" size={size} color={colors.textSecondary} disabled />;
-  }
+  if (track.origin === 'local' && !track.network) return null;
   if (status === 'queued' || status === 'downloading') {
     return (
       <Pressable

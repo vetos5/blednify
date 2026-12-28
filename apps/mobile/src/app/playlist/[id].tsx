@@ -25,7 +25,8 @@ import { humanDuration, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { goBack } from '@/ui/nav';
 import { showToast, type SheetAnchor } from '@/ui/overlay';
-import { forDevice } from '@/ui/tv/tv';
+import { useIsWide } from '@/ui/layout';
+import { songMenuHint } from '@/ui/song-hint';
 import { useAfter } from '@/ui/useAfter';
 import { makeStyles, radius, space } from '@/ui/theme';
 
@@ -38,6 +39,7 @@ export default function PlaylistScreen() {
   const chromeInset = useChromeInset('detail');
   const { playlist, tracks } = usePlaylist(id);
   const settled = useAfter(500);
+  const wide = useIsWide();
 
   if (!playlist) {
     return (
@@ -117,7 +119,7 @@ export default function PlaylistScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xl + chromeInset }}
         ListHeaderComponent={pane ? null : header}
         ListEmptyComponent={
-          <EmptyState icon="musical-notes-outline" title="No songs yet" message={forDevice('Long-press any song and choose “Add to playlist”.')} />
+          <EmptyState icon="musical-notes-outline" title="No songs yet" message={songMenuHint(wide, 'Add to playlist')} />
         }
         renderItem={({ item, index }) => <TrackRow track={item} index={index} onPress={play} onMore={onMore} subtitle="artist-album" />}
       />

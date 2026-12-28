@@ -31,13 +31,11 @@ export function LyricsOptions({
   trackKey,
   synced,
   text,
-  onShare,
 }: {
   trackKey: string;
   synced: boolean;
   /** The words as plain text; empty when the song has none. */
   text: string;
-  onShare: () => void;
 }) {
   const styles = useStyles();
   const lite = useLite();
@@ -65,8 +63,8 @@ export function LyricsOptions({
         ) : null}
         {synced && !lite ? (
           <SwitchRow
-            title="Word by word in every song"
-            caption="Most lyrics only time whole lines. Their words then light up at an estimated pace."
+            title="Estimate word timings"
+            caption="Lights up words even when the lyrics only time whole lines."
             value={guess}
             onChange={(v) => setLyricsPrefs({ guessWords: v })}
           />
@@ -83,7 +81,6 @@ export function LyricsOptions({
           </View>
         ) : null}
       </View>
-      {text && same && !isTv ? <SheetAction icon="share-outline" label="Share lyrics as a picture" onPress={onShare} /> : null}
       {text && same && Platform.OS === 'android' && !isTv ? <SheetAction icon="language-outline" label="Translate in another app" onPress={translate} /> : null}
     </SheetScrollView>
   );

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
 import { appIconSupported, fileStorageSupported, gainSupported, useLibrarySync, useLite, useSettings, useSound, useSoundSupport, useThemePref } from '@/core';
+import { folderImportSupported, rememberedFolder } from '@/core/import/folder';
 import { useListenBrainz } from '@/core/listenbrainz-sync';
 import { Icon } from '@/ui/components/Icon';
 import { ListRow } from '@/ui/components/ListRow';
@@ -65,6 +66,7 @@ export function SearchResults({ query }: { query: string }) {
     native: !web, web, android, usb: hasUsbSound, phone: !wide && !isTv, mascot: !wide && !lite && !isTv,
     vibration: (android && !isTv) || (!wide && !isIosWeb && !isTv), picker: hasFilePicker,
     eq: !support.eq, eqOn: !support.eq && sound.eqOn, spatial: !support.spatial,
+    folder: folderImportSupported && !!rememberedFolder(),
     speed: !support.speed, transitions: !support.androidOnly, gapless: !support.androidOnly && !!sound.crossfadeSec,
     gain, loudness: gain && settings.normalization !== 'off',
     external: !blednify, blednify, discord: blednify && !isTv, listenbrainz: !!lb.user, listenbrainzOff: !lb.user,

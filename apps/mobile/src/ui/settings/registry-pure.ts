@@ -2,7 +2,7 @@ import type { SettingsPage } from './pages';
 
 type SearchPage = SettingsPage | 'appearance' | 'app-icon';
 
-export type Visibility = 'native' | 'web' | 'android' | 'usb' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv' | 'cellular' | 'discord';
+export type Visibility = 'native' | 'web' | 'android' | 'usb' | 'phone' | 'mascot' | 'vibration' | 'eq' | 'eqOn' | 'spatial' | 'speed' | 'transitions' | 'gapless' | 'gain' | 'loudness' | 'external' | 'blednify' | 'listenbrainz' | 'admin' | 'upload' | 'listenbrainzOff' | 'effects' | 'appIcon' | 'hasKey' | 'backupConnected' | 'classicPlayer' | 'coverColors' | 'picker' | 'notTv' | 'cellular' | 'discord' | 'folder';
 
 type Setting = {
   page: SearchPage;
@@ -12,25 +12,25 @@ type Setting = {
   aliases?: string;
 };
 
-const QUALITY_CAPTION = 'Original plays the file as it is. High is 256 kbps, Normal 160 and Low 96. Songs already at or below that stay as they are. A change applies from the next song.';
+const QUALITY_CAPTION = 'Original is your file as it is. High is 256 kbps, Normal 160, Low 96.';
 
 export const SETTINGS = {
   "streaming-quality": { page: "playback", title: "Streaming quality", caption: "Choose how much data streaming uses.", when: "native", aliases: "bitrate audio sound" },
-  "streaming-quality-web": { page: "playback", title: "Streaming quality", caption: `${QUALITY_CAPTION} Browsers can't tell mobile data from Wi-Fi, so this is one choice.`, when: "web", aliases: "bitrate original high normal low audio sound" },
+  "streaming-quality-web": { page: "playback", title: "Streaming quality", caption: QUALITY_CAPTION, when: "web", aliases: "bitrate original high normal low audio sound" },
   "on-wi-fi": { page: "playback", title: "On Wi-Fi", caption: QUALITY_CAPTION, when: "native", aliases: "wifi wireless" },
-  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Used whenever the phone isn't on Wi-Fi or wired. Lower quality uses less data.", when: "cellular" },
+  "on-mobile-data": { page: "playback", title: "On mobile data", caption: "Lower quality uses less data.", when: "cellular" },
   "volume": { page: "playback", title: "Volume", caption: "" },
-  "volume-normalisation": { page: "playback", title: "Volume normalisation", caption: "Evens out loud and quiet songs using the ReplayGain tags in your files. Song levels every song on its own, Album keeps an album's own dynamics, Auto picks between them. Songs without tags play as they are.", when: "gain", aliases: "normalization replaygain quiet loud" },
-  "loudness": { page: "playback", title: "Loudness", caption: "How loud normalised songs play. Quiet follows the tags exactly; Standard and Loud cut loud songs less. Nothing clips.", when: "loudness" },
+  "volume-normalisation": { page: "playback", title: "Volume normalisation", caption: "Plays loud and quiet songs at a similar level. Album keeps an album’s own quiet and loud songs.", when: "gain", aliases: "normalization replaygain quiet loud" },
+  "loudness": { page: "playback", title: "Loudness", caption: "", when: "loudness" },
   "queue": { page: "playback", title: "Queue", caption: "" },
-  "autoplay-similar-songs": { page: "playback", title: "Autoplay similar songs", caption: "When what you play runs out, keep going with more by the same artist, then the same album, then the rest of your library.", aliases: "queue recommendations continuous" },
+  "autoplay-similar-songs": { page: "playback", title: "Autoplay similar songs", caption: "Keeps playing similar songs when the queue ends.", aliases: "queue recommendations continuous" },
   "report-plays-to-the-server": { page: "playback", title: "Report plays to the server", caption: "Shows what's playing on the server and counts your plays there (and on Last.fm or ListenBrainz, if the server sends them on). Likes sync either way.", when: "external", aliases: "scrobble last fm" },
   "download-on-wi-fi-only": { page: "downloads", title: "Download on Wi-Fi only", caption: "Pause downloads on mobile data.", when: "cellular", aliases: "wifi wireless" },
   "download-quality": { page: "downloads", title: "Download quality", caption: "Choose the quality of new downloads." },
   "download-liked-songs": { page: "downloads", title: "Download liked songs", caption: "Keeps every song you like on this phone, so it plays without a connection." },
   "lyrics": { page: "playback", title: "Lyrics", caption: "", aliases: "words subtitles" },
-  "amll-lyrics": { page: "playback", title: "Word timings from AMLL", caption: "Before LRCLIB, download an index from GitHub and match on this device. GitHub (raw.githubusercontent.com) sees your IP and the matched lyric file ID for this song or the next, which can identify it. No titles or artists are sent to GitHub.", aliases: "ttml lyrics words karaoke" },
-  "find-lyrics-online": { page: "playback", title: "Find lyrics online", caption: "For missing lyrics, send title, artist, album and duration to LRCLIB (lrclib.net). Blednify servers control their own LRCLIB lookup." },
+  "amll-lyrics": { page: "playback", title: "Download word timings (AMLL)", caption: "Finds lyrics timed word by word. They come from GitHub, which sees your IP address and which lyrics you fetch.", aliases: "ttml lyrics words karaoke word by word" },
+  "find-lyrics-online": { page: "playback", title: "Find lyrics online", caption: "When a song has none, sends its title, artist, album and length to lrclib.net.", aliases: "lrclib" },
   "bit-perfect-usb": { page: "sound", title: "Bit-perfect USB", caption: "Play original audio directly to a compatible USB DAC.", when: "usb", aliases: "dac lossless hi-res" },
   "between-songs": { page: "sound", title: "Between songs", caption: "", when: "transitions" },
   "equalizer": { page: "sound", title: "Equalizer", caption: "Ten bands, presets and AutoEq headphone curves", when: "eq", aliases: "eq bass treble headphones" },
@@ -52,8 +52,8 @@ export const SETTINGS = {
   "admin-mode": { page: "admin", title: "Admin mode", caption: "Upload music to your server and manage its library.", when: "blednify" },
   "admin-token": { page: "admin", title: "Admin token", caption: "The server’s ADMIN_TOKEN, for uploads, deletes and rescans.", when: "admin", aliases: "password key" },
   "upload-music": { page: "admin", title: "Upload music", caption: "Send audio files from this phone to the server.", when: "upload" },
-  "import-playlist": { page: "admin", title: "Import playlist", caption: "Copy a Spotify, SoundCloud or YouTube playlist to the server.", when: "admin" },
-  "duplicate-artists": { page: "admin", title: "Duplicate artists", caption: "Merge artists written differently.", when: "admin", aliases: "merge" },
+  "import-playlist": { page: "admin", title: "Import playlist", caption: "From Spotify, SoundCloud or YouTube", when: "admin" },
+  "duplicate-artists": { page: "admin", title: "Duplicate artists", caption: "Join names written two ways", when: "admin", aliases: "merge" },
   "rescan-library": { page: "admin", title: "Rescan server library", caption: "Pick up files added to the music folder, or review missing songs.", when: "admin", aliases: "refresh scan missing" },
   "server-type": { page: "server", title: "Server type", caption: "Blednify, Navidrome, Subsonic or Jellyfin" },
   "server-address": { page: "server", title: "Server address", caption: "Where your music server is", aliases: "url host connection" },
@@ -76,20 +76,21 @@ export const SETTINGS = {
   "backdrop": { page: "appearance", title: "Backdrop", caption: "Choose the background effect.", when: "effects" },
   "my-themes": { page: "appearance", title: "My themes", caption: "Save or import a custom theme.", aliases: "share" },
   "app-icon": { page: "app-icon", title: "App icon", caption: "Pick how Blednify looks on your home screen.", when: "appIcon", aliases: "launcher" },
-  "backup-now": { page: "backup", title: "Library backup", caption: "Sync playlists, likes and listening stats.", when: "blednify" },
+  "backup-now": { page: "backup", title: "Back up now", caption: "Sync playlists, likes and listening stats.", when: "blednify", aliases: "library sync" },
   "library-key": { page: "backup", title: "Library key", caption: "View or share your library key.", when: "hasKey" },
   "restore-backup": { page: "backup", title: "Restore a library", caption: "Open a backed-up library.", when: "backupConnected" },
-  "network-storage": { page: "network-storage", title: "Network storage", caption: "Stream music from an SMB share or WebDAV folder.", when: "android", aliases: "nas samba nextcloud synology rclone" },
+  "network-storage": { page: "network-storage", title: "Network storage", caption: "Stream music from an SMB share or WebDAV folder.", when: "android", aliases: "smb webdav nas samba nextcloud synology rclone shared folder" },
   "storage-used": { page: "downloads", title: "Storage used", caption: "See how much space downloads use." },
+  "check-folder": { page: "downloads", title: "Check the music folder at start", caption: "Looks for new songs in the folder you imported from.", when: "folder", aliases: "import scan automatic" },
   "import-music": { page: "downloads", title: "Import music", caption: "Add audio files from this phone.", when: "picker" },
   "source-code": { page: "about", title: "Source code", caption: "Read the code on GitHub." },
   "licence": { page: "about", title: "Licence: AGPL-3.0", caption: "Free software. Read the full licence." },
   "demo-credits": { page: "about", title: "Demo music credits", caption: "Who made the songs on the demo server." },
   "your-stats": { page: "stats", title: "Your stats", caption: "Top songs, artists and your Encore." },
-  "clear-history": { page: "stats", title: "Clear listening history", caption: "On this device, in the backup and on your other devices." },
+  "clear-history": { page: "stats", title: "Clear listening history", caption: "Also from your backup and other devices" },
   "disconnect": { page: "stats", title: "Disconnect", caption: "Remove the ListenBrainz token from this device.", when: "listenbrainz" },
   "cover-colors": { page: "appearance", title: "Colors from cover", caption: "Use the artwork palette on the player and album page.", when: "coverColors" },
-  "lyric-line": { page: "appearance", title: "Lyric line and quality on the player", caption: "The line being sung and the file's format.", when: "classicPlayer" },
+  "lyric-line": { page: "appearance", title: "Lyric line and file format on the player", caption: "Shows the line being sung and what the file is.", when: "classicPlayer" },
 } satisfies Record<string, Setting>;
 
 export type SettingId = keyof typeof SETTINGS;
