@@ -1909,7 +1909,10 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
       await native.disconnect(null);
       throw new Error('Start a song outside the listening room to cast.');
     }
+    // Native may have gone on to the next song with its event still on the way: the position must be this song's.
+    catchUpNative();
     const position = livePositionMs();
+    const song = entries[index]?.uid;
     const playing = isActive();
     await Promise.resolve(nat?.pause());
     clearWatchdog();
@@ -1928,7 +1931,7 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     };
     casting = session;
     castStore.setState({ name: device.name });
-    load(index, playing, position);
+    load(index, playing, entries[index].uid === song ? position : 0);
     watchCast(session);
   } catch (error) {
     castStore.setState({ error: error instanceof Error ? error.message : 'Could not connect to the Cast device.' });
