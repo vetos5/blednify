@@ -111,7 +111,7 @@ export default function LibraryScreen() {
           </ScrollView>
         ) : null}
         {/* Silver on a phone: an LCD in a metal window, like a player's playlist editor; the chips close it. */}
-        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open bodyStyle={styles.windowBody}>
+        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open untitled={compact && keyboard} bodyStyle={styles.windowBody}>
         {filter === 'playlists' ? <PlaylistsList /> : null}
         {filter === 'recents' ? <RecentsList /> : null}
         {filter === 'albums' ? <AlbumsGrid /> : null}
