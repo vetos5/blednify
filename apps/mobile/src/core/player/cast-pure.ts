@@ -74,3 +74,11 @@ export function castPhase(status: CastPlayerStatus, started: boolean): 'loading'
   if (!started || !status.idleReason) return 'loading';
   return status.idleReason === 'FINISHED' ? 'finished' : 'ended';
 }
+
+/**
+ * The state the notification and the lock screen are told. They offer Pause for a song on its way to playing, so one
+ * that is still loading and not wanted to play is simply paused.
+ */
+export function shownCastState(state: string, wantPlay: boolean): string {
+  return !wantPlay && (state === 'LOADING' || state === 'BUFFERING') ? 'PAUSED' : state;
+}

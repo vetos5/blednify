@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { castHandoff, castMime, castPhase, castPosition, findCastable, skippedNotice, UncastableError } from '../src/core/player/cast-pure';
+import { castHandoff, castMime, castPhase, castPosition, findCastable, shownCastState, skippedNotice, UncastableError } from '../src/core/player/cast-pure';
 
 test('the Cast clock advances only while playing and caps at track duration', () => {
   const clock = { position: 2_000, duration: 5_000, state: 'PLAYING', at: 10_000 };
@@ -104,4 +104,12 @@ test('a song that began ends for the reason given', () => {
   expect(castPhase(idle('INTERRUPTED'), true)).toBe('ended');
   expect(castPhase(idle('ERROR'), false)).toBe('error');
   expect(castPhase({ playerState: 'BUFFERING' }, false)).toBe('active');
+});
+
+test('a loading song that is not wanted to play is shown as paused, so Play is offered for it', () => {
+  expect(shownCastState('LOADING', true)).toBe('LOADING');
+  expect(shownCastState('LOADING', false)).toBe('PAUSED');
+  expect(shownCastState('BUFFERING', false)).toBe('PAUSED');
+  expect(shownCastState('PLAYING', false)).toBe('PLAYING');
+  expect(shownCastState('IDLE', false)).toBe('IDLE');
 });

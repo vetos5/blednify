@@ -26,6 +26,8 @@ type WindowProps = {
   fill?: boolean;
   /** No bottom edge: something below closes the window (the Library's chips, the deck). */
   open?: boolean;
+  /** Leaves the title bar out, where every bit of height counts. */
+  untitled?: boolean;
   /** Outer margins. */
   style?: StyleProp<ViewStyle>;
   /** Padding of the body. */
@@ -39,14 +41,14 @@ type WindowProps = {
  *
  * The frames are borders, never fills under the content: a list covers them, and each fill under it is paid per frame.
  */
-export function SilverWindow({ title, actionLabel, onAction, body = 'lcd', fill, open, style, bodyStyle, children }: WindowProps) {
+export function SilverWindow({ title, actionLabel, onAction, body = 'lcd', fill, open, untitled, style, bodyStyle, children }: WindowProps) {
   const styles = useStyles();
   if (!useSilverWindows()) return children;
   const flex = fill ? styles.fill : null;
   return (
     <View style={[styles.window, flex, style]}>
-      <MetalTitleBar title={title} height={TITLE_HEIGHT} round="sides" actionLabel={actionLabel} onAction={onAction} />
-      <View style={[styles.edge, flex, open && styles.open]}>
+      {untitled ? null : <MetalTitleBar title={title} height={TITLE_HEIGHT} round="sides" actionLabel={actionLabel} onAction={onAction} />}
+      <View style={[styles.edge, flex, open && styles.open, untitled && styles.topped]}>
         <View style={[styles.metal, flex, open && styles.open]}>
           <View style={[styles.body, flex, body === 'lcd' ? styles.lcd : styles.plate, open && styles.open, bodyStyle]}>
             {body === 'lcd' ? <LcdScope>{children}</LcdScope> : children}
@@ -90,6 +92,7 @@ const useStyles = makeStyles((colors) => ({
   metal: { borderColor: colors.surface2, borderWidth: FRAME },
   body: { borderColor: metalOf(colors).edge, borderWidth: SILVER_EDGE_WIDTH },
   open: { borderBottomWidth: 0 },
+  topped: { borderTopWidth: SILVER_EDGE_WIDTH },
   lcd: { backgroundColor: darkVariantOf(colors).bg },
   plate: gradientFill(metalOf(colors).plate),
   card: { borderRadius: 10, borderWidth: SILVER_EDGE_WIDTH, borderColor: metalOf(colors).edge, padding: FRAME - 1, ...gradientFill(metalOf(colors).frame, METAL_FRAME_ANGLE) },

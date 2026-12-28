@@ -12,10 +12,12 @@ import android.media.MediaMetadata
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import expo.modules.audio.service.AudioControlsService
@@ -59,9 +61,23 @@ class CastService : Service() {
                 override fun onPlay() = control("play")
                 override fun onPause() = control("pause")
                 override fun onStop() = control("stop")
+                override fun onCustomAction(action: String, extras: Bundle?) {
+                    if (action == STOP) control("stop")
+                }
                 override fun onSkipToNext() = control("next")
                 override fun onSkipToPrevious() = control("previous")
                 override fun onSeekTo(pos: Long) = control("seek", pos)
+                // Android's own handling counts only PLAYING as playing, so it answers a song that is loading with
+                // play. A play/pause key then has to pause it.
+                override fun onMediaButtonEvent(intent: Intent): Boolean {
+                    val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    val toggle = key?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || key?.keyCode == KeyEvent.KEYCODE_HEADSETHOOK
+                    if (key == null || !toggle || surface.state != "BUFFERING" && surface.state != "LOADING") {
+                        return super.onMediaButtonEvent(intent)
+                    }
+                    if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) control("pause")
+                    return true
+                }
             })
             isActive = true
         }
@@ -82,6 +98,8 @@ class CastService : Service() {
 
     private fun render(view: CastLibraryPlayer.View): Notification {
         val playing = view.state == "PLAYING"
+        // Loading and buffering are on the way to playing (a paused load arrives as PAUSED): Pause is what to offer.
+        val wanted = playing || view.state == "BUFFERING" || view.state == "LOADING"
         val state = when (view.state) {
             "PLAYING" -> PlaybackState.STATE_PLAYING
             "BUFFERING", "LOADING" -> PlaybackState.STATE_BUFFERING
@@ -97,6 +115,8 @@ class CastService : Service() {
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
                 PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP)
+            // Android 13 and later build the media card from the session, and give ACTION_STOP no button.
+            .addCustomAction(STOP, "Stop casting", android.R.drawable.ic_menu_close_clear_cancel)
             .setState(state, view.position, if (playing) 1f else 0f, SystemClock.elapsedRealtime())
             .build())
         volumeProvider.setCurrentVolume(level)
@@ -117,9 +137,10 @@ class CastService : Service() {
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .addAction(action("previous", android.R.drawable.ic_media_previous, "Previous"))
-            .addAction(if (playing) action("pause", android.R.drawable.ic_media_pause, "Pause")
+            .addAction(if (wanted) action("pause", android.R.drawable.ic_media_pause, "Pause")
                 else action("play", android.R.drawable.ic_media_play, "Play"))
             .addAction(action("next", android.R.drawable.ic_media_next, "Next"))
+            .addAction(action(STOP, android.R.drawable.ic_menu_close_clear_cancel, "Stop casting"))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }
@@ -137,6 +158,7 @@ class CastService : Service() {
         private const val CHANNEL = "blednify-cast"
         private const val NOTIFICATION = 400
         private const val ACTION = "pro.vetos.blednify.cast."
+        private const val STOP = "stop"
         private val main = Handler(Looper.getMainLooper())
         private var instance: CastService? = null
         @Volatile private var surface = CastLibraryPlayer.View()

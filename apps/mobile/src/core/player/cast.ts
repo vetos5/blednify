@@ -108,16 +108,23 @@ async function grant(id: string) {
   };
 }
 
-/** Phone imports don't record what an .m4a holds; a server's download may not either. */
-async function localCodec(uri: string): Promise<string | null> {
+/**
+ * Phone imports don't record what an .m4a holds, nor a FLAC's sample rate and bit depth; a server's download may
+ * not either. Read from the file when the song is about to be cast.
+ */
+type FileFormat = { codec?: string | null; sampleRate?: number; bitDepth?: number; channels?: number };
+
+async function localFormat(uri: string, mimeType: string): Promise<FileFormat | null> {
+  const m4a = /^audio\/(mp4|x-m4a)$/.test(mimeType);
+  if (!m4a && !/^audio\/(x-)?flac$/.test(mimeType)) return null;
   try {
     // Loaded only here: the importer brings the file system and tag readers with it.
-    const [{ File }, { openReader }, { mp4Codec }] = await Promise.all([
+    const [{ File }, { openReader }, { flacFormat, mp4Codec }] = await Promise.all([
       import('expo-file-system'), import('../import/importer'), import('../import/tags'),
     ]);
     const reader = openReader(new File(uri));
     try {
-      return await mp4Codec(reader);
+      return m4a ? { codec: await mp4Codec(reader) } : await flacFormat(reader);
     } finally {
       reader.close();
     }
@@ -135,9 +142,10 @@ export async function castMedia(track: AppTrack, source: Source | null, owner: s
   const blednify = settingsStore.getState().serverKind === 'blednify';
   const signed = serverTrack && blednify ? await grant(t.id) : null;
   const served = t.localUri ? libIndex.getState().downloads.get(t.key)?.served?.format?.toLowerCase() : null;
-  const codec = t.codec ?? (t.localUri && /^audio\/(mp4|x-m4a)$/.test(t.mimeType) ? await localCodec(t.localUri) : null);
+  const unknown = t.codec == null || t.sampleRate == null;
+  const file = t.localUri && unknown ? await localFormat(t.localUri, t.mimeType) : null;
   let mime = signed?.mime ?? (served === 'mp3' ? 'audio/mpeg' : served === 'aac' ? 'audio/mp4' :
-    castMime(t.mimeType, codec, t.channels, t.sampleRate, t.bitDepth));
+    castMime(t.mimeType, t.codec ?? file?.codec, t.channels ?? file?.channels, t.sampleRate ?? file?.sampleRate, t.bitDepth ?? file?.bitDepth));
   let uri = t.localUri || source?.uri;
   let headers = t.localUri ? undefined : source?.headers;
   let direct = signed?.url;

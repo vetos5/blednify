@@ -744,6 +744,17 @@ async function readMp4(r: ByteReader): Promise<Tags> {
   return moov ? parseMoov(moov) : {};
 }
 
+/** A FLAC's own format, for Cast, which plays no more than 96 kHz and 24 bit. STREAMINFO is always the first block. */
+export async function flacFormat(r: ByteReader): Promise<{ sampleRate: number; bitDepth: number; channels: number } | null> {
+  const head = await r.read(0, 10);
+  // An ID3 tag may sit in front; its length is in four 7-bit bytes, and leaves out its header and footer.
+  const start = is(head, 0, 'ID3') ? 10 + ((head[6] << 21) | (head[7] << 14) | (head[8] << 7) | head[9]) + (head[5] & 0x10 ? 10 : 0) : 0;
+  const d = await r.read(start, 22);
+  if (d.length < 22 || !is(d, 0, 'fLaC') || (d[4] & 0x7f) !== 0) return null;
+  const sampleRate = (d[18] << 12) | (d[19] << 4) | (d[20] >> 4);
+  return { sampleRate, bitDepth: (((d[20] & 1) << 4) | (d[21] >> 4)) + 1, channels: ((d[20] >> 1) & 7) + 1 };
+}
+
 /** What an .m4a holds, for Cast: its mime type alone does not tell AAC from ALAC. */
 export async function mp4Codec(r: ByteReader): Promise<'aac' | 'alac' | null> {
   const moov = await readMoov(r);

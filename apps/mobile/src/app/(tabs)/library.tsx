@@ -55,7 +55,7 @@ import { artistCountLabel, artistUnit, plural } from '@/ui/format';
 import { haptics } from '@/ui/haptics';
 import { filterAlbums, sortAlbums, sortArtists, type AlbumSort, type ArtistSort } from '@/ui/list-sort';
 import { nav } from '@/ui/nav';
-import { LibrarySectionRail, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
+import { LibrarySectionRail, useKeyboardOpen, useLibraryInset, useLibrarySection } from '@/ui/components/LibrarySectionRail';
 import { sectionsFor } from '@/ui/library-sections';
 import { useGutter, useIsWide, useScreenShape } from '@/ui/layout';
 import { gridColumns } from '@/ui/layout-pure';
@@ -73,6 +73,9 @@ export default function LibraryScreen() {
   // A turned phone has no height for a rail at the bottom: the chips share the title's row.
   const { short } = useScreenShape();
   const compact = useCompactLibrary();
+  // A turned phone with the keyboard up has room for little more than the filter box: the title row and the pins
+  // make way, or what is typed sits under the keyboard.
+  const keyboard = useKeyboardOpen();
   // The list the glass chip track blurs (see `BlurScope`); the rail is outside it.
   const listTarget = useRef<ComponentRef<typeof View>>(null);
 
@@ -80,7 +83,7 @@ export default function LibraryScreen() {
     <View style={styles.flex}>
       <BlurScope target={listTarget} style={[styles.root, { paddingTop: insets.top + (wide ? space.xxl : short ? space.xs : space.md) }]}>
         <Backdrop />
-        <View style={[styles.header, short && styles.headerShort, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }]}>
+        <View style={[styles.header, short && styles.headerShort, { paddingLeft: gutter, paddingRight: wide ? gutter : space.sm }, compact && keyboard && styles.away]}>
           <Text variant={short ? 'heading' : 'display'} style={!short && styles.flex}>
             Library
           </Text>
@@ -108,7 +111,7 @@ export default function LibraryScreen() {
           </ScrollView>
         ) : null}
         {/* Silver on a phone: an LCD in a metal window, like a player's playlist editor; the chips close it. */}
-        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open bodyStyle={styles.windowBody}>
+        <SilverWindow title={sectionsFor(fileStorageSupported).find((f) => f.key === filter)?.label ?? 'Library'} fill open untitled={compact && keyboard} bodyStyle={styles.windowBody}>
         {filter === 'playlists' ? <PlaylistsList /> : null}
         {filter === 'recents' ? <RecentsList /> : null}
         {filter === 'albums' ? <AlbumsGrid /> : null}
@@ -134,7 +137,9 @@ function useCompactLibrary(): boolean {
 
 /** The pins at the top of a list, where a turned phone scrolls them away with it. */
 function ListPins({ outdent = 0 }: { outdent?: number }) {
-  if (!useCompactLibrary()) return null;
+  const compact = useCompactLibrary();
+  const keyboard = useKeyboardOpen();
+  if (!compact || keyboard) return null;
   return (
     <View style={{ marginHorizontal: -outdent }}>
       <LibraryPins />
@@ -608,6 +613,7 @@ const useStyles = makeStyles((colors) => ({
   chipsScroll: { flexGrow: 0 },
   chips: { gap: space.sm, paddingBottom: space.md },
   headerShort: { gap: space.xs, marginBottom: space.xs },
+  away: { display: 'none' },
   chipsInline: { gap: space.sm, alignItems: 'center', paddingHorizontal: space.sm },
   gridCell: { flex: 1, paddingHorizontal: space.xs + 2, paddingBottom: space.lg },
   gridNote: { paddingHorizontal: space.xs + 2, paddingBottom: space.md },

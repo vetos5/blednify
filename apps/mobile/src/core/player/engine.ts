@@ -50,7 +50,7 @@ import {
   type PlaylistEdit,
 } from './audio';
 import { castMedia, castStore, MEDIA, nativeCast, setCastVolume, type CastDevice, type CastMedia } from './cast';
-import { castHandoff, castPhase, castPosition, findCastable, skippedNotice, UncastableError, type CastClock } from './cast-pure';
+import { castHandoff, castPhase, castPosition, findCastable, shownCastState, skippedNotice, UncastableError, type CastClock } from './cast-pure';
 import { randomUUID } from 'expo-crypto';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
@@ -1974,7 +1974,10 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
       await native.disconnect(null);
       throw new Error('Start a song outside the listening room to cast.');
     }
+    // Native may have gone on to the next song with its event still on the way: the position must be this song's.
+    catchUpNative();
     const position = livePositionMs();
+    const song = entries[index]?.uid;
     const playing = isActive();
     await Promise.resolve(nat?.pause());
     clearWatchdog();
@@ -1993,7 +1996,7 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     };
     casting = session;
     castStore.setState({ name: device.name });
-    load(index, playing, position);
+    load(index, playing, entries[index].uid === song ? position : 0);
     watchCast(session);
   } catch (error) {
     castStore.setState({ error: error instanceof Error ? error.message : 'Could not connect to the Cast device.' });
@@ -2134,7 +2137,7 @@ async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?
   clearInterval(session.timer);
   const handoff = castHandoff(session.clock, Date.now(), reason === 'phone' ? 'phone' : 'lost');
   const position = reason === 'phone' ? seekGuard?.ms ?? handoff.position : handoff.position;
-  const playing = reason === 'phone' && wantPlay && (handoff.playing || session.loading || session.clock.state === 'BUFFERING');
+  const playing = reason === 'phone' && wantPlay && (handoff.playing || session.loading || !session.started || session.clock.state === 'BUFFERING');
   const uid = entries[index]?.uid;
   const reconnect = reason === 'lost' && !message && !!kv.getString(CAST_RESUME);
   if (!reconnect) forgetCastResume();
@@ -2165,7 +2168,8 @@ export const stopCasting = () => finishCast('phone');
 function publishCastSurface(track: AppTrack, duration: number, position: number, state: string) {
   const session = casting;
   if (!session) return;
-  const signature = JSON.stringify([track.key, duration, position, state]);
+  const shown = shownCastState(state, wantPlay);
+  const signature = JSON.stringify([track.key, duration, position, shown]);
   if (signature === session.surface) return;
   session.surface = signature;
   const artwork = resolveTrack(track).artworkUri;
@@ -2176,7 +2180,7 @@ function publishCastSurface(track: AppTrack, duration: number, position: number,
       publishCastSurface(track, clock.duration, castPosition(clock, Date.now()), clock.state);
     }
   });
-  nativeCast?.surface(track.key, track.title, track.artist, duration, position, state, image ?? null);
+  nativeCast?.surface(track.key, track.title, track.artist, duration, position, shown, image ?? null);
 }
 
 /** A connected session with no song on the receiver: the one here couldn't be cast. */
@@ -2322,6 +2326,9 @@ function sendCastCommand(command: string, value: number | null = null) {
       session.pendingSeek = value;
       session.clock = { ...session.clock, position: value * 1000 };
     }
+    // The notification follows what was just pressed, without waiting for the receiver's next status.
+    const track = entries[index]?.track;
+    if (track) publishCastSurface(track, session.clock.duration, session.clock.position, session.clock.state);
     return;
   }
   const revision = session.revision;

@@ -73,8 +73,16 @@ fun main() {
         runCatching { cast.command("GET_STATUS") }
         check(endedAgain.await(2, TimeUnit.SECONDS))
     }
+    // Stopping while the receiver is still loading must not leave it to play the song later.
+    CastConnection(address, 18009, { _, _ -> }, {}).use { cast ->
+        cast.launch()
+        post("slow")
+        check(cast.load(media("four", 20.0), 0.0, true).status().getString("playerState") == "IDLE")
+        cast.stopOwned("ours")
+        check(cast.command("GET_STATUS").getJSONArray("status").length() == 0)
+    }
     val stats = URI("http://127.0.0.1:18010/stats").toURL().readText()
-    check(JSONObject(stats).getInt("downloads") == 3)
+    check(JSONObject(stats).getInt("downloads") == 4)
     check(JSONObject(stats).getInt("pings") >= 1)
-    println("CastV2 framing and fake receiver integration passed (three full media fetches with ranges)")
+    println("CastV2 framing and fake receiver integration passed (four full media fetches with ranges)")
 }

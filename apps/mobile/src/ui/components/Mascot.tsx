@@ -440,8 +440,9 @@ const styles = StyleSheet.create({
   shadow: { ...StyleSheet.absoluteFill, transformOrigin: '50% 73%' },
   // Squashes around the line she sits on.
   art: { width: WIDTH, height: HEIGHT, transformOrigin: '50% 73%' },
-  // Turns around the top of her head, like something held by the scruff.
+  // Turns around the top of her head, like something held by the scruff. It ends at the seat: taps where her legs
+  // hang belong to the mini player's buttons (Cast sits right under her).
   // The faint background is for Android, where the gesture handler lets touches fall through a view without one.
-  body: { width: WIDTH, height: HEIGHT, transformOrigin: '50% 25%', backgroundColor: 'rgba(0,0,0,0.004)' },
+  body: { width: WIDTH, height: SEAT, transformOrigin: `50% ${Math.round(HEIGHT * 0.25)}px`, backgroundColor: 'rgba(0,0,0,0.004)' },
   frame: { ...StyleSheet.absoluteFill },
 });
