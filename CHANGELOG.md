@@ -107,6 +107,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
 - **Links into a closed app (Android).** After Android had closed the app in the background, a link to it (also a
   launcher shortcut, the widget or the tile) only opened Home.
 - **Playlist files imported as songs (Android).** Adding a folder or files turned an .m3u into a song that can't play.
+- Tiny Bled's legs no longer take the taps on the mini player under her.
 
 ## v0.2.2 (2026-12-24)
 
