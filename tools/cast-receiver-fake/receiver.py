@@ -139,6 +139,12 @@ class Receiver:
                 self.running = True
             elif op == "SET_VOLUME":
                 self.volume = message["volume"]["level"]
+            elif op == "STOP":
+                # Closing the app drops what it plays and what it was still loading.
+                self.running = False
+                self.media = self.pending = None
+                self.state = "IDLE"
+                self.queue.clear()
             return self.receiver_status()
         now = time.monotonic()
         if self.pending and now >= self.ready_at:
@@ -160,9 +166,11 @@ class Receiver:
         self.changed = now
         if op == "LOAD":
             self.fetch(message["media"])
-            if self.load_delay:
+            delay = 4 if "slow" in self.flags else self.load_delay
+            self.flags.discard("slow")
+            if delay:
                 self.pending = message["media"], message.get("currentTime", 0), message.get("autoplay")
-                self.ready_at = now + self.load_delay
+                self.ready_at = now + delay
                 self.state = "IDLE"
                 self.session += 1
                 self.item += 1
@@ -233,7 +241,7 @@ class CastHandler(socketserver.StreamRequestHandler):
 class HttpHandler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         flag = self.path.removeprefix("/")
-        if flag not in {"drop", "stall", "unstall", "takeover", "close", "fail"}:
+        if flag not in {"drop", "stall", "unstall", "takeover", "close", "fail", "slow"}:
             return self.send_error(404)
         if flag == "unstall":
             self.server.receiver.flags.discard("stall")

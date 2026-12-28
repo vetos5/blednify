@@ -101,10 +101,22 @@ internal class CastConnection(
 
     fun stopOwned(owner: String) {
         val status = command("GET_STATUS").optJSONArray("status")?.optJSONObject(0) ?: return
-        if (status.optString("playerState") == "IDLE") return
-        val marker = status.optJSONObject("media")?.optJSONObject("customData")?.optString("owner")
-        if (marker != owner) throw IOException("Cast playback belongs to another sender")
-        request(MEDIA, transport, message("STOP").put("mediaSessionId", status.getInt("mediaSessionId")))
+        // A receiver still fetching a song (Google TVs take seconds) says IDLE and takes no media command, yet it will
+        // play the song. Closing the receiver is what stops that.
+        val extended = status.optJSONObject("extendedStatus")
+        val loading = extended?.optString("playerState") == "LOADING" || status.has("loadingItemId")
+        if (!loading && status.optString("playerState") == "IDLE") return
+        // While loading, the new song is under `extendedStatus`; `media` may be absent or still the one before.
+        val media = if (loading) extended?.optJSONObject("media") else status.optJSONObject("media")
+        val marker = media?.optJSONObject("customData")?.optString("owner")
+        if (marker != owner && !(loading && media == null)) throw IOException("Cast playback belongs to another sender")
+        if (loading) {
+            val session = receiverSession ?: return
+            receiverSession = null // closing it ourselves is not a lost connection
+            request(RECEIVER, "receiver-0", message("STOP").put("sessionId", session))
+        } else {
+            request(MEDIA, transport, message("STOP").put("mediaSessionId", status.getInt("mediaSessionId")))
+        }
     }
 
     fun queueNext(media: JSONObject, remove: Int?): JSONObject {

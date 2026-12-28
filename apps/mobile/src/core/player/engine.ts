@@ -2069,7 +2069,7 @@ async function finishCast(reason: 'phone' | 'lost' | 'empty' | 'error', message?
   clearInterval(session.timer);
   const handoff = castHandoff(session.clock, Date.now(), reason === 'phone' ? 'phone' : 'lost');
   const position = reason === 'phone' ? seekGuard?.ms ?? handoff.position : handoff.position;
-  const playing = reason === 'phone' && wantPlay && (handoff.playing || session.loading || session.clock.state === 'BUFFERING');
+  const playing = reason === 'phone' && wantPlay && (handoff.playing || session.loading || !session.started || session.clock.state === 'BUFFERING');
   const uid = entries[index]?.uid;
   const reconnect = reason === 'lost' && !message && !!kv.getString(CAST_RESUME);
   if (!reconnect) forgetCastResume();
