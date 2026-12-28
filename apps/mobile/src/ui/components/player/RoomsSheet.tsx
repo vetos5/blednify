@@ -16,6 +16,7 @@ import { IconButton } from '../IconButton';
 import { PrimaryButton } from '../PrimaryButton';
 import QrCodeSvg from '../QrCodeSvg';
 import { Text } from '../Text';
+import { TV_FIRST } from '@/ui/tv/FocusScope';
 import { isTv } from '@/ui/tv/tv';
 
 export function openRooms(invite?: { code: string; server: string }) {
@@ -150,7 +151,8 @@ function RoomsSheet({ invite }: { invite?: { code: string; server: string } }) {
             <View style={styles.row}>
               <PrimaryButton label="−10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge - 10)} />
               <PrimaryButton label="Reset" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(0)} />
-              <PrimaryButton label="+10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
+              {/* On a TV the button that opened this is gone: the remote lands here, not on the switch above. */}
+              <PrimaryButton nativeID={TV_FIRST} label="+10 ms" variant={secondary} style={styles.flex} onPress={() => setRoomNudge(view.nudge + 10)} />
             </View>
             </>
             ) : (
