@@ -82,6 +82,8 @@ class CastService : Service() {
 
     private fun render(view: CastLibraryPlayer.View): Notification {
         val playing = view.state == "PLAYING"
+        // Loading and buffering are on the way to playing (a paused load arrives as PAUSED): Pause is what to offer.
+        val wanted = playing || view.state == "BUFFERING" || view.state == "LOADING"
         val state = when (view.state) {
             "PLAYING" -> PlaybackState.STATE_PLAYING
             "BUFFERING", "LOADING" -> PlaybackState.STATE_BUFFERING
@@ -117,7 +119,7 @@ class CastService : Service() {
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .addAction(action("previous", android.R.drawable.ic_media_previous, "Previous"))
-            .addAction(if (playing) action("pause", android.R.drawable.ic_media_pause, "Pause")
+            .addAction(if (wanted) action("pause", android.R.drawable.ic_media_pause, "Pause")
                 else action("play", android.R.drawable.ic_media_play, "Play"))
             .addAction(action("next", android.R.drawable.ic_media_next, "Next"))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))

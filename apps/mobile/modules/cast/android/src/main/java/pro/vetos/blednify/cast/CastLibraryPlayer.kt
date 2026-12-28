@@ -53,7 +53,9 @@ internal class CastLibraryPlayer(
             .setDeviceInfo(DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMinVolume(0).setMaxVolume(100).build())
             .setDeviceVolume(volume)
             .setIsDeviceMuted(volume == 0)
-            .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            // Loading and buffering count as wanting to play: a headset or the lock screen then sends pause, not play.
+            .setPlayWhenReady(playing || current.state == "BUFFERING" || current.state == "LOADING",
+                Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         if (current.key.isEmpty()) return state.setPlaybackState(Player.STATE_IDLE).build()
         val durationUs = if (current.duration > 0) current.duration * 1000 else C.TIME_UNSET
         val period = MediaItemData.Builder(current.key).setMediaItem(item)

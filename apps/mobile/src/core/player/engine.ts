@@ -50,7 +50,7 @@ import {
   type PlaylistEdit,
 } from './audio';
 import { castMedia, castStore, MEDIA, nativeCast, setCastVolume, type CastDevice, type CastMedia } from './cast';
-import { castHandoff, castPhase, castPosition, findCastable, skippedNotice, UncastableError, type CastClock } from './cast-pure';
+import { castHandoff, castPhase, castPosition, findCastable, shownCastState, skippedNotice, UncastableError, type CastClock } from './cast-pure';
 import { randomUUID } from 'expo-crypto';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { AppState, Platform } from 'react-native';
@@ -2100,7 +2100,8 @@ export const stopCasting = () => finishCast('phone');
 function publishCastSurface(track: AppTrack, duration: number, position: number, state: string) {
   const session = casting;
   if (!session) return;
-  const signature = JSON.stringify([track.key, duration, position, state]);
+  const shown = shownCastState(state, wantPlay);
+  const signature = JSON.stringify([track.key, duration, position, shown]);
   if (signature === session.surface) return;
   session.surface = signature;
   const artwork = resolveTrack(track).artworkUri;
@@ -2111,7 +2112,7 @@ function publishCastSurface(track: AppTrack, duration: number, position: number,
       publishCastSurface(track, clock.duration, castPosition(clock, Date.now()), clock.state);
     }
   });
-  nativeCast?.surface(track.key, track.title, track.artist, duration, position, state, image ?? null);
+  nativeCast?.surface(track.key, track.title, track.artist, duration, position, shown, image ?? null);
 }
 
 /** A connected session with no song on the receiver: the one here couldn't be cast. */
@@ -2257,6 +2258,9 @@ function sendCastCommand(command: string, value: number | null = null) {
       session.pendingSeek = value;
       session.clock = { ...session.clock, position: value * 1000 };
     }
+    // The notification follows what was just pressed, without waiting for the receiver's next status.
+    const track = entries[index]?.track;
+    if (track) publishCastSurface(track, session.clock.duration, session.clock.position, session.clock.state);
     return;
   }
   const revision = session.revision;
