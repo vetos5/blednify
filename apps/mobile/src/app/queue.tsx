@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { roomStore } from '@/core/rooms/client';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, BackHandler, findNodeHandle, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -137,6 +137,16 @@ export function QueueList() {
     setSelecting(false);
     setSelected(new Set());
   }
+  // Back ends the selection before it closes the queue.
+  useEffect(() => {
+    if (!selecting) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSelecting(false);
+      setSelected(new Set());
+      return true;
+    });
+    return () => sub.remove();
+  }, [selecting]);
   const toggle = (abs: number) => setSelected((previous) => {
     const next = new Set(previous);
     if (next.has(abs)) next.delete(abs); else next.add(abs);
