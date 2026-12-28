@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import expo.modules.audio.service.AudioControlsService
@@ -62,6 +63,17 @@ class CastService : Service() {
                 override fun onSkipToNext() = control("next")
                 override fun onSkipToPrevious() = control("previous")
                 override fun onSeekTo(pos: Long) = control("seek", pos)
+                // Android's own handling counts only PLAYING as playing, so it answers a song that is loading with
+                // play. A play/pause key then has to pause it.
+                override fun onMediaButtonEvent(intent: Intent): Boolean {
+                    val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    val toggle = key?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || key?.keyCode == KeyEvent.KEYCODE_HEADSETHOOK
+                    if (key == null || !toggle || surface.state != "BUFFERING" && surface.state != "LOADING") {
+                        return super.onMediaButtonEvent(intent)
+                    }
+                    if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) control("pause")
+                    return true
+                }
             })
             isActive = true
         }
