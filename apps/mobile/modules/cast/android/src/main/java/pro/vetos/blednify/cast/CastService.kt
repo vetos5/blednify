@@ -12,6 +12,7 @@ import android.media.MediaMetadata
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -60,6 +61,9 @@ class CastService : Service() {
                 override fun onPlay() = control("play")
                 override fun onPause() = control("pause")
                 override fun onStop() = control("stop")
+                override fun onCustomAction(action: String, extras: Bundle?) {
+                    if (action == STOP) control("stop")
+                }
                 override fun onSkipToNext() = control("next")
                 override fun onSkipToPrevious() = control("previous")
                 override fun onSeekTo(pos: Long) = control("seek", pos)
@@ -111,6 +115,8 @@ class CastService : Service() {
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
                 PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP)
+            // Android 13 and later build the media card from the session, and give ACTION_STOP no button.
+            .addCustomAction(STOP, "Stop casting", android.R.drawable.ic_menu_close_clear_cancel)
             .setState(state, view.position, if (playing) 1f else 0f, SystemClock.elapsedRealtime())
             .build())
         volumeProvider.setCurrentVolume(level)
@@ -134,6 +140,7 @@ class CastService : Service() {
             .addAction(if (wanted) action("pause", android.R.drawable.ic_media_pause, "Pause")
                 else action("play", android.R.drawable.ic_media_play, "Play"))
             .addAction(action("next", android.R.drawable.ic_media_next, "Next"))
+            .addAction(action(STOP, android.R.drawable.ic_menu_close_clear_cancel, "Stop casting"))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }
@@ -151,6 +158,7 @@ class CastService : Service() {
         private const val CHANNEL = "blednify-cast"
         private const val NOTIFICATION = 400
         private const val ACTION = "pro.vetos.blednify.cast."
+        private const val STOP = "stop"
         private val main = Handler(Looper.getMainLooper())
         private var instance: CastService? = null
         @Volatile private var surface = CastLibraryPlayer.View()
