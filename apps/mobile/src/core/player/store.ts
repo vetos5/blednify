@@ -9,6 +9,7 @@ export const playerStore = create<PlayerState>(() => ({
   index: -1,
   autoFrom: 0,
   current: null,
+  mixingInto: null,
   isPlaying: false,
   isBuffering: false,
   retrying: false,

@@ -99,7 +99,9 @@ type Entry = { uid: number; track: AppTrack };
  * Android adds `error: { message, code }` to playlist status events; it is not in the public type. The web
  * player sends `error` as a string and flags connection failures with `network`.
  */
-type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean; usb?: UsbReport };
+type NativeStatus = AudioPlaylistStatus & { error?: unknown; network?: boolean; usb?: UsbReport; mix?: MixTail };
+/** The song a crossfade is fading out, played by native's second player (patched expo-audio, sound/Crossfader.kt). Seconds. */
+type MixTail = { uri: string; position: number; duration: number };
 
 const UPDATE_INTERVAL_MS = 250;
 const RESTART_THRESHOLD_MS = 3_000;
@@ -225,6 +227,15 @@ let counted = false;
 let announced = false;
 let lastStatusAt = 0;
 let lastSavedPositionMs: number | undefined;
+/** Position and length of the song at `index`. `progressStore` shows the same, except while `tail` is shown instead. */
+let own = { positionMs: 0, durationMs: 0 };
+/**
+ * A crossfade moves native (and `index`) to the next song when the mix starts, up to 12 s before the song on screen is
+ * over. Until it is, the app goes on showing that song: this is it (null: the screen shows `index`).
+ */
+let tail: { uid: number; uri: string; positionMs: number; durationMs: number } | null = null;
+/** The mix (by URI) whose ending song the user has already skipped past: it plays out without being shown. */
+let tailSkipped: string | null = null;
 /**
  * A dropped connection being retried on the song `uid` (see "Connection loss" below). `probe` asks the server every
  * RETRY_PROBE_MS whether it is back; `answered` is what the last probe heard.
@@ -342,14 +353,61 @@ function firstIndex(): number | null {
   return nextIndexIn(-1, entries.length, false, offlinePlayable());
 }
 
+/** What the screen shows as the current song: the one a crossfade is still fading out, else the one at `index`. */
+function shown(): Pick<PlayerState, 'index' | 'current' | 'mixingInto'> {
+  const current = entries[index]?.track ?? null;
+  const at = tail ? entries.findIndex((e) => e.uid === tail!.uid) : -1;
+  if (at >= 0) return { index: at, current: entries[at].track, mixingInto: current };
+  tail = null;
+  return { index, current, mixingInto: null };
+}
+
+function publishProgress() {
+  const { positionMs, durationMs } = tail ?? own;
+  const p = progressStore.getState();
+  if (Math.abs(p.positionMs - positionMs) >= 1 || Math.abs(p.durationMs - durationMs) >= 1)
+    progressStore.setState({ positionMs, durationMs });
+}
+
+/** Follows native's report of a running crossfade (see `tail`); no report means the ending song is over. */
+function followMix(mix: MixTail | undefined, slot: number) {
+  if (!mix) {
+    tailSkipped = null;
+    endTail();
+    return;
+  }
+  if (mix.uri === tailSkipped) return;
+  let uid = tail?.uri === mix.uri ? tail.uid : undefined;
+  if (uid === undefined && natUris[slot - 1]?.split('\n')[0] === mix.uri) uid = natUids[slot - 1];
+  if (uid === undefined || !entries.some((e) => e.uid === uid)) return endTail();
+  const started = tail?.uid !== uid;
+  tail = { uid, uri: mix.uri, positionMs: mix.position * 1000, durationMs: mix.duration * 1000 };
+  // When it starts, native's move to the next song is about to be published (`onNativeIndex`), with this in place.
+  if (!started) publishProgress();
+}
+
+/** The screen moves on to the song at `index`. */
+function endTail() {
+  if (!tail) return;
+  tail = null;
+  playerStore.setState(shown());
+  publishProgress();
+}
+
+/** The user moved on from the ending song by hand, or the controls outside the app (which left it already) act. */
+function skipTail() {
+  if (!tail) return;
+  tailSkipped = tail.uri;
+  endTail();
+}
+
 function publishQueue(extra?: Partial<PlayerState>) {
   autoFrom = promoteAuto(index, autoFrom, entries.length);
   refreshNorm();
   playerStore.setState({
     queue: entries.map((e) => e.track),
-    index,
     autoFrom,
-    current: entries[index]?.track ?? null,
+    ...shown(),
     ...extra,
   });
   persistState();
@@ -362,7 +420,7 @@ function publishIndex(extra?: Partial<PlayerState>) {
   refreshNorm();
   const was = autoFrom;
   autoFrom = promoteAuto(index, autoFrom, entries.length);
-  playerStore.setState({ index, current: entries[index]?.track ?? null, ...(was !== autoFrom ? { autoFrom } : null), ...extra });
+  playerStore.setState({ ...shown(), ...(was !== autoFrom ? { autoFrom } : null), ...extra });
   persistState();
   if (was !== autoFrom) scheduleQueuePersist();
   scheduleAutoplay();
@@ -541,9 +599,8 @@ function staleRoute(key: string | undefined): boolean {
 }
 
 function setProgress(positionMs: number, durationMs: number) {
-  const p = progressStore.getState();
-  if (Math.abs(p.positionMs - positionMs) >= 1 || Math.abs(p.durationMs - durationMs) >= 1)
-    progressStore.setState({ positionMs, durationMs });
+  own = { positionMs, durationMs };
+  publishProgress();
 }
 
 /** Per-track state. Also drops a seek aimed at the previous track; resumes playback it was holding back. */
@@ -584,7 +641,7 @@ function isNativePlaying(): boolean {
  */
 function livePositionMs(): number {
   if (casting) return seekGuard?.ms ?? castPosition(casting.clock, Date.now());
-  const published = progressStore.getState().positionMs;
+  const published = own.positionMs;
   if (!nat || !natReady || natBroken || advancingTo || pendingSeekMs !== null || seekGuard || !curLoaded) return published;
   try {
     if (nat.currentIndex !== natCur) return published;
@@ -702,7 +759,11 @@ function createNative(): AudioPlaylist {
   destroyNative();
   const p = createAudioPlaylist({ updateInterval: UPDATE_INTERVAL_MS, loop: 'none' });
   natSub = p.addListener('playlistStatusUpdate', onStatus);
-  natSkipSub = addRemoteSkipListener(p, (direction) => (direction === 'next' ? player.next() : player.previous()));
+  natSkipSub = addRemoteSkipListener(p, (direction) => {
+    skipTail();
+    if (direction === 'next') player.next();
+    else player.previous();
+  });
   natSeekSub = addRemoteSeekListener(p, (ms) => player.seekFromOutside(ms, true));
   natTransportSub = addRemoteTransportListener(p, (playing) => playing ? player.play() : player.pause());
   setRoomControls(p, !!roomDispatch);
@@ -873,6 +934,7 @@ function load(idx: number, play: boolean, positionMs = 0, keepCastResume = false
   if (netRetry && netRetry.uid !== cur.uid) cancelNetworkRetry();
   const from = entries[index];
   index = idx;
+  tail = null;
   pendingSeekMs = null;
   advancingTo = null;
   resetTrackCounters();
@@ -984,6 +1046,7 @@ function stopAll() {
   natUris = [];
   natCur = -1;
   natReady = false;
+  tail = null;
   entries = [];
   original = [];
   index = -1;
@@ -992,7 +1055,7 @@ function stopAll() {
   autoSeed = null;
   queueGen++;
   resetTrackCounters();
-  progressStore.setState({ positionMs: 0, durationMs: 0 });
+  setProgress(0, 0);
   publishQueue({ isPlaying: false, isBuffering: false });
 }
 
@@ -1070,6 +1133,7 @@ function handleStatus(s: NativeStatus) {
     if (s.currentIndex !== advancingTo.ci && Date.now() < advancingTo.until) return;
     advancingTo = null;
   }
+  followMix(s.mix, s.currentIndex);
 
   if (s.currentIndex !== natCur && s.currentIndex >= 0 && s.currentIndex < natUids.length) {
     // Act on where native is now, not on this event: it may predate later skips (a burst of media-key presses),
@@ -1334,7 +1398,7 @@ function retryAfterNetworkError() {
   if (r.timer) clearTimeout(r.timer);
   r.timer = null;
   r.attempt++;
-  if (!retryInPlace()) load(index, true, progressStore.getState().positionMs);
+  if (!retryInPlace()) load(index, true, own.positionMs);
 }
 
 /**
@@ -1358,7 +1422,7 @@ function retryInPlace(play = true): boolean {
   clearWatchdog();
   advancingTo = null;
   // A window rebuilt at a position that failed before loading would come back at 0: seek once it loads, like `load`.
-  pendingSeekMs = retrySeekMs({ curLoaded, pendingSeekMs, publishedMs: progressStore.getState().positionMs });
+  pendingSeekMs = retrySeekMs({ curLoaded, pendingSeekMs, publishedMs: own.positionMs });
   if (pendingSeekMs !== null) guardSeek(pendingSeekMs);
   started = false;
   natReady = true;
@@ -1639,7 +1703,7 @@ function savePersonalPosition(ms: number) {
 }
 
 function savePosition() {
-  savePersonalPosition(Math.round(progressStore.getState().positionMs));
+  savePersonalPosition(Math.round(own.positionMs));
 }
 
 function readState(): Partial<PersistedState> {
@@ -1659,7 +1723,7 @@ function restoreHead() {
   const t = st.cur ? fromRow(st.cur) : null;
   if (!t) return restoreQueue();
   playerStore.setState({ queue: [t], index: 0, current: t });
-  progressStore.setState({ positionMs: kv.getNumber(POSITION_KEY) ?? 0, durationMs: t.durationMs });
+  setProgress(kv.getNumber(POSITION_KEY) ?? 0, t.durationMs);
 }
 
 /** Reads the saved queue (once). Migrates the old full-JSON format. Safe to call any number of times. */
@@ -1729,7 +1793,7 @@ export function restoreQueue() {
   const shownKey = S().current?.key;
   playerStore.setState({ queue: entries.map((e) => e.track), index, autoFrom, current });
   if (!st.cur || current?.key !== shownKey)
-    progressStore.setState({ positionMs: current ? (kv.getNumber(POSITION_KEY) ?? 0) : 0, durationMs: current?.durationMs ?? 0 });
+    setProgress(current ? (kv.getNumber(POSITION_KEY) ?? 0) : 0, current?.durationMs ?? 0);
   if (migrated) {
     persistQueueNow();
     persistState();
@@ -1901,6 +1965,7 @@ export async function selectCastDevice(device: CastDevice, roomBusy = false): Pr
     return;
   }
   if (casting) await finishCast('phone');
+  skipTail();
   castStore.setState({ busy: true, error: null });
   try {
     forgetCastResume();
@@ -2476,7 +2541,7 @@ function play() {
   }
   errorStreak = 0;
   if (!nat || !natReady || natBroken) {
-    load(index, true, progressStore.getState().positionMs);
+    load(index, true, own.positionMs);
     return;
   }
   wantPlay = true;
@@ -2546,6 +2611,7 @@ function currentUri(cur: AppTrack): string | undefined {
  * setting as it is now. undefined when `key` isn't the song playing, so the caller falls back to the setting.
  */
 export function startedKbps(key: string): number | null | undefined {
+  if (tail && S().current?.key === key) return uriKbps(tail.uri);
   const cur = entries[index]?.track;
   if (!cur || cur.key !== key) return undefined;
   const uri = currentUri(cur);
@@ -2559,7 +2625,13 @@ export function startedKbps(key: string): number | null | undefined {
  * otherwise restart the song.
  */
 function seekTo(ms: number): boolean {
-  const dur = progressStore.getState().durationMs;
+  if (tail) {
+    // The bar on screen is the ending song's: go back to it, at that place.
+    const at = S().index;
+    load(at, isActive(), Math.max(0, Math.min(ms, tail.durationMs)));
+    return true;
+  }
+  const dur = own.durationMs;
   if (casting) {
     const target = Math.max(0, dur > 0 ? Math.min(ms, dur) : ms);
     if (castHeld()) {
@@ -2611,12 +2683,15 @@ function seekTo(ms: number): boolean {
  */
 function seekFromOutside(ms: number, inSong = false) {
   if (index < 0 || !Number.isFinite(ms)) return;
+  skipTail();
   seekTo(Math.max(0, ms) + (inSong ? 0 : streamOffsetMs));
 }
 
 function next() {
   // A lock-screen / media-key skip JS hasn't heard about yet must count, not be overwritten by this one.
   catchUpNative();
+  // Mid-crossfade the next song is playing already: only the screen has to move on.
+  if (tail) return skipTail();
   const playing = isActive();
   // Offline, Next goes to the next song that plays (like the native window does), not into a streamed one.
   const ni = nextIndex();
@@ -2650,6 +2725,11 @@ function previous() {
   // Like `next`: a lock-screen / media-key skip JS hasn't heard about yet must count.
   catchUpNative();
   if (index < 0) return;
+  if (tail) {
+    // The ending song is on screen, far past the restart threshold: play it again from the start.
+    seekTo(0);
+    return;
+  }
   // Offline, Previous steps over streamed songs (like Next), so it doesn't fail into one and bounce forward again.
   // On a song Cast couldn't load there is nothing to restart: go back.
   const pi = !castHeld() && livePositionMs() > RESTART_THRESHOLD_MS ? null : prevIndexOf(index);

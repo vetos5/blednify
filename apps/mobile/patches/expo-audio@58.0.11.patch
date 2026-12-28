@@ -185,7 +185,7 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..fea841352cb878f941672b6c8eb70f10
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d419621505427612bdd5f1 100644
+index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..268bf9741b4cfd396116311a1e27b8cdd6bf5861 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -2,6 +2,7 @@ package expo.modules.audio
@@ -327,7 +327,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d4196215054276
          )
        )
      )
-@@ -190,6 +260,139 @@ class AudioPlaylist(
+@@ -190,6 +260,142 @@ class AudioPlaylist(
      )
    }
  
@@ -451,6 +451,9 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d4196215054276
 +    fader.setPlan(from, to, fadeMs)
 +  }
 +
++  /** The song that was fading out is over: tell JS now, not at the next tick (there is none while paused). */
++  fun onMixOver() = sendStatusUpdate()
++
 +  /** The second player of a mix: this one's sources (and their headers), audio session and sound settings. */
 +  fun newTailPlayer(): Pair<ExoPlayer, SoundControl> {
 +    val control = SoundControl(androidContext)
@@ -467,7 +470,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d4196215054276
    override fun setPlaybackRate(rate: Float) {
      val boundedRate = rate.coerceIn(0.1f, 2.0f)
      currentRate = boundedRate
-@@ -197,12 +400,12 @@ class AudioPlaylist(
+@@ -197,12 +403,12 @@ class AudioPlaylist(
    }
  
    override fun assignBasicMediaSession() {
@@ -482,14 +485,17 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d4196215054276
      val isLoaded = ref.playbackState == Player.STATE_READY
      val isBuffering = ref.playbackState == Player.STATE_BUFFERING
      val playingStatus = if (isBuffering) {
-@@ -233,5 +436,5 @@ class AudioPlaylist(
+@@ -233,7 +439,8 @@ class AudioPlaylist(
        "volume" to ref.volume,
        "loop" to loopMode.value,
        "didJustFinish" to false
 -    )
 +    ).let { status -> sound.usbStatus()?.let { status + ("usb" to it) } ?: status }
++      .let { status -> crossfader?.mixStatus()?.let { status + ("mix" to it) } ?: status }
    }
-@@ -248,8 +451,12 @@ class AudioPlaylist(
+ 
+   private fun emitTrackChanged(previousIndex: Int, currentIndex: Int) {
+@@ -248,8 +455,12 @@ class AudioPlaylist(
    }
  
    override fun releasePlayer() {
@@ -503,7 +509,7 @@ index bf3f9c5e5535ddf5e98484310642aa73bd6ae86c..8358fd2bbc0b40d972d4196215054276
      if (isActiveForLockScreen) {
        serviceConnection.playbackServiceBinder?.service?.unregisterPlayable()
      }
-@@ -257,3 +464,9 @@ class AudioPlaylist(
+@@ -257,3 +468,9 @@ class AudioPlaylist(
      super.releasePlayer()
    }
  }
@@ -530,6 +536,66 @@ index 81819c1d771bdeec093bb35a65a5e1e1af0cf9d7..228797c3ef0ac156463863c7393a54b0
 +fun releaseUnlessServiceSession(session: MediaSession) {
 +  if (session !is androidx.media3.session.MediaLibraryService.MediaLibrarySession) session.release()
 +}
+diff --git a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+index 53571c6ffa7037091a5a8e7ccef15b2bfe0da3df..d2eaada3850cf39a7eddb126df9327a2d74c88d8 100644
+--- a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
+@@ -15,10 +15,6 @@ import kotlinx.coroutines.Job
+ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+-import kotlinx.coroutines.flow.flow
+-import kotlinx.coroutines.flow.launchIn
+-import kotlinx.coroutines.flow.onEach
+-import kotlinx.coroutines.flow.onStart
+ import java.util.UUID
+ 
+ /**
+@@ -48,26 +44,22 @@ abstract class BaseAudioPlayer(
+   protected var playerListener: Player.Listener? = null
+   protected var previousPlaybackState = Player.STATE_IDLE
+   protected var intendedPlayingState = false
+-  private var playing = false
+   private var updateJob: Job? = null
+ 
+   protected fun startUpdating() {
++    playerScope.launch { sendStatusUpdate() }
++  }
++
++  // State, seek and loading callbacks still publish immediately while paused. Only a moving
++  // playback clock needs periodic ticks. The listener and job both run on the main thread.
++  private fun updateClock(playing: Boolean) {
+     updateJob?.cancel()
+-    updateJob = flow {
++    updateJob = if (playing) playerScope.launch {
+       while (true) {
+-        emit(Unit)
+-        delay(updateInterval.toLong())
+-      }
+-    }
+-      .onStart {
++        delay(updateInterval.toLong().coerceAtLeast(1L))
+         sendStatusUpdate()
+       }
+-      .onEach {
+-        if (playing) {
+-          sendStatusUpdate()
+-        }
+-      }
+-      .launchIn(playerScope)
++    } else null
+   }
+ 
+   protected fun sendStatusUpdate(map: Map<String, Any?>? = null) {
+@@ -79,7 +71,7 @@ abstract class BaseAudioPlayer(
+   protected fun installPlayerListeners() {
+     val listener = object : Player.Listener {
+       override fun onIsPlayingChanged(isPlaying: Boolean) {
+-        playing = isPlaying
++        updateClock(isPlaying)
+         onPlaybackStateChange?.invoke(isPlaying)
+ 
+         val isTransient = !isPlaying &&
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..49d2d62939e8907566b8c5d0284bf3ce4e1c7d50 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
@@ -2586,10 +2652,10 @@ index 0000000000000000000000000000000000000000..1a1a54ae295407f468aa1c824f3eebf1
 +}
 diff --git a/android/src/main/java/expo/modules/audio/sound/Crossfader.kt b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..156821edc7f02ae9ef3663228605e8ec944316f5
+index 0000000000000000000000000000000000000000..619f8328ccba5386b47ad009c752ef4164d376ae
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/sound/Crossfader.kt
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,272 @@
 +package expo.modules.audio.sound
 +
 +import android.os.Handler
@@ -2789,6 +2855,13 @@ index 0000000000000000000000000000000000000000..156821edc7f02ae9ef3663228605e8ec
 +    schedule(FADE_STEP_MS)
 +  }
 +
++  /** The song being faded out, for the status events: the app shows it until it is over. Null outside a mix. */
++  fun mixStatus(): Map<String, Any>? {
++    val second = tail ?: return null
++    if (stage != Stage.MIXING) return null
++    return mapOf("uri" to from, "position" to second.currentPosition / 1000.0, "duration" to durationMs / 1000.0)
++  }
++
 +  private fun dropTail() {
 +    control?.release()
 +    control = null
@@ -2798,9 +2871,11 @@ index 0000000000000000000000000000000000000000..156821edc7f02ae9ef3663228605e8ec
 +  }
 +
 +  private fun finish() {
++    val mixed = stage == Stage.MIXING
 +    stage = Stage.IDLE
 +    dropTail()
 +    playlist.mixGain = 1f
++    if (mixed) playlist.onMixOver()
 +    schedule(0)
 +  }
 +
@@ -2853,6 +2928,280 @@ index 0000000000000000000000000000000000000000..156821edc7f02ae9ef3663228605e8ec
 +    const val FADE_STEP_MS = 20L
 +  }
 +}
+diff --git a/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt b/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..36ab51791c01d3a0acce96817c676682c1511740
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt
+@@ -0,0 +1,175 @@
++package expo.modules.audio.sound
++
++/** Integer reconstruction of one complete FLAC frame (RFC 9639 §9). Media3 finds and timestamps frames. */
++internal object IntegerFlac {
++  private val fixed = arrayOf(
++    intArrayOf(), intArrayOf(1), intArrayOf(2, -1),
++    intArrayOf(3, -3, 1), intArrayOf(4, -6, 4, -1)
++  )
++
++  fun decode(frame: ByteArray, size: Int, depth: Int, channels: Int): ByteArray {
++    require(depth == 16 || depth == 24 || depth == 32)
++    require(size in 8..frame.size && channels in 1..8)
++    val bits = Bits(frame, size - 2)
++    require(bits.read(14) == 0x3ffe && bits.read(1) == 0)
++    bits.read(1) // blocking strategy
++    val blockCode = bits.read(4)
++    val rateCode = bits.read(4)
++    val assignment = bits.read(4)
++    val depthCode = bits.read(3)
++    require(bits.read(1) == 0)
++    require(depthCode == 0 || depthCode == when (depth) { 16 -> 4; 24 -> 6; else -> 7 })
++    require(assignment == channels - 1 || (channels == 2 && assignment in 8..10))
++
++    val first = bits.read(8)
++    val extra = Integer.numberOfLeadingZeros(first.inv() shl 24) - 1
++    require(first < 128 || extra in 1..6)
++    repeat(extra.coerceAtLeast(0)) { require(bits.read(8) and 0xc0 == 0x80) }
++
++    val blockSize = when (blockCode) {
++      1 -> 192
++      in 2..5 -> 576 shl (blockCode - 2)
++      6 -> bits.read(8) + 1
++      7 -> bits.read(16) + 1
++      in 8..15 -> 256 shl (blockCode - 8)
++      else -> throw IllegalArgumentException("Reserved FLAC block size")
++    }
++    require(blockSize <= 65_535 && rateCode != 15)
++    when (rateCode) {
++      12 -> bits.read(8)
++      13, 14 -> bits.read(16)
++    }
++    bits.read(8) // header CRC already checked by Media3's frame reader
++
++    val decoded = Array(channels) { channel ->
++      val side = (assignment == 8 && channel == 1) || (assignment == 9 && channel == 0) ||
++        (assignment == 10 && channel == 1)
++      decodeSubframe(bits, blockSize, depth + if (side) 1 else 0)
++    }
++    bits.finish()
++    val bytesPerSample = depth / 8
++    val pcm = ByteArray(blockSize * channels * bytesPerSample)
++    val limit = 1L shl (depth - 1)
++    var offset = 0
++    for (i in 0 until blockSize) {
++      when (assignment) {
++        8 -> decoded[1][i] = decoded[0][i] - decoded[1][i]
++        9 -> decoded[0][i] += decoded[1][i]
++        10 -> {
++          val side = decoded[1][i]
++          val left = decoded[0][i] + (side shr 1) + (side and 1)
++          decoded[0][i] = left
++          decoded[1][i] = left - side
++        }
++      }
++      for (channel in decoded) {
++        val value = channel[i]
++        require(value >= -limit && value < limit)
++        repeat(bytesPerSample) { byte -> pcm[offset++] = (value shr (byte * 8)).toByte() }
++      }
++    }
++    return pcm
++  }
++
++  private fun decodeSubframe(bits: Bits, blockSize: Int, depth: Int): LongArray {
++    require(bits.read(1) == 0)
++    val type = bits.read(6)
++    val wasted = if (bits.read(1) == 0) 0 else bits.unary(depth - 1) + 1
++    val width = depth - wasted
++    require(width > 0)
++    val samples = when (type) {
++      0 -> {
++        val value = bits.signed(width)
++        LongArray(blockSize) { value }
++      }
++      1 -> LongArray(blockSize) { bits.signed(width) }
++      in 8..12 -> predict(bits, blockSize, width, type - 8, false)
++      in 32..63 -> predict(bits, blockSize, width, type - 31, true)
++      else -> throw IllegalArgumentException("Reserved FLAC subframe type")
++    }
++    if (wasted > 0) for (i in samples.indices) samples[i] = samples[i] shl wasted
++    return samples
++  }
++
++  private fun predict(bits: Bits, count: Int, width: Int, order: Int, lpc: Boolean): LongArray {
++    require(order <= count)
++    val samples = LongArray(count)
++    repeat(order) { samples[it] = bits.signed(width) }
++    val shift: Int
++    val coefficients: IntArray
++    if (lpc) {
++      val precision = bits.read(4) + 1
++      shift = bits.signed(5).toInt()
++      require(precision < 16 && shift >= 0)
++      coefficients = IntArray(order) { bits.signed(precision).toInt() }
++    } else {
++      shift = 0
++      coefficients = fixed[order]
++    }
++    val method = bits.read(2)
++    require(method <= 1)
++    val parameterBits = 4 + method
++    val escape = (1 shl parameterBits) - 1
++    val partitions = 1 shl bits.read(4)
++    val partitionSize = count / partitions
++    val limit = 1L shl (width - 1)
++    require(count % partitions == 0 && partitionSize >= order)
++    var sample = order
++    repeat(partitions) { partition ->
++      val k = bits.read(parameterBits)
++      val raw = if (k == escape) bits.read(5) else 0
++      val end = (partition + 1) * partitionSize
++      while (sample < end) {
++        val residual = if (k == escape) bits.signed(raw) else {
++          val folded = (bits.unary(Int.MAX_VALUE).toLong() shl k) or bits.read(k).toLong()
++          require(folded <= 0xffff_ffffL)
++          (folded ushr 1) xor -(folded and 1L)
++        }
++        var sum = 0L
++        for (tap in coefficients.indices) sum += coefficients[tap].toLong() * samples[sample - tap - 1]
++        val value = (sum shr shift) + residual
++        require(value >= -limit && value < limit)
++        samples[sample++] = value
++      }
++    }
++    return samples
++  }
++
++  private class Bits(private val bytes: ByteArray, private val limit: Int) {
++    private var position = 0
++
++    fun read(width: Int): Int = unsigned(width).toInt()
++
++    private fun unsigned(width: Int): Long {
++      require(position + width <= limit * 8)
++      var value = 0L
++      var remaining = width
++      while (remaining > 0) {
++        val offset = position and 7
++        val length = minOf(remaining, 8 - offset)
++        val part = (bytes[position ushr 3].toInt() ushr (8 - offset - length)) and ((1 shl length) - 1)
++        value = (value shl length) or part.toLong()
++        position += length
++        remaining -= length
++      }
++      return value
++    }
++
++    fun signed(width: Int): Long {
++      if (width == 0) return 0L
++      val sign = 1L shl (width - 1)
++      return (unsigned(width) xor sign) - sign
++    }
++
++    fun unary(max: Int): Int {
++      var count = 0
++      while (read(1) == 0) require(++count <= max)
++      return count
++    }
++
++    fun finish() {
++      val padding = limit * 8 - position
++      require(padding in 0..7 && read(padding) == 0)
++    }
++  }
++}
+diff --git a/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt b/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d2bd6d80c28e818e04af72586470dd9e53777c5e
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt
+@@ -0,0 +1,87 @@
++package expo.modules.audio.sound
++
++import androidx.media3.common.C
++import androidx.media3.common.Format
++import androidx.media3.common.MimeTypes
++import androidx.media3.common.util.ParsableByteArray
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.extractor.Extractor
++import androidx.media3.extractor.ExtractorOutput
++import androidx.media3.extractor.TrackOutput
++import java.io.ByteArrayOutputStream
++
++/** Use Media3's FLAC framing and seeking, replacing only the lossy platform PCM output. */
++@UnstableApi
++internal class IntegerFlacExtractor(private val extractor: Extractor) : Extractor by extractor {
++  private var track: PcmTrack? = null
++
++  override fun init(output: ExtractorOutput) {
++    extractor.init(object : ExtractorOutput by output {
++      override fun track(id: Int, type: Int): TrackOutput {
++        val original = output.track(id, type)
++        return if (type == C.TRACK_TYPE_AUDIO) PcmTrack(original).also { track = it } else original
++      }
++    })
++  }
++
++  override fun seek(position: Long, timeUs: Long) {
++    track?.clear()
++    extractor.seek(position, timeUs)
++  }
++
++  private class PcmTrack(private val output: TrackOutput) : TrackOutput by output {
++    private val frame = Frame()
++    private var depth = 0
++    private var channels = 0
++
++    override fun format(format: Format) {
++      depth = when (format.pcmEncoding) {
++        C.ENCODING_PCM_16BIT -> 16
++        C.ENCODING_PCM_24BIT -> 24
++        C.ENCODING_PCM_32BIT -> 32
++        else -> 0
++      }
++      channels = format.channelCount
++      output.format(if (depth == 0) format else format.buildUpon().setSampleMimeType(MimeTypes.AUDIO_RAW)
++        .setInitializationData(emptyList()).setMaxInputSize(Format.NO_VALUE).build())
++    }
++
++    override fun sampleData(data: ParsableByteArray, length: Int) =
++      sampleData(data, length, TrackOutput.SAMPLE_DATA_PART_MAIN)
++
++    override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
++      if (depth == 0) {
++        output.sampleData(data, length, sampleDataPart)
++      } else {
++        // A FLAC frame is bounded by a 24-bit STREAMINFO frame-size field.
++        require(length <= 0xff_ffff - frame.size())
++        frame.write(data.data, data.position, length)
++        data.skipBytes(length)
++      }
++    }
++
++    override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
++      if (depth == 0) {
++        output.sampleMetadata(timeUs, flags, size, offset, cryptoData)
++        return
++      }
++      require(offset == 0 && size == frame.size())
++      val pcm = try {
++        IntegerFlac.decode(frame.bytes(), size, depth, channels)
++      } catch (error: IllegalArgumentException) {
++        throw IntegerFlacException(error)
++      }
++      clear()
++      output.sampleData(ParsableByteArray(pcm), pcm.size)
++      output.sampleMetadata(timeUs, flags, pcm.size, 0, null)
++    }
++
++    fun clear() = frame.reset()
++  }
++
++  private class Frame : ByteArrayOutputStream() {
++    fun bytes(): ByteArray = buf
++  }
++}
++
++internal class IntegerFlacException(cause: Throwable) : RuntimeException("Could not decode integer FLAC", cause)
 diff --git a/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt b/android/src/main/java/expo/modules/audio/sound/SoundConfig.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..33255bf8f6d33f4e7dc4a8bf786579ccebf039a1
@@ -3405,327 +3754,6 @@ index 0000000000000000000000000000000000000000..d90ee86f059958b1b601070cd84f4a39
 +    val EMPTY = DoubleArray(0)
 +  }
 +}
-diff --git a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
---- a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
-+++ b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
-@@ -17,6 +17,2 @@
- import kotlinx.coroutines.launch
--import kotlinx.coroutines.flow.flow
--import kotlinx.coroutines.flow.launchIn
--import kotlinx.coroutines.flow.onEach
--import kotlinx.coroutines.flow.onStart
- import java.util.UUID
-@@ -50,3 +46,2 @@
-   protected var intendedPlayingState = false
--  private var playing = false
-   private var updateJob: Job? = null
-@@ -54,18 +49,15 @@
-   protected fun startUpdating() {
-+    playerScope.launch { sendStatusUpdate() }
-+  }
-+
-+  // State, seek and loading callbacks still publish immediately while paused. Only a moving
-+  // playback clock needs periodic ticks. The listener and job both run on the main thread.
-+  private fun updateClock(playing: Boolean) {
-     updateJob?.cancel()
--    updateJob = flow {
-+    updateJob = if (playing) playerScope.launch {
-       while (true) {
--        emit(Unit)
--        delay(updateInterval.toLong())
--      }
--    }
--      .onStart {
-+        delay(updateInterval.toLong().coerceAtLeast(1L))
-         sendStatusUpdate()
-       }
--      .onEach {
--        if (playing) {
--          sendStatusUpdate()
--        }
--      }
--      .launchIn(playerScope)
-+    } else null
-   }
-@@ -81,3 +73,3 @@
-       override fun onIsPlayingChanged(isPlaying: Boolean) {
--        playing = isPlaying
-+        updateClock(isPlaying)
-         onPlaybackStateChange?.invoke(isPlaying)
-diff --git a/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt b/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt
-new file mode 100644
-index 0000000000000000000000000000000000000000..36ab51791c01d3a0acce96817c676682c1511740
---- /dev/null
-+++ b/android/src/main/java/expo/modules/audio/sound/IntegerFlac.kt
-@@ -0,0 +1,175 @@
-+package expo.modules.audio.sound
-+
-+/** Integer reconstruction of one complete FLAC frame (RFC 9639 §9). Media3 finds and timestamps frames. */
-+internal object IntegerFlac {
-+  private val fixed = arrayOf(
-+    intArrayOf(), intArrayOf(1), intArrayOf(2, -1),
-+    intArrayOf(3, -3, 1), intArrayOf(4, -6, 4, -1)
-+  )
-+
-+  fun decode(frame: ByteArray, size: Int, depth: Int, channels: Int): ByteArray {
-+    require(depth == 16 || depth == 24 || depth == 32)
-+    require(size in 8..frame.size && channels in 1..8)
-+    val bits = Bits(frame, size - 2)
-+    require(bits.read(14) == 0x3ffe && bits.read(1) == 0)
-+    bits.read(1) // blocking strategy
-+    val blockCode = bits.read(4)
-+    val rateCode = bits.read(4)
-+    val assignment = bits.read(4)
-+    val depthCode = bits.read(3)
-+    require(bits.read(1) == 0)
-+    require(depthCode == 0 || depthCode == when (depth) { 16 -> 4; 24 -> 6; else -> 7 })
-+    require(assignment == channels - 1 || (channels == 2 && assignment in 8..10))
-+
-+    val first = bits.read(8)
-+    val extra = Integer.numberOfLeadingZeros(first.inv() shl 24) - 1
-+    require(first < 128 || extra in 1..6)
-+    repeat(extra.coerceAtLeast(0)) { require(bits.read(8) and 0xc0 == 0x80) }
-+
-+    val blockSize = when (blockCode) {
-+      1 -> 192
-+      in 2..5 -> 576 shl (blockCode - 2)
-+      6 -> bits.read(8) + 1
-+      7 -> bits.read(16) + 1
-+      in 8..15 -> 256 shl (blockCode - 8)
-+      else -> throw IllegalArgumentException("Reserved FLAC block size")
-+    }
-+    require(blockSize <= 65_535 && rateCode != 15)
-+    when (rateCode) {
-+      12 -> bits.read(8)
-+      13, 14 -> bits.read(16)
-+    }
-+    bits.read(8) // header CRC already checked by Media3's frame reader
-+
-+    val decoded = Array(channels) { channel ->
-+      val side = (assignment == 8 && channel == 1) || (assignment == 9 && channel == 0) ||
-+        (assignment == 10 && channel == 1)
-+      decodeSubframe(bits, blockSize, depth + if (side) 1 else 0)
-+    }
-+    bits.finish()
-+    val bytesPerSample = depth / 8
-+    val pcm = ByteArray(blockSize * channels * bytesPerSample)
-+    val limit = 1L shl (depth - 1)
-+    var offset = 0
-+    for (i in 0 until blockSize) {
-+      when (assignment) {
-+        8 -> decoded[1][i] = decoded[0][i] - decoded[1][i]
-+        9 -> decoded[0][i] += decoded[1][i]
-+        10 -> {
-+          val side = decoded[1][i]
-+          val left = decoded[0][i] + (side shr 1) + (side and 1)
-+          decoded[0][i] = left
-+          decoded[1][i] = left - side
-+        }
-+      }
-+      for (channel in decoded) {
-+        val value = channel[i]
-+        require(value >= -limit && value < limit)
-+        repeat(bytesPerSample) { byte -> pcm[offset++] = (value shr (byte * 8)).toByte() }
-+      }
-+    }
-+    return pcm
-+  }
-+
-+  private fun decodeSubframe(bits: Bits, blockSize: Int, depth: Int): LongArray {
-+    require(bits.read(1) == 0)
-+    val type = bits.read(6)
-+    val wasted = if (bits.read(1) == 0) 0 else bits.unary(depth - 1) + 1
-+    val width = depth - wasted
-+    require(width > 0)
-+    val samples = when (type) {
-+      0 -> {
-+        val value = bits.signed(width)
-+        LongArray(blockSize) { value }
-+      }
-+      1 -> LongArray(blockSize) { bits.signed(width) }
-+      in 8..12 -> predict(bits, blockSize, width, type - 8, false)
-+      in 32..63 -> predict(bits, blockSize, width, type - 31, true)
-+      else -> throw IllegalArgumentException("Reserved FLAC subframe type")
-+    }
-+    if (wasted > 0) for (i in samples.indices) samples[i] = samples[i] shl wasted
-+    return samples
-+  }
-+
-+  private fun predict(bits: Bits, count: Int, width: Int, order: Int, lpc: Boolean): LongArray {
-+    require(order <= count)
-+    val samples = LongArray(count)
-+    repeat(order) { samples[it] = bits.signed(width) }
-+    val shift: Int
-+    val coefficients: IntArray
-+    if (lpc) {
-+      val precision = bits.read(4) + 1
-+      shift = bits.signed(5).toInt()
-+      require(precision < 16 && shift >= 0)
-+      coefficients = IntArray(order) { bits.signed(precision).toInt() }
-+    } else {
-+      shift = 0
-+      coefficients = fixed[order]
-+    }
-+    val method = bits.read(2)
-+    require(method <= 1)
-+    val parameterBits = 4 + method
-+    val escape = (1 shl parameterBits) - 1
-+    val partitions = 1 shl bits.read(4)
-+    val partitionSize = count / partitions
-+    val limit = 1L shl (width - 1)
-+    require(count % partitions == 0 && partitionSize >= order)
-+    var sample = order
-+    repeat(partitions) { partition ->
-+      val k = bits.read(parameterBits)
-+      val raw = if (k == escape) bits.read(5) else 0
-+      val end = (partition + 1) * partitionSize
-+      while (sample < end) {
-+        val residual = if (k == escape) bits.signed(raw) else {
-+          val folded = (bits.unary(Int.MAX_VALUE).toLong() shl k) or bits.read(k).toLong()
-+          require(folded <= 0xffff_ffffL)
-+          (folded ushr 1) xor -(folded and 1L)
-+        }
-+        var sum = 0L
-+        for (tap in coefficients.indices) sum += coefficients[tap].toLong() * samples[sample - tap - 1]
-+        val value = (sum shr shift) + residual
-+        require(value >= -limit && value < limit)
-+        samples[sample++] = value
-+      }
-+    }
-+    return samples
-+  }
-+
-+  private class Bits(private val bytes: ByteArray, private val limit: Int) {
-+    private var position = 0
-+
-+    fun read(width: Int): Int = unsigned(width).toInt()
-+
-+    private fun unsigned(width: Int): Long {
-+      require(position + width <= limit * 8)
-+      var value = 0L
-+      var remaining = width
-+      while (remaining > 0) {
-+        val offset = position and 7
-+        val length = minOf(remaining, 8 - offset)
-+        val part = (bytes[position ushr 3].toInt() ushr (8 - offset - length)) and ((1 shl length) - 1)
-+        value = (value shl length) or part.toLong()
-+        position += length
-+        remaining -= length
-+      }
-+      return value
-+    }
-+
-+    fun signed(width: Int): Long {
-+      if (width == 0) return 0L
-+      val sign = 1L shl (width - 1)
-+      return (unsigned(width) xor sign) - sign
-+    }
-+
-+    fun unary(max: Int): Int {
-+      var count = 0
-+      while (read(1) == 0) require(++count <= max)
-+      return count
-+    }
-+
-+    fun finish() {
-+      val padding = limit * 8 - position
-+      require(padding in 0..7 && read(padding) == 0)
-+    }
-+  }
-+}
-diff --git a/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt b/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt
-new file mode 100644
-index 0000000000000000000000000000000000000000..d2bd6d80c28e818e04af72586470dd9e53777c5e
---- /dev/null
-+++ b/android/src/main/java/expo/modules/audio/sound/IntegerFlacExtractor.kt
-@@ -0,0 +1,87 @@
-+package expo.modules.audio.sound
-+
-+import androidx.media3.common.C
-+import androidx.media3.common.Format
-+import androidx.media3.common.MimeTypes
-+import androidx.media3.common.util.ParsableByteArray
-+import androidx.media3.common.util.UnstableApi
-+import androidx.media3.extractor.Extractor
-+import androidx.media3.extractor.ExtractorOutput
-+import androidx.media3.extractor.TrackOutput
-+import java.io.ByteArrayOutputStream
-+
-+/** Use Media3's FLAC framing and seeking, replacing only the lossy platform PCM output. */
-+@UnstableApi
-+internal class IntegerFlacExtractor(private val extractor: Extractor) : Extractor by extractor {
-+  private var track: PcmTrack? = null
-+
-+  override fun init(output: ExtractorOutput) {
-+    extractor.init(object : ExtractorOutput by output {
-+      override fun track(id: Int, type: Int): TrackOutput {
-+        val original = output.track(id, type)
-+        return if (type == C.TRACK_TYPE_AUDIO) PcmTrack(original).also { track = it } else original
-+      }
-+    })
-+  }
-+
-+  override fun seek(position: Long, timeUs: Long) {
-+    track?.clear()
-+    extractor.seek(position, timeUs)
-+  }
-+
-+  private class PcmTrack(private val output: TrackOutput) : TrackOutput by output {
-+    private val frame = Frame()
-+    private var depth = 0
-+    private var channels = 0
-+
-+    override fun format(format: Format) {
-+      depth = when (format.pcmEncoding) {
-+        C.ENCODING_PCM_16BIT -> 16
-+        C.ENCODING_PCM_24BIT -> 24
-+        C.ENCODING_PCM_32BIT -> 32
-+        else -> 0
-+      }
-+      channels = format.channelCount
-+      output.format(if (depth == 0) format else format.buildUpon().setSampleMimeType(MimeTypes.AUDIO_RAW)
-+        .setInitializationData(emptyList()).setMaxInputSize(Format.NO_VALUE).build())
-+    }
-+
-+    override fun sampleData(data: ParsableByteArray, length: Int) =
-+      sampleData(data, length, TrackOutput.SAMPLE_DATA_PART_MAIN)
-+
-+    override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
-+      if (depth == 0) {
-+        output.sampleData(data, length, sampleDataPart)
-+      } else {
-+        // A FLAC frame is bounded by a 24-bit STREAMINFO frame-size field.
-+        require(length <= 0xff_ffff - frame.size())
-+        frame.write(data.data, data.position, length)
-+        data.skipBytes(length)
-+      }
-+    }
-+
-+    override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
-+      if (depth == 0) {
-+        output.sampleMetadata(timeUs, flags, size, offset, cryptoData)
-+        return
-+      }
-+      require(offset == 0 && size == frame.size())
-+      val pcm = try {
-+        IntegerFlac.decode(frame.bytes(), size, depth, channels)
-+      } catch (error: IllegalArgumentException) {
-+        throw IntegerFlacException(error)
-+      }
-+      clear()
-+      output.sampleData(ParsableByteArray(pcm), pcm.size)
-+      output.sampleMetadata(timeUs, flags, pcm.size, 0, null)
-+    }
-+
-+    fun clear() = frame.reset()
-+  }
-+
-+  private class Frame : ByteArrayOutputStream() {
-+    fun bytes(): ByteArray = buf
-+  }
-+}
-+
-+internal class IntegerFlacException(cause: Throwable) : RuntimeException("Could not decode integer FLAC", cause)
 diff --git a/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt b/android/src/main/java/expo/modules/audio/sound/UsbAudioSink.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..38d2bf32594b7e1a851eeb0d9e628889301faeee

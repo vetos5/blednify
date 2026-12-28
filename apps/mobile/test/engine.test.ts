@@ -1854,6 +1854,67 @@ describe('sound settings', () => {
     expect(ops(sent).some((e) => e.op === 'clear' || e.op === 'skipTo')).toBe(false);
   });
 
+  describe('while a mix fades a song out', () => {
+    /** t0 (200 s) starts mixing into t1 eight seconds before its end; native reports the song it fades out. */
+    const mixing = async () => {
+      setSound({ crossfadeSec: 8 });
+      const E = await fresh();
+      await startPlaying(E, singles(4));
+      nat().currentTime = 191.9;
+      nat().emit();
+      const uri = nat().slots[nat().currentIndex]!.uri;
+      const mix = (position: number) => ({ mix: { uri, position, duration: 200 } });
+      nat().currentIndex++;
+      nat().currentTime = 0;
+      nat().emit(mix(192));
+      return { E, mix };
+    };
+    const shownMs = () => progressStore.getState().positionMs;
+
+    test('the screen stays on it until it is over, then moves to where the next one is', async () => {
+      const { mix } = await mixing();
+      expect([current(), S().index, S().mixingInto?.key]).toEqual(['t0', 0, 'r:t1']);
+      expect(shownMs()).toBe(192_000);
+      nat().currentTime = 7.5;
+      nat().emit(mix(199.5));
+      expect(current()).toBe('t0');
+      expect(progressStore.getState()).toEqual({ positionMs: 199_500, durationMs: 200_000 });
+      nat().currentTime = 8;
+      nat().emit();
+      expect([current(), S().index, S().mixingInto]).toEqual(['t1', 1, null]);
+      expect(shownMs()).toBe(8_000);
+    });
+
+    test('Next shows the song that is fading in, without skipping it', async () => {
+      const { E, mix } = await mixing();
+      const calls = nat().calls.length;
+      E.player.next();
+      expect(current()).toBe('t1');
+      expect(nat().calls.slice(calls)).not.toContain('next');
+      nat().currentTime = 1;
+      nat().emit(mix(193));
+      expect(current()).toBe('t1');
+      expect(shownMs()).toBe(1_000);
+    });
+
+    test('Previous and the seek bar act on the song on screen', async () => {
+      const a = await mixing();
+      a.E.player.previous();
+      expect([current(), shownMs(), S().mixingInto]).toEqual(['t0', 0, null]);
+      const b = await mixing();
+      b.E.player.seekTo(60_000);
+      expect([current(), shownMs()]).toEqual(['t0', 60_000]);
+    });
+
+    test('a queue edit keeps it on screen; removing it moves on', async () => {
+      const { E } = await mixing();
+      E.player.addToQueue([remote(9)]);
+      expect([current(), S().index]).toEqual(['t0', 0]);
+      E.player.removeFromQueue(0);
+      expect([current(), S().index]).toEqual(['t1', 0]);
+    });
+  });
+
   test('the iPhone player has no sound hooks and plans no mix', async () => {
     reactNativeStub.Platform.OS = 'ios';
     try {

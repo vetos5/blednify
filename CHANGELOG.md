@@ -70,7 +70,7 @@ User-facing changes per release. The newest is first; versions follow the app's 
   AutoEq (Equalizer APO parametric) profile for your headphones.
 - **Spatial sound** for stereo songs on any headphones, Light or Wide. Multichannel and Dolby Atmos files are left as they are.
 - **Playback speed** from 0.5× to 2×, keeping the pitch or not. Android also has pitch from −6 to +6 semitones.
-- **Crossfade (Android)** of up to 12 seconds. Albums played in order stay gapless.
+- **Crossfade (Android)** of up to 12 seconds. Albums played in order stay gapless. The player keeps showing the ending song until it is over.
 - **Skip silence (Android).**
 
 ### Changed

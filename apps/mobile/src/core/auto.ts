@@ -466,7 +466,9 @@ let shownLike: string | null = null;
 
 function pushLikeState() {
   if (!native) return;
-  const key = playerStore.getState().current?.key ?? null;
+  // Mid-crossfade the media controls are on the song fading in already.
+  const { current, mixingInto } = playerStore.getState();
+  const key = (mixingInto ?? current)?.key ?? null;
   const liked = key !== null && libIndex.getState().liked.has(key);
   const shown = `${liked ? 1 : 0}${key ?? ''}`;
   if (shown === shownLike) return;

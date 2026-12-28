@@ -111,6 +111,11 @@ export type PlayerState = {
    */
   autoFrom: number;
   current: AppTrack | null;
+  /**
+   * During a crossfade `current` stays the song that is ending until its last second; this is the one fading in, which
+   * the player and the lock screen are on already. Null outside a crossfade.
+   */
+  mixingInto: AppTrack | null;
   isPlaying: boolean;
   isBuffering: boolean;
   /**
