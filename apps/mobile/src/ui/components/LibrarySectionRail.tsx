@@ -52,7 +52,7 @@ export function useLibrarySection(): { section: LibrarySection; select: (s: Libr
 }
 
 /** Whether the on-screen keyboard is up (the rail steps out of its way). */
-function useKeyboardOpen(): boolean {
+export function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
