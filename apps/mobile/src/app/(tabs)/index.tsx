@@ -208,9 +208,8 @@ export default function HomeScreen() {
                 {"The demo server isn't answering right now. Try again later, or connect your own server."}
               </Text>
             ) : null}
-            <PrimaryButton label="Connect Blednify server" icon="server-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
-            <PrimaryButton label="Use Navidrome" icon="key-outline" variant="surface" onPress={() => nav.settingsSubsonic()} />
-            <PrimaryButton label="Use Jellyfin" icon="key-outline" variant="surface" onPress={() => nav.settingsJellyfin()} />
+            {/* The Server page starts with the choice of Blednify, Navidrome or Jellyfin. */}
+            <PrimaryButton label="Connect your server" icon="server-outline" variant="surface" onPress={() => nav.settingsPage('server')} />
             {fileStorageSupported ? <PrimaryButton label="Import music" icon="add" variant="surface" onPress={importMusic} /> : null}
           </EmptyState>
         ) : (

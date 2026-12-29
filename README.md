@@ -213,14 +213,14 @@ shortest path from that folder to a phone app that feels like the big streaming 
 
 **Already on Navidrome or Jellyfin?** Keep your server. The app also connects to Navidrome and other Subsonic servers
 (including [Codetta](https://github.com/gavndev/codetta), checked against 0.22: use its **app password**, not its sign-in
-password; its mixes show up as server playlists), and to Jellyfin: on the first screen tap **Use Navidrome** or **Use Jellyfin** (or choose the server type at the top of
-Settings → Server) and sign in with your username and password. You get the player, lyrics, offline downloads, Android
+password; its mixes show up as server playlists), and to Jellyfin: on the first screen tap **Connect your server** (later: Settings → Server), choose the server type at the
+top and sign in with your username and password. You get the player, lyrics, offline downloads, Android
 Auto, Encore, plays reported to the server, likes synced with its stars or favourites, and the server's playlists
 (read-only on Jellyfin). Only music libraries are shown on Jellyfin. Library backups, sharing links and Admin mode
 need a Blednify server.
 
 **No server yet?** The app opens with a welcome screen: **Import music** plays files from the phone without any
-server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect Blednify
+server, **Try the demo** connects to the public read-only demo (Creative Commons music, no token), and **Connect your
 server** takes your own address.
 
 ## Privacy and credentials
@@ -294,7 +294,7 @@ bun install
 bunx expo run:android        # development build on a device or emulator (Expo Go is not supported)
 ```
 
-In the app tap **Connect Blednify server** on the welcome screen (or open **Settings → Server**), enter the server address
+In the app tap **Connect your server** on the welcome screen (or open **Settings → Server**), enter the server address
 (for example `192.168.1.10:8787`; `http://` is added if missing) and your listen token, and tap **Test**. To bake in a default, set `EXPO_PUBLIC_API_URL` at build time.
 More in [`apps/mobile/README.md`](apps/mobile/README.md).
 

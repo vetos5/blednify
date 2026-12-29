@@ -76,6 +76,8 @@ User-facing changes per release. The newest is first; versions follow the app's 
 ### Changed
 - **Fewer buttons and shorter texts.** The player's ⋯ menu keeps only what has no button on the player. The Library header has
   Genres, years and folders, and import on Android; stats are in Settings. Settings explain themselves in a line or two.
+- **One Connect your server button on the first screen** instead of one per server type; the Server page starts with the choice of Blednify,
+  Navidrome or Jellyfin. Theme and colors starts with the themes, and Player style is at the end.
 - Play next and Add to queue for a whole album or playlist, in its ⋯ menu.
 - Listening rooms send one invite with both links, and the timing controls stay hidden until you need them.
 - The admin token is checked when you save it; one the server refuses is not saved.

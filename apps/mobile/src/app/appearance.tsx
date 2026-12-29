@@ -113,16 +113,6 @@ export default function AppearanceScreen() {
           <Preview />
         )}
         </SearchTarget>
-        {/* A TV has its own player, laid out for the sofa. */}
-        {isTv ? null : (
-          <>
-            <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
-              {setting('player-style').title.toUpperCase()}
-            </Text>
-            </SearchTarget>
-            <PlayerStyleOptions />
-          </>
-        )}
         <SearchTarget id="theme">
           <Text variant="micro" style={styles.label}>
             {setting('theme').title.toUpperCase()}
@@ -241,6 +231,16 @@ export default function AppearanceScreen() {
           ) : null}
           <PrimaryButton label="Import a theme" icon="clipboard-paste" variant="surface" onPress={openThemeImport} />
         </View>
+        {/* A TV has its own player, laid out for the sofa. */}
+        {isTv ? null : (
+          <>
+            <SearchTarget id="player-style"><Text variant="micro" style={styles.label}>
+              {setting('player-style').title.toUpperCase()}
+            </Text>
+            </SearchTarget>
+            <PlayerStyleOptions />
+          </>
+        )}
       </SettingsTargetScroll>
     </View>
   );

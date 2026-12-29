@@ -1,4 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
 
@@ -58,17 +57,13 @@ const HOME_EXAMPLE: Record<ServerKind, string> = {
   jellyfin: 'http://nas.local:8096',
 };
 
-const kindParam = (v: string | undefined): ServerKind | null => (v === 'subsonic' || v === 'jellyfin' ? v : null);
-
 /**
  * Where the songs come from: the server address, its login (a Blednify token, or a Navidrome/Jellyfin user and password), Test and Save.
- * "Use Navidrome" / "Use Jellyfin" can land on a Server page that is already open: the form starts over on the type in the param.
  */
 export function ServerSection() {
-  const params = useLocalSearchParams<{ kind?: string }>();
   // A phone saved a server over the TV's open form: it starts over, or Save would put the old address back.
   const [paired, setPaired] = useState(0);
-  const form = <ServerForm key={`${params.kind ?? ''}:${paired}`} paramKind={paired ? null : kindParam(params.kind)} />;
+  const form = <ServerForm key={paired} />;
   if (!isTv) return form;
   return (
     <>
@@ -78,7 +73,7 @@ export function ServerSection() {
   );
 }
 
-function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
+function ServerForm() {
   const styles = useSettingsStyles();
   const colors = useColors();
   const settings = useSettings();
@@ -95,7 +90,7 @@ function ServerForm({ paramKind }: { paramKind: ServerKind | null }) {
     user: (settings.serverKind === 'subsonic' ? settings.subsonic?.user : settings.serverKind === 'jellyfin' ? settings.jellyfin?.user : undefined) ?? '',
     last,
   };
-  const firstKind = paramKind ?? settings.serverKind;
+  const firstKind = settings.serverKind;
   const first = fieldsOnKindChange({ from: savedServer.kind, to: firstKind, url: savedServer.url, user: savedServer.user, saved: savedServer });
   // Fields keep their latest text in a ref too: Save pressed right after typing must not use the text from before.
   const [url, setUrl, urlRef] = useField(first.url);

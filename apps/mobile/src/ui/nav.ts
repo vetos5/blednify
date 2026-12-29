@@ -30,10 +30,6 @@ export const nav = {
   settings: () => router.push('/settings'),
   /** One page of Settings (see ui/settings/pages.ts). */
   settingsPage: (page: SettingsPage) => router.push({ pathname: '/settings/[page]', params: { page } }),
-  /** The Server page with the Navidrome / Subsonic sign-in form instead of the Blednify one. */
-  settingsSubsonic: () => router.push({ pathname: '/settings/[page]', params: { page: 'server', kind: 'subsonic' } }),
-  /** The Server page with the Jellyfin sign-in form. */
-  settingsJellyfin: () => router.push({ pathname: '/settings/[page]', params: { page: 'server', kind: 'jellyfin' } }),
   appearance: () => router.push('/appearance'),
   appIcon: () => router.push('/app-icon'),
   downloads: () => router.push('/downloads'),
