@@ -64,6 +64,7 @@ jobs:
         working-directory: apps/mobile
     env:
       EXPO_PUBLIC_API_URL: ${{ vars.BLEDNIFY_API_URL }}
+      BLEDNIFY_CAST_APP_ID: ${{ vars.BLEDNIFY_CAST_APP_ID }}
       GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC" -Dorg.gradle.workers.max=4
     steps:
       - uses: actions/checkout@v5

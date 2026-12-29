@@ -77,7 +77,7 @@ class Receiver:
         self.relay_host = relay_host
         self.http = urllib.request.build_opener(NoRedirect)
         self.volume = 0.6
-        self.running = False
+        self.app_id = None
         self.media = None
         self.session = 0
         self.item = 0
@@ -111,8 +111,8 @@ class Receiver:
     def receiver_status(self):
         return {"type": "RECEIVER_STATUS", "status": {
             "volume": {"level": self.volume, "muted": False},
-            "applications": ([{"appId": "CC1AD845", "sessionId": "fake-session", "transportId": "fake-app"}]
-                             if self.running else []),
+            "applications": ([{"appId": self.app_id, "sessionId": "fake-session", "transportId": "fake-app"}]
+                             if self.app_id else []),
         }}
 
     def media_status(self):
@@ -136,12 +136,12 @@ class Receiver:
         op = message["type"]
         if channel == RECEIVER:
             if op == "LAUNCH":
-                self.running = True
+                self.app_id = message["appId"]
             elif op == "SET_VOLUME":
                 self.volume = message["volume"]["level"]
             elif op == "STOP":
                 # Closing the app drops what it plays and what it was still loading.
-                self.running = False
+                self.app_id = None
                 self.media = self.pending = None
                 self.state = "IDLE"
                 self.queue.clear()
@@ -214,7 +214,7 @@ class CastHandler(socketserver.StreamRequestHandler):
             source, target, channel, message = decode(self.rfile.read(size))
             if "close" in receiver.flags:
                 receiver.flags.discard("close")
-                receiver.running = False
+                receiver.app_id = None
                 self.wfile.write(frame("receiver-0", source, RECEIVER, receiver.receiver_status()))
             if "takeover" in receiver.flags and receiver.media:
                 receiver.flags.discard("takeover")

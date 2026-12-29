@@ -118,3 +118,12 @@ export function followOffset(viewportHeight: number, lineHeight: number): number
   const fits = viewportHeight * 0.9 - lineHeight;
   return Math.max(0, Math.min(rest, Math.max(fits, 8)));
 }
+
+/** Reveal a whole lyric once it clears the seek bar. Very tall verses must stay readable as they scroll in. */
+export function lyricEdgeOpacity(top: number, height: number, viewportBottom: number, viewportHeight: number): number {
+  'worklet';
+  const bottom = top + Math.min(height, viewportHeight * 0.35);
+  const distance = viewportBottom - bottom;
+  const t = Math.max(0, Math.min(1, distance / 16));
+  return t * t * (3 - 2 * t);
+}

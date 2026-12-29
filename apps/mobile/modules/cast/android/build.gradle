@@ -6,9 +6,17 @@ plugins {
 group = 'pro.vetos.blednify'
 version = '1.0.0'
 
+// Cast application IDs are public. Forks and builds without a registration use Google's receiver.
+def castAppId = providers.environmentVariable('BLEDNIFY_CAST_APP_ID').getOrElse('').trim().toUpperCase(Locale.ROOT)
+if (castAppId && !(castAppId ==~ /[0-9A-F]{8}/)) {
+  throw new GradleException('BLEDNIFY_CAST_APP_ID must be an eight-digit hexadecimal Cast application ID')
+}
+
 android {
+  buildFeatures { buildConfig true }
   namespace "pro.vetos.blednify.cast"
   defaultConfig {
+    buildConfigField "String", "CAST_APP_ID", "\"${castAppId}\""
     versionCode 1
     versionName "1.0.0"
     // API 36 and older get LAN access through the app's existing INTERNET permission.

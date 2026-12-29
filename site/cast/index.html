@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Blednify</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <script defer src="receiver.js"></script>
+</head>
+<body data-state="IDLE">
+  <audio id="media"></audio>
+  <div class="backdrop"><img id="wash" alt=""></div>
+  <header>
+    <strong>blednify</strong>
+    <div class="status">
+      <span class="meter"><i></i><i></i><i></i><i></i><i></i></span>
+      <span id="status">Connecting</span>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="album">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/>
+          <path d="M5.5 12A6.5 6.5 0 0 1 12 5.5M12 18.5a6.5 6.5 0 0 0 6.5-6.5"/>
+        </svg>
+        <span id="album" dir="auto"></span>
+      </div>
+      <h1 id="title" dir="auto">Blednify</h1>
+      <div id="artist" dir="auto"></div>
+    </section>
+    <div class="record">
+      <div class="vinyl"></div>
+      <div class="sleeve">
+        <div class="fallback"></div>
+        <img id="cover" alt="">
+      </div>
+      <svg class="stars" viewBox="0 0 100 100" fill="currentColor">
+        <path d="M39 8Q42 47 73 51Q43 55 39 94Q35 56 5 51Q35 47 39 8"/>
+        <path d="M79 0Q81 20 97 23Q81 25 79 47Q76 25 60 23Q76 20 79 0"/>
+      </svg>
+    </div>
+  </main>
+  <footer>
+    <span id="elapsed"></span>
+    <div class="rail">
+      <div id="progress"></div>
+      <div id="needle"><img alt="" src="../img/chibi/listen.webp"></div>
+    </div>
+    <span id="duration"></span>
+  </footer>
+</body>
+</html>

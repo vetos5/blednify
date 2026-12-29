@@ -173,7 +173,7 @@ function LyricsScreenContent() {
             <ActivityIndicator color={colors.white} />
           </View>
         ) : lyrics?.synced?.length ? (
-          <SyncedLyrics key={current.key} lines={lyrics.synced} credit={<Credit source={lyrics.source} />} onPick={pick} />
+          <SyncedLyrics key={current.key} lines={lyrics.synced} credit={<Credit source={lyrics.source} />} onPick={pick} fadeBottom={!split} />
         ) : hasLyrics(lyrics) ? (
           <PlainLyrics key={current.key} lyrics={lyrics!} />
         ) : (

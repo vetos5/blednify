@@ -130,7 +130,7 @@ class CastModule : Module() {
         }, { network?.socketFactory?.createSocket() ?: Socket() })
         connection = client
         try {
-            val session = client.launch(existing)
+            val session = client.launch(existing, BuildConfig.CAST_APP_ID.ifEmpty { DEFAULT_RECEIVER })
             val snapshot = if (owner != null) client.command("GET_STATUS") else null
             if (snapshot != null) {
                 val status = snapshot.optJSONArray("status")?.optJSONObject(0) ?: error("Cast playback ended")

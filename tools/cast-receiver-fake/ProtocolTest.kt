@@ -41,9 +41,10 @@ fun main() {
     check(runCatching { CastFrame.read(DataInputStream(ByteArrayInputStream(byteArrayOf(0, 64, 0, 0)))) }.isFailure)
 
     val address = InetAddress.getByName("127.0.0.1")
+    val customApp = "ABCD0123"
     val ended = CountDownLatch(1)
     CastConnection(address, 18009, { _, _ -> }, { ended.countDown() }).use { cast ->
-        check(cast.launch() == "fake-session")
+        check(cast.launch(appId = customApp) == "fake-session")
         check(cast.load(media("one", 2.0), 0.2, false).status().getString("playerState") == "PAUSED")
         check(cast.queueNext(media("two", 20.0), null).status().getJSONArray("items").length() == 2)
         check(cast.command("SEEK", 1.5).status().getDouble("currentTime") >= 1.5)
@@ -65,7 +66,7 @@ fun main() {
     }
     val endedAgain = CountDownLatch(1)
     CastConnection(address, 18009, { _, _ -> }, { endedAgain.countDown() }).use { cast ->
-        check(cast.launch("fake-session") == "fake-session")
+        check(cast.launch("fake-session", customApp) == "fake-session")
         check(cast.load(media("three", 20.0), 0.5, false).status().getString("playerState") == "PAUSED")
         cast.stopOwned("ours")
         check(cast.command("GET_STATUS").status().getString("idleReason") == "CANCELLED")

@@ -64,19 +64,19 @@ internal class CastConnection(
         }, 5, 5, TimeUnit.SECONDS)
     }
 
-    fun launch(existingSession: String? = null): String {
+    fun launch(existingSession: String? = null, appId: String = DEFAULT_RECEIVER): String {
         send(CONNECTION, "receiver-0", message("CONNECT"))
         val initial = request(RECEIVER, "receiver-0", message("GET_STATUS"))
         val initialApps = initial.optJSONObject("status")?.optJSONArray("applications")
         val running = (0 until (initialApps?.length() ?: 0)).any {
-            initialApps?.optJSONObject(it)?.optString("appId") == DEFAULT_RECEIVER
+            initialApps?.optJSONObject(it)?.optString("appId") == appId
         }
         val status = if (existingSession == null && !running) {
-            request(RECEIVER, "receiver-0", message("LAUNCH").put("appId", DEFAULT_RECEIVER), 25)
+            request(RECEIVER, "receiver-0", message("LAUNCH").put("appId", appId), 25)
         } else initial
         val apps = status.optJSONObject("status")?.optJSONArray("applications")
         val app = (0 until (apps?.length() ?: 0)).mapNotNull { apps?.optJSONObject(it) }
-            .firstOrNull { it.optString("appId") == DEFAULT_RECEIVER &&
+            .firstOrNull { it.optString("appId") == appId &&
                 (existingSession == null || it.optString("sessionId") == existingSession) }
             ?: throw IOException("Cast receiver is unavailable")
         transport = app.getString("transportId")

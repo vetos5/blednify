@@ -6,6 +6,7 @@ import {
   followOffset,
   gridColumns,
   isTouchPhone,
+  lyricEdgeOpacity,
   lyricsSideWidth,
   playerArtPane,
   PORTRAIT_PHONE,
@@ -153,5 +154,23 @@ describe('followOffset', () => {
     expect(followOffset(300, 220)).toBeCloseTo(50);
     expect(followOffset(300, 500)).toBeCloseTo(8);
     expect(followOffset(0, 40)).toBe(0);
+  });
+});
+
+describe('lyricEdgeOpacity', () => {
+  test('hides even a sliver of the next lyric and leaves the preceding row intact across the gap', () => {
+    expect(lyricEdgeOpacity(450, 34, 500, 500)).toBe(1);
+    expect(lyricEdgeOpacity(500, 34, 501, 500)).toBe(0);
+  });
+
+  test('a wrapped lyric appears as a unit, including its last row', () => {
+    expect(lyricEdgeOpacity(420, 102, 500, 500)).toBe(0);
+    expect(lyricEdgeOpacity(420, 102, 522, 500)).toBe(0);
+    expect(lyricEdgeOpacity(420, 102, 530, 500)).toBeCloseTo(0.5);
+    expect(lyricEdgeOpacity(420, 102, 538, 500)).toBe(1);
+  });
+
+  test('a verse taller than the screen can be read before its bottom comes into view', () => {
+    expect(lyricEdgeOpacity(1000, 400, 1200, 240)).toBe(1);
   });
 });
